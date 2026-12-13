@@ -25,7 +25,7 @@ function MAPDATA(file, mime, b64) {
   } catch (e) { done(w.rej, e); }
 }
 const SPACE = {
-  scene: null, cam: null, bodies: {}, sunGlare: null, loc: null, orbit: null, seen: 1, expo: 1, rho: 0, dAU: 1, nearKm: 1,
+  scene: null, cam: null, bodies: {}, sunGlare: null, loc: null, body: null, orbit: null, seen: 1, expo: 1, rho: 0, dAU: 1, nearKm: 1,   // body: the one the group is at (or nearest to on a transfer): fine sphere, fine maps, detail
   /* A packed map's picture. The maps are script files (assets/planets/<name>.js = MAPDATA(name, mime, base64), made by
      tools/pack_maps): **a page opened from a file — as Wallpaper Engine opens a wallpaper, it has no web server — may not
      put an image file into a texture** (a cross-origin read to a browser: checked with tools/filecheck), but it may load
@@ -106,23 +106,25 @@ const SPACE = {
     if (!fine) return BODIES[k].moon || k === 'moon' ? new THREE.SphereGeometry(1, 64, 32) : new THREE.SphereGeometry(1, 96, 48);
     return CFG.low ? new THREE.SphereGeometry(1, 256, 128) : new THREE.SphereGeometry(1, 384, 192);
   },
-  /* move the task force to a location: its body takes the fine sphere */
-  setLocation(loc) {
-    if (!LOCATIONS[loc]) loc = 'earth';
+  /* the body the task force is at takes the fine sphere and the fine maps (on a transfer: the one it leaves, then from the flip the one it goes to) */
+  setBody(k) {
+    if (k === this.body) return Promise.resolve();
     const swap = (k, fine) => { const o = this.bodies[k]; if (!o || !o.surf || k === 'sun') return; const old = o.surf.geometry; o.surf.geometry = this.sphere(k, fine); old.dispose(); if (o.clouds) { const c = o.clouds.geometry; o.clouds.geometry = this.sphere(k, fine); c.dispose(); } };
-    if (this.loc) swap(LOCATIONS[this.loc].body, false);
-    this.loc = loc; swap(LOCATIONS[loc].body, true);
-    for (const k of BODY_KEYS) this.bodies[k].U.detail.value = k === LOCATIONS[loc].body ? 1 : 0;
-    return this.near(LOCATIONS[loc].body);
+    if (this.body) swap(this.body, false);
+    this.body = k; swap(k, true);
+    for (const b of BODY_KEYS) this.bodies[b].U.detail.value = b === k ? 1 : 0;
+    return this.near(k);
   },
-  /* the date ms: where everything is, seen from the task force */
-  update(ms) {
+  setLocation(loc) { if (!LOCATIONS[loc]) loc = 'earth'; this.loc = loc; return this.setBody(LOCATIONS[loc].body || 'sun'); },
+  /* the date ms: where everything is, seen from the task force at `at` (js/nav.js NAV.at: its place and frame) */
+  update(ms, at) {
     SOL.update(ms);
-    const L = LOCATIONS[this.loc], ob = this.orbit = SOL.orbit(this.loc, ms), me = ob.pos;
+    const ob = this.orbit = at, me = ob.pos; if (ob.body !== this.body) this.setBody(ob.body);
     const toSun = vsub(SOL.pos.sun, me), dSun = vlen(toSun); SKY.sun.value.set(toSun[0] / dSun, toSun[1] / dSun, toSun[2] / dSun);
-    this.dAU = dSun / AU; this.expo = Math.pow(1 / this.dAU, 0.18);   // a camera's exposure: far from the Sun it opens up, but not all the way (Neptune is still dim) SKY.expo.value = this.expo;
-    const body = BODIES[L.body]; this.rho = Math.asin(Math.min(1, body.R / ob.r));
-    this.seen = SOL.sunSeen(me, body.parent ? [L.body, body.parent] : [L.body]);
+    this.dAU = dSun / AU; this.expo = Math.pow(1 / this.dAU, 0.18);   // a camera's exposure: far from the Sun it opens up, but not all the way (Neptune is still dim)
+    SKY.expo.value = this.expo;   // (until stage 3 this stood at the end of the comment above and was never done: the planets were not dimmed, only the ships)
+    const body = BODIES[ob.body]; this.rho = Math.asin(Math.min(1, body.R / ob.r));
+    this.seen = ob.body === 'sun' ? 1 : SOL.sunSeen(me, body.parent ? [ob.body, body.parent] : [ob.body]);
     let near = Infinity; const pxA = this.cam.fov * DEG / innerHeight;   // the angle a pixel covers
     for (const k of BODY_KEYS) {
       const o = this.bodies[k], rel = vsub(SOL.pos[k], me), d = vlen(rel), s = squeeze(d) / d, R = o.R * s;

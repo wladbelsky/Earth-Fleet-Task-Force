@@ -4,6 +4,7 @@
    - requestAnimationFrame never fires: time only advances through wp.sim(sec) (step(0.05) per tick);
    - Wallpaper Engine mode by default (wallpaperRegisterAudioListener is defined); { we: false } boots a plain browser;
    - localStorage is cleared on the first load of a page;
+   - the group stays at its place (?tour=0) unless the query says otherwise (?tour=1, ?to=mars);
    - the WebGL 2 backend of WebGPURenderer (?gl=webgl2): headless Chromium loses the WebGPU device as soon as a WebGPU
      canvas is presented.
    Every test using `wp` fails if the page logged an error or threw. */
@@ -25,7 +26,12 @@ function initScript({ seed, we }) {
   window.__t = {
     sim(sec) { const n = Math.round(sec / 0.05); for (let i = 0; i < n; i++) step(0.05); return { steps: n, t: T }; },
     render() { renderer.info.reset(); renderer._nodes.nodeFrame.update(); renderFrame(); },
-    jpeg(q) { this.render(); return renderer.domElement.toDataURL('image/jpeg', q || 0.92).split(',')[1]; },
+    /* the picture as a JPEG; the route map (a canvas of its own over the picture, js/chart.js) laid on it where it stands on the screen */
+    jpeg(q) {
+      this.render(); const c = renderer.domElement, ch = document.getElementById('chart'); if (!ch || ch.style.display === 'none' || typeof CHART === 'undefined') return c.toDataURL('image/jpeg', q || 0.92).split(',')[1];
+      CHART.draw(); const cv = document.createElement('canvas'); cv.width = c.width; cv.height = c.height; const g = cv.getContext('2d'), k = c.width / innerWidth, r = ch.getBoundingClientRect();
+      g.drawImage(c, 0, 0); g.drawImage(ch, r.left * k, r.top * k, r.width * k, r.height * k); return cv.toDataURL('image/jpeg', q || 0.92).split(',')[1];
+    },
     /* mean colour of the canvas (0–255), how much it varies, and the share of pixels brighter than `lit` */
     stats(lit = 40) {
       this.render();
@@ -48,6 +54,7 @@ class Wallpaper {
       this.installed = true;
     }
     if (!/[?&]gl=/.test(query)) query += (query ? '&' : '?') + 'gl=webgl2';
+    if (page === 'index.html' && !/[?&](tour|to)=/.test(query)) query += '&tour=0';   // the group stays where a test put it unless the test sends it somewhere
     await this.page.goto('/' + page + query);
     await this.page.waitForFunction(() => typeof shadersAll !== 'undefined' && shadersAll, null, { timeout: 90000, polling: 50 });   // maps, build, shader warm-up
     if (!splash) await this.page.evaluate(() => { const s = document.getElementById('splash'); if (s) s.style.display = 'none'; });

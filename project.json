@@ -95,7 +95,7 @@
 			},
 			"location": {
 				"order": 10,
-				"text": "Location (preview)",
+				"text": "Start at",
 				"type": "combo",
 				"value": "earth",
 				"options": [
@@ -146,6 +146,62 @@
 					{
 						"label": "Neptune orbit",
 						"value": "neptune"
+					},
+					{
+						"label": "Fleet yard",
+						"value": "yard"
+					},
+					{
+						"label": "The belt, a claim",
+						"value": "belt"
+					},
+					{
+						"label": "Works at Ceres",
+						"value": "works"
+					},
+					{
+						"label": "Covenant hold",
+						"value": "hold"
+					},
+					{
+						"label": "Raider den",
+						"value": "den"
+					},
+					{
+						"label": "Free port, Moon",
+						"value": "port"
+					},
+					{
+						"label": "Concord ring",
+						"value": "ring"
+					},
+					{
+						"label": "Fleet anchorage",
+						"value": "anchorage"
+					},
+					{
+						"label": "Covenant vigil",
+						"value": "vigil"
+					},
+					{
+						"label": "Depot at Europa",
+						"value": "depot"
+					},
+					{
+						"label": "The Long Watch",
+						"value": "watch"
+					},
+					{
+						"label": "Outpost, Uranus",
+						"value": "outpost"
+					},
+					{
+						"label": "Relay, Neptune",
+						"value": "relay"
+					},
+					{
+						"label": "Raider lair",
+						"value": "lair"
 					}
 				]
 			},
@@ -172,6 +228,18 @@
 			"bloom": {
 				"order": 21,
 				"text": "Bloom (glow)",
+				"type": "bool",
+				"value": true
+			},
+			"tour": {
+				"order": 11,
+				"text": "Fly between places",
+				"type": "bool",
+				"value": true
+			},
+			"routemap": {
+				"order": 12,
+				"text": "Route map",
 				"type": "bool",
 				"value": true
 			}

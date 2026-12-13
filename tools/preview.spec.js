@@ -30,6 +30,17 @@ Object.assign(MODELS, { 'battleship turrets': '?s=battleship&az=50&el=30&d=0.5&l
   'weapons S M': '?s=destroyer&az=70&el=24&d=0.36&look=30,2,10&fill=1&alert=1&t=6', 'weapons refit': '?s=destroyer&az=70&el=24&d=0.36&look=30,2,10&fill=1&refit=1&alert=1&t=6', 'hulk rig': '?s=hulk&az=50&el=24&d=0.42&look=70,3,0&fill=1', 'skiff rig': '?s=skiff&az=50&el=24&d=1.6&fill=1', 'hulk guns': '?s=hulk&az=120&el=30&d=0.8&look=0,10,0&fill=1' });
 for (const k of ['battleship', 'tender', 'flagship', 'cruiser', 'destroyer', 'frigate', 'corvette', 'scout', 'tanker', 'miner', 'tug', 'shuttle', 'drone', 'freighter', 'lighter', 'hulk', 'skiff', 'warden', 'cutter', 'monitor', 'guardship']) {
   MODELS['fleet ' + k + ' bow'] = `?s=${k}&az=38&el=20&d=2.3&fill=1`; MODELS['fleet ' + k + ' stern'] = `?s=${k}&az=148&el=12&d=2.5&sun=40,30&drive=1&t=20`; }
+// stage 3. The stations in the showroom: -g station (each type, its first variant, and close-ups); -g variant (the same type from other seeds); -g base (the rocks built on)
+Object.assign(MODELS, { 'station relay': '?s=relay&az=60&el=20&d=2.0&fill=1&t=6', 'station outpost': '?s=outpost&az=56&el=20&d=2.2&fill=1&t=6', 'station vigil': '?s=vigil&az=56&el=22&d=2.2&fill=1&t=6', 'station depot': '?s=depot&az=56&el=20&d=2.2&fill=1&t=6',
+  'station yard': '?s=yard&az=58&el=22&d=1.9&fill=1&t=6', 'station yard battery': '?s=yard&az=64&el=24&d=0.3&look=-20,10,0&fill=1&alert=1&t=8', 'station yard hard': '?s=yard&az=40&el=18&d=1.9&sun=120,35&t=6',
+  'station works': '?s=works&az=52&el=20&d=2.0&fill=1&t=6', 'station works jaws': '?s=works&az=28&el=14&d=0.6&look=330,0,0&fill=1&t=6', 'station hold': '?s=hold&az=48&el=24&d=2.1&fill=1&t=6', 'station hold guns': '?s=hold&az=60&el=30&d=0.6&look=120,40,0&fill=1&alert=1&t=8',
+  'station port': '?s=port&az=56&el=20&d=2.0&fill=1&t=6', 'station port berths': '?s=port&az=40&el=22&d=0.5&look=600,0,0&fill=1&t=6', 'station ring': '?s=ring&az=50&el=24&d=2.0&fill=1&t=6', 'station ring hub': '?s=ring&az=62&el=20&d=0.45&look=420,0,0&fill=1&t=6',
+  'station anchorage': '?s=anchorage&az=58&el=22&d=2.0&fill=1&t=6', 'station anchorage docks': '?s=anchorage&az=118&el=20&d=0.42&look=1380,0,0&fill=1&t=6', 'station anchorage battery': '?s=anchorage&az=60&el=24&d=0.22&look=-1180,20,0&fill=1&alert=1&t=8', 'station anchorage hard': '?s=anchorage&az=42&el=20&d=2.0&sun=115,32&t=6',
+  'station watch': '?s=watch&az=52&el=22&d=2.2&fill=1&t=6', 'station watch keep': '?s=watch&az=40&el=24&d=0.4&look=1300,60,0&fill=1&alert=1&t=8', 'station platform': '?s=platform&az=50&el=24&d=2.4&fill=1&alert=1&t=8' });
+for (const k of ['outpost', 'depot', 'yard', 'port', 'works', 'hold', 'ring', 'anchorage', 'watch']) for (const s of [2, 3, 4]) MODELS[`variant ${k} ${s}`] = `?s=${k}&seed=${s}&az=58&el=22&d=2.0&fill=1&t=6`;
+Object.assign(MODELS, { 'base den': '?s=den&az=250&el=30&d=1.9&fill=1&sun=215,40&t=6', 'base den quarry': '?s=den&az=255&el=34&d=1.25&look=-60,60,-170&fill=1&sun=235,50&t=6', 'base den habitat': '?s=den&az=30&el=40&d=0.62&look=120,300,40&fill=1&sun=60,50&t=6', 'base den boom': '?s=den&az=75&el=16&d=1.0&look=560,0,40&fill=1&t=6', 'base den hard': '?s=den&az=300&el=22&d=2.0&sun=240,30&t=6',
+  'base den 2': '?s=den&seed=2&az=250&el=30&d=1.9&fill=1&sun=215,40&t=6', 'base den 3': '?s=den&seed=3&az=250&el=30&d=1.9&fill=1&sun=215,40&t=6', 'base lair': '?s=lair&az=40&el=26&d=2.0&fill=1&t=6', 'base lair 2': '?s=lair&seed=2&az=40&el=26&d=2.0&fill=1&t=6',
+  'base mine': '?s=mine&az=250&el=28&d=1.8&fill=1&sun=215,38&t=6', 'base mine quarry': '?s=mine&az=255&el=36&d=1.0&look=-40,100,-260&fill=1&sun=230,48&t=6', 'base mine hard': '?s=mine&az=285&el=20&d=1.9&sun=225,30&t=6' });
 for (const [name, query] of Object.entries(MODELS)) test(name, async ({ wp }) => {
   await wp.boot({ query, page: 'showroom.html' });
   await wp.sim(0.5);
@@ -39,6 +50,37 @@ for (const [name, query] of Object.entries(MODELS)) test(name, async ({ wp }) =>
 for (const [name, query] of Object.entries(SHOTS)) test(name, async ({ wp }) => {
   await wp.boot({ query: query + '&shotlen=600' + (/maps=/.test(query) ? '' : '&maps=full') });   // the sheets show the fine maps, as a player sees them
   await wp.run(() => { const f = new URLSearchParams(location.search).get('shot'); CAM.force = f; CAM.shot = null; });
+  await wp.sim(3);
+  fs.mkdirSync('test-results', { recursive: true });
+  await wp.shot(`test-results/${name.replace(/ /g, '-')}.jpg`);
+});
+
+// stage 3. A transfer, frame by frame: -g trip. What stands at the places: -g set. The group: -g group
+const TRIPS = { 'trip earth moon': ['?loc=earth&pace=0.6&date=2026-06-21T12:00:00Z', 'moon'], 'trip mars saturn': ['?loc=mars&pace=0.5', 'saturn'], 'trip yard den': ['?loc=yard&pace=0.5', 'den'] };
+const MARKS = [['align', 14], ['burn1', 7], ['burn1', 14], ['burn1', 21], ['burn1', 40], ['flip', 16], ['flip', 32], ['burn2', -24], ['burn2', -13], ['burn2', -4], ['arrive', 16]];   // a phase and the seconds into it (from its end if negative)
+for (const [name, [query, to]] of Object.entries(TRIPS)) test(name, async ({ wp }) => {
+  test.setTimeout(20 * 60 * 1000);
+  await wp.boot({ query: query + '&maps=full&map=1' }); await wp.sim(2); await wp.run(to => NAV.go(to), to);
+  fs.mkdirSync('test-results', { recursive: true }); let n = 0;
+  for (const [ph, t] of MARKS) {
+    const ok = await wp.run(([ph, t]) => { const ORDER = ['align', 'burn1', 'flip', 'burn2', 'arrive', 'orbit'];
+      for (let i = 0; i < 20 * 400; i++) { const tr = NAV.trip; if (!tr || ORDER.indexOf(NAV.phase) > ORDER.indexOf(ph) || ph === 'burn1' && t > tr.H1 - 1) return false;
+        const left = NAV.phase === 'burn2' ? tr.H2 - NAV.tp : 1e9; if (NAV.phase === ph && (t >= 0 ? NAV.tp >= t : left <= -t)) return true; step(0.05); } return false; }, [ph, t]);
+    if (ok) await wp.shot(`test-results/${name.replace(/ /g, '-')}-${String(++n).padStart(2, '0')}-${ph}.jpg`);
+  }
+});
+const PLACES = { 'set yard scene': '?loc=yard&sub=scene&shot=planet', 'set yard station': '?loc=yard&sub=set&shot=planet', 'set yard iso': '?loc=yard&cam=iso&az=40', 'set belt scene': '?loc=belt&sub=scene&shot=stars', 'set belt rock': '?loc=belt&sub=set&shot=stars', 'set belt ship': '?loc=belt&sub=frigate&shot=stars',
+  'set works scene': '?loc=works&sub=scene&shot=planet', 'set works station': '?loc=works&sub=set&shot=planet', 'set hold scene': '?loc=hold&sub=scene&shot=planet', 'set hold station': '?loc=hold&sub=set&shot=planet', 'set den scene': '?loc=den&sub=scene&shot=stars', 'set den rock': '?loc=den&sub=set&shot=stars', 'set den iso': '?loc=den&cam=iso&az=220', 'set lair rock': '?loc=lair&sub=set&shot=stars',
+  'set relay station': '?loc=relay&sub=set&shot=planet', 'set outpost scene': '?loc=outpost&sub=scene&shot=planet', 'set vigil station': '?loc=vigil&sub=set&shot=planet', 'set depot scene': '?loc=depot&sub=scene&shot=planet', 'set depot station': '?loc=depot&sub=set&shot=body',
+  'set port scene': '?loc=port&sub=scene&shot=planet', 'set port flagship': '?loc=port&sub=flagship&shot=stars', 'set ring scene': '?loc=ring&sub=scene&shot=planet', 'set ring station': '?loc=ring&sub=set&shot=planet', 'set ring sun': '?loc=ring&sub=set&shot=sun', 'set ring frigate': '?loc=ring&sub=frigate&shot=planet', 'set ring iso': '?loc=ring&cam=iso&az=40',
+  'set anchorage scene': '?loc=anchorage&sub=scene&shot=planet', 'set anchorage station': '?loc=anchorage&sub=set&shot=planet', 'set anchorage flagship': '?loc=anchorage&sub=flagship&shot=stars', 'set watch scene': '?loc=watch&sub=scene&shot=planet', 'set watch station': '?loc=watch&sub=set&shot=body', 'set watch destroyer': '?loc=watch&sub=destroyer&shot=stars',
+  'group earth wide': '?loc=earth&sub=group&shot=planet', 'group earth flagship': '?loc=earth&sub=flagship&shot=planet', 'group earth destroyer': '?loc=earth&sub=destroyer&shot=planet', 'group earth iso': '?loc=earth&cam=iso', 'group saturn wide': '?loc=saturn&sub=group&shot=planet', 'group jupiter tanker': '?loc=jupiter&sub=tanker&shot=planet', 'group mars corvette': '?loc=mars&sub=corvette&shot=planet&date=2026-06-21T12:50:00Z', 'group low earth': '?loc=earth&sub=group&shot=planet&q=low' };
+for (const [name, query] of Object.entries(PLACES)) test(name, async ({ wp }) => {
+  await wp.boot({ query: query + '&shotlen=600&maps=full&map=1' });
+  /* a sheet is to show the thing: the date is moved on until the group is in the Sun's light over the day side */
+  await wp.run(() => { const f = new URLSearchParams(location.search).get('shot'); CAM.force = f;
+    for (let i = 0; i < 80; i++) { const up = SPACE.orbit.up, s = SKY.sun.value, day = up[0] * s.x + up[1] * s.y + up[2] * s.z; if (SPACE.body === 'sun' || SPACE.seen > 0.95 && day > 0.3) break; NAV.ms += 4e5; step(0.05); }
+    CAM.shot = null; });
   await wp.sim(3);
   fs.mkdirSync('test-results', { recursive: true });
   await wp.shot(`test-results/${name.replace(/ /g, '-')}.jpg`);

@@ -53,10 +53,12 @@ const BODIES = {
 };
 const BODY_KEYS = Object.keys(BODIES);
 
-/* Where the task force can be (stage 1: picked by a property; later the game's missions take it there).
+/* Where the task force can be (the game's missions take it there; the property `location` is where it starts).
    alt km over the surface, or r in the body's radii; inc ° to the body's equator. Kept in this order for the property.
    dawn: a dawn–dusk orbit instead (its plane faces the Sun, tipped by `dawn` ° towards the pole): the group never
-   enters the shadow and always sees the disc half lit — for the giants, seen whole from far out. */
+   enters the shadow and always sees the disc half lit — for the giants, seen whole from far out.
+   A place of its own, round no body: `sun: { a AU, L0 °, inc ° }` a circle round the Sun, or `lead: 'jupiter', deg: 60`
+   a point that far ahead of a planet on its orbit (its Trojans). `set`: what is there beside the group (js/sets.js). */
 const LOCATIONS = {
   earth: { body: 'earth', alt: 520, inc: 51.6, name: 'Low Earth orbit' },
   moon: { body: 'moon', alt: 320, inc: 80, name: 'Lunar orbit' },
@@ -69,7 +71,21 @@ const LOCATIONS = {
   saturn: { body: 'saturn', r: 3.4, dawn: 30, inc: 24, name: 'Saturn, above the rings' },
   titan: { body: 'titan', alt: 1400, inc: 25, name: 'Titan orbit' },
   uranus: { body: 'uranus', r: 3.2, dawn: 30, inc: 14, name: 'Uranus orbit' },
-  neptune: { body: 'neptune', r: 3.0, dawn: 30, inc: 18, name: 'Neptune orbit' }
+  neptune: { body: 'neptune', r: 3.0, dawn: 30, inc: 18, name: 'Neptune orbit' },
+  yard: { body: 'earth', r: 4.6, inc: 28, name: 'Fleet yard, high Earth orbit', set: 'yard' },
+  belt: { sun: { a: 2.62, L0: 205, inc: 4 }, name: 'The belt, claim 114', set: 'rocks' },
+  works: { body: 'ceres', alt: 1500, inc: 12, name: 'Halden-Vey works, Ceres', set: 'works' },
+  hold: { body: 'venus', alt: 2600, inc: 8, name: 'Covenant hold, Venus', set: 'hold' },
+  den: { lead: 'jupiter', deg: 60, name: 'Raider den, the Trojans', set: 'den' },
+  port: { body: 'moon', alt: 3000, inc: 20, name: 'Free port, the Moon', set: 'port' },
+  ring: { body: 'earth', r: 7.4, inc: 12, name: 'Concord ring, Earth', set: 'ring' },
+  anchorage: { body: 'mars', r: 3.4, inc: 15, name: 'Fleet anchorage, Mars', set: 'anchorage' },
+  vigil: { body: 'mercury', alt: 2200, inc: 70, name: 'Covenant vigil, Mercury', set: 'vigil' },
+  depot: { body: 'europa', alt: 1500, inc: 10, name: 'Halden-Vey depot, Europa', set: 'depot' },
+  watch: { body: 'titan', alt: 5200, inc: 14, name: 'The Long Watch, Titan', set: 'watch' },
+  outpost: { body: 'uranus', r: 4.4, inc: 20, name: 'Fleet outpost, Uranus', set: 'outpost' },
+  relay: { body: 'neptune', r: 5.2, inc: 30, name: 'Relay, Neptune', set: 'relay' },
+  lair: { lead: 'mars', deg: -60, name: 'Raider lair, Mars Trojans', set: 'lair' }
 };
 
 /* ---- vectors as [x, y, z] (Float64) ---- */
@@ -90,7 +106,7 @@ function eqDir(ra, dec) {
 const SOL = {
   ms: 0, T: 0, d: 0,   // the date (ms since 1970), Julian centuries and days since J2000
   pos: {}, axes: {},   // pos[key] = [x, y, z] km heliocentric; axes[key] = { pole, prime } unit vectors (world)
-  init() { for (const k of BODY_KEYS) { this.pos[k] = [0, 0, 0]; this.axes[k] = { pole: [0, 1, 0], prime: [1, 0, 0], q: new THREE.Quaternion() }; } },
+  init() { for (const k of BODY_KEYS) { this.pos[k] = [0, 0, 0]; this.axes[k] = { pole: [0, 1, 0], prime: [1, 0, 0], q: new THREE.Quaternion() }; } for (const k of BODY_KEYS) this.orient(k); },   // the poles at once: posAt and orbit need them before the first update
   /* the heliocentric ecliptic position of a planet from its elements, AU */
   kepler(el, T) {
     const a = el[0] + el[6] * T, e = el[1] + el[7] * T, I = (el[2] + el[8] * T) * DEG, L = el[3] + el[9] * T, wp = el[4] + el[10] * T, O = (el[5] + el[11] * T) * DEG;
@@ -113,20 +129,23 @@ const SOL = {
   /* move everything to the date ms */
   update(ms) {
     this.ms = ms; this.d = (ms - J2000_MS) / 86400000; this.T = this.d / 36525;
-    const T = this.T, P = this.pos;
-    P.sun = [0, 0, 0];
-    for (const k in KEPLER) { if (k === 'emb') continue; const p = this.kepler(KEPLER[k], T); P[k] = eclToWorld(p[0] * AU, p[1] * AU, p[2] * AU); }
-    const emb = this.kepler(KEPLER.emb, T), m = this.lunar(T), mw = eclToWorld(m[0], m[1], m[2]), e = eclToWorld(emb[0] * AU, emb[1] * AU, emb[2] * AU);
-    P.earth = vsub(e, vmul(mw, 1 / 82.30)); P.moon = vadd(P.earth, mw);   // Earth and Moon round their barycentre (mass ratio 81.30)
     for (const k of BODY_KEYS) this.orient(k);
-    for (const k of BODY_KEYS) { const b = BODIES[k]; if (b.moon) { this.moonPos(k); this.faceParent(k); } }
-    this.faceParent('moon');
+    for (const k of BODY_KEYS) this.pos[k] = this.posAt(k, ms);
+    for (const k of BODY_KEYS) if (BODIES[k].parent) this.faceParent(k);
   },
-  /* a moon on its circle in its planet's equator */
-  moonPos(k) {
-    const b = BODIES[k], o = b.moon, ax = this.axes[b.parent], pole = ax.pole, n = ax.node;
-    const L = (o.L0 + 360 * this.d / o.P) * DEG, i = o.inc * DEG, m = vadd(vmul(vcross(pole, n), Math.cos(i)), vmul(pole, Math.sin(i)));
-    this.pos[k] = vadd(this.pos[b.parent], vadd(vmul(n, o.a * Math.cos(L)), vmul(m, o.a * Math.sin(L))));
+  /* where a body is on any date, nothing moved (the navigator looks ahead: js/nav.js). A pole and its node do not change with the date */
+  posAt(k, ms) {
+    if (k === 'sun') return [0, 0, 0];
+    const d = (ms - J2000_MS) / 86400000, T = d / 36525, b = BODIES[k];
+    if (k === 'earth' || k === 'moon') {   // Earth and Moon round their barycentre (mass ratio 81.30)
+      const emb = this.kepler(KEPLER.emb, T), m = this.lunar(T), mw = eclToWorld(m[0], m[1], m[2]), e = vsub(eclToWorld(emb[0] * AU, emb[1] * AU, emb[2] * AU), vmul(mw, 1 / 82.30));
+      return k === 'earth' ? e : vadd(e, mw);
+    }
+    if (b.moon) {   // a moon on its circle in its planet's equator
+      const o = b.moon, ax = this.axes[b.parent], pole = ax.pole, n = ax.node, L = (o.L0 + 360 * d / o.P) * DEG, i = o.inc * DEG, m = vadd(vmul(vcross(pole, n), Math.cos(i)), vmul(pole, Math.sin(i)));
+      return vadd(this.posAt(b.parent, ms), vadd(vmul(n, o.a * Math.cos(L)), vmul(m, o.a * Math.sin(L))));
+    }
+    const p = this.kepler(KEPLER[k], T); return eclToWorld(p[0] * AU, p[1] * AU, p[2] * AU);
   },
   /* the pole and the prime meridian (IAU: W along the equator from the node Q at α0 + 90°) */
   orient(k) {
@@ -148,19 +167,32 @@ const SOL = {
     const y = ax.pole, x = ax.prime, z = vcross(x, y);
     _sm.makeBasis(_sx.set(x[0], x[1], x[2]), _sy.set(y[0], y[1], y[2]), _sz.set(z[0], z[1], z[2])); ax.q.setFromRotationMatrix(_sm);
   },
-  /* the task force's orbit at a location: position (heliocentric km) and its local frame (up = away from the body,
-     fwd = along the track, right = fwd × up). u: the orbit's phase from the clock */
+  /* the task force's place at a location on a date (any date: nothing is moved): its position (heliocentric km) and its
+     local frame (up = away from the body, fwd = along the track, right = fwd × up). The orbit's phase is from the clock.
+     c: the centre it goes round (a place of its own: itself, `free`) */
   orbit(loc, ms) {
-    const L = LOCATIONS[loc] || LOCATIONS.earth, b = BODIES[L.body], ax = this.axes[L.body];
+    const L = LOCATIONS[loc] || LOCATIONS.earth; if (!L.body) return this.adrift(L, ms);
+    const b = BODIES[L.body], ax = this.axes[L.body], c = this.posAt(L.body, ms);
     const r = L.r ? L.r * b.R : b.R + L.alt, Pd = TAU * Math.sqrt(r * r * r / b.GM);   // the period, s
     let n, m;   // two axes in the orbit's plane
     if (L.dawn) {
-      const s = vnorm(vsub(this.pos.sun, this.pos[L.body])), pp = vnorm(vsub(ax.pole, vmul(s, vdot(ax.pole, s)))), a = L.dawn * DEG, nrm = vnorm(vadd(vmul(s, Math.cos(a)), vmul(pp, Math.sin(a))));
+      const s = vnorm(vmul(c, -1)), pp = vnorm(vsub(ax.pole, vmul(s, vdot(ax.pole, s)))), a = L.dawn * DEG, nrm = vnorm(vadd(vmul(s, Math.cos(a)), vmul(pp, Math.sin(a))));
       n = vnorm(vcross(nrm, ax.pole)); m = vcross(nrm, n);
     } else { const i = L.inc * DEG; n = ax.node; m = vadd(vmul(vcross(ax.pole, n), Math.cos(i)), vmul(ax.pole, Math.sin(i))); }
     const u = TAU * (((ms - J2000_MS) / 1000 / Pd) % 1);
     const up = vadd(vmul(n, Math.cos(u)), vmul(m, Math.sin(u))), fwd = vadd(vmul(n, -Math.sin(u)), vmul(m, Math.cos(u)));
-    return { pos: vadd(this.pos[L.body], vmul(up, r)), up, fwd, right: vcross(fwd, up), r, period: Pd, body: L.body };
+    return { pos: vadd(c, vmul(up, r)), up, fwd, right: vcross(fwd, up), r, period: Pd, body: L.body, c };
+  },
+  /* a place round no body: on its own circle round the Sun, or a fixed angle ahead of a planet. Up is the ecliptic's north,
+     fwd the way it goes round the Sun */
+  adrift(L, ms) {
+    const at = t => {
+      if (L.lead) { const j = this.posAt(L.lead, t), a = L.deg * DEG, c = Math.cos(a), s = Math.sin(a); return [j[0] * c + j[2] * s, j[1], -j[0] * s + j[2] * c]; }
+      const a = L.sun.a * AU, lam = L.sun.L0 * DEG + Math.sqrt(BODIES.sun.GM / (a * a * a)) * (t - J2000_MS) / 1000, i = (L.sun.inc || 0) * DEG;
+      return [a * Math.cos(lam), a * Math.sin(lam) * Math.sin(i), -a * Math.sin(lam) * Math.cos(i)];
+    };
+    const p = at(ms), fwd = vnorm(vsub(at(ms + 3.6e6), p)), right = vnorm(vcross(fwd, [0, 1, 0])), up = vcross(right, fwd), r = vlen(p);
+    return { pos: p, up, fwd, right, r, period: TAU * Math.sqrt(r * r * r / BODIES.sun.GM), body: 'sun', c: p, free: true };
   },
   /* how much of the Sun is seen from p (0–1): the disc less what the location's body and its planet cover */
   sunSeen(p, keys) {

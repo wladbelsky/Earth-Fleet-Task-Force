@@ -18,7 +18,7 @@ are game objects drawn for the look.
 set the mood — no names, ships, factions, logos, slang or recognisable silhouettes. **Real planets and moons, yes**;
 every station, ship, faction and company is our own.
 
-Status: **stages 1 and 2 done, accepted, committed and pushed (2026-12-13): 21 classes on three lines of hull, weapons on mounts of three sizes. Stage 3 (motion, formation, transfers) is next.**
+Status: **stages 1–3 done, accepted, committed and pushed (stage 3: 2026-12-14 — transfers, the group in formation, modular stations, rock bases, the route map). Stage 4 (`SIM`, the budget, the mission board, saves) is in work.**
 
 ## Plan (stages) — keep this list, it is the source of truth
 **Stop rule: after each stage show the screenshots and STOP. Move to the next stage only when the user says so.**
@@ -36,7 +36,9 @@ is finished.
    from the start. — **done** (the user: "stage 2 on the whole: fine; after the changes commit and push").
 3. **Motion and transfers**: attitude and thrust (RCS turns, the burn, the flip at midpoint, the braking burn, the
    coast), formation, leaving orbit, arrival; scene sets for places (an orbit, an asteroid field, a station, an enemy
-   base); the route map.
+   base); the route map. — **done** (the user: "yes, good — start the next stage"; see "Transfers", "The group", "Places").
+   Asked for on the way (the user, 2026-12-13): **more kinds of station, of different sizes, up to huge ones of several
+   kilometres** — twelve built things now, 150 m to 3.5 km.
 4. **`SIM`, the budget, the mission board, saves**: a generator of missions, picked by the player or the XO, the
    summary of time away.
 5. **Peaceful missions on screen**: mining, resupply at a station, patrol, convoy, inspection.
@@ -295,21 +297,184 @@ records. A tactical overlay on a button (icons, vectors, bearing ellipses, gun z
   `?s= ?az= ?el= ?d= ?look=x,y,z ?drive=1 ?alert=1 ?fill=1 ?sun=az,el ?t=`. The harness boots it with
   `boot({ page: 'showroom.html' })`. Sheets: `-g model` (the frigate close up), `-g fleet` (every class from two
   sides), `-g lineup`.
-- **In the wallpaper** for now only by `?ship=<class>` (`&drive=1`, `&zoom=260`): one ship at the task force's place,
-  with the Sun's shadow map fitted to it (stage 3 brings the group, its formation and a shadow map that follows).
+- **In the wallpaper**: the group (see "The group"); `?ship=<class>` is a group of that one ship (`&drive=1`: drives lit in orbit).
 - To settle later with the game: which classes get which mounts as the game's balance wants; a docked escort at the
   flagship's gangways, shuttles on its deck; hull numbers and names (stage 8).
 
+## Transfers (`js/nav.js`) — stage 3
+- **The navigator owns where the group is and the game's date** (`NAV.ms`: real time in orbit, days a second on a
+  transfer). `NAV.update(dt)` gives `NAV.at` = `{ pos (heliocentric km), fwd, up, right (the group's frame), head (where
+  the bows should point), body (the one nearby), r, loc }` to the far scene (`SPACE.update(ms, at)`), the cameras
+  (`CAM.frame`) and the fleet. No drawing in it; it can be asked about any date (`SOL.posAt`, `SOL.orbit(loc, ms)`: the
+  astronomy moves nothing).
+- **A torch ship's transfer**: a burn all the way, a flip at the midpoint, a burn the other way. At `NAV.accel`
+  (0.3 m/s², 0.03 g: what the slowest ship holds for weeks) over d metres it takes Tg = 2·√(d/a): 20 h to the Moon,
+  two to four weeks to Mars, three months to Neptune — **the days the route map shows, true to the flight**.
+- **On the screen it takes minutes** (`dur` 80–300 s by the distance's logarithm, × `NAV.pace`): the distance flown is
+  x = d/2·ξⁿ in the first half (ξ the share of the burn's screen time, n 4.5–6.5 by how far the midpoint is from the
+  orbit) and its mirror in the second; the date follows from the physics (t = √(2x/a)). So the planet falls away at a
+  pace the eye follows, the weeks between are passed in a minute or two, and the arrival is slow again. (A planet near
+  at hand is seen to turn faster as the date speeds up: that is the time-lapse, and right.)
+- **The path** (`pathAt(tr, x, ms)`) hangs between the two places as they move — each end rides with its own body, so
+  the group leaves at rest beside one and arrives at rest beside the other. A straight line, with two corrections:
+  1. **It never goes through the body at either end.** If the target lies below the horizon the group leaves *level*
+     (along the horizon, towards the target: `E.f`) and pitches over to the line once clear (bent in over `E.x0`, four
+     orbit radii); the same, mirrored, when it arrives from behind the planet it is going to. (The first design left
+     along the orbit's track and turned to the target: with the target astern and below, the turn came back through
+     the planet.)
+  2. **Wherever the line would pass through the Sun, a planet or its rings it is pushed aside** (`near` walks the path
+     in short legs, each in the body's own frame — the body moves too — and takes the worst miss of each; `clear` adds
+     pushes, `tr.bumps`, a few rounds). A push has no part towards the body at an end it reaches (it would press the
+     path into it) and is nothing at the ends themselves. Held by `tests/nav.spec.js`: every pair of places on several
+     dates — no path inside a planet, the Sun's 0.08 AU or the rings; both ends joined to their orbits.
+- **The group's frame** (LOCAL) is its orbit's while it circles a body and on a transfer **turns slowly** from the one
+  orbit's to the other's (a slerp over the whole transfer's screen time): the formation never swings. **The ships
+  turn, each about her own middle** (see "The group"). `head` is the path's tangent on the way (astern first while
+  braking) and the orbit's track otherwise.
+- **Phases**: `orbit` · `align` (the plan is made for the moment the burn starts — `go()` asks the fleet how long the
+  slowest ship needs for the turn — and the ships turn to where the path leaves) · `burn1` · `flip` (drives out; waits
+  for the fleet's word, `FLEET.aligned()`) · `burn2` · `arrive` (drives out, back along the track) · `orbit`.
+- **Places** (`LOCATIONS`, js/sol.js): an orbit round a body (as stage 1), or **a place of its own**: `sun: { a, L0,
+  inc }` a circle round the Sun (the belt's claim), `lead: 'jupiter', deg: 60` a point that far ahead of a planet (the
+  Trojans). `set`: what stands there (see "Places"). Twenty-five places.
+- **Stage 3 has no game yet, so the group tours** (`NAV.tour`, the property `tour`, `?tour=0`): after `NAV.stay` s in
+  orbit it leaves for a place drawn at random, known half a stay ahead (`NAV.next`: the map names it). `?to=mars`
+  leaves at once; `jumpTo(loc)` (the property `location`, the tests) puts the group somewhere with no transfer. Stage 4's
+  mission board takes this over.
+- **Found on the way: `SKY.expo` was never set** (stage 1: the assignment stood at the end of a comment). The planets
+  were drawn at full exposure everywhere while the ships were dimmed by it. Set now: Jupiter × 0.74, Saturn × 0.67,
+  Neptune × 0.54 against stage 1's sheets — **the user was told; if the old brightness is wanted, it is the exponent in
+  `SPACE.update` (0.18)**.
+
+## The group (`js/fleet.js`) — stage 3
+- **Six ships by default** (`GROUP`, `?group=flagship,frigate,…`; stage 4 makes it the game's): flagship, destroyer, two
+  frigates, corvette, tanker — each at her slot in LOCAL (`FLEET.SLOTS`, her middle; 350–660 m from the flagship). **No
+  ship lies along the line of thrust behind another** (150 m across it at least: a plume is half a kilometre long) and
+  each has room to turn end for end. The formation is tight for the look: escorts a kilometre off were specks.
+- **Newtonian, and seen to be.** A ship turns about her own middle on her reaction jets: they fire to start the turn
+  and again, the other way, to stop it; between the two she coasts round. **How fast she may turn is set by her
+  length** — the crew at her ends must bear it, ω²·L/2 ≤ 2.5 m/s² — so a corvette goes end for end in 20 s, a frigate
+  in 25, the flagship in 45; the flip is a set piece of most of a minute, each ship starting a moment apart and
+  turning about her own axis. The rate she aims for is the one she can still stop from (`√(2·a·θ)`), gentle over the
+  last of it (no hunting about the mark).
+- **The drive** lights only when she points where the burn wants her, a moment after her neighbours, is kept while the
+  path bends under her, and is out before she turns (`pend`: told to turn, drive not yet out).
+- **The jets** are one instanced mesh for the whole group (`FLEET.jets`): a cone of cold gas at every nozzle that
+  fires — those whose push turns her the way she is being turned (`tq`: each nozzle's torque about her middle; the
+  blocks are recorded as the hull is written, `S.rcs`, five nozzles a block). In orbit a ship now and then rolls
+  slowly (an even heat on her skin).
+- **The Sun's shadow map is one for the scene**, fitted every frame to what the camera's shot is of (`CAM.focus` →
+  `updateLights`): a ship outside it is lit without shadows (far off, or out of the frame). Its bias follows its texel.
+- **A drive's plume carries nothing of its size in its shader** (its uv says how far along it a point is): every
+  drive of every ship is the same two programs — a ship that comes later, moored at a station, makes no shader.
+
+## Places: what stands beside the group (`js/sets.js`, `js/stations.js`) — stage 3
+- **A set is built when the group is bound for its place and let go when it has left** (`SETS.at`, `clear`: a
+  wallpaper runs for days). It hangs in the near scene in the place's frame and **stays behind when the group leaves**
+  (`SETS.update`: where the place is, seen from the group) — a station falls astern as the drives light and grows
+  ahead on the way in; past `SETS.FAR` it is hidden. What is at the other end is built at the flip.
+- **`rocks`** (the belt's claim): a worked asteroid 1.7 km through some kilometres off, five of a few hundred metres,
+  a cloud of rubble; all turning slowly; three strobes mark the claim. A rock is a sphere pushed out and in by noise
+  and craters in JS (`rockShape` → `rockGeo`, normals from the surface beside each vertex), **two materials for every rock
+  there will ever be** (`rockMaterial`, `ROCKMAT`: the rubble's, instanced, and a great rock's with the grain of its
+  surface worked into the light), made once, never let go (`userData.keep`: the disposers pass them by) and drawn
+  under the splash — a like material made anew is not sure to come out as the same program (three numbers a shader's
+  uniforms as it meets them), and the rule is that no shader is made after the start.
+- **The built things** (`STATIONS[key] = { name, who, build }`, js/stations.js) are written with the ships' kit and
+  returned as a ship is (`setEnd` = `shipEnd` + `kids`: real ships moored to it by `moorKid`, ticked and let go with
+  it; `heat`: how warm its radiators run). **Of every size (the user: "more kinds, different sizes, up to huge ones of
+  several kilometres")**:
+
+  | key | where | who | size | what tells it apart |
+  |---|---|---|---|---|
+  | `relay` | Neptune | Earth | 160 m | nobody aboard: a small hull, a mast with three great dishes |
+  | `outpost` / `vigil` | Uranus / Mercury | Earth / Covenant | 250 m | a trunk, one small wheel, two wings; a corvette / a guardship at its berth (one builder, two palettes) |
+  | `depot` | Europa | Consortium | 540 m | three banks of great tanks on a spine, fuelling booms, a tanker alongside |
+  | `hold` | Venus | Covenant | 700 m | a keep of bronze slabs, siege guns, a drum round its waist, two bastions, the zone's red lights on booms |
+  | `works` | Ceres | Consortium | 850 m | a ring of jaws with a rock in its grip, three furnaces, great hot radiators, rings of ore pods |
+  | `yard` | Earth | Earth | 920 m | a trunk, two wheels turning against each other, solar wings, a building dock with a frigate in it |
+  | `den` | the Trojans | raiders | 900 m | a rock and what they bolted to it: a terrace of old tanks, a reactor on a mast, a boom with a hulk alongside, pads, guns on plates |
+  | `port` | the Moon | civil | 1.4 km | two great wheels, a terminal drum banded with glass, a spire of eighteen berths with haulers on them, racks of cargo |
+  | `ring` | Earth | Earth | 2.1 km across | **a city that turns**: a rim a kilometre out (a turn in 63 s: full weight), the spindle with docks, wings, tanks |
+  | `watch` | Titan | Covenant | 2.7 km | the Covenant's seat: an armoured drum 660 m through that turns whole between two keeps |
+  | `anchorage` | Mars | Earth | 3.5 km | three trunks end to end, four wheels, eight wings, berths, two building docks side by side, a battleship in one |
+
+  **A new station is the common parts with other numbers, or one new part**: `stTrunk` (an armoured trunk with its
+  bands, plates, windows, thrusters, guns), `stTower`, `habWheel` (R, segments, width, thickness, period), `solarWing`,
+  `stTanks`, `stAft` (the reactor), `stBerths`, `stDock` (the cage of box girders with its cranes). On the low preset
+  the largest moor fewer ships. A set stands off the group by its own size (`SETS.DIR`).
+- **Spin is the only weight** here too: every wheel's period is chosen for its radius (ω²R: 0.4–1 g on the rim), and
+  what does not turn (docks, wings, tanks) is weightless.
+- The showroom shows them (`?s=yard`). `tests/fleet.spec.js`: each is built at its place, clear of the formation, a
+  subject for the cameras, and let go (nothing piles up); a station falls astern and comes up ahead.
+- **Measured on the UHD 770 PC** (the Browser pane, WebGPU, the low preset, 1024 × 768, 2026-12-14): the group of six
+  over the Earth — GPU 7.7 ms a frame (0.38 M triangles); the heaviest place, the anchorage with the group — GPU 11 ms,
+  p95 14 (1.04 M triangles, 250 draw calls). The start at the anchorage takes about 15 s (the maps, the group, the
+  station, every shader). Not measured: 1080p and above on either PC, Wallpaper Engine itself.
+- Not done, to look at with the user: the den's structures are small against its rock; the Covenant's two are plain at
+  a distance (slabs); nothing moves between a station and the group yet (stage 5: boats, docking).
+
+### Stations are modular (the user, 2026-12-14) — this replaces the fixed drawings described above
+The user, of the first eleven: "is there any variety among the stations? if not, cut them into modules and build from
+those; and I saw no defence module". There was none — each was one drawing. Now:
+- **`buildStation(recipe)`** (js/stations.js) lays modules end to end along +X; **`stationPlan(type, seed)`** writes the
+  recipe from a seeded stream: which modules, how many, how large, **in what order** — inside what a type must have (a
+  yard always ends in a dock, a port in its spire; anything with a crew carries a defence module). **The same type from
+  another seed is another station**; a place names its seed (`SETS.SEED`). Showroom: `?s=yard&seed=3`, the VARIANT button.
+- **Modules** (`MOD[name] = { len, make, def }`): `aft` (the reactor), `tanks`, `power` (radiators), `hab` (decks, the
+  tower), `wheel` (one or a pair), `solar`, `berths` (with the ships that lie at them; `boom`: fuelling booms), `dock`,
+  `docks2`, `spire`, `mast`, `cargo`, `terminal`, `greatring`; the Consortium's `pods`, `furnaces`, `jaws`; the
+  Covenant's `blades`, `keep`, `waistdrum`, `bastions`, `prow`, `greatdrum`. Three trunk styles: `armour` (`stTrunk`),
+  `smooth` (`smTrunk`, the Consortium), `slab` (the Covenant: its modules are written for one keep and made larger or
+  smaller whole, `c.k`).
+- **Defence modules**: `battery` (an armoured drum thicker than the trunk, a great turret on a plinth to each side —
+  L on a large station, M on a small — lesser guns and missile cells between), `cells` (a drum of missile hatches),
+  the Covenant's `keep` and `bastions` (siege guns on plinths). Every station but the unmanned relay has one or more
+  (`S.defence`). And **gun platforms** (`buildPlatform`): 88 m armoured blocks with a great turret, standing off a
+  station by themselves (`plan.plats`: 1–4; js/sets.js places them above and below it).
+- Types and sizes now: relay 190–270 m · outpost 410–440 · vigil 350–400 · depot 570–660 · works 0.8–1.1 km · hold
+  0.9–1.1 km · yard 1.3–1.5 km · port 1.45–1.6 km · ring 2.5 km (its rim 1.8–2.2 km across) · anchorage 3.4–3.5 km ·
+  watch 3.6–4.2 km.
+- **Rocks built on** (`js/bases.js`, `buildRockBase(basePlan(type, seed))`): the raiders' `den` (a rock of 0.8 km) and
+  `lair` (0.5 km, at Mars's Trojans), the Consortium's `mine` (1.1 km: the belt claim's worked asteroid, rubble round
+  it). The user, of the first den: "the buildings are small and the rock runs over them — more of them, lifted clear,
+  and a large quarry (not on every base)". So **everything stands on a deck on legs** (`site`: the deck is put above
+  the highest ground under its whole footprint, each leg as long as its own place needs — the ground is felt in the
+  rock's own proportions, `SQ`), sites are dealt to places spread over the rock (habitats, a reactor mast, a boom with
+  a ship alongside, pads, stores under a crane, guns on plates: 18–20 on the den), and **the quarry** is cut into the
+  rock's own shape (`rockShape` `pits`: a floor and benches with sloped faces; cut rock is paler — the geometry's
+  `color`, read by the rocks' material) with lights along every bench, drill rigs, a bucket-wheel excavator, a bridge
+  crane across it, a closed conveyor up to the works on its rim. The den (most seeds) and the mine have one; the lair none.
+- Held by `tests/fleet.spec.js`: seeds give different stations and the same seed the same; every crewed type carries a
+  defence module; platforms stand clear of the station and the formation; on a rock base next to nothing is below the
+  ground but the legs' feet, the den has a quarry and more sites than the lair.
+
+## The route map (`js/chart.js`) — stage 3
+- A 2-D canvas in a corner (`#chart`; the property `routemap`, `?map=0`), drawn four times a second: looking down on
+  the ecliptic, the orbits, the bodies on the game's date, **the trajectory as it will be flown** (each point on the
+  date the group is there, so the line ends where the target *will be*), the flown part solid, the rest dashed, the
+  group an arrow. On a trip inside one planet's family (the Earth to the Moon) the chart is that planet's.
+  Under it: the day of the flight of its days (hours for a short hop), the distance to go, the speed, 0.03 g, the date.
+  In orbit: the Sun's chart, the place's name, where next and when.
+- Words in American English, plain (the interface's rule). `TASK FORCE 7` is a placeholder until the game names it.
+
 ## Cameras (`js/camera.js`)
-- The near scene (ships, 1 unit = 1 m) hangs in `LOCAL`, the task force's own frame (+Y up away from the body, +X
-  along the track). The far camera (`SPACE.cam`) shares the near camera's turn and field of view every frame.
-- **`cine`** (default): `CAM.next` draws a shot by weight among those that make sense: `planet` (close: the limb low
-  across the frame; over the night side it looks to the lit limb; far: the whole disc off centre, the field of view
-  narrowed to it, the disc's pole up so its bands lie level), `sun` (the Sun just over the limb), `body` (a neighbour
-  bigger than 0.15°), `stars`. Each drifts slowly; a short fade between shots (`CAM.fade` → `PIPE.fade`). `?shot=`
-  (`CAM.force`) fixes the kind, `?shotlen=` the length.
-- **`iso`**: the siblings' orthographic view (static / orbit / drift round the local vertical, `?iso=`, `?az=`); the far
-  camera tilts further down when a far-off planet would fall out of the frame (an orthographic view has no horizon).
+- The near scene (ships, 1 unit = 1 m) hangs in `LOCAL`, the group's own frame (js/nav.js: +X the way it goes, +Y up
+  away from the body). The far camera (`SPACE.cam`) shares the near camera's turn and field of view every frame.
+- **`cine`** (default): **a shot has a subject and a background.** The subject (`CAM.subjects()`): one ship, the whole
+  group, what stands at the place, or the whole scene (group and station) — the camera stands off it by its size
+  (`fill`), set off the frame's middle. The background says which way it looks, drawn by weight among what makes sense:
+  `planet` (close: the limb low across the frame, over the night side towards the lit limb; far: the whole disc, the
+  field narrowed to it, its pole up), `sun` (over the limb in orbit; anywhere else simply sunward), `body` (a
+  neighbour bigger than 0.15°, or where the group is bound), `stars`, `ahead`. Each drifts slowly; a short fade between
+  shots. A camera's place is tried until it is in no hull and none stands between it and its subject (`free`); the
+  near plane goes as far out as the nearest hull lets it (`clip`).
+- **The navigator's phases cut to shots of their own** (`watch`): leaving — the group against the planet it falls away
+  from; the flip — the whole group; the last half minute of the braking burn — the place ahead growing.
+- `?shot=` fixes the background, `?sub=scene|set|group|<class>` the subject, `?shotlen=` the length (sheets, tests).
+- **`iso`**: the siblings' orthographic view of the whole group — and of the station with it, where there is one
+  (static / orbit / drift, `?iso=`, `?az=`); the far camera tilts further down when a far-off planet would fall out of
+  the frame.
 
 ## Stack & layout
 - The siblings' stack: plain JS, `'use strict'` classic scripts sharing **global** scope (no modules; top-level names
@@ -324,20 +489,26 @@ records. A tactical overlay on a button (icons, vectors, bearing ellipses, gun z
   output transform (ACES, sRGB) after it. **The canvas has no multisampling and no depth** — each pass multisamples
   itself (`CFG.samples`). **Shaders are warmed one pass after the other** (two `compileAsync` at once break three's state and,
   on WebGPU, left the pipeline invalid).
-- Load order: `core → sol → maps → planets → space → hull → ships → camera → main` (the showroom: `core → sol → maps → planets → hull → ships → showroom`).
+- Load order: `core → sol → maps → planets → space → hull → ships → sets → stations → bases → nav → fleet → camera → chart → main` (the showroom: `core → sol → maps → planets → hull → ships → sets → stations → bases → showroom`).
 
 | File | Contents |
 |---|---|
 | `js/core.js` | utils (`V3`, `rand`, `clamp`, `lerp`, `smoothstep`, `seeded`…), `CFG`, the quality presets (`gpuName`, `weakGPU`, `CFG.low` / `samples` / `dpr` / `stars`, `CFG.perf`), canvas textures `TEX` (glow, glare) |
-| `js/sol.js` | `AU`, `KEPLER`, `BODIES` (radius, flattening, pole, spin, moon orbits, GM, rings, atmosphere), `LOCATIONS`, vector helpers (`vsub`, `vnorm`…), `eqDir`, `SOL` (`update(ms)`, `pos`, `axes`, `orbit(loc, ms)`, `sunSeen`), `discOverlap` |
+| `js/sol.js` | `AU`, `KEPLER`, `BODIES` (radius, flattening, pole, spin, moon orbits, GM, rings, atmosphere), `LOCATIONS` (orbits, places of their own, their sets), vector helpers (`vsub`, `vnorm`…), `eqDir`, `SOL` (`update(ms)`, `posAt(k, ms)`, `pos`, `axes`, `orbit(loc, ms)`, `adrift`, `sunSeen`), `discOverlap` |
 | `assets/planets/maps.js` | `MAP_V`, `MAP_FILES`: the real maps by body and kind (far / low / high); beside it the maps themselves, each packed as `<name>.jpg.js` / `.png.js` |
 | `js/planets.js` | `SKY` uniforms, `surface` (procedural surfaces), `bodyMaterial`, `cloudMaterial`, `ATMOS` + `atmosMaterial`, `RING_PROFILES` / `ringData` / `ringMaterial`, `sunMaterial`, `GAL`, `buildStars`, `milkyWay` / `buildMilkyWay` |
-| `js/space.js` | `SQUEEZE_K`, `FAR_PLANE`, `SKY_R`, `squeeze`, `MAPS`, `DOTS`, `SHINE`, `MAP_WAIT` / `MAPDATA` (a packed map's script calls it), `SPACE` (`image`, `loadMap`, `loadMaps`, `near`, `swapBack`, `build`, `makeBody`, `setLocation` → a promise, `update(ms)`, `dirTo`) |
+| `js/space.js` | `SQUEEZE_K`, `FAR_PLANE`, `SKY_R`, `squeeze`, `MAPS`, `DOTS`, `SHINE`, `MAP_WAIT` / `MAPDATA` (a packed map's script calls it), `SPACE` (`image`, `loadMap`, `loadMaps`, `near`, `swapBack`, `build`, `makeBody`, `setBody` / `setLocation` → a promise, `update(ms, at)`, `dirTo`) |
 | `js/hull.js` | `HK`, `HULL` (the geometry kit), `hullUniforms`, `hullMaterial`, `plumeMesh` |
 | `js/ships.js` | the palettes, `MOUNTS` / `barbette` / `WEAPONS` / `FITS`, `rcsBlock`, `hatch`, `shipBegin` / `shipEnd`, the sections (`sec…`), `juryRig`, `addCrane`, `bigDoor`, `gangway`, `mooringArm`, the builders (`buildFrigate`, `buildCorvette`, `buildDestroyer`, `buildHauler`, `buildTug`, `buildMiner`, `buildShuttle`, `buildDrone`, `buildFlagship`, `buildTender`, `buildSlab`, `buildOutrigger`), `SHIPS`, `buildShip` |
-| `js/showroom.js`, `showroom.html` | `SHOW`: one ship in the light of space, buttons and URL parameters |
-| `js/camera.js` | `LOCAL`, `CAM` (`init`, `resize`, `setMode`, `frame`, `update`, `cine` / `next` / `aim`, `iso` / `isoTilt`, `place`, `local`) |
-| `js/main.js` | URL parameters, WE properties, `init`, `buildProbe` (`?probe=1`: a grey test hull for the light, not a ship of ours), `warm` / `settle`, `PIPE` (`initPipeline`, `updatePipeline`, `renderFrame`), `updateLights`, `frame`, `step`, `VSYNC`, `RES`, `AUTOQ`, `PERF` / `GPU` / `perfFlags` / `perfReport`, `PERFUI` |
+| `js/sets.js` | `vnoise`, `rockShape` / `rockAt` / `rockGeo` / `rockMaterial`, `SETS` (`init`, `at(loc)`, `rocks`, `add`, `spin`, `clear`, `update`, `subjects`) |
+| `js/stations.js` | the parts (`habWheel`, `solarWing`, `stTrunk`, `smTrunk`, `stTower`, `stTanks`, `stAft`, `stDock`, `fuelBoom`, `moorKid`, `setEnd`), `MOD` (the modules), `buildStation`, `stationPlan`, `buildPlatform`, `STATIONS` |
+| `js/bases.js` | `basePlan`, `buildRockBase` (`site`, the sites, the quarry) |
+| `js/nav.js` | `NAV`: the date, the place, the transfer (`init`, `jump`, `go`, `plan`, `end`, `anchor`, `pathAt`, `when`, `near`, `clear`, `update`, `frame`, `pick`) |
+| `js/fleet.js` | `FLEET`: the group in formation (`init`, `add`, `pose`, `order`, `reset`, `aligned`, `turnTime`, `update`, `draw`, `subjects`) |
+| `js/chart.js` | `CHART`: the route map (`init`, `show`, `size`, `tick`, `orbit`, `line`, `draw`) |
+| `js/showroom.js`, `showroom.html` | `SHOW`: one ship — or a station — in the light of space, buttons and URL parameters |
+| `js/camera.js` | `LOCAL`, `CAM` (`init`, `resize`, `setMode`, `frame`, `subjects`, `all`, `update`, `cine` / `watch` / `cue` / `next` / `look` / `aim` / `free` / `clip` / `dist`, `iso` / `isoTilt`, `place`, `local`, `focus`) |
+| `js/main.js` | URL parameters, `GROUP`, WE properties, `init`, `jumpTo`, `buildProbe` (`?probe=1`: a grey test hull in place of the group), `warm` / `settle`, `PIPE` (`initPipeline`, `updatePipeline`, `renderFrame`), `updateLights`, `frame`, `step`, `VSYNC`, `RES`, `AUTOQ`, `PERF` / `GPU` / `perfFlags` / `perfReport`, `PERFUI` |
 | `project.json` | Wallpaper Engine: title, properties (`applyUserProperties` in main.js reads each) |
 | `tests/`, `tools/test.ps1` | Playwright in Docker (SwiftShader, WebGL 2 backend); `tools/preview.spec.js` renders the review sheets |
 
@@ -366,16 +537,19 @@ records. A tactical overlay on a button (icons, vectors, bearing ellipses, gun z
 - Browser preview: `python -m http.server 8773` in this folder (the launch config `eftf` in
   `PycharmProjects/.claude/launch.json`) → `http://localhost:8773/`. URL parameters: `?loc=saturn`, `?cam=iso`,
   `?iso=orbit`, `?az=60`, `?zoom=150`, `?shot=planet|sun|body|stars`, `?shotlen=60`, `?q=low|high|auto`, `?aa=0`, `?res=0.7`,
-  `?fps=0`, `?perf=60`, `?tm=agx`, `?exp=1.2`, `?bloom=0`, `?maps=full|far|off`,
+  `?fps=0`, `?perf=60`, `?tm=agx`, `?exp=1.2`, `?bloom=0`, `?maps=full|far|off`, `?group=flagship,frigate`, `?tour=0`, `?to=mars`,
+  `?stay=60`, `?pace=0.3`, `?sub=scene|set|group|frigate`, `?map=0`, `?drive=1`,
   `?date=2026-01-03T10:00Z` (the sky's date at the start), `?ts=N` (time scale), `?gl=webgl2`, `?probe=1`, `?gputime=1`.
 - WE: "Open from File" → `project.json`.
 - Tests: `powershell -ExecutionPolicy Bypass -File tools/test.ps1 [file / -g pattern]` (Playwright in Docker, no local
   Node, the volume `eftf-node-modules`; `$env:SEED = N`). The harness (`tests/support/harness.js`): seeded
   `Math.random`, a fixed date (the sky starts there and runs on sim time), no `requestAnimationFrame` (`wp.sim(sec)`),
+  the group kept at its place (`tour=0`) unless the query sends it somewhere, the route map laid on a sheet's JPEG,
   `__t.render()`, `__t.stats(lit)` (mean colour, spread, share of lit pixels), `wp.shot(file)`.
 - Review sheets: `tools/test.ps1 -c tools/preview.config.js [-g "loc|iso|shot|earth|low"]` → `test-results/*.jpg` (every
   location, the isometric view, the other shot kinds, the probe in the light, the low quality, the Earth's night), with
-  the fine maps. **A plain test run empties `test-results/`**: render the sheets after it.
+  the fine maps. Stage 3: `-g trip` (a transfer frame by frame, three of them), `-g set` (what stands at the places),
+  `-g group` (the formation), `-g station` (the built things in the showroom). **A plain test run empties `test-results/`**: render the sheets after it.
 - `tools/filecheck.ps1`: the wallpaper opened from the disk (`file://`) under a browser's strict rules — what maps came,
   whether their pictures may go into textures, what the console said. Run it after touching how anything is loaded.
 - `repo.spec.js` checks the cache-buster, the load order line above, the three.js version and the dropdown labels.
@@ -387,7 +561,7 @@ records. A tactical overlay on a button (icons, vectors, bearing ellipses, gun z
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=8`.
+  (WE's CEF caches aggressively). Current: `v=34`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

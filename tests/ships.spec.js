@@ -40,7 +40,7 @@ test('a ship in the wallpaper: lit by the Sun, and no shader is made after the s
   await wp.run(() => { const P = renderer._pipelines, f = P.getForRender.bind(P); window.__late = []; P.getForRender = (e, t) => { const n0 = P.programs.vertex.size + P.programs.fragment.size, r = f(e, t); if (P.programs.vertex.size + P.programs.fragment.size > n0) __late.push(`${e.material && e.material.type} ${e.object.name || e.object.type} t ${T.toFixed(0)}`); return r; }; });
   for (let i = 0; i < 20; i++) { await wp.sim(2); await wp.run(() => __t.render()); }
   expect(await wp.run(() => __late)).toEqual([]);
-  expect(await wp.run(() => ({ ship: !!SHIP, shadow: sunLight.castShadow, drive: SHIP.drive }))).toEqual({ ship: true, shadow: true, drive: 1 });
+  expect(await wp.run(() => ({ ships: FLEET.ships.map(s => s.key), shadow: sunLight.castShadow, drive: FLEET.ships[0].S.drive }))).toEqual({ ships: ['frigate'], shadow: true, drive: 1 });
 });
 
 /* the kit: every part's triangles are wound the way their normals say (a face wound the other way is not drawn), and

@@ -4,9 +4,9 @@
    depth (each scene pass multisamples itself, CFG.samples), colour management with ACES at the end, the frame limit
    (VSYNC), the resolution that follows the frame rate (RES), the quality measured on an unknown card (AUTOQ), every
    shader made under the splash and a few frames waited for (warm, settle), perfReport / ?perf=N. */
-let renderer, nearScene, sunLight, hemi, probe = null, SHIP = null;   // SHIP: ?ship=frigate puts one ship at the task force's place (stage 2: to see a model in the real light; stage 3 brings the group)
+let renderer, nearScene, sunLight, hemi, probe = null;
 let T = 0, paused = false, fpsLimit = 60, lastMs = 0, ready = false, shadersReady = false, shadersAll = false;
-let EPOCH0 = Date.now();   // the date at T = 0: the sky's clock runs from here (real time; ?date= sets another)
+let EPOCH0 = Date.now();   // the date at the start (?date= sets another); from there on the date is the navigator's (NAV.ms): real time in orbit, days a second on a transfer
 
 /* ---- URL test parameters (browser preview) ---- */
 const QS = QS0;
@@ -20,6 +20,11 @@ if (QS.has('bloom')) CFG.bloom = QS.get('bloom') !== '0';
 if (QS.has('date')) { const d = Date.parse(QS.get('date')); if (Number.isFinite(d)) EPOCH0 = d; }
 if (QS.has('fps')) fpsLimit = parseFloat(QS.get('fps')) || 0;   // 0: no limit (to measure)
 const TIME_SCALE = Math.max(1, Math.round(parseFloat(QS.get('ts') || '1')));
+/* the group: ?group=flagship,frigate,… (?ship=frigate: one ship, as stage 2's sheets ask); ?probe=1: none. Where it goes: ?tour=0 stays,
+   ?to=mars leaves for there at once, ?stay=60 the seconds in orbit between trips, ?pace=0.3 a transfer's screen time ×; ?drive=1 the drives lit in orbit (sheets) */
+const GROUP = QS.get('probe') === '1' ? [] : (QS.get('group') || QS.get('ship') || 'flagship,destroyer,frigate,frigate,corvette,tanker').split(',').filter(k => SHIPS[k]);
+if (QS.has('tour')) NAV.tour = QS.get('tour') !== '0'; if (QS.has('stay')) NAV.stay = parseFloat(QS.get('stay')) || 150; if (QS.has('pace')) NAV.pace = clamp(parseFloat(QS.get('pace')) || 1, 0.05, 4);
+if (QS.has('map')) CFG.map = QS.get('map') !== '0'; FLEET.force = QS.get('drive') === '1';
 
 /* ---- Wallpaper Engine properties ---- */
 window.wallpaperPropertyListener = {
@@ -32,7 +37,9 @@ window.wallpaperPropertyListener = {
     if (has('isocamera')) CFG.isoMode = p.isocamera.value;
     if (has('cameraangle')) CFG.isoAngle = p.cameraangle.value;
     if (has('rotationspeed')) CFG.isoSpeed = p.rotationspeed.value;
-    if (has('location')) CFG.loc = p.location.value;
+    if (has('location') && p.location.value !== CFG.loc) { CFG.loc = p.location.value; CFG.locNew = true; }
+    if (has('tour')) NAV.tour = !!p.tour.value;
+    if (has('routemap')) CFG.map = !!p.routemap.value;
     if (has('bloom')) CFG.bloom = p.bloom.value && CFG.perf.bloom !== false;
     if (has('quality')) {   // the presets build the sky and the spheres: a change starts the page again (kept, since WE gives its properties once)
       const q = ['auto', 'low', 'high'].includes(p.quality.value) ? p.quality.value : 'auto'; let was = null;
@@ -46,8 +53,11 @@ window.wallpaperPropertyListener = {
 };
 function applySettings() {
   if (!ready) return;
-  if (SPACE.loc !== CFG.loc) { SPACE.setLocation(CFG.loc); CAM.shot = null; }
-  CAM.setMode(CFG.cam); updatePipeline(); resize();
+  if (CFG.locNew) { CFG.locNew = false; jumpTo(CFG.loc); }
+  CAM.setMode(CFG.cam); updatePipeline(); resize(); CHART.show();
+}
+/* the group put at a place at once (the property `location`; the tests): no transfer */
+function jumpTo(loc) { NAV.jump(loc); const maps = SPACE.setLocation(NAV.loc); SETS.at(NAV.loc); CAM.shot = null; CAM.seen = ''; return maps;
 }
 
 /* ---- init: the far scene is built once the maps are in (none: at once), then the renderer, then the shaders ---- */
@@ -61,16 +71,16 @@ function init() {
   sunLight = new THREE.DirectionalLight(0xfff4e6, 1); nearScene.add(sunLight, sunLight.target);
   hemi = new THREE.HemisphereLight(0x060810, 0x000000, 0); nearScene.add(hemi);   // planetshine from below (hemi.position = the local vertical)
   if (QS.get('probe') === '1') { probe = buildProbe(); LOCAL.add(probe); }
-  if (QS.has('ship')) {
-    SHIP = buildShip(QS.get('ship')); LOCAL.add(SHIP.group); SHIP.drive = SHIP.heat = QS.get('drive') === '1' ? 1 : 0;
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; sunLight.castShadow = true; sunLight.shadow.mapSize.set(CFG.low ? 2048 : 4096, CFG.low ? 2048 : 4096); sunLight.shadow.bias = -0.0004; sunLight.shadow.normalBias = 0.06;
-    const R = SHIP.R, c = sunLight.shadow.camera; Object.assign(c, { left: -R, right: R, top: R, bottom: -R, near: 5000 - R * 3, far: 5000 + R * 3 }); c.updateProjectionMatrix();
+  if (GROUP.length) {   // the Sun's shadow map: one for the scene, fitted every frame to what the camera's shot is of (updateLights)
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; sunLight.castShadow = true; sunLight.shadow.mapSize.set(CFG.low ? 2048 : 4096, CFG.low ? 2048 : 4096); sunLight.shadow.bias = -0.0004;
+    FLEET.init(GROUP);
   }
+  SETS.init(); NAV.init(CFG.loc, EPOCH0);
   SPACE.loadMaps().then(() => {
-    SPACE.build(); CAM.init(); return SPACE.setLocation(CFG.loc);
+    SPACE.build(); CAM.init(); SETS.at(NAV.loc); return SPACE.setLocation(NAV.loc);
   }).then(() => {
     initPipeline(); updatePipeline();
-    ready = true; addEventListener('resize', resize); resize(); step(0); PERFUI.init();
+    ready = true; addEventListener('resize', resize); resize(); step(0); PERFUI.init(); CHART.init(); if (CFG.locNew) applySettings(); if (QS.has('to')) NAV.go(QS.get('to'));
     return renderer.init();
   }).then(() => { GPU.webgpu = !!renderer.backend.isWebGPUBackend; return warm(); }).then(settle).then(() => { shadersReady = true; renderer.setAnimationLoop(frame); }, e => {
     console.error('renderer could not start', e); const s = document.querySelector('#splash .s'); if (s) s.textContent = 'NO WEBGPU / WEBGL 2 — CANNOT RENDER';
@@ -128,10 +138,12 @@ function renderFrame() { PIPE.near.camera = CAM.view; PIPE.fade.value = CAM.fade
 /* ---- the light on the near scene: the Sun (dimmed with distance, cut by an eclipse) and the planet below ---- */
 const _shine = new THREE.Color(), _u3 = new V3();
 function updateLights() {
-  const s = SKY.sun.value; sunLight.position.copy(s).multiplyScalar(5000); sunLight.target.position.set(0, 0, 0);
-  sunLight.intensity = 3.2 * SPACE.expo * SPACE.seen;
+  const s = SKY.sun.value, f = CAM.focus, R = Math.max(40, f.R * 1.04), sc = sunLight.shadow.camera;
+  sunLight.position.copy(s).multiplyScalar(R * 3 + 100).add(f.p); sunLight.target.position.copy(f.p);   // the shadow map holds what the shot is of; a ship outside it is lit without shadows (far off, or out of the frame)
+  if (sc.right !== R) { Object.assign(sc, { left: -R, right: R, top: R, bottom: -R, near: 50, far: R * 6 + 150 }); sc.updateProjectionMatrix(); sunLight.shadow.normalBias = 0.8 * 2 * R / sunLight.shadow.mapSize.x; }
+  sunLight.intensity = 3.2 * SPACE.expo * SPACE.seen; if (FLEET.U) FLEET.U.value = 0.3 + 0.7 * SPACE.seen;
   const ob = SPACE.orbit, up = _u3.set(...ob.up), lit = clamp(0.5 - 0.5 * up.dot(s), 0, 1), solid = 1 - Math.cos(SPACE.rho);   // how much of the sky the planet fills, how much of it is day
-  hemi.position.copy(up); hemi.groundColor.copy(_shine.setHex(SHINE[LOCATIONS[SPACE.loc].body] || 0x808080)).multiplyScalar(lit * solid * 1.4); hemi.intensity = 2.4 * SPACE.expo;
+  hemi.position.copy(up); hemi.groundColor.copy(_shine.setHex(SHINE[SPACE.body] || 0x808080)).multiplyScalar(lit * solid * 1.4); hemi.intensity = 2.4 * SPACE.expo;
 }
 
 /* ---- main loop ---- */
@@ -147,10 +159,10 @@ function frame(ms) {
 function step(dt) {
   T += dt;
   if (splash && shadersReady && T > 0.6) { const s = splash; splash = null; s.classList.add('off'); setTimeout(() => s.remove(), 700); }
-  SKY.time.value = T; SPACE.update(EPOCH0 + T * 1000);
-  if (SHIP) SHIP.tick(dt, { drive: QS.get('drive') === '1' ? 1 : 0, alert: QS.get('alert') === '1', T });
+  SKY.time.value = T; NAV.update(dt); SPACE.loc = NAV.loc; SPACE.update(NAV.ms, NAV.at);
+  CAM.frame(NAV.at); FLEET.update(dt, T); SETS.update(dt, T);
   CAM.update(dt);
-  updateLights();
+  updateLights(); CHART.tick(dt);
 }
 
 /* the frame limit (../pit-wall): Wallpaper Engine's own (applyGeneralProperties), else 60 (a browser draws 165 a second on a 165 Hz
@@ -209,7 +221,7 @@ function perfReport(sec = 30) {
     PERF.recs.splice(PERF.recs.indexOf(r), 1);
     const avg = a => a.length ? +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(2) : null, p95 = a => a.length ? +[...a].sort((x, y) => x - y)[Math.floor(a.length * 0.95)].toFixed(2) : null, top = a => a.length ? +Math.max(...a).toFixed(1) : null;
     const out = { backend: GPU.webgpu ? 'WebGPU' : 'WebGL 2', preset: CFG.low ? 'low' : 'high', quality: CFG.quality, samples: CFG.samples, bloom: CFG.bloom, size: `${renderer.domElement.width}x${renderer.domElement.height}`,
-      resolution: avg(r.res), fpsLimit, cam: CFG.cam, loc: SPACE.loc, frames: r.frame.length,
+      resolution: avg(r.res), fpsLimit, cam: CFG.cam, loc: NAV.loc + ' ' + NAV.phase, ships: FLEET.ships.length, frames: r.frame.length,
       fps: r.frame.length ? +(1000 / avg(r.frame)).toFixed(1) : 0, frameMs: avg(r.frame), frameMsP95: p95(r.frame), frameMsMax: top(r.frame),
       hitches: r.frame.filter(t => t > 1.5 * 1000 / (fpsLimit > 0 ? fpsLimit : 60)).length, simMs: avg(r.sim), simMsMax: top(r.sim), drawMs: avg(r.draw), drawMsP95: p95(r.draw), drawMsMax: top(r.draw),
       gpuMs: GPU.timing ? avg(r.gpu) : 'perfFlags({ gputime: true }) + reload', gpuMsP95: GPU.timing ? p95(r.gpu) : null, drawCalls: avg(r.calls), triangles: avg(r.tris),

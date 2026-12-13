@@ -24,3 +24,6 @@ body.show #info { position: fixed; left: 14px; top: 12px; color: #9ec8f0; font: 
 @keyframes splashBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes splashBlink { 50% { opacity: .35; } }
 @keyframes splashFailsafe { to { opacity: 0; visibility: hidden; } }
+
+/* the route map (js/chart.js): a corner of the screen, never in the way of a click */
+#chart { position: fixed; left: 26px; bottom: 26px; z-index: 5; pointer-events: none; }

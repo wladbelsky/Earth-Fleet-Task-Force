@@ -91,8 +91,10 @@ for (const k in WEAPONS) WEAPONS[k].key = k;
 /* what a mount of a size takes; the first is what it carries unless a class says otherwise */
 const FITS = { S: ['pdc', 'rack'], M: ['gun', 'launcher'], L: ['heavy', 'siege'] };
 
+let RCS_NOW = null;   // the blocks of the ship being written (shipBegin … shipEnd)
 /* a reaction-control block on the hull: a housing and its small nozzles (in a face's frame: +Y out) */
 function rcsBlock(P) {
+  if (RCS_NOW) RCS_NOW.push(HULL.T.clone());   // where it stands on the ship: js/fleet.js lights the jets that turn her
   HULL.box(0, 0.45, 0, 1.5, 0.9, 1.5, P.hull2);
   const N = (m) => HULL.at(m, () => { HULL.cyl(0, 0.7, 0.16, 0.36, 8, P.dark, HK.dark, 0, 0); HULL.cyl(0.03, 0.7, 0.14, 0.34, 8, 0x000000, HK.dark, 0, 0, true); HULL.cyl(0.02, 0.04, 0.15, 0.15, 8, 0x000000, HK.dark, 0, 2); });   // black inside (the user, 2026-12-13): the bore and its bottom take no light
   N(HULL.m4(0.75, 0.5, 0)); N(HULL.m4(-0.75, 0.5, 0, 0, Math.PI, 0)); N(HULL.m4(0, 0.5, 0.75, 0, -Math.PI / 2, 0)); N(HULL.m4(0, 0.5, -0.75, 0, Math.PI / 2, 0)); N(HULL.m4(0, 0.9, 0, 0, 0, Math.PI / 2));
@@ -103,7 +105,7 @@ function hatch(P, w, d, col) { HULL.box(0, 0.09, 0, w, 0.18, d, col || P.plate);
 /* ===== A ship in the making: `B` gathers what the sections write and ask for; `shipEnd` makes the ship of it ===== */
 function shipBegin(key, name, pal, seed) {
   const P = Object.assign({}, FLEET_PAL, pal), U = hullUniforms(), mat = hullMaterial(U);
-  const B = { key, name, P, U, mat, g: new THREE.Group(), tris0: HULL.tris, TUR: [], dish: [], lampDef: [], plume: [], dyn: [] };
+  const B = { key, name, P, U, mat, g: new THREE.Group(), tris0: HULL.tris, TUR: [], dish: [], lampDef: [], plume: [], dyn: [], rcs: [] }; RCS_NOW = B.rcs;
   /* a mount: a frame on the hull (+Y out), in the frame being written; `size` S (the default), M or L — or a number: an S mount
      that much smaller, for a small hull; `kind`: the weapon it carries at first (else the first of its size) */
   B.spot = (m, size, kind, big) => { const w = HULL.T.clone().multiply(m), p = new V3(), q = new THREE.Quaternion(), s = new V3(), k = typeof size === 'number' ? size : big || 1, sz = typeof size === 'string' ? size : 'S'; w.decompose(p, q, s);   // big: a mount larger than its size's usual (a battleship's main battery grows with the ship)
@@ -116,7 +118,7 @@ const _one = new V3(1, 1, 1);
 function shipEnd(B, o) {
   const { P, U, mat, g } = B, turrets = [], dishes = [], lamps = [], plumes = [];
   for (const t of B.TUR) HULL.at(t.m, () => barbette(P, t.size));   // the mounts' barbettes are the hull's
-  const hull = HULL.mesh(mat); hull.name = 'hull'; g.add(hull);
+  const hull = HULL.mesh(mat); hull.name = 'hull'; g.add(hull); RCS_NOW = null;
   /* the weapons on the mounts: every weapon of a kind is one instanced mesh for its houses and one for its guns (a flagship
      has over thirty turrets: two draws a kind, not two a turret). `arm()` makes them from what the mounts carry now. */
   const parts = {}, armed = []; B.TUR.forEach((t, k) => turrets.push({ mount: t, a: 0, e: 0.15, ta: 0, te: 0.15, wait: k * 1.7 }));
@@ -146,7 +148,7 @@ function shipEnd(B, o) {
   g.updateMatrixWorld(true); let lo = 1e9, hi = -1e9, far = 0; const _v = new V3();
   g.traverse(n => { if (!n.isMesh || !n.geometry.attributes.aKit) return; const p = n.geometry.attributes.position; for (let i = 0; i < p.count; i++) { _v.fromBufferAttribute(p, i).applyMatrix4(n.matrixWorld); lo = Math.min(lo, _v.x); hi = Math.max(hi, _v.x); far = Math.max(far, _v.length()); } });
   for (const t of turrets) { const r = t.mount.m.elements, d = Math.hypot(r[12], r[13], r[14]) + (t.mount.size === 'L' ? 30 : t.mount.size === 'M' ? 11 : 5) * t.mount.k; far = Math.max(far, d); }   // a gun trained outboard
-  const S = { key: B.key, name: B.name, group: g, U, len: hi - lo, R: Math.ceil(far * 1.04 + 1), mounts: B.TUR, turrets, dishes, lamps, plumes, plume: plumes[0], tris: Math.round(HULL.tris - B.tris0), meshes: 0, heat: 0.12, drive: 0 };
+  const S = { key: B.key, name: B.name, group: g, U, len: hi - lo, cx: (hi + lo) / 2, rcs: B.rcs, R: Math.ceil(far * 1.04 + 1), mounts: B.TUR, turrets, dishes, lamps, plumes, plume: plumes[0], tris: Math.round(HULL.tris - B.tris0), meshes: 0, heat: 0.12, drive: 0 };
   g.traverse(n => { if (n.isMesh) S.meshes++; });
   /* dt seconds on; st: { drive 0…1, alert, T } */
   S.tick = (dt, st) => {
@@ -167,7 +169,7 @@ function shipEnd(B, o) {
   S.fit = () => B.TUR.map(t => t.kind);
   /* everything of the ship let go (the weapons' parts not in use too) */
   S.dispose = () => { const mats = new Set(), geos = new Set(); g.traverse(n => { if (n.geometry && !n.isSprite) geos.add(n.geometry); if (n.material) mats.add(n.material); }); for (const k in parts) { geos.add(parts[k].house); geos.add(parts[k].gun); }
-    for (const a of armed) { a.house.dispose(); a.gun.dispose(); } geos.forEach(x => x.dispose()); mats.forEach(x => x.dispose()); if (g.parent) g.parent.remove(g); };
+    for (const a of armed) { a.house.dispose(); a.gun.dispose(); } geos.forEach(x => x.dispose()); mats.forEach(x => { if (!x.userData.keep) x.dispose(); }); if (g.parent) g.parent.remove(g); };   // keep: a material shared by more than this (the rocks': js/sets.js)
   return S;
 }
 

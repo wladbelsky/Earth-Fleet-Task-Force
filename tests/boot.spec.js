@@ -21,10 +21,10 @@ test('low Earth orbit: the planet fills part of the frame, the sky is dark', asy
 test('every location boots and shows its body', async ({ wp }) => {
   await wp.boot();
   for (const loc of await wp.run(() => Object.keys(LOCATIONS))) {
-    const s = await wp.run(l => { CFG.loc = l; applySettings(); CAM.force = 'planet'; CAM.shot = null; __t.sim(1); return { loc: SPACE.loc, day: SPACE.orbit.up[0] * SKY.sun.value.x + SPACE.orbit.up[1] * SKY.sun.value.y + SPACE.orbit.up[2] * SKY.sun.value.z, st: __t.stats(12), nan: !Number.isFinite(SPACE.cam.quaternion.x) }; }, loc);
+    const s = await wp.run(l => { jumpTo(l); CAM.force = LOCATIONS[l].body ? 'planet' : 'stars'; CAM.shot = null; __t.sim(1); return { loc: SPACE.loc, body: !!LOCATIONS[l].body, day: SPACE.orbit.up[0] * SKY.sun.value.x + SPACE.orbit.up[1] * SKY.sun.value.y + SPACE.orbit.up[2] * SKY.sun.value.z, st: __t.stats(12), nan: !Number.isFinite(SPACE.cam.quaternion.x) }; }, loc);
     expect(s.loc).toBe(loc); expect(s.nan).toBe(false);
     expect(s.st.spread, loc + ': stars at least').toBeGreaterThan(30);
-    if (s.day > 0.35) expect(s.st.lit, loc + ': over the day side, the lit ground in the frame').toBeGreaterThan(0.01);   // over the night side and the terminator a dark planet is right (the Sun may still be seen there)
+    if (s.day > 0.35 && s.body) expect(s.st.lit, loc + ': over the day side, the lit ground in the frame').toBeGreaterThan(0.01);   // over the night side and the terminator a dark planet is right (the Sun may still be seen there)
   }
 });
 
@@ -34,7 +34,7 @@ test('the splash hides once the scene runs', async ({ wp }) => {
   expect(await wp.run(() => { const s = document.getElementById('splash'); return !s || s.classList.contains('off'); })).toBe(true);
 });
 
-test('ten minutes of cuts and orbits: nothing piles up, the camera stays sane', async ({ wp }) => {
+test('ten minutes of cuts in one orbit: nothing piles up, the camera stays sane', async ({ wp }) => {
   await wp.boot({ query: '?loc=earth&shotlen=20' });
   await wp.sim(5);
   const a = await wp.run(() => { __t.render(); return { geo: renderer.info.memory.geometries, n: CAM.shotN }; });
@@ -43,14 +43,20 @@ test('ten minutes of cuts and orbits: nothing piles up, the camera stays sane', 
   expect(b.nan).toBe(false);
   expect(b.geo).toBe(a.geo);
   expect(b.n - a.n, 'the director cut between shots').toBeGreaterThan(15);
-  expect(b.calls).toBeLessThan(120);
+  expect(b.calls, 'the group of six, its shadows and the sky').toBeLessThan(420);
 });
 
-/* every shader is made before the splash goes (../pit-wall): a cut between shots must not stutter */
-test('no shader is made after the start', async ({ wp }) => {
-  await wp.boot({ query: '?loc=saturn&shotlen=6&probe=1' });
+/* every shader is made before the splash goes (../pit-wall): a cut between shots must not stutter — nor a transfer, nor what stands
+   at the place the group comes to (a station's hull is the ships' material, a rock's is made under the splash too) */
+test('no shader is made after the start: cuts, a transfer, a set at the other end', async ({ wp }) => {
+  test.setTimeout(8 * 60 * 1000);
+  await wp.boot({ query: '?loc=saturn&shotlen=6&pace=0.12&group=flagship,frigate,corvette' });
   await wp.run(() => { const P = renderer._pipelines, f = P.getForRender.bind(P); window.__late = []; P.getForRender = (e, t) => { const n0 = P.programs.vertex.size + P.programs.fragment.size, r = f(e, t); if (P.programs.vertex.size + P.programs.fragment.size > n0) __late.push(`${e.material && e.material.type} ${e.object.name || e.object.type} t ${T.toFixed(0)}`); return r; }; });
-  for (let i = 0; i < 40; i++) { await wp.sim(2); await wp.run(() => __t.render()); }
+  for (let i = 0; i < 8; i++) { await wp.sim(2); await wp.run(() => __t.render()); }
+  await wp.run(() => NAV.go('den'));
+  for (let i = 0; i < 120 && await wp.run(() => NAV.phase !== 'orbit'); i++) { await wp.sim(3); await wp.run(() => __t.render()); }
+  expect(await wp.run(() => ({ loc: NAV.loc, phase: NAV.phase, set: SETS.kind }))).toEqual({ loc: 'den', phase: 'orbit', set: 'den' });
+  for (let i = 0; i < 5; i++) { await wp.sim(2); await wp.run(() => __t.render()); }
   expect(await wp.run(() => __late)).toEqual([]);
 });
 

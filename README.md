@@ -3,6 +3,12 @@
 A live wallpaper for Wallpaper Engine (in development): a task force of Earth's fleet in the Solar System of the near
 future — real planets and moons where they really are today, no artificial gravity, no sound in space.
 
+So far: the sky and the planets on today's date; twenty-one classes of ship; **the group flying from place to place** —
+a burn all the way, a flip at the midpoint, a braking burn, each ship turning on her own reaction jets — between
+twenty-five places from Mercury to Neptune, with a route map in the corner; and at those places a field of rocks, a
+raiders' den and eleven stations from a 160 m relay to an anchorage 3.5 km long. The game itself (the budget, the
+missions) comes next.
+
 Open `project.json` in Wallpaper Engine ("Open from File"), or serve this folder and open it in a browser
 (`python -m http.server 8773`, then `http://localhost:8773/`).
 

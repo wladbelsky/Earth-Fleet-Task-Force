@@ -29,7 +29,7 @@ test('the fine maps of the body nearby come with it and go when it is left; noth
   await wp.boot({ query: '?loc=venus&maps=full&shotlen=600' });
   const a = await wp.run(() => ({ fine: MAPS.venus.fine.day.userData.file, node: MAPS.venus.nodes.day.value === MAPS.venus.fine.day, far: MAPS.venus.day.userData.file }));
   expect(a).toEqual({ fine: '4k_venus_atmosphere.jpg', node: true, far: '2k_venus_atmosphere.jpg' });
-  const go = loc => wp.run(async l => { CFG.loc = l; await SPACE.setLocation(l); CAM.shot = null; __t.sim(1); __t.render(); return renderer.info.memory.textures; }, loc);
+  const go = loc => wp.run(async l => { await jumpTo(l); __t.sim(1); __t.render(); return renderer.info.memory.textures; }, loc);
   await go('jupiter');
   const b = await wp.run(() => ({ venusFine: !!MAPS.venus.fine, venusNode: MAPS.venus.nodes.day.value === MAPS.venus.day, jup: MAPS.jupiter.fine.day.userData.file, jupNode: MAPS.jupiter.nodes.day.value === MAPS.jupiter.fine.day }));
   expect(b).toEqual({ venusFine: false, venusNode: true, jup: '8k_jupiter.jpg', jupNode: true });
