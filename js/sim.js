@@ -49,9 +49,15 @@ const SIM = {
     watch: { kind: 'stay', name: 'Border watch', at: 'covenant', hours: [24, 60], per: 6, w: 0.8, who: 'covenant', text: 'Stand off the Covenant\'s zone and be seen.' },
     blockade: { kind: 'stay', name: 'Blockade', at: 'raider', hours: [24, 48], per: 8, w: 0.7, text: 'Nothing goes in or out while the group stands here.' }
   },
-  fresh(seed) { return { v: this.V, seed: seed || (Date.now() >>> 0), n: 0, budget: 400, fuel: 100, ammo: 100, spares: 100, ore: 0, rating: 0, done: 0, standing: { consortium: 0, covenant: 0 }, xo: false, loc: null, dest: null, ms: 0, extra: 0, seen: Date.now(), places: {}, offers: [], jobs: [], log: [], tally: {} }; },
+  fresh(seed) { return { v: this.V, seed: seed || (Date.now() >>> 0), n: 0, budget: 400, fuel: 100, ammo: 100, spares: 100, ore: 0, rating: 0, done: 0, standing: { consortium: 0, covenant: 0 }, xo: false, loc: null, dest: null, ms: 0, extra: 0, rate: 1, trip: null, seen: Date.now(), places: {}, offers: [], jobs: [], log: [], tally: {} }; },
   rnd() { const S = this.S; S.n = (S.n + 1) >>> 0; let s = (S.seed + Math.imul(S.n, 0x9E3779B1)) >>> 0; s = Math.imul(s ^ (s >>> 15), 1 | s); s = (s + Math.imul(s ^ (s >>> 7), 61 | s)) ^ s; return ((s ^ (s >>> 14)) >>> 0) / 4294967296; },   // the game's own stream: a save carries it on
   ri(a, b) { return a + Math.floor(this.rnd() * (b - a + 1)); }, pk(a) { return a[Math.floor(this.rnd() * a.length)]; },
+  /* **The game's time is real time by default** (the user, 2026-12-14: "one to one, perhaps with a multiplier switch"): `S.rate` game seconds
+     a real second, on a flight and on station alike (`RATES`, the MENU). `cine` (?pace=: the tests, the sheets): the first design's time-lapse —
+     a flight in minutes, `RATE` on station. */
+  RATES: [1, 10, 100, 1000], cine: false,
+  rate() { return this.cine ? this.RATE : this.S.rate || 1; },
+  setRate(r) { const S = this.S; if (!this.RATES.includes(r)) return false; S.rate = r; if (!this.cine) NAV.setRate(r); this.dirty = 1; return true; },
   date() { return NAV.ms + (this.S ? this.S.extra : 0); },   // the game's date: the sky's, and the hours worked on station since the group came
   /* how far a place is from where the group is, AU, and the days the flight takes */
   far(to, from) { const ms = NAV.ms, d = vlen(vsub(SOL.orbit(to, ms).pos, SOL.orbit(from || this.S.loc || NAV.loc, ms).pos)); return { au: d / AU, days: 2 * Math.sqrt(d * 1000 / NAV.accel) / 86400 }; },
@@ -88,9 +94,11 @@ const SIM = {
     const S = this.S, keys = Object.keys(this.TYPES); let w = this.rnd() * keys.reduce((a, k) => a + this.TYPES[k].w, 0); type = type || keys.find(k => (w -= this.TYPES[k].w) < 0) || 'patrol';
     const T = this.TYPES[type], to = this.find(T.at, local); if (!to) return null; const f = this.far(to), need = T.tons ? Math.round(this.ri(T.tons[0], T.tons[1]) / 10) * 10 : T.hours ? this.ri(T.hours[0], T.hours[1]) : 100;
     const base = Math.round((T.base ? this.ri(T.base[0], T.base[1]) : need * T.per) / 5) * 5, far = Math.round(55 * Math.log10(1 + f.au * 12) / 5) * 5;
-    return { id: ++S.n, type, to, need, got: 0, base, far, skip: false, until: (now == null ? Date.now() : now) + this.ri(8, 24) * 60000 };
+    return { id: ++S.n, type, to, need, got: 0, base, far, skip: false, until: (now == null ? Date.now() : now) + Math.max(5, this.ri(8, 24) * this.RATE / this.rate()) * 60000 };   // an offer stands 16–48 hours of the game (five minutes at least)
   },
-  pay(m) { return m.base + (m.skip ? 0 : m.far); },
+  /* a mission's grant: for the work, and for the distance — **the part for the distance is divided by how much the clock was sped up on the way**
+     (the user, 2026-12-14): `m.k` = the real seconds the flight there took over the game's (1 flown at ×1, 0.01 at ×100; mixed rates in between) */
+  pay(m) { return m.base + (m.skip ? 0 : Math.round(m.far * (m.k == null ? 1 : m.k))); },
   /* keep the world and the board stocked: expired offers go; there is rock to mine, near if it can be; DISTANT offers far, the rest local; what was found and is spent or forgotten goes */
   fill(now) {
     const S = this.S; now = now == null ? Date.now() : now; S.offers = S.offers.filter(m => m.until > now && this.alive(m.to));
@@ -105,8 +113,9 @@ const SIM = {
   accept(id) { const S = this.S, m = S.offers.find(o => o.id === id); if (!m || S.jobs.length >= this.JOBS) return false; S.offers = S.offers.filter(o => o !== m); delete m.until; S.jobs.push(m); this.note(`Accepted: ${this.TYPES[m.type].name}, ${LOCATIONS[m.to].name}`); this.fill(); this.dirty = 1; return true; },
   drop(id) { const S = this.S, n = S.jobs.length; S.jobs = S.jobs.filter(m => m.id !== id); this.dirty = 1; return S.jobs.length < n; },
   /* set out for a place (any place: no mission is needed) */
-  go(to) { const S = this.S; if (S.dest || !LOCATIONS[to] || to === S.loc || !this.can(to)) return false; S.fuel = Math.max(0, S.fuel - this.burn(this.far(to).au)); S.dest = to; this.leaving = { to, t: 0 }; this.note(`Under way for ${LOCATIONS[to].name}`); this.dirty = 1; if (typeof CAM !== 'undefined' && CAM.shot) CAM.cue(null); return true; },
-  arrive() { const S = this.S; S.loc = S.dest; S.dest = null; this.leaving = null; this.note(`On station: ${LOCATIONS[S.loc].name}`); this.fill(); this.dirty = 1; },
+  go(to) { const S = this.S; if (S.dest || !LOCATIONS[to] || to === S.loc || !this.can(to)) return false; S.fuel = Math.max(0, S.fuel - this.burn(this.far(to).au)); S.dest = to; S.trip = { from: S.loc, to, t0: NAV.ms + S.extra, T: this.far(to).days * 86400, w: 0 }; this.leaving = { to, t: 0 }; this.note(`Under way for ${LOCATIONS[to].name}`); this.dirty = 1; if (typeof CAM !== 'undefined' && CAM.shot) CAM.cue(null); return true; },
+  arrive() { const S = this.S, tr = S.trip; if (tr && !this.cine) { const k = clamp(tr.w / tr.T, 0, 1) > 0.97 ? 1 : clamp(tr.w / tr.T, 0, 1); for (const m of S.jobs) if (m.to === S.dest) m.k = Math.min(m.k == null ? 1 : m.k, k); }
+    S.loc = S.dest; S.dest = null; S.trip = null; this.leaving = null; this.note(`On station: ${LOCATIONS[S.loc].name}`); this.fill(); this.dirty = 1; },
   /* skip the flight: the group is there — and every mission at that place loses the part of its grant that was for the distance */
   skip() { const S = this.S, tr = NAV.trip, to = S.dest; if (!to) return false; for (const m of S.jobs) if (m.to === to) m.skip = true; if (tr && tr.to === to) NAV.ms = tr.t1; else NAV.ms += this.far(to).days * 864e5 + S.extra; S.extra = 0; jumpTo(to); this.arrive(); this.note('The flight was skipped: no grant for the distance'); return true; },
   /* h hours on station: what the place gives, what the missions here count */
@@ -140,28 +149,36 @@ const SIM = {
   /* a new game, or the saved one; the time away played through */
   init(saved) {
     this.S = saved && saved.v === this.V ? saved : this.fresh(); const S = this.S; for (const k in S.places) LOCATIONS[k] = S.places[k];
+    S.rate = this.RATES.includes(S.rate) ? S.rate : 1; if (S.trip === undefined) S.trip = null; NAV.rate = this.cine ? 0 : S.rate;
     if (!LOCATIONS[S.loc]) S.loc = NAV.loc; if (S.ms > 0) NAV.ms = S.ms + S.extra; else S.ms = NAV.ms; S.extra = 0;
-    if (S.dest && LOCATIONS[S.dest]) S.loc = S.dest; S.dest = null;   // saved on the way: found at the place
-    if (S.loc !== NAV.loc) jumpTo(S.loc); this.leaving = null; this.fill();
-    this.summary = saved ? this.away((Date.now() - S.seen) / 1000) : null; S.seen = Date.now(); NAV.tour = false; this.wait = this.xoT = 0;
+    const fly = !this.cine && S.dest && S.trip && LOCATIONS[S.dest] && LOCATIONS[S.trip.from];   // saved on the way: the flight goes on (the time-lapse: found at the place)
+    if (fly) S.loc = S.trip.from; else { if (S.dest && LOCATIONS[S.dest]) S.loc = S.dest; S.dest = null; S.trip = null; }
+    if (S.loc !== NAV.loc || NAV.phase !== 'orbit') jumpTo(S.loc); this.leaving = null; this.fill();
+    this.summary = saved ? this.away((Date.now() - S.seen) / 1000) : null; S.seen = this.wall = Date.now(); NAV.tour = false; this.wait = this.xoT = 0;
+    if (S.dest && S.trip) { if (NAV.resume(S.trip.from, S.dest, S.trip.t0, NAV.ms)) this.leaving = { to: S.dest, t: 1, gone: true }; else { NAV.ms = Math.max(NAV.ms, S.trip.t0 + S.trip.T * 1000); jumpTo(S.dest); this.arrive(); } }
   },
   /* sec of absence played through: the work on station goes on, the XO (if on) carries on, the grant accrues. Returns what to tell (null: too short to tell) */
   away(sec) {
-    const S = this.S; if (!(sec > 90)) return null; const t = Math.min(sec, this.AWAY_CAP), b0 = S.budget, d0 = S.done, o0 = S.ore, now = Date.now(); let left = t, trips = 0;
+    const S = this.S; if (!(sec > 90)) return null; const R = this.rate(), t = Math.min(sec, this.AWAY_CAP), b0 = S.budget, d0 = S.done, o0 = S.ore, now = Date.now(); let left = t, trips = 0;
     S.budget += this.GRANT * Math.min(t, this.GRANT_CAP) / 3600;   // the command's grant for the first day away and no more (the user)
     for (let i = 0; i < 20000 && left > 0; i++) {
-      if (S.dest) { const days = this.far(S.dest).days; left -= Math.min(left, 200); NAV.ms += days * 864e5; this.arrive(); trips++; continue; }
+      if (S.dest) { const tr = S.trip;
+        if (this.cine || !tr) { left -= Math.min(left, 200); NAV.ms += this.far(S.dest).days * 864e5; }
+        else { const rem = Math.max(0, tr.t0 + tr.T * 1000 - NAV.ms) / 1000; if (rem / R > left) { NAV.ms += left * R * 1000; tr.w += left; left = 0; break; } left -= rem / R; tr.w += rem / R; NAV.ms = Math.max(NAV.ms, tr.t0 + tr.T * 1000); }   // still on the way when the player is back: the flight goes on
+        this.arrive(); trips++; continue; }
       if (S.xo) { const a = this.act(); if (a === 'go' || a === 'accept') continue; if (!a) this.fill(now); }
-      const c = S.xo ? Math.min(left, 600) : left; this.work(c * this.RATE / 3600); NAV.ms += c * this.RATE * 1000; left -= c;
+      const c = S.xo ? Math.min(left, 600) : left; this.work(c * R / 3600); NAV.ms += c * R * 1000; left -= c;
     }
-    S.ms = NAV.ms; if (S.loc !== NAV.loc) jumpTo(S.loc); this.fill();
+    S.ms = NAV.ms; if (S.loc !== NAV.loc || NAV.phase !== 'orbit') jumpTo(S.loc); this.fill();
     return { hours: sec / 3600, capped: sec > this.AWAY_CAP, missions: S.done - d0, trips, budget: S.budget - b0, ore: S.ore - o0, at: S.loc };
   },
   update(dt) {
-    const S = this.S; if (!S || !this.on) return; S.ms = NAV.ms; S.budget += this.GRANT * dt / 3600;
-    if (this.leaving) { const g = this.leaving; g.t += dt; if (!g.gone && (g.t > 0.7 || typeof CAM !== 'undefined' && CAM.fade < 0.1)) { g.gone = true; NAV.ms += S.extra; S.extra = 0; if (!NAV.go(g.to)) jumpTo(g.to); } }   // the hours worked go onto the sky's date in the dark between two shots
-    if (S.dest) { if (this.leaving && this.leaving.gone && NAV.loc === S.dest && NAV.phase === 'orbit') this.arrive(); }
-    else { this.work(dt * this.RATE / 3600); S.extra += dt * (this.RATE - 1) * 1000; if ((this.wait += dt) > 5) { this.wait = 0; this.fill(); } if (S.xo && (this.xoT += dt) > this.XO_WAIT) { this.xoT = 0; this.act(); } }
+    const S = this.S; if (!S || !this.on) return; S.ms = NAV.ms;
+    { const now = Date.now(); if (!this.cine && this.wall && now - this.wall > 120000) { S.seen = this.wall; this.init(S); return; } this.wall = now; }   // the wallpaper was paused (a game on the screen, the PC asleep): that time is played through as time away
+    S.budget += this.GRANT * dt / 3600;
+    if (this.leaving) { const g = this.leaving; g.t += dt; if (!g.gone && (g.t > 0.7 || typeof CAM !== 'undefined' && CAM.fade < 0.1)) { g.gone = true; NAV.ms += S.extra; S.extra = 0; if (NAV.go(g.to)) S.trip = { from: S.loc, to: g.to, t0: NAV.trip.t0, T: (NAV.trip.t1 - NAV.trip.t0) / 1000, w: S.trip ? S.trip.w || 0 : 0 }; else jumpTo(g.to); } }   // the hours worked go onto the sky's date in the dark between two shots
+    if (S.dest) { if (S.trip && NAV.trip) S.trip.w = (S.trip.w || 0) + dt; if (this.leaving && this.leaving.gone && NAV.loc === S.dest && NAV.phase === 'orbit') this.arrive(); }
+    else { const R = this.rate(); this.work(dt * R / 3600); S.extra += dt * (R - 1) * 1000; if ((this.wait += dt) > 5) { this.wait = 0; this.fill(); } if (S.xo && (this.xoT += dt) > this.XO_WAIT) { this.xoT = 0; this.act(); } }
     SAVE.tick(dt);
   }
 };

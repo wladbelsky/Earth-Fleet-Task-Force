@@ -248,6 +248,30 @@
 				"text": "Interface (books, mission board)",
 				"type": "bool",
 				"value": true
+			},
+			"timescale": {
+				"order": 14,
+				"text": "Time",
+				"type": "combo",
+				"value": "1",
+				"options": [
+					{
+						"label": "Real time (x1)",
+						"value": "1"
+					},
+					{
+						"label": "x10",
+						"value": "10"
+					},
+					{
+						"label": "x100",
+						"value": "100"
+					},
+					{
+						"label": "x1000",
+						"value": "1000"
+					}
+				]
 			}
 		}
 	}

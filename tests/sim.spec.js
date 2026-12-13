@@ -120,3 +120,31 @@ test('shipyards only where the fleet holds the ground, supply commoner but not e
   for (const k of ['venus', 'neptune', 'den', 'mercury', 'titan']) { expect(r[k].first).toContain('NEAREST'); expect(r[k].pinned, k + ': the nearest shipyard and supply station head the list').toEqual([r[k].yard, r[k].sup]); expect(r[k].yardFar).toBe(false); }
   expect(r.neptune.sup).toBe('outpost'); expect(r.earth.yardFar).toBe(true);
 });
+
+test('the clock is one to one by default: a flight is flown as the physics has it, the work on station takes its hours; the switch speeds both', async ({ wp }) => {
+  await wp.boot({ query: '?sim=1&group=corvette' });
+  const r = await wp.run(() => { const S = SIM.S, out = { rate: S.rate, nav: NAV.rate, cine: SIM.cine }; const k = SIM.spawn('rocks', true); jumpTo(k); S.loc = k; __t.sim(60); out.ore = S.ore; out.extra = S.extra; jumpTo('earth'); S.loc = 'earth';
+    const J = () => ({ id: 900 + S.jobs.length, type: 'patrol', to: 'moon', need: 500, got: 0, base: 100, far: 200, skip: false }); S.jobs.push(J()); SIM.go('moon'); SIM.away(30 * 3600); out.slow = [S.loc, S.jobs[0].k, SIM.pay(S.jobs[0])]; S.jobs = [J()]; jumpTo('earth'); S.loc = 'earth'; S.fuel = 100;
+    out.go = SIM.go('moon'); for (let i = 0; i < 4000 && NAV.phase !== 'burn1'; i++) step(0.05); const t0 = NAV.trip.t0; __t.sim(200); out.t = (NAV.ms - t0) / 1000; out.x = NAV.x; out.want = 0.5 * 0.3 * out.t * out.t / 1000; out.Tg = NAV.trip.Tg; out.trip = S.trip && S.trip.to;
+    UI.draw(); out.eta = document.getElementById('job').textContent; out.set = SIM.setRate(1000); out.bad = SIM.setRate(7); const x1 = NAV.x; step(0.05); out.jump = NAV.x - x1; __t.sim(10); out.t2 = (NAV.ms - t0) / 1000;
+    for (let i = 0; i < 20 * 200 && S.dest; i++) step(0.05); out.loc = S.loc; out.total = (NAV.ms - t0) / 3600000; out.tripEnd = S.trip; out.k = S.jobs[0].k; out.pay = SIM.pay(S.jobs[0]); UI.tab = 'menu'; UI.key = ''; UI.draw(); out.btn = [...document.querySelectorAll('#board [data-rate]')].map(b => b.textContent + (b.className === 'on' ? '*' : '')); return out; });
+  expect(r.rate).toBe(1); expect(r.nav).toBe(1); expect(r.cine).toBe(false); expect(r.ore, 'a minute at rocks: a tenth of a ton').toBeCloseTo(0.1, 2); expect(r.extra).toBe(0);
+  expect(r.go).toBe(true); expect(r.t, 'the date runs with the clock').toBeCloseTo(200, 0); expect(r.x).toBeCloseTo(r.want, 1); expect(r.Tg / 3600).toBeGreaterThan(17); expect(r.trip).toBe('moon'); expect(r.eta).toMatch(/arrives in \d+ h \d\d min/);
+  expect(r.set).toBe(true); expect(r.bad).toBe(false); expect(Math.abs(r.jump), 'no leap when the rate changes').toBeLessThan(5); expect(r.t2).toBeGreaterThan(200 + 9000); expect(r.t2).toBeLessThan(200 + 11000);
+  expect(r.loc).toBe('moon'); expect(r.total).toBeGreaterThan(17); expect(r.total).toBeLessThan(24); expect(r.tripEnd).toBe(null); expect(r.btn).toEqual(['×1', '×10', '×100', '×1000*']);
+  expect(r.slow, 'flown in real time: the whole grant').toEqual(['moon', 1, 300]); expect(r.k, 'sped up: that much less for the distance').toBeGreaterThan(0.003); expect(r.k).toBeLessThan(0.02); expect(r.pay).toBeGreaterThanOrEqual(101); expect(r.pay).toBeLessThan(105);
+  expect(await wp.run(() => { wallpaperPropertyListener.applyUserProperties({ timescale: { value: '10' } }); return [SIM.S.rate, NAV.rate]; })).toEqual([10, 10]);
+});
+
+test('a flight saved on the way goes on: an hour away is an hour flown, a long time away ends it at its place', async ({ wp }) => {
+  await wp.boot({ query: '?sim=1&group=corvette' });
+  const a = await wp.run(() => { const S = SIM.S; SIM.setRate(100); SIM.go('moon'); for (let i = 0; i < 4000 && NAV.phase !== 'burn1'; i++) step(0.05); __t.sim(30); SAVE.write(); const s = JSON.parse(localStorage.getItem('eftf.save')); s.rate = 1; s.seen = Date.now() - 3600e3; localStorage.setItem('eftf.save', JSON.stringify(s)); SAVE.off = true; return { x: NAV.x, t: (NAV.ms - NAV.trip.t0) / 1000, budget: S.budget }; });
+  await wp.boot({ query: '?sim=1&group=corvette' });
+  const b = await wp.run(() => { const S = SIM.S, out = { dest: S.dest, loc: S.loc, phase: NAV.phase, x: NAV.x, t: (NAV.ms - NAV.trip.t0) / 1000, sum: SIM.summary && { trips: SIM.summary.trips, h: SIM.summary.hours }, budget: S.budget, drive: FLEET.phase }; __t.sim(5); out.x2 = NAV.x; out.ok = Number.isFinite(NAV.at.pos[0]);
+    SAVE.write(); const s = JSON.parse(localStorage.getItem('eftf.save')); s.seen = Date.now() - 40 * 3600e3; localStorage.setItem('eftf.save', JSON.stringify(s)); SAVE.off = true; return out; });
+  expect(a.t).toBeGreaterThan(2500); expect(b.dest).toBe('moon'); expect(b.loc).toBe('earth'); expect(b.phase).toBe('burn1'); expect(b.t, 'an hour more').toBeCloseTo(a.t + 3600, -2); expect(b.x).toBeGreaterThan(a.x * 3); expect(b.x2).toBeGreaterThan(b.x); expect(b.ok).toBe(true);
+  expect(b.sum.trips).toBe(0); expect(b.sum.h).toBeCloseTo(1, 1); expect(b.budget - a.budget).toBeCloseTo(60, 0);
+  await wp.boot({ query: '?sim=1&group=corvette' });
+  const c = await wp.run(() => ({ dest: SIM.S.dest, loc: SIM.S.loc, nav: NAV.loc, phase: NAV.phase, trips: SIM.summary.trips, set: SETS.loc || NAV.loc }));
+  expect(c).toMatchObject({ dest: null, loc: 'moon', nav: 'moon', phase: 'orbit', trips: 1 });
+});

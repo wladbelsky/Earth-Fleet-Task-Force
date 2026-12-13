@@ -28,6 +28,7 @@ const NAV = {
   ms: 0, loc: 'earth', phase: 'orbit', tp: 0, trip: null, at: null, x: 0, speed: 0,
   accel: 0.3,              // m/s²: what the slowest ship of the group can hold for weeks (0.03 g)
   pace: 1,                 // the screen time of a transfer, × (?pace=0.3: the tests)
+  rate: 0,                 // the game's seconds a real second on a flight (the game: 1 by default — the user, 2026-12-14: "one to one, perhaps with a switch"); 0: the tour's time-lapse, minutes on the screen
   tour: true, stay: 150, stayT: 0, next: null, seq: 0,   // stage 3: with no game yet the group goes from place to place by itself
   FLIP: 54,                // s on the screen the flip is given in the plan (the flagship turns end for end in about 45)
   init(loc, ms) { this.ms = ms; this.loc = LOCATIONS[loc] ? loc : 'earth'; this.phase = 'orbit'; this.trip = null; this.tp = 0; this.stayT = 0; this.next = null; this.at = this.here(); },
@@ -49,11 +50,11 @@ const NAV = {
   /* ---- the plan of a trip that starts its burn on the date t0 ---- */
   plan(from, to, t0) {
     const a0 = SOL.orbit(from, t0).pos, b0 = SOL.orbit(to, t0).pos, d = Math.max(50, vlen(vsub(b0, a0)));
-    const Tg = 2 * Math.sqrt(d * 1000 / this.accel), dur = clamp(70 + 40 * Math.log10(d / 1e5), 80, 300) * this.pace, H = dur / 2;
-    const t1 = t0 + (Tg + H + this.FLIP + H) * 1000, b1 = SOL.orbit(to, t1).pos, a1 = this.anchor(this.end(from, t0, [1, 0, 0], true), t1);
+    const Tg = 2 * Math.sqrt(d * 1000 / this.accel), uni = this.rate > 0, k = uni ? 0 : 1, dur = clamp(70 + 40 * Math.log10(d / 1e5), 80, 300) * this.pace, H = uni ? Math.max(8, Tg / 2 / this.rate) : dur / 2;   // at a rate: the date runs evenly, x = a·t²/2 as it is flown
+    const t1 = t0 + (Tg + (H + H) * k + this.FLIP) * 1000, b1 = SOL.orbit(to, t1).pos, a1 = this.anchor(this.end(from, t0, [1, 0, 0], true), t1);
     const A = this.end(from, t0, vnorm(vsub(b0, a0)), true), B = this.end(to, t1, vnorm(vsub(b1, a1)), false);
-    const n = E => clamp(4 + 0.8 * Math.log10(d / 2 / (40 * E.r)), 4.5, 6.5);
-    const tr = { from, to, t0, t1, Tg, d, H1: H, H2: H, n1: n(A), n2: n(B), A, B, bumps: [] };
+    const n = E => uni ? 2 : clamp(4 + 0.8 * Math.log10(d / 2 / (40 * E.r)), 4.5, 6.5);
+    const tr = { from, to, t0, t1, Tg, d, k, H1: H, H2: H, n1: n(A), n2: n(B), A, B, bumps: [] };
     A.x0 = Math.min(A.x0, d / 3); B.x0 = Math.min(B.x0, d / 3);
     tr.ok = this.clear(tr); return tr;
   },
@@ -70,8 +71,8 @@ const NAV = {
   /* the date the group is x km along (the plan's flip) */
   when(tr, x) {
     const h = tr.d / 2;
-    if (x <= h) { const xi = Math.pow(x / h, 1 / tr.n1); return tr.t0 + (tr.Tg / 2 * Math.pow(xi, tr.n1 / 2) + xi * tr.H1) * 1000; }
-    const q = Math.pow((tr.d - x) / h, 1 / tr.n2); return tr.t1 - (tr.Tg / 2 * Math.pow(q, tr.n2 / 2) + q * tr.H2) * 1000;
+    if (x <= h) { const xi = Math.pow(x / h, 1 / tr.n1); return tr.t0 + (tr.Tg / 2 * Math.pow(xi, tr.n1 / 2) + xi * tr.H1 * tr.k) * 1000; }
+    const q = Math.pow((tr.d - x) / h, 1 / tr.n2); return tr.t1 - (tr.Tg / 2 * Math.pow(q, tr.n2 / 2) + q * tr.H2 * tr.k) * 1000;
   },
   /* how near the path comes to what it must not cross: the worst of each body — [{ k, miss, need, bad, x, s, m: from the body to
      the path }]. The path is walked in short legs (shortest near its ends) and each leg's nearest point to the body taken, so a
@@ -112,6 +113,15 @@ const NAV = {
     tr = this.plan(this.loc, to, this.ms + wait * 1000);
     this.trip = tr; this.phase = 'align'; this.tp = 0; this.x = 0; this.next = null; this.seq++; return true;
   },
+  /* the game's rate changed: a flight under way goes on from where it is, at the new one */
+  setRate(r) { this.rate = r; const tr = this.trip; if (!tr || tr.k || !(r > 0)) return; const H = Math.max(8, tr.Tg / 2 / r); if (this.phase === 'burn1') this.tp *= H / tr.H1; else if (this.phase === 'burn2') this.tp *= H / tr.H2; tr.H1 = tr.H2 = H; },
+  /* a flight that began its burn on t0, taken up again on the date ms (a save; the time away). False: it is over by then */
+  resume(from, to, t0, ms) {
+    if (!(this.rate > 0) || !LOCATIONS[from] || !LOCATIONS[to] || from === to) return false; const tr = this.plan(from, to, t0), tg = (ms - t0) / 1000; if (ms >= tr.t1 - 1000) return false;
+    this.loc = from; this.trip = tr; this.next = null; this.seq++; this.x = 0; this.ms = ms;
+    if (tg <= 0) { this.phase = 'align'; this.tp = 0; } else if (tg < tr.Tg / 2) { this.phase = 'burn1'; this.tp = tg / (tr.Tg / 2) * tr.H1; } else { this.phase = 'burn2'; this.tp = (1 - clamp((tr.t1 - ms) / 1000 / (tr.Tg / 2), 0, 1)) * tr.H2; }
+    this.update(0); return true;
+  },
   /* the tour's next place: any but this one */
   pick() { const K = Object.keys(LOCATIONS).filter(k => k !== this.loc); return K[Math.floor(Math.random() * K.length)]; },
   /* the fleet's word (js/fleet.js): every ship points where the phase wants her; how long the slowest takes to turn through an angle. With no fleet: at once */
@@ -133,14 +143,14 @@ const NAV = {
     const h = tr.d / 2, tot = tr.H1 + this.FLIP + tr.H2; let u = 0, sign = 1;
     if (this.phase === 'burn1') {
       const xi = Math.min(1, this.tp / tr.H1), tg = tr.Tg / 2 * Math.pow(xi, tr.n1 / 2); u = xi * tr.H1 / tot;
-      this.x = h * Math.pow(xi, tr.n1); this.ms = tr.t0 + (tg + xi * tr.H1) * 1000; this.speed = this.accel * tg / 1000;
+      this.x = h * Math.pow(xi, tr.n1); this.ms = tr.t0 + (tg + xi * tr.H1 * tr.k) * 1000; this.speed = this.accel * tg / 1000;
       if (xi >= 1) { this.phase = 'flip'; this.tp = 0; }
     } else if (this.phase === 'flip') {
-      this.x = h; this.ms = tr.t0 + (tr.Tg / 2 + tr.H1 + Math.min(this.tp, this.FLIP)) * 1000; u = (tr.H1 + Math.min(this.tp, this.FLIP)) / tot; sign = -1;
+      this.x = h; this.ms = tr.t0 + (tr.Tg / 2 + tr.H1 * tr.k + Math.min(this.tp, this.FLIP)) * 1000; u = (tr.H1 + Math.min(this.tp, this.FLIP)) / tot; sign = -1;
       if (this.tp > 5 && this.ready() || this.tp > 120) { this.phase = 'burn2'; this.tp = 0; }
     } else if (this.phase === 'burn2') {
       const xi = Math.min(1, this.tp / tr.H2), q = 1 - xi, tg = tr.Tg / 2 * Math.pow(q, tr.n2 / 2); u = (tr.H1 + this.FLIP + xi * tr.H2) / tot; sign = -1;
-      this.x = tr.d - h * Math.pow(q, tr.n2); this.ms = tr.t1 - (tg + q * tr.H2) * 1000; this.speed = this.accel * tg / 1000;
+      this.x = tr.d - h * Math.pow(q, tr.n2); this.ms = tr.t1 - (tg + q * tr.H2 * tr.k) * 1000; this.speed = this.accel * tg / 1000;
       if (xi >= 1) { this.loc = tr.to; this.phase = 'arrive'; this.tp = 0; this.ms = tr.t1; this.at = this.here(); return; }
     }
     this.at = this.frame(tr, this.x, this.ms, u, sign);

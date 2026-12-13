@@ -142,7 +142,7 @@ function shipEnd(B, o) {
     B.dish.forEach((m, k) => { const dm = new THREE.Mesh(dg, mat), piv = new THREE.Group(), mast = new THREE.Group(); dm.castShadow = dm.receiveShadow = true; mast.applyMatrix4(m); piv.position.y = 2.2; dm.rotation.z = Math.PI / 2; piv.add(dm); mast.add(piv); g.add(mast); dishes.push({ piv, a: 0.4, ta: 0.4, wait: 3 + k * 5 }); });
   }
   const dyn = B.dyn.map(d => { const node = d.make(); g.add(node); return { node, tick: d.tick }; });   // a class's own moving parts (a drum, a crane)
-  for (const [x, y, z, col, size, blink] of B.lampDef) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: new THREE.Color(col).multiplyScalar(2.5), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); s.position.set(x, y, z); s.scale.setScalar(size); g.add(s); lamps.push({ s, blink }); }
+  for (const [x, y, z, col, size, blink] of B.lampDef) { const s = new THREE.Sprite(glowBlend(new THREE.SpriteMaterial({ map: TEX.glow, color: new THREE.Color(col).multiplyScalar(2.5), depthWrite: false, transparent: true }))); s.position.set(x, y, z); s.scale.setScalar(size); g.add(s); lamps.push({ s, blink }); }
   for (const [x, y, z, r, len] of B.plume) { const p = plumeMesh(U, r, len); p.position.set(x, y, z); g.add(p); plumes.push(p); }
   /* its length and the radius that holds all of it, measured (a part that swings — a crane, a dish — gets a little room) */
   g.updateMatrixWorld(true); let lo = 1e9, hi = -1e9, far = 0; const _v = new V3();

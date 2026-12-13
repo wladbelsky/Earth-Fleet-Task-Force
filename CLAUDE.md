@@ -18,7 +18,7 @@ are game objects drawn for the look.
 set the mood — no names, ships, factions, logos, slang or recognisable silhouettes. **Real planets and moons, yes**;
 every station, ship, faction and company is our own.
 
-Status: **stages 1–4 done, committed and pushed (2026-12-14; stage 4 in its second design: places and missions apart). Stage 5 (the work at a place on the screen) is next, on the user's word.**
+Status: **stages 1–4 done, committed and pushed (2026-12-14; the clock one to one with a switch). Stage 5 (the work at a place on the screen) is being made.**
 
 ## Plan (stages) — keep this list, it is the source of truth
 **Stop rule: after each stage show the screenshots and STOP. Move to the next stage only when the user says so.**
@@ -49,6 +49,10 @@ is finished.
    a long break (24 h or more), a message from Earth says so** — the group has been out of touch a long time, and so on.
 8. **Looks**: paint schemes, camouflage, hull numbers and ship names, rewards.
 9. **Finish**: WE properties, README, preview, soak test for leaks, frame times on both PCs.
+10. **The app** (the user, 2026-12-14): the wallpaper installed and run as an application of its own (Pit Wall's way:
+    a manifest and `sw.js`), outside Wallpaper Engine.
+11. **An interface for a telephone**: the same game on a small upright screen under a finger.
+12. **Optimisation**: frame times and memory on both PCs and on a telephone, after everything is in.
 
 ## Design (agreed with the user, 2026-12-13)
 
@@ -312,7 +316,8 @@ records. A tactical overlay on a button (icons, vectors, bearing ellipses, gun z
 - **A torch ship's transfer**: a burn all the way, a flip at the midpoint, a burn the other way. At `NAV.accel`
   (0.3 m/s², 0.03 g: what the slowest ship holds for weeks) over d metres it takes Tg = 2·√(d/a): 20 h to the Moon,
   two to four weeks to Mars, three months to Neptune — **the days the route map shows, true to the flight**.
-- **On the screen it takes minutes** (`dur` 80–300 s by the distance's logarithm, × `NAV.pace`): the distance flown is
+- **In the game it is flown at the game's rate** (×1 by default: see "The game"); what follows is the tour's and the
+  tests' time-lapse. **On the screen it takes minutes** (`dur` 80–300 s by the distance's logarithm, × `NAV.pace`): the distance flown is
   x = d/2·ξⁿ in the first half (ξ the share of the burn's screen time, n 4.5–6.5 by how far the midpoint is from the
   orbit) and its mirror in the second; the date follows from the physics (t = √(2x/a)). So the planet falls away at a
   pace the eye follows, the weeks between are passed in a minute or two, and the arrival is slow again. (A planet near
@@ -367,6 +372,9 @@ records. A tactical overlay on a button (icons, vectors, bearing ellipses, gun z
   slowly (an even heat on her skin).
 - **The Sun's shadow map is one for the scene**, fitted every frame to what the camera's shot is of (`CAM.focus` →
   `updateLights`): a ship outside it is lit without shadows (far off, or out of the frame). Its bias follows its texel.
+- **Light added in the near scene never writes alpha** (`glowBlend`, js/hull.js: plumes, jets, lamps). The near pass is
+  laid over the far one by its alpha; an additive material that wrote it cut a black hole in the planet behind (the
+  user's screenshot, 2026-12-14: a plume over the Earth as black and white dashes). Any new glow in the near scene uses it.
 - **A drive's plume carries nothing of its size in its shader** (its uv says how far along it a point is): every
   drive of every ship is the same two programs — a ship that comes later, moored at a station, makes no shader.
 
@@ -474,7 +482,20 @@ asked for this one (2026-12-14), which replaces it:
   for forty days and then another elsewhere; Venus, Mercury, Neptune's far side of things and the Trojans have none at
   hand. **The list of places is always headed by the nearest shipyard and the nearest supply station** (`nearestOf`),
   however far.
-- **Time on station is the game's hours** (`RATE` 120: two hours a minute; the user: "flying ten hours and working
+- **The game's clock is real time by default** (the user, 2026-12-14, after playing it: "why are flights so fast? I meant
+  one to one, perhaps with a multiplier switch, one to one by default"). `S.rate` (`RATES` 1, 10, 100, 1000; the MENU's
+  TIME card) is the game's seconds a real second **on a flight and on station alike**: at ×1 the Moon is 20 hours away
+  and Mars weeks. `NAV.rate` > 0 makes the flight's plan even (x = a·t²/2 as flown, `H` = Tg/2/rate, n = 2, `tr.k` 0);
+  `NAV.setRate` re-times a flight under way without a leap. **A flight is saved and taken up again** (`S.trip` = from,
+  to, t0, T; `NAV.resume`): time away is flown at the rate, and only a flight that is over by then ends at its place.
+  **A pause of the wallpaper** (two minutes and more between frames: a game on the screen, the PC asleep) is played
+  through as time away (`SIM.wall`). Offers stand 16–48 hours of the game. The job card says when the group arrives.
+  **Speeding the clock divides the grant for the distance** (the user): `m.k` = the real seconds the flight to a
+  mission's place took over the game's (`S.trip.w` / `T`; 1 at ×1, 0.01 at ×100), set on arrival, in `pay`. The
+  property `timescale` sets the rate too (given at the start, as `xo`).
+  **`SIM.cine`** (`?pace=`: most tests, the sheets) keeps the first clock — a flight in minutes on the screen, `RATE` 120
+  on station, a saved flight ends at its place; the tour without a game (`NAV.rate` 0) is that time-lapse too.
+- **In the time-lapse, time on station is the game's hours** (`RATE` 120: two hours a minute; the user: "flying ten hours and working
   five minutes jars"). The sky's own date runs on in real time while the group is in orbit (an orbit at 120× would
   spin); the hours worked are kept in `S.extra` (`SIM.date()` = the sky's date + them: what the chart shows) and put
   onto the sky's date when the group leaves, in the dark between two shots (`leaving`).
@@ -619,7 +640,7 @@ asked for this one (2026-12-14), which replaces it:
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=43`.
+  (WE's CEF caches aggressively). Current: `v=45`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

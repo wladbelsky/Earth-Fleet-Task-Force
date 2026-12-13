@@ -23,7 +23,7 @@ const TIME_SCALE = Math.max(1, Math.round(parseFloat(QS.get('ts') || '1')));
 /* the group: ?group=flagship,frigate,… (?ship=frigate: one ship, as stage 2's sheets ask); ?probe=1: none. Where it goes: ?tour=0 stays,
    ?to=mars leaves for there at once, ?stay=60 the seconds in orbit between trips, ?pace=0.3 a transfer's screen time ×; ?drive=1 the drives lit in orbit (sheets) */
 const GROUP = QS.get('probe') === '1' ? [] : (QS.get('group') || QS.get('ship') || 'flagship,destroyer,frigate,frigate,corvette,tanker').split(',').filter(k => SHIPS[k]);
-if (QS.has('tour')) NAV.tour = QS.get('tour') !== '0'; if (QS.has('stay')) NAV.stay = parseFloat(QS.get('stay')) || 150; if (QS.has('pace')) NAV.pace = clamp(parseFloat(QS.get('pace')) || 1, 0.05, 4);
+if (QS.has('tour')) NAV.tour = QS.get('tour') !== '0'; if (QS.has('stay')) NAV.stay = parseFloat(QS.get('stay')) || 150; if (QS.has('pace')) { NAV.pace = clamp(parseFloat(QS.get('pace')) || 1, 0.05, 4); SIM.cine = true; }
 if (QS.has('map')) CFG.map = QS.get('map') !== '0'; if (QS.has('ui')) CFG.ui = QS.get('ui') !== '0';
 SIM.on = QS.get('sim') !== '0' && QS.get('probe') !== '1' && !QS.has('to');   // the game (?sim=0: none — the group tours, or stays with ?tour=0)
 FLEET.force = QS.get('drive') === '1';
@@ -40,6 +40,7 @@ window.wallpaperPropertyListener = {
     if (has('cameraangle')) CFG.isoAngle = p.cameraangle.value;
     if (has('rotationspeed')) CFG.isoSpeed = p.rotationspeed.value;
     if (has('location') && p.location.value !== CFG.loc) { CFG.loc = p.location.value; CFG.locNew = true; }
+    if (has('timescale')) { const r = parseInt(p.timescale.value) || 1; if (SIM.S) SIM.setRate(r); else CFG.rate = r; }
     if (has('xo') && SIM.S) { SIM.S.xo = !!p.xo.value; SIM.dirty = 1; } else if (has('xo')) CFG.xo = !!p.xo.value;
     if (has('interface')) CFG.ui = !!p.interface.value;
     if (has('routemap')) CFG.map = !!p.routemap.value;
@@ -80,7 +81,7 @@ function init() {
   }
   SETS.init(); NAV.init(CFG.loc, EPOCH0);
   SPACE.loadMaps().then(() => {
-    SPACE.build(); CAM.init(); if (SIM.on) { SIM.init(SAVE.read()); if (CFG.xo != null) SIM.S.xo = CFG.xo; }   // the saved game: where the group is, the date, the time away
+    SPACE.build(); CAM.init(); if (SIM.on) { SIM.init(SAVE.read()); if (CFG.xo != null) SIM.S.xo = CFG.xo; if (CFG.rate) SIM.setRate(CFG.rate); }   // the saved game: where the group is, the date, the time away
     SETS.at(NAV.loc); return SPACE.setLocation(NAV.loc);
   }).then(() => {
     initPipeline(); updatePipeline();

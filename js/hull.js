@@ -142,11 +142,14 @@ function hullMaterial(U) {
 /* ---- the drive's plume: two nested cones of light behind the nozzle, bright enough to bloom; U.drive 0…1.
    Nothing of its size is written into its shader (how far along it a point is comes from the cone's own uv): every drive of
    every ship is the same two programs, so a ship that comes later — moored at a station — makes no shader ---- */
+/* Light added in the near scene **must not write alpha**: the near pass is laid over the far one by its alpha, so a plume
+   that wrote it cut a black hole in the planet behind it (the user's screenshot, 2026-12-14: black and white dashes). */
+function glowBlend(m) { m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; return m; }
 function plumeMesh(U, r, len) {
   const { Fn, vec4, vec3, float, mix, smoothstep, pow, max, dot, normalize, uv, positionLocal, cameraPosition, positionWorld, normalWorld, mx_noise_float } = THREE.TSL, g = new THREE.Group();
   const cone = (R, L, k, col) => {
     const geo = new THREE.CylinderGeometry(R, R * 0.05, L, 28, 12, true); geo.rotateZ(-Math.PI / 2); geo.translate(-L / 2, 0, 0);   // from the nozzle (x = 0) back along −x, narrowing: a torch drive's jet
-    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const m = glowBlend(new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }));
     m.colorNode = Fn(() => {
       const t = uv().y.oneMinus(), V = normalize(cameraPosition.sub(positionWorld)), edge = pow(max(dot(normalize(normalWorld), V).abs(), 0), 1.6);   // soft at its silhouette
       const flick = mx_noise_float(vec3(positionLocal.x.mul(0.05).add(SKY.time.mul(9)), positionLocal.y.mul(0.3), positionLocal.z.mul(0.3))).mul(0.18).add(1);

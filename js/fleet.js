@@ -21,7 +21,7 @@ const FLEET = {
     this.cap = Math.max(1, this.ships.reduce((n, s) => n + s.jets.length, 0));
     const { Fn, vec3, vec4, float, pow, max, dot, normalize, smoothstep, positionGeometry, cameraPosition, positionWorld, normalWorld, uniform } = THREE.TSL;
     const geo = new THREE.CylinderGeometry(0.2, 0.012, 1, 10, 3, true); geo.rotateZ(-Math.PI / 2); geo.translate(0.5, 0, 0);   // from the nozzle (x = 0) out along +x, widening: gas into a vacuum
-    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }); this.U = uniform(1);
+    const m = glowBlend(new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide })); this.U = uniform(1);
     m.colorNode = Fn(() => {
       const t = positionGeometry.x, V = normalize(cameraPosition.sub(positionWorld)), edge = pow(max(dot(normalize(normalWorld), V).abs(), 0), 1.3);
       return vec4(vec3(0.78, 0.88, 1.0).mul(pow(float(1).sub(t).max(0), 2.0)).mul(smoothstep(0, 0.05, t)).mul(edge).mul(this.U).mul(0.85), 1);
