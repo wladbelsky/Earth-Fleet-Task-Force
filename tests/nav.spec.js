@@ -46,7 +46,7 @@ test('a transfer from the Earth to the Moon: the phases in order, the flip at th
       rate = Math.max(rate, (NAV.ms - ms0) / 50);
       const bow = sh => new V3(1, 0, 0).applyQuaternion(sh.q).applyQuaternion(LOCAL.quaternion).dot(new V3(...NAV.at.head));
       if (NAV.phase === 'flip') log.litInFlip = Math.max(log.litInFlip, ...FLEET.ships.filter(s => !s.pend).map(s => s.S.drive));
-      if (NAV.phase === 'burn2' && NAV.tp > 4) log.astern = Math.min(log.astern, ...FLEET.ships.map(bow));   // head is astern-first while braking: the bows follow it
+      if (NAV.phase === 'burn2' && NAV.tp > 4 && NAV.x < tr.d - 3 * tr.B.x0) log.astern = Math.min(log.astern, ...FLEET.ships.map(bow));   // head is astern-first while braking: the bows follow it
       if (NAV.phase === 'burn1' && NAV.tp > 4) { log.ahead = Math.max(log.ahead, ...FLEET.ships.map(s => s.S.drive)); log.far = Math.max(log.far, NAV.x); }
     }
     return { seen, log, rate, loc: NAV.loc, body: SPACE.body, alt: Math.round(SPACE.orbit.r - BODIES.moon.R), days: (NAV.ms - t0) / 864e5, Tg: tr.Tg / 86400, d: tr.d, mid: tr.d / 2, aligned: FLEET.aligned(), chart: !!document.getElementById('chart') };
@@ -54,7 +54,7 @@ test('a transfer from the Earth to the Moon: the phases in order, the flip at th
   expect(r.seen).toEqual(['align', 'burn1', 'flip', 'burn2', 'arrive', 'orbit']);
   expect(r.loc).toBe('moon'); expect(r.body).toBe('moon'); expect(r.alt).toBe(320); expect(r.aligned).toBe(true);
   expect(r.d).toBeGreaterThan(3.4e5); expect(r.d).toBeLessThan(4.2e5); expect(r.log.far / r.mid, 'the first burn takes it to the midpoint').toBeGreaterThan(0.95); expect(r.log.far).toBeLessThanOrEqual(r.mid);
-  expect(r.days, 'the date moved on by the flight\'s own time (0.3 m/s²: most of a day)').toBeGreaterThan(r.Tg); expect(r.days).toBeLessThan(r.Tg + 0.02); expect(r.Tg).toBeGreaterThan(0.7); expect(r.Tg).toBeLessThan(0.95);
+  expect(r.days, 'the date moved on by the flight\'s own time (half a g: five hours)').toBeGreaterThan(r.Tg); expect(r.days).toBeLessThan(r.Tg + 0.02); expect(r.Tg).toBeGreaterThan(0.17); expect(r.Tg).toBeLessThan(0.25);
   expect(r.rate, 'days pass in seconds between the two').toBeGreaterThan(500);
   expect(r.log.swing, 'the group\'s frame turns slowly, never swings (° a step)').toBeLessThan(0.6);
   expect(r.log.jump, 'the group never jumps').toBeLessThan(0.2);

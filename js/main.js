@@ -41,6 +41,7 @@ window.wallpaperPropertyListener = {
     if (has('rotationspeed')) CFG.isoSpeed = p.rotationspeed.value;
     if (has('location') && p.location.value !== CFG.loc) { CFG.loc = p.location.value; CFG.locNew = true; }
     if (has('timescale')) { const r = parseInt(p.timescale.value) || 1; if (SIM.S) SIM.setRate(r); else CFG.rate = r; }
+    if (has('audiosensitivity')) CFG.sens = +p.audiosensitivity.value || 100; if (has('music')) CFG.music = !!p.music.value;
     if (has('xo') && SIM.S) { SIM.S.xo = !!p.xo.value; SIM.dirty = 1; } else if (has('xo')) CFG.xo = !!p.xo.value;
     if (has('interface')) CFG.ui = !!p.interface.value;
     if (has('routemap')) CFG.map = !!p.routemap.value;
@@ -77,7 +78,7 @@ function init() {
   if (QS.get('probe') === '1') { probe = buildProbe(); LOCAL.add(probe); }
   if (GROUP.length) {   // the Sun's shadow map: one for the scene, fitted every frame to what the camera's shot is of (updateLights)
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; sunLight.castShadow = true; sunLight.shadow.mapSize.set(CFG.low ? 2048 : 4096, CFG.low ? 2048 : 4096); sunLight.shadow.bias = -0.0004;
-    FLEET.init(GROUP); if (QS.get('boats') !== '0') { WORK.force = QS.get('scene'); WORK.init(); }
+    FLEET.init(GROUP); if (QS.get('boats') !== '0') { WORK.force = QS.get('scene'); WORK.init(); } BATTLE.force = QS.get('scene'); BATTLE.init(); if (QS.has('demo')) AUD.demo = parseFloat(QS.get('demo')) || 124;
   }
   SETS.init(); NAV.init(CFG.loc, EPOCH0);
   SPACE.loadMaps().then(() => {
@@ -155,7 +156,7 @@ function updateLights() {
 let splash = document.getElementById('splash');
 function frame(ms) {
   if (paused) return;
-  if (lastMs && ms - lastMs > 3000) { lastMs = ms - 250; AUTOQ.reset(); }   // the page stood (hidden, asleep): the sky's clock jumps with the real one (EPOCH0 + T)
+  if (lastMs && ms - lastMs > 3000) { lastMs = ms - 250; AUTOQ.reset(); AUD.stood(); }   // the page stood (hidden, asleep): the sky's clock jumps with the real one (EPOCH0 + T)
   VSYNC.tick(ms); if (VSYNC.skip(ms)) return;
   const raw = (ms - lastMs) / 1000, el = clamp(raw, 0, 0.25), n = Math.max(1, Math.ceil(el / 0.05)), t0 = performance.now(); lastMs = ms;
   for (let i = 0; i < n * TIME_SCALE; i++) step(el / n);
@@ -165,7 +166,7 @@ function step(dt) {
   T += dt;
   if (splash && shadersReady && T > 0.6) { const s = splash; splash = null; s.classList.add('off'); setTimeout(() => s.remove(), 700); }
   SKY.time.value = T; SIM.update(dt); NAV.update(dt); SPACE.loc = NAV.loc; SPACE.update(NAV.ms, NAV.at);
-  CAM.frame(NAV.at); FLEET.update(dt, T); SETS.update(dt, T); WORK.update(dt, T);
+  CAM.frame(NAV.at); FLEET.update(dt, T); SETS.update(dt, T); WORK.update(dt, T); AUD.update(dt); BATTLE.update(dt, T);
   CAM.update(dt);
   updateLights(); CHART.tick(dt); UI.tick(dt);
 }

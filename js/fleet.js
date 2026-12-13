@@ -62,13 +62,13 @@ const FLEET = {
       const S = sh.S;
       if (sh.pend && (sh.hold -= dt) <= 0 && S.drive < 0.05) sh.pend = false;   // she turns once her drive is out
       const wk = sh.work;   // on an errand (js/work.js): she points where it wants her, and burns when it says
-      if (!sh.pend) sh.tgt.copy(wk && wk.tgt ? wk.tgt : _fH);
+      if (!sh.pend) sh.tgt.copy(wk && wk.tgt ? wk.tgt : ph === 'orbit' && sh.aim ? sh.aim : _fH);   // in a fight (js/battle.js) a ship with a gun in her hull points it
       /* where her bow should point, in her own frame; the turn that takes it there (the shortest; end for end: about her own axis) */
       _fh.copy(sh.tgt).applyQuaternion(_fq.copy(sh.q).invert());
       const sn = Math.hypot(_fh.y, _fh.z), th = Math.atan2(sn, _fh.x); sh.err = th;
       if (th > Math.PI - 0.02 || sn < 1e-7) _fx.copy(sh.flip); else _fx.set(0, -_fh.z / sn, _fh.y / sn);
       _fv.copy(_fx).multiplyScalar(Math.min(sh.wMax, Math.sqrt(2 * sh.aMax * th) * 0.9, th / 1.5));   // as fast as she can still stop from; gently over the last of it (no hunting about the mark)
-      if (ph === 'orbit' && sh.i && !wk) {   // now and then a slow roll
+      if (ph === 'orbit' && sh.i && !wk && !sh.alert) {   // now and then a slow roll
         if (sh.roll === 0 && (sh.rollWait -= dt) <= 0) { sh.roll = (Math.random() < 0.5 ? -1 : 1) * (0.8 + Math.random() * 2.2); sh.rollWait = 70 + Math.random() * 200; }
         if (sh.roll !== 0) { _fv.x = Math.sign(sh.roll) * Math.min(sh.wMax * 0.35, Math.sqrt(sh.aMax * Math.abs(sh.roll)) * 0.9); const was = sh.roll; sh.roll -= sh.w.x * dt; if (Math.abs(sh.roll) < 0.004 || sh.roll * was < 0) { sh.roll = 0; _fv.x = 0; } }
       }
@@ -77,7 +77,8 @@ const FLEET = {
       const wl = sh.w.length(); if (wl > 1e-7) { sh.q.multiply(_fq.setFromAxisAngle(_fx.copy(sh.w).multiplyScalar(1 / wl), wl * dt)).normalize(); }
       this.pose(sh);
       const on = burn && !sh.pend && th < (S.drive > 0.5 ? 0.5 : 0.05) && (sh.lit -= dt) <= 0 || this.force || !!wk && wk.drive > 0 && th < 0.12;   // lit when she points along the burn; kept while the path bends under her
-      S.tick(dt, { drive: on ? 1 : 0, alert: false, T });
+      const g = S.group, inS = (P, o) => P ? o.copy(P).sub(g.position).applyQuaternion(_fq.copy(sh.q).invert()) : null;   // what her guns train on, in her own frame
+      S.tick(dt, { drive: on ? 1 : 0, alert: !!sh.alert, T, aimS: inS(sh.aimS, _fA), aimL: inS(sh.aimL, _fB) });
       /* the jets: those that turn her as she is being turned (her own turn and the frame's) */
       sh.jet.lerp(sh.acc, Math.min(1, dt / 0.15)); _fh.copy(sh.jet); const hard = _fh.length();
       for (const j of sh.jets) { const want = hard > 0.25 && j.tq.dot(_fh) > 0.32 * hard ? 1 : 0; j.lvl += (want - j.lvl) * Math.min(1, dt / (want ? 0.05 : 0.2)); if (j.lvl > 0.03) n++; }
@@ -97,4 +98,4 @@ const FLEET = {
   /* what the cameras may look at: every ship (her middle, her radius), and the whole group */
   subjects() { const out = this.ships.map(sh => ({ p: sh.slot, R: sh.S.R, w: sh.i ? 1 : 3, ship: sh })); if (out.length > 1) out.push({ p: _f0, R: this.R, w: 3, group: true }); return out; }
 };
-const _fq = new THREE.Quaternion(), _fH = new V3(), _fh = new V3(), _fx = new V3(), _fv = new V3(), _fX = new V3(1, 0, 0), _f0 = new V3(), _fm = new THREE.Matrix4();
+const _fA = new V3(), _fB = new V3(), _fq = new THREE.Quaternion(), _fH = new V3(), _fh = new V3(), _fx = new V3(), _fv = new V3(), _fX = new V3(1, 0, 0), _f0 = new V3(), _fm = new THREE.Matrix4();

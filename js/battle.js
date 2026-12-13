@@ -1,0 +1,111 @@
+'use strict';
+/* ===== The fight, seen =====
+   For the eye, as js/work.js is: the game (js/sim.js) wears a base down by the hour and spends the munitions; this shows
+   a fight going on while it does. **No sound; nothing is hidden by smoke; every shot is a thing that flies.**
+   When (`kindAt`): `strike` — the group lies off a raiders' rock that still stands (and has munitions): the base and
+   the group trade fire, the raiders' skiffs come out; `raid` — a rich claim: the skiffs try the group; `drill` — a
+   live-fire drill is held here: targets are put out and shot down. `?scene=battle|drill` without the game.
+   What is seen:
+   - **the turrets train and fire** (js/ships.js: a ship's `tick` takes `aimS` for the small mounts and `aimL` for the
+     rest; a turret that cannot bear does not turn to it): point-defence guns throw streams of tracers at what comes
+     in, cannon and the great turrets fire shells at the base or a skiff;
+   - **the ships with a railgun in the hull turn their bows to the target** (`sh.aim`, js/fleet.js) and fire when they
+     bear: a streak across the whole field, a flash where it lands;
+   - **missiles** from both sides, steering all the way: ours at the base (some are shot down short of it), the
+     base's at our ships — the point defence meets them a few hundred metres out; now and then one gets through;
+   - **the skiffs** (js/work.js: the raiders' prowlers) make passes and fire; one that has been under our guns long
+     enough is knocked out — her drive dies, she tumbles away dark — and after a while another comes;
+   - when the base is done for (the game's `hp` at nothing), a last run of hits and the fight is over.
+   **With music** (js/audio.js: `AUD.armed`): the great guns fire on the kick, in turn; the railguns on every eighth; missiles on the
+   mid beats; the point defence in bursts on the high ones; flashes swell with the kick. **Music and no enemy**: the group holds a
+   live-fire drill on the beat for as long as it plays, the place's own work going on beside it. In silence: its own pace.
+   Shots are instances of one mesh (`bolts`: a rod along its flight, coloured per instance), flashes a pool of glow
+   sprites; both exist from the start (no shader later). */
+const BATTLE = {
+  on: false, kind: null, force: null, CAP: 460, bolts: null, shots: [], miss: [], flashes: [], fi: 0, targets: [], clk: {}, aimP: new V3(), aimT: 0, fired: 0, launched: 0, shotDown: 0, hitsOnUs: 0, kills: 0, over: 0,
+  COL: { tracer: [3.2, 1.5, 0.5], foe: [3.2, 0.6, 0.3], shell: [2.6, 2.2, 1.6], slug: [2.2, 3.0, 4.6], ours: [2.4, 3.0, 4.2], theirs: [4.2, 1.6, 0.7] },
+  /* a beat (js/audio.js): kept until this frame's fire is decided. low: the great guns and the railguns; mid: missiles; high (and mid): a burst from the point defence */
+  b: { low: 0, mid: 0, high: 0 }, lowN: 0, midN: 0, music: false, round: 0, rest: 20,
+  onBeat(band, k) { this.b[band] = k; if (band === 'low') this.lowN++; else if (band === 'mid') this.midN++; },
+  init() {
+    AUD.listeners.push((band, k) => this.onBeat(band, k));
+    const g = new THREE.CylinderGeometry(0.5, 0.5, 1, 5, 1, false); g.rotateZ(-Math.PI / 2); g.translate(0.5, 0, 0);
+    const m = glowBlend(new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false })); m.colorNode = THREE.TSL.vec4(1, 1, 1, 1);   // × the instance's colour
+    const b = this.bolts = new THREE.InstancedMesh(g, m, this.CAP); b.setColorAt(0, _bc.setRGB(1, 1, 1)); b.count = 0; b.frustumCulled = false; b.renderOrder = 11; b.name = 'bolts'; LOCAL.add(b);
+    for (let i = 0; i < 28; i++) { const s = new THREE.Sprite(glowBlend(new THREE.SpriteMaterial({ map: TEX.glow, color: 0xffffff, depthWrite: false, transparent: true }))); s.visible = false; s.renderOrder = 12; LOCAL.add(s); this.flashes.push({ s, t: 0, life: 0, size: 0 }); }
+  },
+  flash(p, size, col, life) { const f = this.flashes[this.fi = (this.fi + 1) % this.flashes.length]; f.s.position.copy(p); f.size = size; f.life = f.t = life || 0.35; f.s.material.color.setRGB(col[0], col[1], col[2]); f.s.visible = true; },
+  shot(p, dir, speed, dist, len, w, col, hit) { if (this.shots.length > 380) return; this.shots.push({ p: p.clone(), v: dir.clone().multiplyScalar(speed), life: dist / speed, len, w, col, hit }); this.fired++; },
+  /* a missile: steers at tgt (a thing with .p, or a point) all the way. side 0 ours, 1 theirs; ship: whom theirs is for */
+  missile(p, v, tgt, side, ship) { if (this.miss.length > 14) return; this.miss.push({ p: p.clone(), v: v.clone(), tgt, side, ship, hp: 0.5 + Math.random() * 1.3, under: 0, doom: side === 0 ? Math.random() < 0.3 : Math.random() < 0.94, t: 0 }); this.launched++; },
+  /* what kind of fight is on where the group is (null: none) */
+  kindAt() {
+    if (NAV.phase !== 'orbit' || !FLEET.ships.length) return null; const S = SIM.on && SIM.S, L = LOCATIONS[NAV.loc], it = SETS.loc === NAV.loc && SETS.list[0];
+    if (S && S.dest) return null; const ammo = !S || S.ammo > 0;
+    if (this.force === 'drill' || typeof WORK !== 'undefined' && WORK.scene('drill') && ammo) return 'drill';
+    if (L && SIM.op(NAV.loc) === 'strike' && it && ammo && (S ? L.hp > 0 : true)) return 'strike';
+    if (this.force === 'battle') return it ? 'strike' : 'raid';
+    if (L && L.raid && ammo && (!S || L.rich > 0)) return 'raid';
+    if (AUD.armed && SIM.op(NAV.loc) !== 'strike') return 'drill';   // music and no enemy: a live-fire drill for as long as it plays (the user: all the time, not in rounds)
+    return null;
+  },
+  foes() { return typeof WORK !== 'undefined' ? WORK.guests.filter(c => c.prowler && !c.dead && !c.gone) : []; },
+  due(k, a, b) { if (this.clk[k] == null) this.clk[k] = a * Math.random(); if ((this.clk[k] -= this.dt) > 0) return false; this.clk[k] = a + Math.random() * (b - a); return true; },
+  stop() { this.on = false; this.kind = null; this.targets = []; this.clk = {}; for (const sh of FLEET.ships) { sh.alert = false; sh.aim = sh.aimS = sh.aimL = null; } },
+  update(dt, T) {
+    if (!this.bolts) return; this.dt = dt; if (NAV.seq !== this.seq) { this.seq = NAV.seq; this.shots = []; this.miss = []; this.over = 0; }   // the group was put elsewhere: nothing flies on
+    const kind = this.kindAt(), music = this.music = AUD.armed, bt = this.b, glow = 1 + (music ? AUD.pulse * 0.8 : 0);
+    if (kind !== this.kind) { if (this.kind === 'strike' && !kind && SIM.on && SIM.S && LOCATIONS[NAV.loc] && LOCATIONS[NAV.loc].hp <= 0) this.over = 3.2; this.stop(); this.kind = kind; this.on = !!kind; if (NAV.phase !== 'orbit') { this.shots = []; this.miss = []; } }
+    const it = SETS.loc === NAV.loc && SETS.list[0], ships = FLEET.ships, R = (a, b) => a + Math.random() * (b - a);
+    if (this.over > 0 && it) { this.over -= dt; if (Math.random() < dt * 5) this.flash(_ba.set(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(it.R * 0.3).add(it.p), R(60, 200), this.COL.theirs, R(0.4, 0.9)); }
+    if (this.on) {
+      const foes = this.foes(), base = kind === 'strike' && it ? it : null;
+      if ((this.aimT -= dt) <= 0 && base) { this.aimT = R(3, 7); this.aimP.set(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(base.R * 0.28).add(base.p); }
+      /* a drill: targets put out, shot down, put out again */
+      if (kind === 'drill') { if (this.targets.length < 3 && this.due('tgt', 2, 5)) { const d = _ba.set(R(-1, 1), R(-0.5, 0.5), R(-1, 1)).normalize(); this.targets.push({ p: d.clone().multiplyScalar(FLEET.R + R(500, 1200)), v: new V3(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(14), hp: R(5, 11), under: 0 }); }
+        for (const t of this.targets) { t.p.addScaledVector(t.v, dt); if (Math.sin(T * 9 + t.hp * 7) > 0.6) this.flash(t.p, 9, [3, 0.4, 0.3], 0.08); } }
+      /* every ship: on alert, what her small and her great mounts train on, where her bow should point */
+      for (const sh of ships) {
+        sh.alert = true; let near = null, nd = 1500;
+        for (const m of this.miss) if (m.side === 1) { const d = m.p.distanceTo(sh.slot); if (d < nd) { nd = d; near = m; } }
+        if (!near) for (const c of foes) { const d = c.pos.distanceTo(sh.slot); if (d < nd) { nd = d; near = c; } }
+        if (!near && kind === 'drill') for (const t of this.targets) { const d = t.p.distanceTo(sh.slot); if (d < 2400 && (!near || d < nd)) { nd = d; near = t; } }
+        sh.tS = near; sh.aimS = near ? (near.pos || near.p) : null;
+        let big = base ? { p: this.aimP } : null; if (!base || Math.random() < 0) big = null; const fo = foes.find(c => c.pos.distanceTo(sh.slot) < 2600); if (!big && fo) big = fo; if (!big && kind === 'drill') big = this.targets[sh.i % Math.max(1, this.targets.length)] || null;
+        sh.tL = big; sh.aimL = big ? (big.pos || big.p) : null;
+        const rail = sh.key === 'frigate' || sh.key === 'destroyer'; sh.aim = rail && big && !sh.work ? (sh.aim || new V3()).subVectors(sh.aimL, sh.slot).normalize() : null;
+        /* her guns: those that bear and are laid fire */
+        const g = sh.S.group; let pd = 0; if (music) { if (bt.high || bt.mid) sh.burstT = 0.24; sh.burstT = (sh.burstT || 0) - dt; }
+        for (const t of sh.S.turrets) { if (!t.on) continue; const small = t.mount.size === 'S', tg = small ? sh.tS : sh.tL; if (!tg) continue; const tp = tg.pos || tg.p;
+          if (small) { if (music && !(sh.burstT > 0)) continue; if (pd++ >= 3 || (t.cool = (t.cool || 0) - dt) > 0) continue; t.cool = 0.07; sh.S.muzzle(t, _ba).applyQuaternion(g.quaternion).add(g.position); _bb.subVectors(tp, _ba); const d = _bb.length(); _bb.multiplyScalar(1 / d).add(_bd.set(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(0.012)).normalize(); this.shot(_ba, _bb, 1500, d * R(0.92, 1.12), 15, 0.45, this.COL.tracer, null); if (tg.under != null) tg.under += 0.07 / 3; else if (tg.prowler) tg.hurt = (tg.hurt || 0) + 0.07 / 3; }
+          else { const L = t.mount.size === 'L'; t.cool = (t.cool == null ? R(0, 4) : t.cool) - dt; if (music ? !bt.low || (this.lowN + t.i + sh.i) % (L ? 4 : 2) : t.cool > 0) continue; t.cool = L ? R(6, 9) : R(2.4, 4); sh.S.muzzle(t, _ba).applyQuaternion(g.quaternion).add(g.position); _bb.subVectors(tp, _ba); const d = _bb.length(); _bb.multiplyScalar(1 / d);
+            this.flash(_ba, (L ? 30 : 13) * glow, this.COL.shell, 0.12); const hitP = tp.clone().add(_bd.set(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(base ? base.R * 0.05 : 12)), col = this.COL.theirs, sz = L ? R(60, 110) : R(24, 44); this.shot(_ba, _bb, 1100, d, L ? 30 : 18, L ? 1.3 : 0.8, this.COL.shell, tg === big && base ? () => this.flash(hitP, sz, col, 0.45) : null); if (tg.under != null) tg.under += 0.5; else if (tg.prowler) tg.hurt = (tg.hurt || 0) + 0.6; } }
+        /* the railgun in her hull: her bow on the target, a streak, a flash where it lands */
+        if (rail && sh.aim && sh.err < 0.04 && (music ? bt.low && (this.lowN + sh.i * 3) % 8 === 0 : this.due('rail' + sh.i, 8, 15))) { _bb.copy(sh.aim); _ba.copy(sh.slot).addScaledVector(_bb, sh.S.len / 2 + 4); const d = _ba.distanceTo(sh.aimL), hitP = sh.aimL.clone(), tg = sh.tL; this.flash(_ba, 46, this.COL.slug, 0.16);
+          this.shot(_ba, _bb, 7000, d, 240, 1.1, this.COL.slug, () => { this.flash(hitP, base ? R(110, 180) : 50, this.COL.slug, 0.5); if (tg && tg.prowler) tg.hurt = (tg.hurt || 0) + 30; if (tg && tg.under != null) tg.under += 20; }); }
+        /* her missiles at the base */
+        if (base && ['destroyer', 'frigate', 'cruiser', 'battleship'].includes(sh.key) && (music ? bt.mid && (this.midN + sh.i * 5) % 12 === 0 : this.due('msl' + sh.i, 14, 28))) { _ba.copy(sh.slot).add(_bd.set(0, sh.i % 2 ? -18 : 18, 0)); this.missile(_ba, _bd.set(0, sh.i % 2 ? -40 : 40, 0), { p: this.aimP.clone() }, 0); this.flash(_ba, 12, this.COL.ours, 0.2); }
+      }
+      /* the base's answer: a missile at one of ours; the skiffs' fire on their passes */
+      if (base && (music ? bt.mid && this.midN % 6 === 3 : this.due('base', 4.5, 10))) { const sh = ships[Math.floor(Math.random() * ships.length)], d = _bb.subVectors(sh.slot, base.p).normalize(); _ba.copy(base.p).addScaledVector(d, base.R * 0.45).add(_bd.set(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(base.R * 0.2)); this.missile(_ba, d.multiplyScalar(60), sh, 1, sh); this.flash(_ba, 22, this.COL.theirs, 0.25); }
+      for (const c of foes) { let sh = null, nd = 1300; for (const s of ships) { const d = c.pos.distanceTo(s.slot); if (d < nd) { nd = d; sh = s; } }
+        if (sh && (c.gun = (c.gun || 0) - dt) <= 0) { c.gun = c.burst > 0 ? 0.09 : R(1.5, 4); c.burst = c.burst > 0 ? c.burst - 1 : 14; _bb.subVectors(sh.slot, c.pos).normalize().add(_bd.set(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(0.035)).normalize(); this.shot(c.pos, _bb, 1300, nd * R(0.8, 1.02), 14, 0.45, this.COL.foe, null); }
+        if (sh && kind !== 'drill' && this.due('fm' + (c.S.group.id % 7), 18, 40)) this.missile(c.pos, _bd.subVectors(sh.slot, c.pos).normalize().multiplyScalar(80), sh, 1, sh);
+        if ((c.hurt || 0) > (c.tough || (c.tough = R(22, 60)))) { c.dead = true; c.prowler = false; c.leg = null; c.stops = []; c.drift = (c.vel || new V3(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(20)).clone(); c.spin = new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(); c.deadT = 0; this.kills++; this.flash(c.pos, 70, this.COL.theirs, 0.6); for (let k = 0; k < 5; k++) this.shot(c.pos, _bb.set(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(), R(30, 90), R(60, 200), 5, 0.5, [1.6, 1.8, 2.0], null); } }
+      if (kind === 'drill') this.targets = this.targets.filter(t => { if (t.under < t.hp) return true; this.flash(t.p, 40, this.COL.tracer, 0.4); this.kills++; return false; });
+    }
+    /* what flies */
+    let n = 0; const B = this.bolts, put = (p, v, len, w, col) => { if (n >= this.CAP) return; const sp = v.length(); if (sp < 1e-6) return; _bq.setFromUnitVectors(_bX, _bd.copy(v).multiplyScalar(1 / sp)); _bp.copy(p).addScaledVector(_bd, -len); B.setMatrixAt(n, _bm.compose(_bp, _bq, _bs.set(len, w, w))); B.setColorAt(n++, _bc.setRGB(col[0], col[1], col[2])); };
+    this.shots = this.shots.filter(s => { s.p.addScaledVector(s.v, dt); if ((s.life -= dt) <= 0) { if (s.hit) s.hit(s.p); return false; } put(s.p, s.v, s.len, s.w, s.col); return true; });
+    this.miss = this.miss.filter(m => { m.t += dt; const tp = m.tgt.slot || m.tgt.pos || m.tgt.p, d = _ba.subVectors(tp, m.p), dist = d.length(); d.multiplyScalar(1 / dist);
+      const sp = Math.min(460, m.v.length() + 90 * dt); m.v.lerp(_bb.copy(d).multiplyScalar(sp), Math.min(1, 2.2 * dt)).setLength(sp); m.p.addScaledVector(m.v, dt);
+      const col = m.side ? this.COL.theirs : this.COL.ours; put(m.p, m.v, 26, 0.9, col); put(_bp.copy(m.p), m.v, 5, 1.6, [4, 4, 4]);
+      if (m.side === 1 ? m.under > m.hp || m.doom && dist < 260 : m.doom && dist < 420) { this.flash(m.p, 34, col, 0.4); this.shotDown++; return false; }
+      if (dist < (m.side ? 30 + (m.ship ? m.ship.S.len * 0.12 : 0) : 40) || m.t > 40) { this.flash(m.p, m.side ? 60 : 150, col, 0.6); if (m.side) this.hitsOnUs++; return false; }
+      return true; });
+    bt.low = bt.mid = bt.high = 0;
+    B.count = n; if (n) { B.instanceMatrix.needsUpdate = true; B.instanceColor.needsUpdate = true; }
+    for (const f of this.flashes) if (f.t > 0) { f.t -= dt; const k = Math.max(0, f.t / f.life); f.s.scale.setScalar(f.size * (1.25 - 0.5 * k)); f.s.material.opacity = k; f.s.visible = f.t > 0; }
+  }
+};
+const _ba = new V3(), _bb = new V3(), _bd = new V3(), _bp = new V3(), _bs = new V3(), _bX = new V3(1, 0, 0), _bq = new THREE.Quaternion(), _bm = new THREE.Matrix4(), _bc = new THREE.Color();

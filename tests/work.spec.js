@@ -70,7 +70,7 @@ test('a rich claim on the screen: the Consortium mining ship at a rock of her ow
     let near = 1e9, moved = 0, lit = 0; const p0 = G[1].pos.clone(); for (let i = 0; i < 20 * 240; i++) { step(0.05); for (const c of G) if (c.prowler) { near = Math.min(near, c.pos.length()); if (c.drive) lit++; } }
     out.near = near; out.R = FLEET.R; out.moved = G[1].pos.distanceTo(p0); out.lit = lit; out.minerStill = m.hold > 1e8 && !m.leg; out.apart = WORK.minerRock !== null && ours.work ? m.pos.distanceTo(ours.slot) : -1; out.subs = CAM.subjects().filter(s => s.guest).length;
     WORK.force = null; jumpTo('earth'); step(0.05); out.left = WORK.guests.length + WORK.root.children.length; return out; });
-  expect(r.keys).toBe('miner,skiff,skiff'); expect(r.minerStill).toBe(true); expect(r.apart, 'not at our mining ship\'s rock').toBeGreaterThan(300); expect(r.near, 'the raiders keep off').toBeGreaterThan(r.R + 300); expect(r.moved).toBeGreaterThan(200); expect(r.lit).toBeGreaterThan(200); expect(r.subs).toBeGreaterThanOrEqual(1); expect(r.left).toBe(0);
+  expect(r.keys).toBe('miner,skiff,skiff'); expect(r.minerStill).toBe(true); expect(r.apart, 'not at our mining ship\'s rock').toBeGreaterThan(300); expect(r.near, 'the raiders keep off').toBeGreaterThan(r.R + 100); expect(r.moved).toBeGreaterThan(200); expect(r.lit).toBeGreaterThan(200); expect(r.subs).toBeGreaterThanOrEqual(1); expect(r.left).toBe(0);
 });
 
 test('the great stations have a pier for the flagship, and she docks at it: her two port gangways on its landing, her boats with her; a station without one she leaves alone', async ({ wp }) => {

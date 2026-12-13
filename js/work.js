@@ -85,7 +85,7 @@ const WORK = {
   rocks() { const f = SETS.loc === NAV.loc && SETS.fields && SETS.fields[0]; return f && f.list.length ? f.list : null; },
   rock(it, off) { const L = this.rocks(); if (!L) return null; it = it || L[Math.floor(Math.random() * L.length)]; const d = it.p.clone().negate().normalize(); return { p: it.p.clone().addScaledVector(d, Math.max(it.s.x, it.s.y, it.s.z) + (off || 22)), n: d, rock: it }; },
   picket() { const z = Math.random() * 2 - 1, a = Math.random() * TAU, s = Math.sqrt(1 - z * z), d = new V3(s * Math.cos(a), z * 0.6, s * Math.sin(a)).normalize(); return { p: d.clone().multiplyScalar(FLEET.R + 500 + Math.random() * 700), n: d.clone().negate() }; },
-  prowl() { const p = this.picket(); p.p.setLength(FLEET.R + 1100 + Math.random() * 1100); return p; },   // where a raider hangs about: well off the group
+  prowl() { const p = this.picket(), pass = typeof BATTLE !== 'undefined' && BATTLE.on && Math.random() < 0.5; p.p.setLength(pass ? FLEET.R * 0.5 + 250 + Math.random() * 350 : FLEET.R + 1100 + Math.random() * 1100); return p; },   // in a fight: a pass close by, every other time   // where a raider hangs about: well off the group
   /* above the mining ship where she lies at her rock; beside the hull adrift */
   miner() { const sh = FLEET.ships.find(s => s.key === 'miner' && s.work && s.work.stage === 'hold'); return sh ? { p: sh.slot.clone().add(_wa.set(0, 46, 0)), n: new V3(0, 1, 0) } : null; },
   wreck() { const D = this.drifter; if (!D) return null; const n = D.p.clone().negate().normalize(); return { p: D.p.clone().addScaledVector(n, D.R * 0.3 + 26), n }; },
@@ -171,7 +171,7 @@ const WORK = {
   },
   /* ---- who else is there: the convoy's haulers, the hull adrift. In the place's own frame: they stay behind ---- */
   guest(key, pal, p, q) { const S = buildShip(key, pal); this.root.add(S.group); return { key, S, guest: true, pos: p, q: q || new THREE.Quaternion(), q1: new THREE.Quaternion(), out: true, leg: null, hold: 0, stops: [], rush: false, load: false, cut: null, drive: 0, role: 'convoy', A: 0.35, TURN: 0.12, coast: Math.PI / 0.12 + 3, jet: new V3(), w: new V3(), jets: [], from: new V3(-1, 0, 0) }; },
-  clearGuests() { for (const c of this.guests) if (c.S.group.parent) c.S.dispose(); this.guests = []; if (this.drifter) { if (this.drifter.S.group.parent) this.drifter.S.dispose(); this.drifter = null; } this.rootLoc = null; },
+  clearGuests() { for (const c of this.guests) if (c.S.group.parent) c.S.dispose(); this.guests = []; if (this.drifter) { if (this.drifter.S.group.parent) this.drifter.S.dispose(); this.drifter = null; } this.rootLoc = null; this.foeN = 0; this.foeT = null; },
   others(dt, T, quiet) {
     const R = this.root, tr = NAV.trip, ph = NAV.phase;
     if (this.rootLoc && tr && (ph === 'burn1' || ph === 'flip' || ph === 'burn2')) { const E = this.rootLoc === tr.from ? tr.A : null; if (!E) { this.clearGuests(); return; }
@@ -188,6 +188,9 @@ const WORK = {
     if (raid && !this.guests.some(c => c.role === 'raid')) { this.rootLoc = NAV.loc; const mine = FLEET.ships.find(sh => sh.key === 'miner'), from = mine ? mine.slot0 : _w0, it = raid.reduce((b, r) => r.p.distanceTo(from) > b.p.distanceTo(from) ? r : b), at = this.rock(it, 190);
       const m = this.guest('miner', CONSORTIUM_PAL, at.p, new THREE.Quaternion().setFromUnitVectors(_wX, at.n.clone().negate())); m.role = 'raid'; m.hold = 1e9; m.face = m.q.clone(); this.guests.push(m);
       for (let i = 0; i < 2; i++) { const s = this.guest('skiff', RAIDER_PAL, this.prowl().p); Object.assign(s, { role: 'raid', prowler: true, A: 1.2, TURN: 0.7, coast: 0, hold: i * 9 }); this.guests.push(s); } }
+    /* a fight (js/battle.js): the raiders' skiffs come out, two at a time; one knocked out is followed by another after a while */
+    const fight = typeof BATTLE !== 'undefined' && (BATTLE.kind === 'strike' || BATTLE.kind === 'raid');
+    if (fight && this.guests.filter(c => c.prowler).length < 2 && (this.foeT = (this.foeT == null ? 6 : this.foeT) - dt) <= 0) { this.foeN = (this.foeN || 0) + 1; this.foeT = this.foeN < 2 ? 9 : 45 + Math.random() * 70; this.rootLoc = NAV.loc; const from = BATTLE.kind === 'strike' && this.station(60); const s = this.guest('skiff', RAIDER_PAL, from ? from.p : this.prowl().p); Object.assign(s, { role: 'raid', prowler: true, A: 1.2, TURN: 0.7, coast: 0, hold: 0 }); if (from) s.from = from.n; this.guests.push(s); }
     const insp = this.scene('inspect');
     if (insp && !this.drifter) { this.rootLoc = NAV.loc; const S = buildShip('lighter', RAIDER_PAL), p = new V3(0.42, 0.2, -0.88).normalize().multiplyScalar(FLEET.R + 620); S.U.lights.value = 0; this.root.add(S.group); this.drifter = { S, p, R: S.R, ax: new V3(0.3, 0.8, 0.5).normalize(), w: 0.035, dark: true }; }
     if (!insp && this.drifter && !this.craft.some(c => c.out && !c.guest)) { this.drifter.S.dispose(); this.drifter = null; }
@@ -203,6 +206,7 @@ const WORK = {
     let nj = 0; const J = this.jets;
     for (const c of this.craft.concat(this.guests)) {
       if (c.gone) continue;
+      if (c.dead) { c.deadT += dt; c.pos.addScaledVector(c.drift, dt); c.q.multiply(_wq.setFromAxisAngle(c.spin, 0.5 * dt)).normalize(); const g = c.S.group; g.quaternion.copy(c.q); g.position.set(-c.S.cx, 0, 0).applyQuaternion(c.q).add(c.pos); c.S.tick(dt, { drive: 0, alert: false, T }); c.S.U.lights.value = 0; for (const l of c.S.lamps) l.s.visible = false; if (c.deadT > 70) this.aboard(c); continue; }   // knocked out (js/battle.js): dark, tumbling away
       if (!c.out) { c.S.tick(dt, { drive: 0, alert: false, T }); if (op && (c.wait -= dt) <= 0) { const s = this.sortie(c, op); if (s) { const h = this.home(c), g = c.S.group; c.pos.copy(h.p); c.q.copy(this.flag.S.group.quaternion); LOCAL.add(g); g.visible = true; c.stops = s; c.out = true; c.hold = c.key === 'drone' ? 0.5 : 4; c.from = h.n; this.launches++; } } if (!c.out) continue; }
       if (gone && !c.guest) { this.aboard(c); continue; }
       if (!quiet && !c.rush && !c.guest) { c.rush = true; c.cut = null; c.stops = []; const h = this.home(c), d = c.pos.distanceTo(h.p); this.fly(c, h, Math.max(c.A, 4 * d / 144), c.leg ? this.tan(c.leg, this.uAt(c.leg, this.dist(c.leg)), new V3()) : c.from || h.n); }   // home in twelve seconds, whatever it takes
@@ -218,7 +222,7 @@ const WORK = {
       else if (c.prowler && !c.stops.length && c.hold <= 0) c.stops.push(Object.assign(this.prowl(), { hold: 4 + Math.random() * 22 }));
       else if ((c.hold -= dt) <= 0 && c.stops.length) { c.cut = null; this.fly(c, c.stops.shift(), c.A, c.from); }
       const g = c.S.group; g.quaternion.copy(c.q); g.position.set(-c.S.cx, 0, 0).applyQuaternion(c.q).add(c.pos);
-      c.drive = lit; c.S.tick(dt, { drive: lit, alert: false, T }); if (c.pod) c.pod.visible = c.load;
+      c.drive = lit; c.S.tick(dt, { drive: lit, alert: !!c.prowler && typeof BATTLE !== 'undefined' && BATTLE.on, T }); if (c.pod) c.pod.visible = c.load;
       if (c.spark) { const r = c.cut; c.spark.visible = c.beam.visible = !!r; if (r) {   // the hot spot where it cuts: on the rock's skin under the drone, as the rock turns
         _wq.setFromAxisAngle(r.ax, r.w * T).multiply(r.q0); _wa.subVectors(c.pos, r.p).normalize(); _wb.copy(_wa).applyQuaternion(_wq.invert());
         const rr = 1 / Math.sqrt(_wb.x * _wb.x / (r.s.x * r.s.x) + _wb.y * _wb.y / (r.s.y * r.s.y) + _wb.z * _wb.z / (r.s.z * r.s.z)); c.spark.position.copy(r.p).addScaledVector(_wa, rr * 1.01); c.spark.scale.setScalar(3 + 2 * Math.abs(Math.sin(T * 23 + c.i)) + 2 * Math.random());

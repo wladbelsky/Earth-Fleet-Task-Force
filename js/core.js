@@ -20,6 +20,7 @@ function seeded(seed) {
 
 /* Settings (overridden by Wallpaper Engine user properties and ?url parameters) */
 const CFG = {
+  sens: 100, music: true,   // audio sensitivity, %; whether the guns follow the music (js/audio.js, js/battle.js)
   cam: 'cine',        // 'cine' (a perspective camera cutting between shots) | 'iso' (orthographic, as the siblings')
   zoom: 100,          // %
   shot: 40,           // s a cinematic shot lasts (± a third)

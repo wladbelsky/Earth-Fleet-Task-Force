@@ -155,14 +155,20 @@ function shipEnd(B, o) {
     S.drive += clamp((st.drive || 0) - S.drive, -dt / 1.2, dt / 0.5); S.heat += ((0.12 + 0.88 * S.drive) - S.heat) * Math.min(1, dt / (S.drive > S.heat ? 4 : 14));   // the nozzle lights at once, the radiators warm and cool slowly
     U.drive.value = S.drive; U.heat.value = S.heat; for (const p of plumes) p.visible = S.drive > 0.003;
     for (const t of turrets) {   // at rest a slow sweep of the sky now and then; never a jump. A larger weapon turns slower
-      if ((t.wait -= dt) <= 0) { t.ta = (HULL.rnd() - 0.5) * 5; t.te = 0.05 + HULL.rnd() * (t.mount.size === 'L' ? 0.5 : 0.9); t.wait = (st.alert ? 0.8 + HULL.rnd() * 1.5 : 4 + HULL.rnd() * 9) / t.arm.W.slew; }
-      const k = (st.alert ? 2.2 : 0.5) * dt * t.arm.W.slew; t.a += clamp(t.ta - t.a, -k, k); t.e += clamp(t.te - t.e, -k * 0.7, k * 0.7);
+      /* a fight (js/battle.js): the point the small mounts (aimS) or the rest (aimL) train on, in the ship's frame; a mount that cannot bear on it sweeps as ever */
+      const aim = t.mount.size === 'S' ? st.aimS : st.aimL; t.bear = false;
+      if (aim) { _v.copy(aim).applyMatrix4(t.inv || (t.inv = t.mount.m.clone().invert())); _v.y -= MOUNTS[t.mount.size].h; const hz = Math.hypot(_v.x, _v.z), te = Math.atan2(_v.y, hz);
+        if (te > -0.05 && hz + Math.abs(_v.y) > 2) { let ta = Math.atan2(-_v.z, _v.x); ta += Math.round((t.a - ta) / TAU) * TAU; t.ta = ta; t.te = Math.min(te, 1.45); t.bear = true; t.wait = 1.5; } }
+      if (!t.bear && (t.wait -= dt) <= 0) { t.ta = (HULL.rnd() - 0.5) * 5; t.te = 0.05 + HULL.rnd() * (t.mount.size === 'L' ? 0.5 : 0.9); t.wait = (st.alert ? 0.8 + HULL.rnd() * 1.5 : 4 + HULL.rnd() * 9) / t.arm.W.slew; }
+      const k = (st.alert ? 2.2 : 0.5) * dt * t.arm.W.slew; t.a += clamp(t.ta - t.a, -k, k); t.e += clamp(t.te - t.e, -k * 0.7, k * 0.7); t.on = t.bear && Math.abs(t.ta - t.a) < 0.05 && Math.abs(t.te - t.e) < 0.05;   // laid on it
     }
     place();
     for (const d of dishes) { if ((d.wait -= dt) <= 0) { d.ta = (HULL.rnd() - 0.5) * 2.4; d.wait = 10 + HULL.rnd() * 20; } d.a += clamp(d.ta - d.a, -0.12 * dt, 0.12 * dt); d.piv.rotation.set(0, d.a * 0.6, d.a); }
     for (const d of dyn) d.tick(d.node, dt, st, S);
     for (const l of lamps) if (l.blink) { const ph = ((st.T || 0) / l.blink[0] + l.blink[2]) % 1; l.s.visible = ph < l.blink[1]; }
   };
+  /* where a turret's muzzle is (the ship's frame) */
+  S.muzzle = (t, out) => { _mh.copy(t.mount.m).multiply(_mt.makeTranslation(0, MOUNTS[t.mount.size].h, 0)).multiply(_mt.makeRotationY(t.a)).multiply(_mt.makeTranslation(t.arm.W.pivot[0], t.arm.W.pivot[1], 0)).multiply(_mt.makeRotationZ(t.e)); return out.set(t.mount.size === 'L' ? 16 : t.mount.size === 'M' ? 7 : 3.2, 0, 0).applyMatrix4(_mh); };
   /* a refit: mount i takes another weapon of its size (the next one, unless named); every mount at once with refitAll */
   S.refit = (i, kind) => { const t = B.TUR[i], opts = FITS[t.size]; t.kind = kind && WEAPONS[kind] && WEAPONS[kind].size === t.size ? kind : opts[(opts.indexOf(t.kind) + 1) % opts.length]; arm(); return t.kind; };
   S.refitAll = () => { for (const t of B.TUR) { const opts = FITS[t.size]; t.kind = opts[(opts.indexOf(t.kind) + 1) % opts.length]; } arm(); };

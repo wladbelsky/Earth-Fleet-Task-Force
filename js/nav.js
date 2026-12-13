@@ -26,7 +26,7 @@
    (drives out; waits for the fleet) · `burn2` (astern first: braking) · `arrive` · `orbit`. */
 const NAV = {
   ms: 0, loc: 'earth', phase: 'orbit', tp: 0, trip: null, at: null, x: 0, speed: 0,
-  accel: 0.3,              // m/s²: what the slowest ship of the group can hold for weeks (0.03 g)
+  accel: 4.9,              // m/s²: half a g, held all the way (the user, 2026-12-15: "a little faster, still within reason — Saturn should not be 49 days"; it was 0.3). Saturn: twelve days, at most 1 % of light
   pace: 1,                 // the screen time of a transfer, × (?pace=0.3: the tests)
   rate: 0,                 // the game's seconds a real second on a flight (the game: 1 by default — the user, 2026-12-14: "one to one, perhaps with a switch"); 0: the tour's time-lapse, minutes on the screen
   tour: true, stay: 150, stayT: 0, next: null, seq: 0,   // stage 3: with no game yet the group goes from place to place by itself
@@ -116,11 +116,31 @@ const NAV = {
   /* the game's rate changed: a flight under way goes on from where it is, at the new one */
   setRate(r) { this.rate = r; const tr = this.trip; if (!tr || tr.k || !(r > 0)) return; const H = Math.max(8, tr.Tg / 2 / r); if (this.phase === 'burn1') this.tp *= H / tr.H1; else if (this.phase === 'burn2') this.tp *= H / tr.H2; tr.H1 = tr.H2 = H; },
   /* a flight that began its burn on t0, taken up again on the date ms (a save; the time away). False: it is over by then */
-  resume(from, to, t0, ms) {
-    if (!(this.rate > 0) || !LOCATIONS[from] || !LOCATIONS[to] || from === to) return false; const tr = this.plan(from, to, t0), tg = (ms - t0) / 1000; if (ms >= tr.t1 - 1000) return false;
+  resume(from, to, t0, ms, ret) {
+    if (!(this.rate > 0) || !LOCATIONS[from] || !LOCATIONS[to] || from === to) return false; const tr = this.plan(from, to, t0), tg = (ms - t0) / 1000;
+    if (ret) { const tc = Math.sqrt(2 * ret.xc * 1000 / this.accel), e = (ms - ret.ms0) / 1000; if (e >= 3 * tc) return false;   // she had turned back: where she is on the way home
+      tr.ret = { xc: ret.xc, tc, tau: e < 2 * tc ? e : e - 2 * tc, st: e < 2 * tc ? 1 : 3, u0: 0.2, ms0: ret.ms0 }; tr.to = from; tr.t1 = ret.ms0 + (3 * tc + 2 * this.FLIP) * 1000; this.loc = from; this.trip = tr; this.next = null; this.seq++; this.phase = 'burn2'; this.tp = 0; this.ms = ms; this.update(0); return true; }
+    if (ms >= tr.t1 - 1000) return false;
     this.loc = from; this.trip = tr; this.next = null; this.seq++; this.x = 0; this.ms = ms;
     if (tg <= 0) { this.phase = 'align'; this.tp = 0; } else if (tg < tr.Tg / 2) { this.phase = 'burn1'; this.tp = tg / (tr.Tg / 2) * tr.H1; } else { this.phase = 'burn2'; this.tp = (1 - clamp((tr.t1 - ms) / 1000 / (tr.Tg / 2), 0, 1)) * tr.H2; }
     this.update(0); return true;
+  },
+  /* **turn back** (the user, 2026-12-15: "a button to cancel the course — else Saturn cannot be undone"). Before the midpoint only, and as the physics has it: she has flown t
+     and x and is going at a·t — the bows go round, one burn of 2t stops her (at 2x) and brings her back to x at that speed the other way, the bows go round again, a burn of t
+     stops her where she left. Three times what she had flown. While she is only turning to leave: the order is simply withdrawn. Returns { T: seconds home } or null. */
+  abort() {
+    const tr = this.trip; if (!tr || tr.ret) return null;
+    if (this.phase === 'align') { this.phase = 'orbit'; this.trip = null; this.tp = 0; return { T: 0 }; }
+    if (this.phase !== 'burn1' || tr.k) return null;
+    const xc = Math.max(this.x, 1e-3), tc = Math.sqrt(2 * xc * 1000 / this.accel);
+    tr.ret = { xc, tc, tau: 0, st: 0, u0: Math.min(1, this.tp / tr.H1) * tr.H1 / (tr.H1 + this.FLIP + tr.H2), ms0: this.ms }; tr.to = tr.from; tr.t1 = this.ms + (3 * tc + 2 * this.FLIP) * 1000; this.phase = 'flip'; this.tp = 0; return { T: 3 * tc + 2 * this.FLIP };
+  },
+  back(dt) {
+    const tr = this.trip, r = tr.ret, a = this.accel / 1000, vc = a * r.tc, rate = this.rate || 1; let x = r.xc, sign = r.st < 2 ? -1 : 1;
+    if (r.st === 0 || r.st === 2) { this.ms += dt * 1000; this.speed = vc; if (this.tp > 5 && this.ready() || this.tp > 120) { r.st++; r.tau = 0; this.phase = 'burn2'; this.tp = 0; } }
+    else if (r.st === 1) { r.tau = Math.min(2 * r.tc, r.tau + dt * rate); this.ms += dt * rate * 1000; x = r.xc + vc * r.tau - a * r.tau * r.tau / 2; this.speed = Math.abs(vc - a * r.tau); if (r.tau >= 2 * r.tc) { r.st = 2; this.phase = 'flip'; this.tp = 0; } }
+    else { r.tau = Math.min(r.tc, r.tau + dt * rate); this.ms += dt * rate * 1000; x = r.xc - vc * r.tau + a * r.tau * r.tau / 2; this.speed = vc - a * r.tau; if (r.tau >= r.tc) { this.loc = tr.from; this.phase = 'arrive'; this.tp = 0; this.x = 0; this.at = this.here(); return; } }
+    this.x = Math.max(0, x); this.at = this.frame(tr, this.x, this.ms, r.u0 * Math.sqrt(clamp(this.x / r.xc, 0, 2)), sign);
   },
   /* the tour's next place: any but this one */
   pick() { const K = Object.keys(LOCATIONS).filter(k => k !== this.loc); return K[Math.floor(Math.random() * K.length)]; },
@@ -140,6 +160,7 @@ const NAV = {
       if (this.stayT > this.stay && this.next) { if (typeof WORK !== 'undefined' && WORK.busy() && this.stayT < this.stay + 420) WORK.callIn(); else this.go(this.next); }   // the ships away on errands come back first
       return;
     }
+    if (tr.ret) return this.back(dt);
     const h = tr.d / 2, tot = tr.H1 + this.FLIP + tr.H2; let u = 0, sign = 1;
     if (this.phase === 'burn1') {
       const xi = Math.min(1, this.tp / tr.H1), tg = tr.Tg / 2 * Math.pow(xi, tr.n1 / 2); u = xi * tr.H1 / tot;
