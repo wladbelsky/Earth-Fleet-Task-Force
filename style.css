@@ -13,6 +13,11 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 #splash .bar { width: 260px; height: 3px; background: rgba(158,200,240,.15); overflow: hidden; }
 #splash .bar i { display: block; height: 100%; background: #9ec8f0; transform-origin: left; animation: splashBar 3.2s ease-out forwards; }
 #splash.off { opacity: 0; pointer-events: none; }
+/* the showroom (showroom.html) */
+body.show #info { position: fixed; left: 14px; top: 12px; color: #9ec8f0; font: 12px/1.4 Consolas, 'Lucida Console', monospace; letter-spacing: .08em; }
+#showbtns { position: fixed; left: 14px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 6px; max-width: 96vw; }
+#showbtns button { font: 12px Consolas, 'Lucida Console', monospace; letter-spacing: .1em; padding: .5em .9em; cursor: pointer; color: #9ec8f0; background: rgba(6,10,16,.85); border: 1px solid rgba(158,200,240,.45); border-radius: 3px; }
+#showbtns button:hover, #showbtns button.on { background: #9ec8f0; color: #05080c; }
 /* ?perf=N: the measurement's numbers on the screen (js/main.js PERFUI) */
 #perfui { position: fixed; left: 12px; top: 12px; z-index: 60; padding: 10px 14px; white-space: pre; cursor: pointer; background: rgba(4,8,12,.88); border: 1px solid rgba(158,200,240,.5); border-radius: 4px; color: #cfe2f4; font: 12px/1.5 Consolas, 'Lucida Console', monospace; }
 @keyframes splashBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }

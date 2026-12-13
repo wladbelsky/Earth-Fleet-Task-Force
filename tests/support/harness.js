@@ -41,16 +41,16 @@ function initScript({ seed, we }) {
 class Wallpaper {
   constructor(page, errors) { this.page = page; this.errors = errors; this.installed = false; }
   /* load the wallpaper; query e.g. '?loc=saturn' */
-  async boot({ seed = SEED, we = true, query = '', time = '2026-06-21T12:00:00Z', splash = false } = {}) {
+  async boot({ seed = SEED, we = true, query = '', time = '2026-06-21T12:00:00Z', splash = false, page = 'index.html' } = {}) {   // page: 'showroom.html' for the models
     if (!this.installed) {
       await this.page.clock.setFixedTime(new Date(time));
       await this.page.addInitScript(initScript, { seed, we });
       this.installed = true;
     }
     if (!/[?&]gl=/.test(query)) query += (query ? '&' : '?') + 'gl=webgl2';
-    await this.page.goto('/index.html' + query);
+    await this.page.goto('/' + page + query);
     await this.page.waitForFunction(() => typeof shadersAll !== 'undefined' && shadersAll, null, { timeout: 90000, polling: 50 });   // maps, build, shader warm-up
-    if (!splash) await this.page.evaluate(() => { document.getElementById('splash').style.display = 'none'; });
+    if (!splash) await this.page.evaluate(() => { const s = document.getElementById('splash'); if (s) s.style.display = 'none'; });
     return this;
   }
   run(fn, arg) { return this.page.evaluate(fn, arg); }

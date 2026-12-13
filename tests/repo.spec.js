@@ -13,6 +13,10 @@ test('every script and stylesheet carries the same cache-buster, the one CLAUDE.
 test('CLAUDE.md lists the scripts in the order index.html loads them', () => {
   const order = [...read('index.html').matchAll(/src="(?:js|assets\/planets)\/([\w-]+)\.js/g)].map(m => m[1]).filter(n => n !== 'three.min');
   expect(read('CLAUDE.md')).toContain('`' + order.join(' → ') + '`');
+  const show = [...read('showroom.html').matchAll(/src="(?:js|assets\/planets)\/([\w-]+)\.js/g)].map(m => m[1]).filter(n => n !== 'three.min');
+  expect(read('CLAUDE.md')).toContain('`' + show.join(' → ') + '`');
+  const v = s => [...new Set([...read(s).matchAll(/\?v=(\d+)"/g)].map(m => m[1]))];
+  expect(v('showroom.html'), 'the showroom carries the same cache-buster').toEqual(v('index.html'));
 });
 
 test('the vendored three.js is the version in package.json', () => {

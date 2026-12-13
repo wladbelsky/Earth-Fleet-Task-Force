@@ -18,7 +18,7 @@ are game objects drawn for the look.
 set the mood — no names, ships, factions, logos, slang or recognisable silhouettes. **Real planets and moons, yes**;
 every station, ship, faction and company is our own.
 
-Status: **stage 1 done and accepted by the user (2026-12-13), the real maps in; stage 2 (ships) is next.**
+Status: **stage 1 done, accepted and committed (2026-12-13). Stage 2 under way: the kit, the showroom and the first ship (the frigate) as a concept — shown to the user, waiting for their word on the look before the other ships are built.**
 
 ## Plan (stages) — keep this list, it is the source of truth
 **Stop rule: after each stage show the screenshots and STOP. Move to the next stage only when the user says so.**
@@ -144,7 +144,7 @@ records. A tactical overlay on a button (icons, vectors, bearing ellipses, gun z
   (`SOL.sunSeen`: the discs of the location's body and its planet over the Sun's — eclipses, sunrise over a limb).
 - **The near scene's light** (`updateLights`): a directional Sun (× exposure × seen) and a hemisphere light from below
   in the planet's colour (`SHINE`) × how much of the sky it fills × how much of it is day.
-- **The real maps** (`assets/planets/`, 81 MB; the user, 2026-12-13: "find them yourself"): from Solar System Scope
+- **The real maps** (`assets/planets/`; the user, 2026-12-13: "find them yourself"): from Solar System Scope
   (CC BY 4.0 — **credited in README.md, keep it there**): the Earth (day, night lights, clouds), the Moon, Mars,
   Mercury, Venus (its cloud tops), Jupiter, Saturn and the strip across its rings, Uranus, Neptune, the sky (Milky Way
   and stars, galactic coordinates). `MAP_FILES` (`assets/planets/maps.js`) names them per body and kind; a test holds
@@ -155,7 +155,7 @@ records. A tactical overlay on a button (icons, vectors, bearing ellipses, gun z
   runs only when the shader is built). All fine maps at once would be over a gigabyte on the card. `CFG.maps` /
   `?maps=`: `full`, `far` (the tests: fine maps take seconds on SwiftShader), `off` (all procedural: the fallback still
   works and is tested). 4k copies are made by `tools/resize_maps.ps1` (the tests' Chromium draws them on a canvas: there
-  is no image tool on the PC).
+  is no image tool on the PC; unpack the maps first, pack them again after).
 - **A map is some km a texel and the frame far finer**, so near a body fine noise is laid over it (`U.detail`, 1 for
   the location's body): on the colour, on the clouds' edge (`SKY.cloudDetail`), and the city lights are broken into
   grains. The night map's dark blue is taken off so only the lights glow.
@@ -167,10 +167,58 @@ records. A tactical overlay on a button (icons, vectors, bearing ellipses, gun z
 - **No maps found for the moons** (Io, Europa, Ganymede, Callisto, Titan, the small ones) nor Ceres / Vesta: they stay
   procedural. Public-domain USGS / NASA mosaics exist; the NASA hosts could not be reached from this PC and Wikimedia's
   search gave nothing usable (2026-12-13) — the user was told; add them to `MAP_FILES` if they turn up.
-- **Not seen in Wallpaper Engine yet**: whether its page (opened from a file) may put image files into textures. If
-  not, the maps fail to load and everything is procedural — check there first when the planets look plain.
+- **The maps are packed as scripts, not kept as pictures** (the user, 2026-12-13: Wallpaper Engine has no web server —
+  will textures load from `file://`?). Checked: a page opened from a file under Chromium's ordinary rules **may not put
+  an image file into a texture** (every map was refused by CORS; the wallpaper fell back to procedural planets and went
+  on). It may load scripts. So each map is `assets/planets/<name>.js` = `MAPDATA('<name>', '<mime>', '<base64>')`
+  (`tools/pack_maps.ps1`; `--unpack` gives the pictures back, e.g. for `tools/resize_maps.ps1`), asked for with a
+  `<script>` tag (`SPACE.image`), and `MAPDATA` (`js/space.js`) makes a picture of the page's own from the bytes (a
+  blob) — that one may go into a texture on WebGL 2 and WebGPU alike. One way of loading everywhere, also over http.
+  Held by `tests/maps.spec.js` (the page and the showroom opened from the disk: the maps come, their pictures are
+  readable, the console is clean) and `tools/filecheck.ps1` (the same with the 8k maps and on WebGPU). **Whether
+  Wallpaper Engine's own browser is as strict is not known (it is not installed on this PC): the wallpaper must never
+  need more than a strict browser gives.** Anything else read from a file later (a font, a sound, JSON) needs the same
+  care: a script, or data inside one — never `fetch` / `XMLHttpRequest` / an image, a video or a font file used by the
+  renderer. `MAP_V` (maps.js) is the packed maps' cache-buster. `.gitattributes` keeps git from converting or diffing them.
+- The four heaviest 8k maps (the Moon, Mercury, Mars, the Earth's clouds) were saved again at JPEG quality 0.72: half
+  the size, no difference seen from orbit. The folder is 75 MB packed.
 - **The air's glow dies out towards the terminator over the ground**; the sunset's colour is only a thin band at the
   limb (it flooded the whole twilight side orange).
+
+## Ships (`js/hull.js`, `js/ships.js`, `showroom.html`) — stage 2, the concept
+- **Concept first** (as the Iron Frame and Code 3's pedestrians were): one ship to the level wanted — the frigate —
+  shown in the showroom and over a planet; the others (corvette, destroyer, flagship-dock, tanker, tug, mining ship,
+  shuttle, drones, the three factions', freighters) only once the user accepts its look.
+- **The kit** (`HULL`, the idea of Pit Wall's `KIT`): one writer of geometry — `open`, parts (`face`, `box`, `wedge`,
+  `cyl`, `lathe`, `tank`, `ring`, `beam`, `truss`, `loft` + `side` / `span` for placing things on a lofted hull's flats),
+  `at(matrix, fn)` nesting frames, `mesh(material)`. Every vertex carries its colour and `aKit` = (u, v, kind, par): the
+  face's own metres and what it is made of (`HK`: paint, metal, dark, radiator, glow, foil, mark, glass, nozzle).
+  **Every part along x is written from its low x to its high x** (that turns its faces outward). No `Math.random`:
+  `HULL.rnd` is seeded.
+- **One material** (`hullMaterial(U)`, a `MeshStandardNodeMaterial`): plating seams and each sheet's shade from the face's
+  metres (sheets 6.4 × 2.9 m, rows shifted by chance — staggered rows read as brickwork; the seam a pixel wide at least
+  and gone when sheets are smaller than pixels), foil's crinkle, a radiator's ribs, and the glows — windows and lamps
+  (`U.lights`), radiators by the heat they shed (`U.heat`, hotter at the root: `par`), the nozzle's throat (`U.drive`).
+  No textures: sharp at any distance. A ship has its own uniforms (`hullUniforms`).
+- **A ship's frame: +X the bow, +Y up, +Z starboard, metres.** `buildShip(key, pal)` → `{ group, U, len, R, turrets,
+  dishes, lamps, plume, tris, meshes, tick(dt, st) }`; `st = { drive, alert, T }`. The static hull is one mesh; what
+  moves is a few more (a turret's house and guns share two geometries between all turrets). `tick` eases the drive
+  (the nozzle lights at once, the radiators warm in seconds and cool slowly), sweeps the turrets and the dish at a
+  limited rate (never a jump), blinks the strobes.
+- **The frigate** (153 m, 18.7 k triangles, 21 meshes): an armoured eight-sided citadel forward (decks across the
+  thrust axis inside, viewports of two decks), a railgun's housing along the top with capacitor banks and twin rails
+  over the bow, torpedo cells on the upper flanks, a raised armour belt on the lower ones, a sensor gondola and a
+  docking collar below, six point-defence turrets on the citadel and two aft; amidships a lattice spine with four
+  tanks (two in gold foil, two white) behind stand-off armour; four long radiators of four hinged sections each
+  (**rectangles: swept ones read as a rocket's fins**); the reactor behind a shadow shield; one fusion bell with
+  field coils. Port red, starboard green, white strobes. The fleet's blue band; `FLEET_PAL` holds every colour (a
+  builder reads the palette, never a bare hex — paint schemes come in stage 8).
+- **The plume** (`plumeMesh`): two nested additive cones, bright enough to bloom; thin — the first one flooded the frame.
+- **The showroom** (`showroom.html`, `js/showroom.js`): one ship, a hard Sun with its shadows (and a studio fill on a
+  button), buttons for views, the drive, the alert, the spin; `?s= ?az= ?el= ?d= ?look=x,y,z ?drive=1 ?alert=1 ?fill=1
+  ?sun=az,el ?t=`. The harness boots it with `boot({ page: 'showroom.html' })`. Sheets: `-g model`.
+- **In the wallpaper** for now only by `?ship=frigate` (`&drive=1`, `&zoom=260`): one ship at the task force's place,
+  with the Sun's shadow map fitted to it (stage 3 brings the group, its formation and a shadow map that follows).
 
 ## Cameras (`js/camera.js`)
 - The near scene (ships, 1 unit = 1 m) hangs in `LOCAL`, the task force's own frame (+Y up away from the body, +X
@@ -196,15 +244,18 @@ records. A tactical overlay on a button (icons, vectors, bearing ellipses, gun z
   output transform (ACES, sRGB) after it. **The canvas has no multisampling and no depth** — each pass multisamples
   itself (`CFG.samples`). **Shaders are warmed one pass after the other** (two `compileAsync` at once break three's state and,
   on WebGPU, left the pipeline invalid).
-- Load order: `core → sol → maps → planets → space → camera → main`.
+- Load order: `core → sol → maps → planets → space → hull → ships → camera → main` (the showroom: `core → sol → maps → planets → hull → ships → showroom`).
 
 | File | Contents |
 |---|---|
 | `js/core.js` | utils (`V3`, `rand`, `clamp`, `lerp`, `smoothstep`, `seeded`…), `CFG`, the quality presets (`gpuName`, `weakGPU`, `CFG.low` / `samples` / `dpr` / `stars`, `CFG.perf`), canvas textures `TEX` (glow, glare) |
 | `js/sol.js` | `AU`, `KEPLER`, `BODIES` (radius, flattening, pole, spin, moon orbits, GM, rings, atmosphere), `LOCATIONS`, vector helpers (`vsub`, `vnorm`…), `eqDir`, `SOL` (`update(ms)`, `pos`, `axes`, `orbit(loc, ms)`, `sunSeen`), `discOverlap` |
-| `assets/planets/maps.js` | `MAP_FILES`: the real maps by body and kind (far / low / high) |
+| `assets/planets/maps.js` | `MAP_V`, `MAP_FILES`: the real maps by body and kind (far / low / high); beside it the maps themselves, each packed as `<name>.jpg.js` / `.png.js` |
 | `js/planets.js` | `SKY` uniforms, `surface` (procedural surfaces), `bodyMaterial`, `cloudMaterial`, `ATMOS` + `atmosMaterial`, `RING_PROFILES` / `ringData` / `ringMaterial`, `sunMaterial`, `GAL`, `buildStars`, `milkyWay` / `buildMilkyWay` |
-| `js/space.js` | `SQUEEZE_K`, `FAR_PLANE`, `SKY_R`, `squeeze`, `MAPS`, `DOTS`, `SHINE`, `SPACE` (`loadMap`, `loadMaps`, `near`, `swapBack`, `build`, `makeBody`, `setLocation` → a promise, `update(ms)`, `dirTo`) |
+| `js/space.js` | `SQUEEZE_K`, `FAR_PLANE`, `SKY_R`, `squeeze`, `MAPS`, `DOTS`, `SHINE`, `MAP_WAIT` / `MAPDATA` (a packed map's script calls it), `SPACE` (`image`, `loadMap`, `loadMaps`, `near`, `swapBack`, `build`, `makeBody`, `setLocation` → a promise, `update(ms)`, `dirTo`) |
+| `js/hull.js` | `HK`, `HULL` (the geometry kit), `hullUniforms`, `hullMaterial`, `plumeMesh` |
+| `js/ships.js` | `FLEET_PAL`, `turretParts`, `rcsBlock`, `hatch`, `buildFrigate`, `SHIPS`, `buildShip` |
+| `js/showroom.js`, `showroom.html` | `SHOW`: one ship in the light of space, buttons and URL parameters |
 | `js/camera.js` | `LOCAL`, `CAM` (`init`, `resize`, `setMode`, `frame`, `update`, `cine` / `next` / `aim`, `iso` / `isoTilt`, `place`, `local`) |
 | `js/main.js` | URL parameters, WE properties, `init`, `buildProbe` (`?probe=1`: a grey test hull for the light, not a ship of ours), `warm` / `settle`, `PIPE` (`initPipeline`, `updatePipeline`, `renderFrame`), `updateLights`, `frame`, `step`, `VSYNC`, `RES`, `AUTOQ`, `PERF` / `GPU` / `perfFlags` / `perfReport`, `PERFUI` |
 | `project.json` | Wallpaper Engine: title, properties (`applyUserProperties` in main.js reads each) |
@@ -245,6 +296,8 @@ records. A tactical overlay on a button (icons, vectors, bearing ellipses, gun z
 - Review sheets: `tools/test.ps1 -c tools/preview.config.js [-g "loc|iso|shot|earth|low"]` → `test-results/*.jpg` (every
   location, the isometric view, the other shot kinds, the probe in the light, the low quality, the Earth's night), with
   the fine maps. **A plain test run empties `test-results/`**: render the sheets after it.
+- `tools/filecheck.ps1`: the wallpaper opened from the disk (`file://`) under a browser's strict rules — what maps came,
+  whether their pictures may go into textures, what the console said. Run it after touching how anything is loaded.
 - `repo.spec.js` checks the cache-buster, the load order line above, the three.js version and the dropdown labels.
 - **The Browser pane** can lose its GPU context and keep it lost until it is reopened; trust the Docker sheets for the
   look and the pane only for WebGPU errors in the console.
@@ -254,7 +307,7 @@ records. A tactical overlay on a button (icons, vectors, bearing ellipses, gun z
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=3`.
+  (WE's CEF caches aggressively). Current: `v=5`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally); no remote yet.
 - Match the siblings' style: dense one-liners, short comments, `const` scratch vectors at module level.

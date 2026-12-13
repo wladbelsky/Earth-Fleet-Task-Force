@@ -4,7 +4,7 @@
    depth (each scene pass multisamples itself, CFG.samples), colour management with ACES at the end, the frame limit
    (VSYNC), the resolution that follows the frame rate (RES), the quality measured on an unknown card (AUTOQ), every
    shader made under the splash and a few frames waited for (warm, settle), perfReport / ?perf=N. */
-let renderer, nearScene, sunLight, hemi, probe = null;
+let renderer, nearScene, sunLight, hemi, probe = null, SHIP = null;   // SHIP: ?ship=frigate puts one ship at the task force's place (stage 2: to see a model in the real light; stage 3 brings the group)
 let T = 0, paused = false, fpsLimit = 60, lastMs = 0, ready = false, shadersReady = false, shadersAll = false;
 let EPOCH0 = Date.now();   // the date at T = 0: the sky's clock runs from here (real time; ?date= sets another)
 
@@ -61,6 +61,11 @@ function init() {
   sunLight = new THREE.DirectionalLight(0xfff4e6, 1); nearScene.add(sunLight, sunLight.target);
   hemi = new THREE.HemisphereLight(0x060810, 0x000000, 0); nearScene.add(hemi);   // planetshine from below (hemi.position = the local vertical)
   if (QS.get('probe') === '1') { probe = buildProbe(); LOCAL.add(probe); }
+  if (QS.has('ship')) {
+    SHIP = buildShip(QS.get('ship')); LOCAL.add(SHIP.group); SHIP.drive = SHIP.heat = QS.get('drive') === '1' ? 1 : 0;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; sunLight.castShadow = true; sunLight.shadow.mapSize.set(CFG.low ? 2048 : 4096, CFG.low ? 2048 : 4096); sunLight.shadow.bias = -0.0004; sunLight.shadow.normalBias = 0.06;
+    const R = SHIP.R, c = sunLight.shadow.camera; Object.assign(c, { left: -R, right: R, top: R, bottom: -R, near: 5000 - R * 3, far: 5000 + R * 3 }); c.updateProjectionMatrix();
+  }
   SPACE.loadMaps().then(() => {
     SPACE.build(); CAM.init(); return SPACE.setLocation(CFG.loc);
   }).then(() => {
@@ -142,7 +147,8 @@ function frame(ms) {
 function step(dt) {
   T += dt;
   if (splash && shadersReady && T > 0.6) { const s = splash; splash = null; s.classList.add('off'); setTimeout(() => s.remove(), 700); }
-  SPACE.update(EPOCH0 + T * 1000);
+  SKY.time.value = T; SPACE.update(EPOCH0 + T * 1000);
+  if (SHIP) SHIP.tick(dt, { drive: QS.get('drive') === '1' ? 1 : 0, alert: QS.get('alert') === '1', T });
   CAM.update(dt);
   updateLights();
 }

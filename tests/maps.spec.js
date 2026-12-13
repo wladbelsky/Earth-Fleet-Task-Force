@@ -54,3 +54,10 @@ test('opened from a file, as Wallpaper Engine opens it: the maps still come', as
   expect(r).toEqual({ protocol: 'file:', bodies: 10, fine: ['4k_earth_clouds.jpg', '4k_earth_daymap.jpg', '4k_earth_nightmap.jpg'], own: true, gl: 0 });
   expect(log).toEqual([]);
 });
+test('the showroom opened from a file comes up', async ({ page }) => {
+  const log = []; page.on('console', m => { if (m.type() === 'error') log.push(m.text()); }); page.on('pageerror', e => log.push(String(e)));
+  await page.addInitScript(() => { window.requestAnimationFrame = () => 0; });
+  await page.goto('file://' + path.resolve(__dirname, '..').split(path.sep).join('/') + '/showroom.html?gl=webgl2');
+  await page.waitForFunction(() => typeof shadersAll !== 'undefined' && shadersAll, null, { timeout: 120000, polling: 50 });
+  expect(await page.evaluate(() => ship.tris > 1000)).toBe(true); expect(log).toEqual([]);
+});
