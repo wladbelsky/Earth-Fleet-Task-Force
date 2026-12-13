@@ -18,7 +18,7 @@ are game objects drawn for the look.
 set the mood — no names, ships, factions, logos, slang or recognisable silhouettes. **Real planets and moons, yes**;
 every station, ship, faction and company is our own.
 
-Status: **stages 1–4 done, accepted, committed and pushed (stage 4: 2026-12-14 — the game's core, the board split into local and distant work, the XO, the save, the interface). Stage 5 (the missions' work on the screen) is next, on the user's word.**
+Status: **stages 1–4 done, committed and pushed (2026-12-14; stage 4 in its second design: places and missions apart). Stage 5 (the work at a place on the screen) is next, on the user's word.**
 
 ## Plan (stages) — keep this list, it is the source of truth
 **Stop rule: after each stage show the screenshots and STOP. Move to the next stage only when the user says so.**
@@ -44,7 +44,9 @@ is finished.
 5. **Peaceful missions on screen**: mining, resupply at a station, patrol, convoy, inspection.
 6. **Battle and music**: combat missions and ambushes, the factions and standing, live-fire drills; settle the music
    model.
-7. **The group grows**: requests for ships, refits, flagship modules, crew numbers, radio with light-lag.
+7. **The group grows**: requests for ships, refits, flagship modules, crew numbers, radio messages. **No light-lag on the
+   radio** (the user, 2026-12-14: "we will not do the delay"). **When the radio is made: if the player comes back after
+   a long break (24 h or more), a message from Earth says so** — the group has been out of touch a long time, and so on.
 8. **Looks**: paint schemes, camouflage, hull numbers and ship names, rewards.
 9. **Finish**: WE properties, README, preview, soak test for leaks, frame times on both PCs.
 
@@ -92,7 +94,7 @@ is finished.
 - Newtonian flight: RCS turns the hull, then the burn; braking is a flip and a burn the other way; coasting between.
 - The drive plume is long and bright, the nozzle glows and cools. Radiators glow under thrust and in battle.
 - Light: a hard Sun with no fill, the planet's own light from its side, black shadows; dimmer far from the Sun.
-- No sound in space. The radio log shows the light-lag of distant ships and the command.
+- No sound in space. A radio log (stage 7) — without light-lag (the user dropped it, 2026-12-14).
 
 ### Battle
 Contacts appear far off as drive flares; missile and torpedo salvos with course corrections; a wall of tracers from
@@ -449,44 +451,59 @@ those; and I saw no defence module". There was none — each was one drawing. No
   defence module; platforms stand clear of the station and the formation; on a rock base next to nothing is below the
   ground but the legs' feet, the den has a quarry and more sites than the lair.
 
-## The game (`js/sim.js`, `js/ui.js`) — stage 4
-- **`SIM` is rules over a plain state** (`SIM.S`: what the save writes) — nothing of the screen in it, so the time away
-  is played through in a blink and the tests run it without a frame. Its own seeded stream (`SIM.rnd`, carried in the
-  save). `SIM.on` (`?sim=0`: no game — the group tours as in stage 3, or stays with `?tour=0`; the tests' default).
-- **The budget is allotted, never earned** (the user: "budget", never "money"): `GRANT` 60 an hour from the command,
-  plus each mission's grant; spent on resupply (`bill()`: what filling the tanks, magazines and spares costs; never
-  overdrawn — a poor group is filled in part). Other books: reaction mass (a transfer takes `burn(au)` % of the
-  tanks: 4 to the Moon, ~11 to Mars, ~17 to Neptune), munitions, spares, ore, a rating, standing with the Consortium
-  and the Covenant.
-- **The board**: eight offers (`offer`, `fill`): a kind, a place of the sort its work wants (`KINDS[k].where`: by the
-  place's set), the grant (by distance, risk and kind), the risk, the minutes on station, how long the offer stands.
-  Always one resupply, two of any other kind at most. Kinds: mining run, resupply, patrol, convoy escort, inspection,
-  strike (the raiders' rocks), border watch (the Covenant's stations).
-- **Local and distant** (the user, 2026-12-14: split the board, and make it about 70–80 % local): an offer is *local*
-  when the flight takes under three days (`LOCAL_DAYS`: here, or the same planet's family) — the board (eight offers)
-  holds one resupply at the nearest station, `DISTANT` two offers of days away and the rest local, wherever the group
-  is; after a long trip what is now far beyond that share goes. The interface shows the two under their own heads.
-  Kinds added so that there is local work at any place: survey, live-fire drill, blockade; patrol and inspection at stations too.
-- **Taken** (`take`): off the board, reaction mass spent, `NAV.go` — the job is `transit`, then `work` for its minutes on
-  station (**stage 5 puts the work on the screen**), then `finish` books it and the board is filled again.
-- **The XO** (`S.xo`, on by default — this is a wallpaper; the property `xo`, the button): lets an offer lie `XO_WAIT`
-  22 s, then takes the one that grants most for its time (`choose`); resupplies first when the tanks, magazines or
-  spares are low, or when nothing else can be reached.
-- **The save** (`SAVE`): one slot in `localStorage` (`eftf.save`), written every half minute and on every event; the
-  group's place and the game's date come back with it, a job in hand is found on station. `SAVE.code()` / `load()` carry
-  it elsewhere (no interface for that yet). A save of another version is not read.
-- **Away** (`SIM.away(sec)`): at the start the time since the save was last written is played through at the XO's
-  pace (a mission in nine minutes, the grant accruing), capped at twelve hours; the card "WHILE YOU WERE AWAY" tells it
-  once. With the XO off the group holds its station and only the grant accrues.
-- **The interface** (`UI`, DOM over the picture; the property `interface`, `?ui=0`): the books along the top, the job
-  in hand and the board down the right (TAKE on a card; XO on / off), the last lines of the log, the card for the time
-  away. Buttons only. In Wallpaper Engine it dims when the pointer has been still for 25 s. American English, plain.
+## The game (`js/sim.js`, `js/ui.js`) — stage 4 (its second design)
+The first design (a board of missions, each a flight and a timer, the XO on) was committed as 9a46aef; the user then
+asked for this one (2026-12-14), which replaces it:
+- **`SIM` is rules over a plain state** (`SIM.S`: what the save writes; `V` 2) — nothing of the screen in it, so the time
+  away is played through in a blink and the tests run it without a frame. Its own seeded stream (`SIM.rnd`). `SIM.on`
+  (`?sim=0`: no game — the group tours as in stage 3, or stays with `?tour=0`; the tests' default).
+- **Places and missions are two things.** *A place* is somewhere to go, for any reason or none (`go(to)`): some are
+  always there (the stations of `LOCATIONS`), some are **found and lost again** (`spawn(set, local)`: a claim of rocks
+  with so much ore, a raiders' den or lair, a bare orbit round any body, a Covenant vigil — near: in the same planet's
+  family, or another point of the same swarm; far: anywhere else). A found place is a `LOCATIONS` entry of its own
+  (`gen`, its `seed` picks the station's variant) kept in `S.places`; spent ones and forgotten ones are dropped (`fill`).
+  So twelve strikes are twelve different dens.
+- **What goes on at a place goes on for as long as the group stays** (`work(h)`, by `op(loc)`): `mine` at rocks — the
+  holds fill at 6 t an hour up to `HOLD` 200 t, the rock's `rich` runs down; `supply` at the fleet's and the civil
+  stations — reaction mass, munitions and spares fill at 8 % an hour up to full, **paid from the budget as they do**
+  (never overdrawn); `strike` at a raiders' rock — its `hp` is worn down while there are munitions, until it is gone;
+  `watch` / `idle` — the group keeps its station.
+- **Shipyards are only where the fleet holds the ground** (the user, 2026-12-14): `YARDS` — the yard and the ring at the
+  Earth, the anchorage at Mars (they resupply too; from stage 7 they build and refit). **Supply is commoner but not
+  everywhere**: the yards, the port, the depots and the outpost, and one depot *found* at some moon (`DEPOT_AT`), there
+  for forty days and then another elsewhere; Venus, Mercury, Neptune's far side of things and the Trojans have none at
+  hand. **The list of places is always headed by the nearest shipyard and the nearest supply station** (`nearestOf`),
+  however far.
+- **Time on station is the game's hours** (`RATE` 120: two hours a minute; the user: "flying ten hours and working
+  five minutes jars"). The sky's own date runs on in real time while the group is in orbit (an orbit at 120× would
+  spin); the hours worked are kept in `S.extra` (`SIM.date()` = the sky's date + them: what the chart shows) and put
+  onto the sky's date when the group leaves, in the dark between two shots (`leaving`).
+- **A mission** (`TYPES`) points at a place and asks one of three things there: `destroy` the base; `deliver` so many
+  tons of ore to the station (mined anywhere); `stay` so many hours (patrol, survey, drill, inspection, convoy, border
+  watch, blockade). **Offers lapse; an accepted mission stays until it is done** (`accept`, `JOBS` 5 at once). Its grant
+  is `base` (for the work) + `far` (for the distance from where it was offered).
+- **Local and distant**: an offer or a place is local when the flight is under `LOCAL_DAYS` 3. The board holds six
+  offers, `DISTANT` two of them far, the rest local (the user: about 70–80 % local), wherever the group is; `fill`
+  also keeps rock to mine both near (if the family allows: the Moon, Mars, the giants) and far.
+- **The budget is allotted, never earned**: `GRANT` 60 an hour, plus the missions' grants; spent on resupply.
+- **Skip the flight** (`skip`, in the MENU tab on purpose — the user: hidden, so it is no habit): the group is put where
+  it was bound, and every mission at that place loses `far`.
+- **The XO is off by default** (the user). On (`act`, every `XO_WAIT` s): stays at a supply station until full,
+  goes to resupply when low, accepts the best offers (three at most), goes where the missions want it, mines first
+  for a delivery.
+- **Away** (`away(sec)`, up to **thirty days** — the user): a flight under way ends, the work on station goes on for
+  the whole time (so the holds are full, the tanks are full), the XO, if on, carries on; **the grant accrues for the first 24 hours only** (`GRANT_CAP`: the user — else a month off was 43 000 for nothing). Told once.
+- **The save** (`SAVE`): one slot in `localStorage` (`eftf.save`), every half minute and on every event; the found
+  places come back with it. `SAVE.code()` / `load()` (no interface yet). A save of another version is not read.
+- **The interface** (`UI`): the books along the top; where the group is and what goes on there; three tabs — MISSIONS
+  (accepted, with how far along; offers local / distant, ACCEPT), PLACES (local / distant, what goes on at each, GO),
+  MENU (the XO, SKIP THE FLIGHT); ▲ ▼ page a long list (no wheel in Wallpaper Engine). Dims in Wallpaper Engine when
+  the pointer is still. The property `interface`, `?ui=0`.
 - `tests/sim.spec.js` holds all of it. Sheets: `-g game` (the page itself photographed: the interface is DOM).
-- **A line comment that ends a line must not be followed by code on that line** — twice now an assignment was
-  swallowed by the comment before it (`SKY.expo`, stage 1; `FLEET.force`, stage 4).
-- To settle with the user: the numbers (grants, costs, how fast the budget grows); what the budget buys (stage 7);
-  import / export of a save in the interface; whether offers should also come from the Consortium and the Covenant
-  by standing.
+- **A line comment that ends a line must not be followed by code on that line** — twice an assignment was swallowed
+  by the comment before it (`SKY.expo`, stage 1; `FLEET.force`, stage 4).
+- To settle with the user: the numbers (rates, grants); what the budget buys
+  (stage 7); a use for ore beyond deliveries; import / export of a save in the interface.
 
 ## The route map (`js/chart.js`) — stage 3
 - A 2-D canvas in a corner (`#chart`; the property `routemap`, `?map=0`), drawn four times a second: looking down on
@@ -602,7 +619,7 @@ those; and I saw no defence module". There was none — each was one drawing. No
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=38`.
+  (WE's CEF caches aggressively). Current: `v=43`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

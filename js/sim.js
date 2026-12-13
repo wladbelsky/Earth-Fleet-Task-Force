@@ -1,105 +1,167 @@
 'use strict';
-/* ===== The game: the task force's books, the mission board, the executive officer, the save =====
+/* ===== The game: the task force's books, places to go, missions, the executive officer, the save =====
    No drawing here and nothing of the screen: `SIM` is rules over a plain state (`SIM.S`, what `SAVE` writes), so the
    time away can be played through in a blink and the tests can run it without a frame.
-   **The budget is allotted, never earned** (the user: a part of a fleet has no money of its own): the command grants
-   so much an hour, and adds to it for every mission done. It is spent where the group resupplies — reaction mass,
-   munitions, spares — and, from stage 7, on requests for ships and refits.
-   **The board** holds a handful of offers from the command, each to a place of the kind its work wants (mining where
-   there is rock, resupply at a friendly station, a strike at a raiders' den…), with what it grants, how risky it is
-   and how long the offer stands. The player takes one — or leaves it to **the XO** (on by default: this is a
-   wallpaper), who waits a little and takes the one that grants most for its time, resupplying first when the tanks
-   or the magazines run low. Taken: the navigator flies the group there (js/nav.js), the work takes its minutes on
-   station (stage 5 shows it), the grant is booked, the next is chosen.
-   **Away**: when the wallpaper starts, the hours since it was last seen are played through at the XO's pace
-   (`away`), capped, and what happened is shown once.
-   State: { v, seed, n, budget, fuel, ammo, spares, ore, rating, done, standing: { consortium, covenant }, board, job,
-   xo, loc, ms (the game's date), seen (the clock when last saved), log, tally }. */
+   **Places and missions are two things** (the user, 2026-12-14):
+   - **A place** is somewhere to go — for any reason or none. Some are always there (the stations: the yards and
+     supply stations, the factions' own); some are found and lost again (`spawn`: a field of rocks with so much ore in
+     it, a raiders' den, an orbit round some moon, a Covenant vigil), so the group is never sent to the same den twice.
+   - **What happens at a place goes on for as long as the group stays** (`work`, by the place's kind — `op`): at rocks
+     the holds fill, the longer the more, up to what they carry; at a supply station the tanks, magazines and spares
+     fill, paid from the budget as they do, up to full; at a raiders' rock the base is worn down until it is gone;
+     elsewhere the group keeps its station. Time on station is the game's hours (`RATE`: two a minute), so a day's
+     work beside a day's flight is a day.
+   - **A mission** points at a place and asks something there: destroy the base; bring so many tons of ore to this
+     station (mined anywhere); hold this station so many hours. Offers stand a while and go — **an accepted mission
+     stays until it is done** (`accept`, up to `JOBS` at once). Its grant is a part for the work and a part for the
+     distance (`far`); **skipping a flight** (`skip`: hidden in the menu) forfeits the distance part of every mission at
+     where the flight was bound.
+   **The budget is allotted, never earned** (a part of a fleet has no money of its own): so much an hour from the
+   command, and the missions' grants. It is spent on resupply (from stage 7: ships, refits).
+   **The XO** (off by default — the user's word) flies the group when he is on: resupplies when low, accepts the
+   best offers, goes where the accepted missions want it, mines for a delivery. **Away**: the time since the wallpaper
+   was last seen, up to thirty days, is played through — a flight under way ends, the work on station goes on, the XO
+   (if on) carries on — and told once.
+   Board: most offers are local (a flight under `LOCAL_DAYS`), `DISTANT` of them far.
+   State: { v, seed, n, budget, fuel, ammo, spares, ore, rating, done, standing, xo, loc, dest, ms, extra, seen, places
+   (the found ones: their LOCATIONS entries with `hp` / `rich`), offers, jobs, log, tally }. */
 const SIM = {
-  S: null, on: true, wait: 0, summary: null, dirty: 0,
-  V: 1, GRANT: 60,            // budget an hour from the command
-  XO_WAIT: 22, BOARD: 8, AWAY_CAP: 12 * 3600, AWAY_PACE: 9 * 60,   // s the XO lets an offer lie; offers on the board; the most time away played through; a mission's time at the XO's pace
-  /* what kinds of work there are, where each is done, what it grants and costs. where: by the place's set (or 'orbit': a bare orbit) */
-  KINDS: {
-    mining: { name: 'Mining run', where: ['rocks', 'mine'], pay: 1.0, stay: [170, 240], risk: [0, 1], ore: [20, 45], text: 'Cut ore at the claim and bring it in.' },
-    resupply: { name: 'Resupply', where: ['yard', 'anchorage', 'ring', 'port', 'depot', 'outpost'], pay: 0.15, stay: [120, 170], risk: [0, 0], text: 'Take on reaction mass, munitions and spares.' },
-    patrol: { name: 'Patrol', where: ['orbit', 'relay', 'outpost', 'yard', 'anchorage', 'ring', 'port', 'depot', 'works', 'rocks'], pay: 0.8, stay: [130, 200], risk: [0, 1], text: 'Show the flag and watch the lanes.' },
-    survey: { name: 'Survey', where: ['orbit', 'rocks', 'relay', 'den', 'lair', 'hold', 'vigil', 'watch'], pay: 0.7, stay: [120, 180], risk: [0, 0], text: 'Chart the ground below for the command.' },
-    drill: { name: 'Live-fire drill', where: ['orbit', 'yard', 'anchorage', 'outpost', 'relay', 'rocks'], pay: 0.6, stay: [110, 160], risk: [0, 0], ammo: [8, 16], text: 'Targets out, guns free. The crews need the practice.' },
-    convoy: { name: 'Convoy escort', where: ['port', 'works', 'depot', 'yard', 'ring', 'anchorage'], pay: 1.1, stay: [140, 200], risk: [1, 2], who: 'consortium', text: 'Bring the haulers through.' },
-    inspect: { name: 'Inspection', where: ['relay', 'orbit', 'rocks', 'port', 'depot', 'works', 'den', 'lair'], pay: 0.7, stay: [110, 160], risk: [0, 1], text: 'A contact that does not answer. Go and look.' },
-    blockade: { name: 'Blockade', where: ['den', 'lair', 'hold', 'vigil', 'watch'], pay: 1.0, stay: [150, 220], risk: [1, 2], text: 'Nothing goes in or out while the group stands here.' },
-    strike: { name: 'Strike', where: ['den', 'lair'], pay: 1.7, stay: [170, 240], risk: [2, 3], ammo: [18, 34], text: 'Raiders are working from this rock. Stop them.' },
-    watch: { name: 'Border watch', where: ['hold', 'vigil', 'watch'], pay: 1.2, stay: [150, 210], risk: [1, 2], who: 'covenant', text: 'Stand off the Covenant\'s zone and be seen.' }
+  S: null, on: true, wait: 0, xoT: 0, summary: null, dirty: 0, leaving: null,
+  V: 2, GRANT: 60, RATE: 120, HOLD: 200, JOBS: 5, OFFERS: 6, DISTANT: 2, LOCAL_DAYS: 3, XO_WAIT: 14, AWAY_CAP: 30 * 86400, GRANT_CAP: 24 * 3600,
+  OPS: { rocks: 'mine', yard: 'supply', anchorage: 'supply', ring: 'supply', port: 'supply', depot: 'supply', outpost: 'supply', den: 'strike', lair: 'strike', hold: 'watch', vigil: 'watch', watch: 'watch' },
+  OPNAME: { mine: 'MINING', supply: 'RESUPPLY', strike: 'RAIDERS', watch: 'COVENANT', idle: 'ORBIT' },
+  /* **Shipyards are only where the fleet holds the ground** (the user, 2026-12-14): the Earth's and Mars's. Supply is commoner — the
+     yards, the port, the depots and outposts, and now and then a depot found at some moon — but whole regions have none
+     (Venus, Mercury, Neptune, the Trojans). The list of places always names the nearest of each (`nearestOf`). */
+  YARDS: ['yard', 'ring', 'anchorage'], DEPOT_AT: ['phobos', 'deimos', 'ceres', 'vesta', 'io', 'ganymede', 'callisto', 'rhea', 'titan', 'enceladus'],
+  isYard(loc) { const L = LOCATIONS[loc]; return !!L && this.YARDS.includes(L.set); },
+  tag(loc) { return this.isYard(loc) ? 'SHIPYARD' : this.OPNAME[this.op(loc)]; },
+  nearestOf(what) { return this.nearest(k => what === 'yard' ? this.isYard(k) : this.op(k) === 'supply' && !this.isYard(k))[0] || null; },
+  /* what a mission may ask. kind: destroy (the base there) · deliver (tons of ore to the station there) · stay (hours on station there). at: the sort of place */
+  TYPES: {
+    destroy: { kind: 'destroy', name: 'Destroy the base', at: 'raider', base: [240, 320], w: 1.2, text: 'Raiders work from this rock. Wear the base down until nothing answers.' },
+    deliver: { kind: 'deliver', name: 'Ore delivery', at: 'station', tons: [40, 160], per: 1.7, w: 1.6, text: 'Mine it anywhere. Hand it over here.' },
+    patrol: { kind: 'stay', name: 'Patrol', at: 'orbit', hours: [12, 36], per: 7, w: 1.3, text: 'Show the flag and watch the lanes.' },
+    survey: { kind: 'stay', name: 'Survey', at: 'orbit', hours: [8, 24], per: 6, w: 1, text: 'Chart the ground below for the command.' },
+    drill: { kind: 'stay', name: 'Live-fire drill', at: 'orbit', hours: [4, 10], per: 9, ammo: 2.2, w: 0.8, text: 'Targets out, guns free. The crews need the practice.' },
+    inspect: { kind: 'stay', name: 'Inspection', at: 'orbit', hours: [3, 8], per: 12, w: 1, text: 'A contact that does not answer. Go and look.' },
+    convoy: { kind: 'stay', name: 'Convoy escort', at: 'station', hours: [12, 30], per: 8, w: 1, who: 'consortium', text: 'Hold the lane while the haulers load.' },
+    watch: { kind: 'stay', name: 'Border watch', at: 'covenant', hours: [24, 60], per: 6, w: 0.8, who: 'covenant', text: 'Stand off the Covenant\'s zone and be seen.' },
+    blockade: { kind: 'stay', name: 'Blockade', at: 'raider', hours: [24, 48], per: 8, w: 0.7, text: 'Nothing goes in or out while the group stands here.' }
   },
-  LOCAL_DAYS: 3, DISTANT: 2,   // an offer is local when the flight takes under three days (the same planet's family, or here); how many distant offers the board holds — the rest are local (the user, 2026-12-14: about 70–80 % local)
-  isLocal(m) { return this.far(m.to).days < this.LOCAL_DAYS; },
-  fresh(seed) { return { v: this.V, seed: seed || (Date.now() >>> 0), n: 0, budget: 400, fuel: 100, ammo: 100, spares: 100, ore: 0, rating: 0, done: 0, standing: { consortium: 0, covenant: 0 }, board: [], job: null, xo: true, loc: null, ms: 0, seen: Date.now(), log: [], tally: {} }; },
+  fresh(seed) { return { v: this.V, seed: seed || (Date.now() >>> 0), n: 0, budget: 400, fuel: 100, ammo: 100, spares: 100, ore: 0, rating: 0, done: 0, standing: { consortium: 0, covenant: 0 }, xo: false, loc: null, dest: null, ms: 0, extra: 0, seen: Date.now(), places: {}, offers: [], jobs: [], log: [], tally: {} }; },
   rnd() { const S = this.S; S.n = (S.n + 1) >>> 0; let s = (S.seed + Math.imul(S.n, 0x9E3779B1)) >>> 0; s = Math.imul(s ^ (s >>> 15), 1 | s); s = (s + Math.imul(s ^ (s >>> 7), 61 | s)) ^ s; return ((s ^ (s >>> 14)) >>> 0) / 4294967296; },   // the game's own stream: a save carries it on
-  ri(a, b) { return a + Math.floor(this.rnd() * (b - a + 1)); },
+  ri(a, b) { return a + Math.floor(this.rnd() * (b - a + 1)); }, pk(a) { return a[Math.floor(this.rnd() * a.length)]; },
+  date() { return NAV.ms + (this.S ? this.S.extra : 0); },   // the game's date: the sky's, and the hours worked on station since the group came
   /* how far a place is from where the group is, AU, and the days the flight takes */
-  far(to, from) { const ms = this.S.ms || NAV.ms, d = vlen(vsub(SOL.orbit(to, ms).pos, SOL.orbit(from || this.S.loc || NAV.loc, ms).pos)); return { au: d / AU, days: 2 * Math.sqrt(d * 1000 / NAV.accel) / 86400 }; },
+  far(to, from) { const ms = NAV.ms, d = vlen(vsub(SOL.orbit(to, ms).pos, SOL.orbit(from || this.S.loc || NAV.loc, ms).pos)); return { au: d / AU, days: 2 * Math.sqrt(d * 1000 / NAV.accel) / 86400 }; },
+  isLocal(to) { return to === this.S.loc || this.far(to).days < this.LOCAL_DAYS; },
   burn(au) { return au <= 0 ? 0 : Math.round(3 + 5.5 * Math.log10(1 + au * 12)); },   // reaction mass a transfer takes, % of the tanks
-  places(kind) { const K = this.KINDS[kind]; return Object.keys(LOCATIONS).filter(k => K.where.includes(LOCATIONS[k].set || 'orbit')); },
-  /* one offer: local (a place under three days away, or here) or distant; of a kind if one is named, else drawn among the kinds that have such a place */
-  offer(kind, now, local) {
-    const S = this.S, near = p => this.far(p).days < this.LOCAL_DAYS, fit = k => this.places(k).filter(p => local == null || near(p) === local);
-    const kinds = Object.keys(this.KINDS).filter(k => k !== 'resupply' && fit(k).length); kind = kind || kinds[Math.floor(this.rnd() * kinds.length)] || 'patrol';
-    const K = this.KINDS[kind], P = fit(kind).length ? fit(kind) : this.places(kind), to = kind === 'resupply' ? P.slice().sort((a, b) => this.far(a).au - this.far(b).au)[0] : P[Math.floor(this.rnd() * P.length)], f = this.far(to), risk = this.ri(K.risk[0], K.risk[1]);
-    const pay = Math.round((70 + 55 * Math.log10(1 + f.au * 12) + 60 * risk) * K.pay * (0.85 + this.rnd() * 0.3) / 5) * 5;
-    return { id: ++S.n, kind, to, risk, pay, stay: this.ri(K.stay[0], K.stay[1]), ore: K.ore ? this.ri(K.ore[0], K.ore[1]) : 0, ammo: K.ammo ? this.ri(K.ammo[0], K.ammo[1]) : risk * this.ri(2, 6), until: (now == null ? Date.now() : now) + this.ri(8, 24) * 60000 };
+  can(to) { return this.S.fuel >= this.burn(this.far(to).au); },
+  op(loc) { const L = LOCATIONS[loc]; return L && this.OPS[L.set] || 'idle'; },
+  sort(loc) { const o = this.op(loc); return o === 'strike' ? 'raider' : o === 'watch' ? 'covenant' : o === 'supply' || ['works', 'relay'].includes(LOCATIONS[loc].set) ? 'station' : o === 'mine' ? 'rocks' : 'orbit'; },   // the sort of place a mission asks for
+  alive(loc) { const L = LOCATIONS[loc]; return !!L && !(L.hp <= 0) && !(L.rich <= 0); },
+  /* ---- places found: a new one of a set ('orbit': a bare orbit), near (under LOCAL_DAYS from here) or far. Returns its key, or null where none can be ---- */
+  spawn(set, local) {
+    const S = this.S, here = LOCATIONS[S.loc], rocky = ['rocks', 'den', 'lair'].includes(set), root = here && here.body ? BODIES[here.body].parent || here.body : null, fam = b => (BODIES[b].parent || b) === root;
+    const hosts = BODY_KEYS.filter(b => b !== 'sun' && (local ? fam(b) : !fam(b)) && (set !== 'depot' || this.DEPOT_AT.includes(b)) && (!rocky || ['mars', 'jupiter', 'saturn', 'uranus', 'neptune'].includes(b) || b === 'moon' && set === 'rocks'));
+    const id = 'g' + (++S.n), who = set === 'depot' ? 'Supply depot' : set === 'vigil' ? 'Covenant vigil' : set === 'den' ? 'Raider den' : set === 'lair' ? 'Raider lair' : set === 'rocks' ? 'Claim ' + this.ri(101, 899) : null; let L;
+    if (local && here && !here.body && set !== 'depot') L = here.lead ? { lead: here.lead, deg: here.deg + (this.rnd() - 0.5) * 0.5 } : { sun: { a: here.sun.a, L0: here.sun.L0 + (this.rnd() - 0.5) * 0.8, inc: here.sun.inc } };   // out between the planets: another point of the same swarm
+    else if (rocky && (!hosts.length || !local && this.rnd() < 0.6)) { if (local) return null; const t = this.rnd(); L = t < 0.55 ? { sun: { a: 2.1 + this.rnd() * 1.2, L0: this.rnd() * 360, inc: this.rnd() * 8 } } : { lead: t < 0.85 ? 'jupiter' : 'mars', deg: (this.rnd() < 0.5 ? -60 : 60) + (this.rnd() - 0.5) * 12 }; }
+    else if (hosts.length) { const b = this.pk(hosts), big = BODIES[b].R > 20000; L = { body: b, inc: Math.round(this.rnd() * 60) }; if (rocky) L.r = +(5 + this.rnd() * 6).toFixed(1); else if (big) L.r = +(2.4 + this.rnd() * 5).toFixed(1); else L.alt = Math.round(BODIES[b].R * (0.12 + this.rnd() * 0.9) + 120); if (big || rocky) L.dawn = 25; }
+    else return null;
+    const where = L.body ? BODIES[L.body].name : L.lead ? (L.lead === 'jupiter' ? 'Jupiter\'s Trojans' : 'Mars\'s Trojans') : 'the belt';
+    Object.assign(L, { name: who ? `${who}, ${where}` : `${where} orbit, ` + (L.r ? `${L.r} radii` : `${Math.round(L.alt / 10) * 10} km`), gen: true, born: S.ms, seed: this.ri(1, 9) }); if (set !== 'orbit') L.set = set;
+    if (set === 'den' || set === 'lair') L.hp = 100; if (set === 'rocks') L.rich = this.ri(300, 900);
+    S.places[id] = L; LOCATIONS[id] = L; return id;
   },
-  /* keep the board full: expired offers go; always one resupply (the nearest station); DISTANT offers of days away, the rest local; never two of a kind to one place */
+  /* a place for a mission: of a sort (TYPES[].at), near or far; a known one, or — for what comes and goes — a newly found one */
+  find(at, local) {
+    const S = this.S, ok = k => LOCATIONS[k] && this.alive(k) && this.sort(k) === at && this.isLocal(k) === local && !(at === 'orbit' && k === S.loc), known = Object.keys(LOCATIONS).filter(ok);
+    if (at === 'station') return known.length ? this.pk(known) : null;
+    if (at === 'raider') { const old = known.filter(k => LOCATIONS[k].gen); return old.length && this.rnd() < 0.5 ? this.pk(old) : this.spawn(this.rnd() < 0.6 ? 'den' : 'lair', local) || (old.length ? this.pk(old) : null); }
+    if (at === 'covenant') return known.length && this.rnd() < 0.5 ? this.pk(known) : this.spawn('vigil', local) || (known.length ? this.pk(known) : null);
+    return known.length && this.rnd() < 0.35 ? this.pk(known) : this.spawn('orbit', local) || (known.length ? this.pk(known) : null);
+  },
+  /* one offer, near or far (null: nothing of the sort to be had there) */
+  offer(local, now, type) {
+    const S = this.S, keys = Object.keys(this.TYPES); let w = this.rnd() * keys.reduce((a, k) => a + this.TYPES[k].w, 0); type = type || keys.find(k => (w -= this.TYPES[k].w) < 0) || 'patrol';
+    const T = this.TYPES[type], to = this.find(T.at, local); if (!to) return null; const f = this.far(to), need = T.tons ? Math.round(this.ri(T.tons[0], T.tons[1]) / 10) * 10 : T.hours ? this.ri(T.hours[0], T.hours[1]) : 100;
+    const base = Math.round((T.base ? this.ri(T.base[0], T.base[1]) : need * T.per) / 5) * 5, far = Math.round(55 * Math.log10(1 + f.au * 12) / 5) * 5;
+    return { id: ++S.n, type, to, need, got: 0, base, far, skip: false, until: (now == null ? Date.now() : now) + this.ri(8, 24) * 60000 };
+  },
+  pay(m) { return m.base + (m.skip ? 0 : m.far); },
+  /* keep the world and the board stocked: expired offers go; there is rock to mine, near if it can be; DISTANT offers far, the rest local; what was found and is spent or forgotten goes */
   fill(now) {
-    const S = this.S; now = now == null ? Date.now() : now; S.board = S.board.filter(m => m.until > now);
-    if (!S.board.some(m => m.kind === 'resupply')) S.board.push(this.offer('resupply', now));
-    const work = () => S.board.filter(m => m.kind !== 'resupply'), far = () => work().filter(m => !this.isLocal(m));
-    while (far().length > this.DISTANT) { const old = far().sort((a, b) => a.until - b.until)[0]; S.board = S.board.filter(m => m !== old); }   // the group has moved: what is now far beyond the board's share goes, the oldest first
-    for (let i = 0; S.board.length < this.BOARD && i < 60; i++) { const m = this.offer(null, now, far().length >= this.DISTANT || i > 40 ? true : work().filter(o => this.isLocal(o)).length >= this.BOARD - 1 - this.DISTANT ? false : true);
-      if (!S.board.some(o => o.kind === m.kind && o.to === m.to) && S.board.filter(o => o.kind === m.kind).length < 3) S.board.push(m); }
+    const S = this.S; now = now == null ? Date.now() : now; S.offers = S.offers.filter(m => m.until > now && this.alive(m.to));
+    const rocks = () => Object.keys(S.places).filter(k => S.places[k].set === 'rocks' && S.places[k].rich > 0);
+    if (!rocks().some(k => this.isLocal(k))) this.spawn('rocks', true); for (let i = 0; i < 2 && rocks().filter(k => !this.isLocal(k)).length < 2; i++) this.spawn('rocks', false);
+    if (!Object.values(S.places).some(p => p.set === 'depot')) this.spawn('depot', this.rnd() < 0.4) || this.spawn('depot', false);   // a depot found at some moon: it is there a while, then another elsewhere
+    for (let i = 0; S.offers.length < this.OFFERS && i < 40; i++) { const far = S.offers.filter(m => !this.isLocal(m.to)).length, m = this.offer(far >= this.DISTANT || i > 30, now); if (m && !S.offers.concat(S.jobs).some(o => o.type === m.type && o.to === m.to)) S.offers.push(m); }
+    const used = new Set([S.loc, S.dest, NAV.loc, NAV.trip && NAV.trip.to, NAV.trip && NAV.trip.from, ...S.offers.map(m => m.to), ...S.jobs.map(m => m.to)]), gone = Object.keys(S.places).filter(k => !used.has(k));
+    gone.sort((a, b) => S.places[a].born - S.places[b].born); let n = Object.keys(S.places).length;
+    for (const k of gone) if (!this.alive(k) || !S.places[k].set || n > 12 || S.places[k].set === 'depot' && S.ms - S.places[k].born > 40 * 864e5) { delete S.places[k]; delete LOCATIONS[k]; n--; }   // spent, a bare orbit nobody asks for, or one too many
   },
-  /* what the group must pay to fill up at a station */
-  bill() { const S = this.S; return Math.round((100 - S.fuel) * 1.6 + (100 - S.ammo) * 1.2 + (100 - S.spares) * 1.0); },
-  can(m) { return this.S.fuel >= this.burn(this.far(m.to).au) + (m.kind === 'resupply' ? 0 : 6); },   // enough in the tanks to get there (and, but for a resupply, a little over)
-  /* take an offer: off the board, the group under way */
-  take(id) { const S = this.S, m = S.board.find(o => o.id === id); if (!m || S.job || !this.can(m)) return false; S.board = S.board.filter(o => o !== m); const f = this.far(m.to); S.job = Object.assign({ state: 'transit', left: m.stay, au: f.au, days: f.days, from: S.loc }, m); S.fuel = Math.max(0, S.fuel - this.burn(f.au)); this.note(`${this.KINDS[m.kind].name}: bound for ${LOCATIONS[m.to].name}`); this.dirty = 1; return true; },
-  /* the XO's choice: fill up when low (or when nothing else can be reached), else the offer that grants most for its time */
-  choose() {
-    const S = this.S, ok = S.board.filter(m => this.can(m)), sup = ok.filter(m => m.kind === 'resupply').sort((a, b) => this.far(a.to).au - this.far(b.to).au)[0];
-    if (sup && (S.fuel < 38 || S.ammo < 30 || S.spares < 30)) return sup;
-    const work = ok.filter(m => m.kind !== 'resupply' && (m.ammo || 0) <= S.ammo).map(m => ({ m, v: m.pay / (4 + this.far(m.to).days * 0.12 + m.stay / 60) })).sort((a, b) => b.v - a.v)[0];
-    return work ? work.m : sup || null;
+  accept(id) { const S = this.S, m = S.offers.find(o => o.id === id); if (!m || S.jobs.length >= this.JOBS) return false; S.offers = S.offers.filter(o => o !== m); delete m.until; S.jobs.push(m); this.note(`Accepted: ${this.TYPES[m.type].name}, ${LOCATIONS[m.to].name}`); this.fill(); this.dirty = 1; return true; },
+  drop(id) { const S = this.S, n = S.jobs.length; S.jobs = S.jobs.filter(m => m.id !== id); this.dirty = 1; return S.jobs.length < n; },
+  /* set out for a place (any place: no mission is needed) */
+  go(to) { const S = this.S; if (S.dest || !LOCATIONS[to] || to === S.loc || !this.can(to)) return false; S.fuel = Math.max(0, S.fuel - this.burn(this.far(to).au)); S.dest = to; this.leaving = { to, t: 0 }; this.note(`Under way for ${LOCATIONS[to].name}`); this.dirty = 1; if (typeof CAM !== 'undefined' && CAM.shot) CAM.cue(null); return true; },
+  arrive() { const S = this.S; S.loc = S.dest; S.dest = null; this.leaving = null; this.note(`On station: ${LOCATIONS[S.loc].name}`); this.fill(); this.dirty = 1; },
+  /* skip the flight: the group is there — and every mission at that place loses the part of its grant that was for the distance */
+  skip() { const S = this.S, tr = NAV.trip, to = S.dest; if (!to) return false; for (const m of S.jobs) if (m.to === to) m.skip = true; if (tr && tr.to === to) NAV.ms = tr.t1; else NAV.ms += this.far(to).days * 864e5 + S.extra; S.extra = 0; jumpTo(to); this.arrive(); this.note('The flight was skipped: no grant for the distance'); return true; },
+  /* h hours on station: what the place gives, what the missions here count */
+  work(h) {
+    const S = this.S, L = LOCATIONS[S.loc], op = this.op(S.loc); if (!L || !(h > 0)) return;
+    if (op === 'mine' && L.rich > 0 && S.ore < this.HOLD) { const t = Math.min(6 * h, this.HOLD - S.ore, L.rich); S.ore += t; L.rich -= t; S.spares = Math.max(0, S.spares - 0.06 * h); if (L.rich <= 0) this.note(`${L.name} is worked out`); }
+    else if (op === 'supply') for (const [k, cost] of [['fuel', 1.6], ['ammo', 1.2], ['spares', 1.0]]) { const add = Math.min(8 * h, 100 - S[k], S.budget / cost); if (add > 0) { S[k] += add; S.budget -= add * cost; } }
+    else if (op === 'strike' && L.hp > 0 && S.ammo > 0) { const k = Math.min(h, S.ammo / 2.4); L.hp -= 5 * k; S.ammo -= 2.4 * k; S.spares = Math.max(0, S.spares - 0.5 * k); if (L.hp <= 0) { L.hp = 0; S.rating += 3; this.note(`${L.name}: the base is destroyed`); this.dirty = 1; } }
+    for (const m of S.jobs.slice()) { if (m.to !== S.loc) continue; const T = this.TYPES[m.type];
+      if (T.kind === 'destroy') m.got = 100 - (L.hp || 0);
+      else if (T.kind === 'deliver') { const t = Math.min(30 * h, S.ore, m.need - m.got); S.ore -= t; m.got += t; }
+      else if (!T.ammo || S.ammo > 0) { m.got = Math.min(m.need, m.got + h); if (T.ammo) S.ammo = Math.max(0, S.ammo - T.ammo * h); }
+      if (m.got >= m.need - 1e-6) this.finish(m); }
   },
-  /* the work is done: book it */
-  finish() {
-    const S = this.S, j = S.job, K = this.KINDS[j.kind]; S.loc = j.to; S.job = null; S.done++; S.tally[j.kind] = (S.tally[j.kind] || 0) + 1;
-    if (j.kind === 'resupply') { const want = this.bill(), paid = Math.floor(Math.min(S.budget, want)), k = want ? paid / want : 1; S.budget -= paid; S.fuel += (100 - S.fuel) * k; S.ammo += (100 - S.ammo) * k; S.spares += (100 - S.spares) * k; this.note(`Resupplied at ${LOCATIONS[j.to].name}: ${paid} of the budget spent`); }
-    else { S.budget += j.pay; S.ore += j.ore; S.ammo = Math.max(0, S.ammo - j.ammo); S.spares = Math.max(0, S.spares - j.risk * this.ri(1, 4)); S.rating += 1 + j.risk; if (K.who) S.standing[K.who] = clamp(S.standing[K.who] + (K.who === 'covenant' ? -1 : 3), -100, 100);
-      this.note(`${K.name} done at ${LOCATIONS[j.to].name}: +${j.pay} to the budget` + (j.ore ? `, ${j.ore} t of ore` : '')); }
-    this.fill(); this.dirty = 1; return j;
-  },
+  finish(m) { const S = this.S, T = this.TYPES[m.type], p = this.pay(m); S.jobs = S.jobs.filter(o => o !== m); S.budget += p; S.done++; S.rating += T.kind === 'destroy' ? 3 : 1; S.tally[m.type] = (S.tally[m.type] || 0) + 1; if (T.who) S.standing[T.who] = clamp(S.standing[T.who] + (T.who === 'covenant' ? -1 : 3), -100, 100);
+    this.note(`${T.name} done: +${p} to the budget` + (m.skip ? ' (no grant for the distance)' : '')); this.dirty = 1; },
   note(s) { const L = this.S.log; L.unshift({ t: Date.now(), s }); if (L.length > 30) L.length = 30; },
+  /* ---- the XO: one decision. Returns what he did ('go', 'stay', 'accept', null) ---- */
+  nearest(test) { return Object.keys(LOCATIONS).filter(k => this.alive(k) && test(k)).map(k => [k, this.far(k).au]).sort((a, b) => a[1] - b[1]).map(a => a[0]); },
+  act() {
+    const S = this.S, op = this.op(S.loc), low = S.fuel < 35 || S.ammo < 25 || S.spares < 25, full = S.fuel > 98 && S.ammo > 98 && S.spares > 98;
+    if (op === 'supply' && !full && S.budget > 5) return 'stay';
+    if (low && S.budget > 20) { const s = this.nearest(k => this.op(k) === 'supply').find(k => this.can(k)); if (s && s !== S.loc) return this.go(s) ? 'go' : null; }
+    if (S.jobs.length < 3) { const best = S.offers.filter(m => this.can(m.to) || m.to === S.loc).map(m => [m, this.pay(m) / (6 + this.far(m.to).days * 0.5 + (this.TYPES[m.type].kind === 'stay' ? m.need * 0.25 : 8))]).sort((a, b) => b[1] - a[1])[0]; if (best && this.accept(best[0].id)) return 'accept'; }
+    const want = S.jobs.map(m => { const T = this.TYPES[m.type]; let to = m.to; if (T.kind === 'deliver' && S.ore < Math.min(m.need - m.got, this.HOLD) - 0.5) to = this.nearest(k => this.op(k) === 'mine')[0] || m.to; return [to, this.pay(m) / (6 + this.far(to).days * 0.5)]; }).sort((a, b) => b[1] - a[1]);
+    if (want.some(w => w[0] === S.loc)) return 'stay';
+    for (const w of want) if (this.can(w[0]) && this.go(w[0])) return 'go';
+    if (want.length) { const s = this.nearest(k => this.op(k) === 'supply').find(k => this.can(k)); if (s && s !== S.loc && this.go(s)) return 'go'; }
+    return op === 'mine' && S.ore < this.HOLD ? 'stay' : null;
+  },
   /* a new game, or the saved one; the time away played through */
   init(saved) {
-    this.S = saved && saved.v === this.V ? saved : this.fresh(); const S = this.S; if (!LOCATIONS[S.loc]) S.loc = NAV.loc; else if (S.loc !== NAV.loc) jumpTo(S.loc);
-    if (S.ms > 0) NAV.ms = S.ms; else S.ms = NAV.ms;
-    if (S.job) { S.loc = S.job.to; jumpTo(S.loc); S.job.state = 'work'; }   // saved on the way: found at the place, the work beginning
-    this.summary = saved ? this.away((Date.now() - S.seen) / 1000) : null; S.seen = Date.now(); this.fill(); NAV.tour = false; this.wait = 0;
+    this.S = saved && saved.v === this.V ? saved : this.fresh(); const S = this.S; for (const k in S.places) LOCATIONS[k] = S.places[k];
+    if (!LOCATIONS[S.loc]) S.loc = NAV.loc; if (S.ms > 0) NAV.ms = S.ms + S.extra; else S.ms = NAV.ms; S.extra = 0;
+    if (S.dest && LOCATIONS[S.dest]) S.loc = S.dest; S.dest = null;   // saved on the way: found at the place
+    if (S.loc !== NAV.loc) jumpTo(S.loc); this.leaving = null; this.fill();
+    this.summary = saved ? this.away((Date.now() - S.seen) / 1000) : null; S.seen = Date.now(); NAV.tour = false; this.wait = this.xoT = 0;
   },
-  /* sec of absence at the XO's pace: missions done, the grant accrued. Returns what to tell (null: too short to tell) */
+  /* sec of absence played through: the work on station goes on, the XO (if on) carries on, the grant accrues. Returns what to tell (null: too short to tell) */
   away(sec) {
-    const S = this.S; if (!(sec > 90)) return null; const t = Math.min(sec, this.AWAY_CAP), b0 = S.budget, d0 = S.done, o0 = S.ore, now = Date.now(); let left = t;
-    S.budget += Math.round(this.GRANT * t / 3600);
-    if (S.job) { left -= Math.min(left, 120); this.finish(); }
-    while (S.xo && left >= this.AWAY_PACE) { this.fill(now); const m = this.choose(); if (!m || !this.take(m.id)) break; left -= this.AWAY_PACE; S.ms += S.job.days * 864e5; this.finish(); }
-    if (S.ms > NAV.ms) NAV.ms = S.ms; if (S.loc !== NAV.loc) jumpTo(S.loc);
-    return { hours: sec / 3600, capped: sec > this.AWAY_CAP, missions: S.done - d0, budget: S.budget - b0, ore: S.ore - o0, at: S.loc };
+    const S = this.S; if (!(sec > 90)) return null; const t = Math.min(sec, this.AWAY_CAP), b0 = S.budget, d0 = S.done, o0 = S.ore, now = Date.now(); let left = t, trips = 0;
+    S.budget += this.GRANT * Math.min(t, this.GRANT_CAP) / 3600;   // the command's grant for the first day away and no more (the user)
+    for (let i = 0; i < 20000 && left > 0; i++) {
+      if (S.dest) { const days = this.far(S.dest).days; left -= Math.min(left, 200); NAV.ms += days * 864e5; this.arrive(); trips++; continue; }
+      if (S.xo) { const a = this.act(); if (a === 'go' || a === 'accept') continue; if (!a) this.fill(now); }
+      const c = S.xo ? Math.min(left, 600) : left; this.work(c * this.RATE / 3600); NAV.ms += c * this.RATE * 1000; left -= c;
+    }
+    S.ms = NAV.ms; if (S.loc !== NAV.loc) jumpTo(S.loc); this.fill();
+    return { hours: sec / 3600, capped: sec > this.AWAY_CAP, missions: S.done - d0, trips, budget: S.budget - b0, ore: S.ore - o0, at: S.loc };
   },
   update(dt) {
-    const S = this.S; if (!S || !this.on) return; S.ms = NAV.ms; S.budget += this.GRANT * dt / 3600; const j = S.job;
-    if (!j) { if (S.loc !== NAV.loc && NAV.phase === 'orbit') S.loc = NAV.loc; this.fill(); if (S.xo && (this.wait += dt) > this.XO_WAIT) { this.wait = 0; const m = this.choose(); if (m) this.take(m.id); } }
-    if (S.job && S.job.state === 'transit') { const g = S.job; if (NAV.loc === g.to && NAV.phase === 'orbit') { g.state = 'work'; S.loc = g.to; this.note(`On station at ${LOCATIONS[g.to].name}`); this.dirty = 1; } else if (NAV.phase === 'orbit' && !NAV.trip) NAV.go(g.to); }
-    else if (S.job && S.job.state === 'work') { if ((S.job.left -= dt) <= 0) { this.finish(); this.wait = this.XO_WAIT * 0.6; } }
+    const S = this.S; if (!S || !this.on) return; S.ms = NAV.ms; S.budget += this.GRANT * dt / 3600;
+    if (this.leaving) { const g = this.leaving; g.t += dt; if (!g.gone && (g.t > 0.7 || typeof CAM !== 'undefined' && CAM.fade < 0.1)) { g.gone = true; NAV.ms += S.extra; S.extra = 0; if (!NAV.go(g.to)) jumpTo(g.to); } }   // the hours worked go onto the sky's date in the dark between two shots
+    if (S.dest) { if (this.leaving && this.leaving.gone && NAV.loc === S.dest && NAV.phase === 'orbit') this.arrive(); }
+    else { this.work(dt * this.RATE / 3600); S.extra += dt * (this.RATE - 1) * 1000; if ((this.wait += dt) > 5) { this.wait = 0; this.fill(); } if (S.xo && (this.xoT += dt) > this.XO_WAIT) { this.xoT = 0; this.act(); } }
     SAVE.tick(dt);
   }
 };

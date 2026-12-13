@@ -241,7 +241,7 @@
 				"order": 11,
 				"text": "XO flies the missions",
 				"type": "bool",
-				"value": true
+				"value": false
 			},
 			"interface": {
 				"order": 13,

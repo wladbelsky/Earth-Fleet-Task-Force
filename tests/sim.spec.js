@@ -1,82 +1,122 @@
-// The game (js/sim.js): the budget, the mission board, the XO, the save, the time away; and its interface (js/ui.js)
+// The game (js/sim.js): the budget, places and what goes on at them, missions, the XO, the save, the time away; its interface (js/ui.js)
 const { test, expect } = require('./support/harness');
 const Q = '?sim=1&group=corvette&pace=0.12';
 
-test('a new game: a budget allotted, a full board of offers to places of the right kind, one of them a resupply', async ({ wp }) => {
+test('a new game: a budget, the XO off, offers mostly local, rock to mine found near and far, every offer at a place of its sort', async ({ wp }) => {
   await wp.boot({ query: Q });
-  const r = await wp.run(() => { const S = SIM.S; return { budget: S.budget, fuel: S.fuel, loc: S.loc, xo: S.xo, n: S.board.length, tour: NAV.tour, kinds: S.board.map(m => m.kind), ids: new Set(S.board.map(m => m.id)).size,
-    fit: S.board.every(m => SIM.KINDS[m.kind].where.includes(LOCATIONS[m.to].set || 'orbit')), pay: S.board.every(m => m.kind === 'resupply' || m.pay >= 40 && m.pay % 5 === 0), live: S.board.every(m => m.until > Date.now() + 6 * 60000), stay: S.board.every(m => m.stay >= 100 && m.stay <= 240),
-    far: S.board.filter(m => !SIM.isLocal(m)).length, local: S.board.filter(m => SIM.isLocal(m)).length, heads: [...document.querySelectorAll('#board h4')].map(h => h.textContent), everyKind: Object.keys(SIM.KINDS).every(k => SIM.places(k).length > 0), pairs: new Set(S.board.map(m => m.kind + m.to)).size, ui: !!document.querySelector('#board .card'), words: document.getElementById('ui').textContent }; });
-  expect(r.budget).toBeGreaterThanOrEqual(400); expect(r.fuel).toBe(100); expect(r.loc).toBe('earth'); expect(r.xo).toBe(true); expect(r.tour, 'the game flies the group, not the tour').toBe(false);
-  expect(r.n).toBe(8); expect(r.ids).toBe(8); expect(r.pairs).toBe(8); expect(r.far, 'two offers of days away, the rest local').toBe(2); expect(r.local).toBeGreaterThanOrEqual(5); expect(r.heads).toEqual(['LOCAL hours away', 'DISTANT days away']); expect(r.kinds).toContain('resupply'); expect(r.fit).toBe(true); expect(r.pay).toBe(true); expect(r.live).toBe(true); expect(r.stay).toBe(true); expect(r.everyKind).toBe(true);
-  expect(r.ui).toBe(true); expect(r.words).toContain('BUDGET'); expect(r.words.toLowerCase(), 'a part of a fleet has a budget, not money').not.toMatch(/money|credits|\$|cash/);
+  const r = await wp.run(() => { const S = SIM.S, O = S.offers; return { budget: Math.round(S.budget), xo: S.xo, loc: S.loc, tour: NAV.tour, n: O.length, far: O.filter(m => !SIM.isLocal(m.to)).length, jobs: S.jobs.length,
+    fit: O.every(m => SIM.sort(m.to) === SIM.TYPES[m.type].at), pay: O.every(m => m.base > 0 && m.base % 5 === 0 && m.far >= 0), farPay: O.filter(m => !SIM.isLocal(m.to)).every(m => m.far > O.filter(o => SIM.isLocal(o.to)).reduce((a, o) => Math.max(a, o.far), 0)),
+    rocks: Object.values(S.places).filter(p => p.set === 'rocks').map(p => p.rich > 0), found: Object.keys(S.places).length, inLoc: Object.keys(S.places).every(k => LOCATIONS[k] === S.places[k]), names: Object.values(S.places).map(p => p.name),
+    heads: [...document.querySelectorAll('#board h4')].map(h => h.textContent.split(' ').slice(0, 3).join(' ')), words: document.getElementById('ui').textContent }; });
+  expect(r.budget).toBe(400); expect(r.xo, 'the XO is off until asked for').toBe(false); expect(r.loc).toBe('earth'); expect(r.tour).toBe(false); expect(r.jobs).toBe(0);
+  expect(r.n).toBe(6); expect(r.far, 'two offers of days away, the rest local').toBe(2); expect(r.fit).toBe(true); expect(r.pay).toBe(true); expect(r.farPay, 'a distant mission grants more for the distance').toBe(true);
+  expect(r.rocks.length).toBeGreaterThanOrEqual(3); expect(r.inLoc).toBe(true); expect(r.found).toBeGreaterThan(4); expect(new Set(r.names).size, 'places found are each their own').toBeGreaterThan(3);
+  expect(r.heads).toEqual(['ACCEPTED 0 of', 'OFFERS · LOCAL', 'OFFERS · DISTANT']); expect(r.words).toContain('BUDGET'); expect(r.words.toLowerCase()).not.toMatch(/money|credits|\$|cash/);
 });
 
-test('a mission from taking to booking: off the board, reaction mass spent, the group flown there, the work done, the grant added', async ({ wp }) => {
+test('a place needs no mission: at rocks the holds fill for as long as the group stays, up to what they carry; the rock is worked out in the end', async ({ wp }) => {
+  await wp.boot({ query: Q });
+  const r = await wp.run(() => { const S = SIM.S, k = SIM.spawn('rocks', true), L = LOCATIONS[k]; L.rich = 260; jumpTo(k); S.loc = k; const a = []; for (const h of [1, 5, 20, 40]) { SIM.work(h); a.push(Math.round(S.ore)); }
+    const full = { ore: S.ore, rich: L.rich }; S.ore = 150; SIM.work(100); return { op: SIM.op(k), a, full, ore2: S.ore, rich2: L.rich, alive: SIM.alive(k), local: SIM.isLocal(k), set: SETS.kind, spares: S.spares }; });
+  expect(r.op).toBe('mine'); expect(r.local).toBe(true); expect(r.set, 'the rocks are there to be seen').toBe('rocks'); expect(r.a).toEqual([6, 36, 156, 200]); expect(r.full.rich).toBeCloseTo(60, 5);
+  expect(r.ore2, 'what was left in the rock').toBeCloseTo(200, 5); expect(r.rich2).toBeCloseTo(10, 5); expect(r.spares).toBeLessThan(100);
+});
+
+test('a supply station fills the tanks while the group stays, paid from the budget as it goes, never past full nor past the budget', async ({ wp }) => {
+  await wp.boot({ query: Q });
+  const r = await wp.run(() => { const S = SIM.S; jumpTo('yard'); S.loc = 'yard'; S.fuel = 40; S.ammo = 60; S.spares = 90; S.budget = 500; SIM.work(2); const a = { fuel: S.fuel, ammo: S.ammo, spares: S.spares, budget: S.budget }; SIM.work(50); const b = { fuel: S.fuel, ammo: S.ammo, spares: S.spares, budget: S.budget };
+    S.fuel = 10; S.ammo = 10; S.spares = 10; S.budget = 30; SIM.work(50); return { a, b, poor: { fuel: S.fuel, budget: S.budget }, op: SIM.op('yard') }; });
+  expect(r.op).toBe('supply'); expect(r.a.fuel).toBeCloseTo(56, 5); expect(r.a.ammo).toBeCloseTo(76, 5); expect(r.a.spares).toBeCloseTo(100, 5); expect(r.a.budget).toBeCloseTo(500 - 16 * 1.6 - 16 * 1.2 - 10, 5);
+  expect(r.b.fuel).toBeCloseTo(100, 5); expect(r.b.ammo).toBeCloseTo(100, 5); expect(r.b.budget).toBeCloseTo(500 - 60 * 1.6 - 40 * 1.2 - 10, 5);
+  expect(r.poor.budget, 'the budget is never overdrawn').toBeGreaterThanOrEqual(-1e-9); expect(r.poor.fuel).toBeGreaterThan(10); expect(r.poor.fuel).toBeLessThan(40);
+});
+
+test('missions: accepted they stay; destroy a base, deliver ore mined elsewhere, hold a station — each done at its place and granted', async ({ wp }) => {
+  await wp.boot({ query: Q });
+  const r = await wp.run(() => { const S = SIM.S, now = Date.now(); S.offers = [SIM.offer(false, now, 'destroy'), SIM.offer(true, now, 'deliver'), SIM.offer(true, now, 'patrol')]; const [D, V, P] = S.offers; V.need = 50; P.need = 10; const ids = S.offers.map(m => m.id);
+    const acc = ids.map(id => SIM.accept(id)), twice = SIM.accept(ids[0]); SIM.fill(now + 40 * 60000); const kept = S.jobs.length, b0 = S.budget, out = { acc, twice, kept, offersGone: S.offers.every(m => m.until > now + 40 * 60000) };
+    jumpTo(P.to); S.loc = P.to; SIM.work(4); out.half = P.got; SIM.work(7); out.patrol = !S.jobs.includes(P); out.g1 = S.budget - b0; out.p1 = P.base + P.far;
+    jumpTo(V.to); S.loc = V.to; S.ore = 30; SIM.work(5); out.part = V.got; out.oreLeft = S.ore; S.ore = 100; SIM.work(5); out.deliver = !S.jobs.includes(V); out.ore = S.ore;
+    jumpTo(D.to); S.loc = D.to; const hp0 = LOCATIONS[D.to].hp; SIM.work(10); out.mid = { hp: LOCATIONS[D.to].hp, got: D.got, ammo: S.ammo }; S.ammo = 100; SIM.work(12); out.destroy = !S.jobs.includes(D); out.hp = LOCATIONS[D.to].hp; out.alive = SIM.alive(D.to); out.hp0 = hp0;
+    out.done = S.done; out.total = S.budget - b0; out.sum = [D, V, P].reduce((a, m) => a + m.base + m.far, 0); out.log = S.log.map(l => l.s).join(' | '); return out; });
+  expect(r.acc).toEqual([true, true, true]); expect(r.twice).toBe(false); expect(r.kept, 'accepted missions do not lapse').toBe(3); expect(r.offersGone).toBe(true);
+  expect(r.half).toBe(4); expect(r.patrol).toBe(true); expect(r.g1).toBeCloseTo(r.p1, 5); expect(r.part).toBe(30); expect(r.oreLeft).toBe(0); expect(r.deliver).toBe(true); expect(r.ore).toBe(80);
+  expect(r.hp0).toBe(100); expect(r.mid.hp).toBe(50); expect(r.mid.got).toBe(50); expect(r.mid.ammo).toBeCloseTo(76, 5); expect(r.destroy).toBe(true); expect(r.hp).toBe(0); expect(r.alive).toBe(false);
+  expect(r.done).toBe(3); expect(r.total).toBeCloseTo(r.sum, 5); expect(r.log).toContain('the base is destroyed');
+});
+
+test('going somewhere: reaction mass spent, the hours worked go onto the date, the group flown there; skipping the flight forfeits the grant for the distance', async ({ wp }) => {
   test.setTimeout(4 * 60 * 1000);
   await wp.boot({ query: Q });
-  const r = await wp.run(() => { const S = SIM.S; S.xo = false; S.board = [Object.assign(SIM.offer('patrol'), { to: 'moon', stay: 20, pay: 150, ammo: 4, risk: 1 })]; const m = S.board[0], b0 = S.budget, f0 = S.fuel, seen = [];
-    const took = SIM.take(m.id), again = SIM.take(m.id), fuel1 = S.fuel, onBoard = S.board.some(o => o.id === m.id);
-    for (let i = 0; i < 20 * 400 && S.job; i++) { step(0.05); const s = S.job ? S.job.state : 'done'; if (seen[seen.length - 1] !== s) seen.push(s); }
-    return { took, again, onBoard, burned: f0 - fuel1, seen, loc: S.loc, nav: NAV.loc, gain: S.budget - b0, ammo: S.ammo, done: S.done, rating: S.rating, log: S.log.map(l => l.s), board: S.board.length, saved: !!localStorage.getItem('eftf.save') }; });
-  expect(r.took).toBe(true); expect(r.again, 'one job at a time').toBe(false); expect(r.onBoard).toBe(false); expect(r.burned).toBeGreaterThan(2); expect(r.burned).toBeLessThan(8);
-  expect(r.seen).toEqual(['transit', 'work', 'done']); expect(r.loc).toBe('moon'); expect(r.nav).toBe('moon'); expect(r.gain).toBeGreaterThan(149); expect(r.gain).toBeLessThan(156); expect(r.ammo).toBe(96); expect(r.done).toBe(1); expect(r.rating).toBe(2);
-  expect(r.log.join(' | ')).toContain('Patrol done at Lunar orbit'); expect(r.board, 'the board is filled again').toBe(8); expect(r.saved).toBe(true);
+  const r = await wp.run(() => { const S = SIM.S, out = {}; __t.sim(30); out.extra = S.extra / 36e5; const d0 = SIM.date(), f0 = S.fuel; out.go = SIM.go('moon'); out.again = SIM.go('yard'); out.burn = f0 - S.fuel;
+    for (let i = 0; i < 20 * 300 && S.dest; i++) step(0.05); out.loc = S.loc; out.nav = NAV.loc; out.days = (SIM.date() - d0) / 864e5; out.extra2 = S.extra;
+    const m = SIM.offer(false, null, 'patrol'); S.jobs.push(m); const full = SIM.pay(m); S.fuel = 100; out.go2 = SIM.go(m.to); __t.sim(3); out.skip = SIM.skip(); out.at = S.loc === m.to && NAV.loc === m.to && !S.dest && NAV.phase === 'orbit'; out.pay = [full, SIM.pay(m), m.base, m.far]; out.none = SIM.skip(); return out; });
+  expect(r.extra, 'an hour on station a half minute').toBeCloseTo(1, 0); expect(r.go).toBe(true); expect(r.again, 'one flight at a time').toBe(false); expect(r.burn).toBeGreaterThan(2); expect(r.burn).toBeLessThan(8);
+  expect(r.loc).toBe('moon'); expect(r.nav).toBe('moon'); expect(r.days, 'most of a day to the Moon').toBeGreaterThan(0.7); expect(r.days).toBeLessThan(1.1);
+  expect(r.go2).toBe(true); expect(r.skip).toBe(true); expect(r.at).toBe(true); expect(r.pay[3]).toBeGreaterThan(0); expect(r.pay[0]).toBe(r.pay[2] + r.pay[3]); expect(r.pay[1], 'only the part for the work is left').toBe(r.pay[2]); expect(r.none).toBe(false);
 });
 
-test('the XO: waits, takes the offer that grants most for its time; low on reaction mass it resupplies first, and pays from the budget', async ({ wp }) => {
+test('the XO, when he is given the group: accepts, flies, mines for a delivery, resupplies when low', async ({ wp }) => {
   await wp.boot({ query: Q });
-  const r = await wp.run(() => { const S = SIM.S, now = Date.now(), mk = (kind, to, pay, o) => Object.assign(SIM.offer(kind, now), { to, pay }, o);
-    S.board = [mk('patrol', 'moon', 90), mk('patrol', 'venus', 400), mk('inspect', 'neptune', 420), mk('resupply', 'yard', 0)]; const best = SIM.choose().to;
-    S.fuel = 30; const low = SIM.choose().kind; S.fuel = 4; const far = SIM.can(S.board[2]), near = SIM.can(S.board[3]);
-    S.fuel = 30; S.ammo = 50; S.budget = 500; const bill = SIM.bill(); S.job = Object.assign({ state: 'work', left: 0 }, S.board[3]); SIM.finish(); const after = { fuel: S.fuel, ammo: S.ammo, budget: S.budget };
-    S.fuel = 20; S.budget = 40; const bill2 = SIM.bill(); S.job = Object.assign({ state: 'work', left: 0 }, mk('resupply', 'yard', 0)); SIM.finish(); const poor = { fuel: S.fuel, budget: S.budget };
-    S.board = [mk('patrol', 'moon', 90)]; SIM.wait = 0; S.job = null; __t.sim(10); const waiting = !S.job; __t.sim(14); return { best, low, far, near, bill, after, bill2, poor, waiting, took: !!S.job }; });
-  expect(r.best).toBe('venus'); expect(r.low).toBe('resupply'); expect(r.far, 'not enough in the tanks for Neptune').toBe(false); expect(r.near).toBe(true);
-  expect(r.bill).toBe(Math.round(70 * 1.6 + 50 * 1.2)); expect(r.after.fuel).toBeCloseTo(100, 5); expect(r.after.ammo).toBeCloseTo(100, 5); expect(r.after.budget).toBeCloseTo(500 - r.bill, 0);
-  expect(r.poor.budget, 'the budget is never overdrawn').toBeGreaterThanOrEqual(0); expect(r.poor.fuel).toBeGreaterThan(20); expect(r.poor.fuel).toBeLessThan(100);
-  expect(r.waiting, 'the XO lets an offer lie a while').toBe(true); expect(r.took).toBe(true);
+  const r = await wp.run(() => { const S = SIM.S, out = {}; S.xo = true; out.first = SIM.act(); out.jobs = S.jobs.length; S.fuel = 20; S.dest = null; const a = SIM.act(); out.low = a; out.to = S.dest && SIM.op(S.dest); S.dest = null; SIM.leaving = null; S.fuel = 100;
+    S.jobs = [Object.assign(SIM.offer(true, null, 'deliver'), { need: 80 })]; S.offers = []; S.ore = 0; SIM.OFFERS = 0; out.mine = SIM.act(); out.mineAt = S.dest && SIM.op(S.dest); S.dest = null; SIM.leaving = null; S.ore = 90; out.bring = SIM.act(); out.bringTo = S.dest === S.jobs[0].to || S.loc === S.jobs[0].to; return out; });
+  expect(r.first).toBe('accept'); expect(r.jobs).toBe(1); expect(r.low).toBe('go'); expect(r.to).toBe('supply'); expect(['go', 'stay']).toContain(r.mine); if (r.mine === 'go') expect(r.mineAt).toBe('mine'); expect(r.bringTo).toBe(true);
 });
 
-test('the save: written on events, read at the start — the books, the place and the date come back; a job in hand is found on station', async ({ wp }) => {
+test('the save: the books, the place, the date, what was found and what was accepted come back; a flight under way ends at its place', async ({ wp }) => {
   test.setTimeout(4 * 60 * 1000);
   await wp.boot({ query: Q });
-  const a = await wp.run(() => { const S = SIM.S; S.xo = false; S.budget = 777; S.ore = 12; S.board = [Object.assign(SIM.offer('mining'), { to: 'belt', stay: 200 })]; SIM.take(S.board[0].id); __t.sim(30); SAVE.write(); return { ms: NAV.ms, job: S.job.kind, code: SAVE.code().length, seed: S.seed, n: S.n }; });
+  const a = await wp.run(() => { const S = SIM.S; S.budget = 777; S.ore = 12; SIM.accept(S.offers.find(m => !SIM.isLocal(m.to)).id); const k = Object.keys(S.places).find(p => S.places[p].set === 'rocks' && !SIM.isLocal(p)); SIM.go(k); __t.sim(20); SAVE.write(); return { k, name: LOCATIONS[k].name, date: SIM.date(), job: S.jobs[0].id, seed: S.seed, code: SAVE.code().length }; });
   await wp.boot({ query: Q });
-  const b = await wp.run(() => { const S = SIM.S; return { budget: Math.round(S.budget), ore: S.ore, loc: S.loc, nav: NAV.loc, set: SETS.kind, state: S.job && S.job.state, ms: NAV.ms, seed: S.seed, xo: S.xo, sum: SIM.summary }; });
-  expect(a.job).toBe('mining'); expect(a.code).toBeGreaterThan(200); expect(b.budget).toBeGreaterThanOrEqual(777); expect(b.budget).toBeLessThan(780); expect(b.ore).toBe(12); expect(b.loc).toBe('belt'); expect(b.nav).toBe('belt'); expect(b.set).toBe('rocks'); expect(b.state).toBe('work');
-  expect(b.ms).toBeGreaterThanOrEqual(a.ms); expect(b.seed).toBe(a.seed); expect(b.xo).toBe(false); expect(b.sum, 'no time away: nothing to tell').toBe(null);
-  const c = await wp.run(() => { const code = SAVE.code(), ok = SAVE.load(code), bad = SAVE.load('not a save'); localStorage.setItem('eftf.save', '{"v":99}'); const stale = SAVE.read(); SAVE.wipe(); return { ok, bad, stale, wiped: SAVE.read() }; });
-  expect(c).toEqual({ ok: true, bad: false, stale: null, wiped: null });
+  const b = await wp.run(() => { const S = SIM.S; return { budget: Math.round(S.budget), loc: S.loc, nav: NAV.loc, name: LOCATIONS[S.loc] && LOCATIONS[S.loc].name, set: SETS.kind, dest: S.dest, job: S.jobs[0] && S.jobs[0].id, jobPlace: !!LOCATIONS[S.jobs[0].to], date: SIM.date(), seed: S.seed, xo: S.xo, sum: SIM.summary }; });
+  expect(b.budget).toBeGreaterThanOrEqual(777); expect(b.budget).toBeLessThan(780); expect(b.loc).toBe(a.k); expect(b.nav).toBe(a.k); expect(b.name).toBe(a.name); expect(b.set).toBe('rocks'); expect(b.dest).toBe(null);
+  expect(b.job).toBe(a.job); expect(b.jobPlace).toBe(true); expect(b.date).toBeGreaterThanOrEqual(a.date); expect(b.seed).toBe(a.seed); expect(b.xo).toBe(false); expect(b.sum).toBe(null); expect(a.code).toBeGreaterThan(300);
+  const c = await wp.run(() => { const ok = SAVE.load(SAVE.code()), bad = SAVE.load('not a save'); localStorage.setItem('eftf.save', '{"v":1,"budget":5}'); const old = SAVE.read(); SAVE.wipe(); return { ok, bad, old, wiped: SAVE.read() }; });
+  expect(c).toEqual({ ok: true, bad: false, old: null, wiped: null });
 });
 
-test('away for hours: the XO flew missions at his pace, the grant accrued, capped at twelve hours, told once', async ({ wp }) => {
+test('away: the work on station goes on (the holds fill and no more); with the XO on, missions and flights; counted for thirty days and told once', async ({ wp }) => {
   await wp.boot({ query: Q });
-  const r = await wp.run(() => { const S = SIM.S, b0 = S.budget, ms0 = S.ms; const short = SIM.away(40), s = SIM.away(3 * 3600), mid = { done: S.done, budget: S.budget, fuel: S.fuel, loc: S.loc, nav: NAV.loc, ms: S.ms };
-    const big = SIM.away(40 * 3600); const off = (() => { S.xo = false; const d = S.done; const x = SIM.away(3600); return { more: S.done - d, budget: x.budget }; })(); SIM.summary = s; UI.draw();
-    return { short, s, mid, b0, ms0, big, off, card: document.getElementById('away').textContent, shown: document.getElementById('away').style.display }; });
-  expect(r.short).toBe(null); expect(r.s.missions).toBeGreaterThan(8); expect(r.s.missions).toBeLessThanOrEqual(20); expect(r.s.budget).toBeGreaterThan(180); expect(r.mid.budget - r.b0).toBeCloseTo(r.s.budget, 0);
-  expect(r.mid.fuel, 'he resupplied on the way').toBeGreaterThan(0); expect(r.mid.nav).toBe(r.mid.loc); expect(r.mid.ms, 'the game\'s date moved on by the flights').toBeGreaterThan(r.ms0 + 5 * 864e5);
-  expect(r.big.capped).toBe(true); expect(r.big.missions).toBeLessThanOrEqual(80); expect(r.off.more, 'with the XO off the group holds its station').toBe(0); expect(r.off.budget).toBeCloseTo(60, 0);
-  expect(r.shown).toBe('block'); expect(r.card).toContain('WHILE YOU WERE AWAY'); expect(r.card).toContain('3.0 hours');
+  const r = await wp.run(() => { const S = SIM.S, out = {}; out.short = SIM.away(40); const k = SIM.spawn('rocks', true); LOCATIONS[k].rich = 900; jumpTo(k); S.loc = k; const b0 = S.budget, d0 = SIM.date();
+    const a = SIM.away(5 * 3600); out.off = { ore: S.ore, missions: a.missions, trips: a.trips, budget: S.budget - b0, loc: S.loc === k, days: (SIM.date() - d0) / 864e5 };
+    S.xo = true; S.ore = 0; const b = SIM.away(3 * 86400); out.on = { missions: b.missions, trips: b.trips, budget: b.budget, fuel: S.fuel, nav: NAV.loc === S.loc };
+    S.xo = false; S.jobs = []; const g0 = S.budget, c = SIM.away(45 * 86400); out.cap = { capped: c.capped, grant: S.budget - g0 }; SIM.summary = b; UI.draw(); out.card = document.getElementById('away').textContent; return out; });
+  expect(r.short).toBe(null); expect(r.off.ore, 'the holds are full and stay full').toBeCloseTo(200, 5); expect(r.off.missions).toBe(0); expect(r.off.trips).toBe(0); expect(r.off.loc).toBe(true); expect(r.off.budget).toBeCloseTo(300, 0); expect(r.off.days, '5 h away: 25 days of the game on station').toBeCloseTo(25, 0);
+  expect(r.on.missions).toBeGreaterThan(5); expect(r.on.trips).toBeGreaterThan(5); expect(r.on.budget).toBeGreaterThan(3 * 24 * 60); expect(r.on.fuel).toBeGreaterThan(0); expect(r.on.nav).toBe(true);
+  expect(r.cap.capped).toBe(true); expect(r.cap.grant, 'the grant for the first day away and no more').toBeLessThanOrEqual(24 * 60 + 1); expect(r.card).toContain('WHILE YOU WERE AWAY'); expect(r.card).toContain('3.0 days');
 });
 
-test('the interface: TAKE on a card takes the mission, XO toggles, the properties hide it', async ({ wp }) => {
+test('the interface: tabs; ACCEPT and GO; the skip is in the menu and only under way; the properties', async ({ wp }) => {
   await wp.boot({ query: Q });
-  await wp.run(() => { SIM.S.xo = true; UI.key = ''; UI.draw(); });
-  await wp.page.click('#xo'); expect(await wp.run(() => SIM.S.xo)).toBe(false);
-  const id = await wp.run(() => { const b = document.querySelector('#board button:not([disabled])'); return +b.dataset.id; });
-  await wp.page.click(`#board button[data-id="${id}"]`);
-  const r = await wp.run(() => ({ job: SIM.S.job && SIM.S.job.id, busy: [...document.querySelectorAll('#board button')].every(b => b.disabled), head: document.getElementById('job').textContent }));
-  expect(r.job).toBe(id); expect(r.busy).toBe(true); expect(r.head).toContain('UNDER WAY');
-  expect(await wp.run(() => { wallpaperPropertyListener.applyUserProperties({ interface: { value: false }, xo: { value: true } }); return { shown: document.getElementById('ui').style.display, xo: SIM.S.xo }; })).toEqual({ shown: 'none', xo: true });
+  expect(await wp.run(() => ({ tab: UI.tab, skipShown: !!document.querySelector('[data-act="skip"]') }))).toEqual({ tab: 'missions', skipShown: false });
+  const id = await wp.run(() => +document.querySelector('#board button[data-accept]').dataset.accept);
+  await wp.page.click(`#board button[data-accept="${id}"]`); expect(await wp.run(() => SIM.S.jobs.map(m => m.id))).toEqual([id]);
+  await wp.page.click('#tabs button[data-tab="places"]');
+  const to = await wp.run(() => { const b = document.querySelector('#board .row button:not([disabled])'); return { to: b.dataset.go, rows: document.querySelectorAll('#board .row').length, heads: [...document.querySelectorAll('#board h4')].map(h => h.textContent.split(' ')[0]) }; });
+  expect(to.rows).toBeGreaterThan(6); expect(to.heads).toEqual(['NEAREST', 'LOCAL', 'DISTANT']);
+  await wp.page.click(`#board .row button[data-go="${to.to}"]`); expect(await wp.run(() => SIM.S.dest)).toBe(to.to);
+  await wp.page.click('#tabs button[data-tab="menu"]'); await wp.page.click('#board button[data-act="xo"]'); expect(await wp.run(() => SIM.S.xo)).toBe(true);
+  await wp.page.click('#board button[data-act="skip"]'); expect(await wp.run(() => ({ loc: SIM.S.loc, dest: SIM.S.dest, head: document.getElementById('job').textContent }))).toMatchObject({ loc: to.to, dest: null });
+  expect(await wp.run(() => { wallpaperPropertyListener.applyUserProperties({ interface: { value: false }, xo: { value: false } }); return { shown: document.getElementById('ui').style.display, xo: SIM.S.xo }; })).toEqual({ shown: 'none', xo: false });
 });
 
-test('the board wherever the group is: mostly local work, a couple of distant offers — also far from anything', async ({ wp }) => {
+test('the board wherever the group is: mostly local, and never the same raiders twice — a den destroyed is gone and another is found', async ({ wp }) => {
   await wp.boot({ query: Q });
-  const r = await wp.run(() => { const out = {}; for (const loc of ['earth', 'neptune', 'belt', 'den', 'titan', 'mars']) { jumpTo(loc); SIM.S.loc = loc; SIM.S.board = []; SIM.fill(); const B = SIM.S.board.filter(m => m.kind !== 'resupply');
-      out[loc] = { n: SIM.S.board.length, far: B.filter(m => !SIM.isLocal(m)).length, local: B.filter(m => SIM.isLocal(m)).length, days: Math.max(...B.filter(m => SIM.isLocal(m)).map(m => SIM.far(m.to).days), 0), sup: SIM.S.board.filter(m => m.kind === 'resupply').length }; }
-    jumpTo('earth'); SIM.S.loc = 'earth'; SIM.S.board = []; SIM.fill(); jumpTo('saturn'); SIM.S.loc = 'saturn'; SIM.fill(); const B = SIM.S.board.filter(m => m.kind !== 'resupply'); out.moved = { far: B.filter(m => !SIM.isLocal(m)).length, n: SIM.S.board.length }; return out; });
-  for (const k of ['earth', 'neptune', 'belt', 'den', 'titan', 'mars']) { const o = r[k]; expect(o.sup, k).toBe(1); expect(o.far, k + ': distant offers').toBeLessThanOrEqual(2); expect(o.local, k + ': local work').toBeGreaterThanOrEqual(3); expect(o.local / (o.local + o.far), k + ': most of it local').toBeGreaterThanOrEqual(0.6); expect(o.days).toBeLessThan(3); }
-  expect(r.earth.local).toBe(5); expect(r.moved.far, 'after a long trip the board is local again').toBeLessThanOrEqual(2);
+  const r = await wp.run(() => { const S = SIM.S, out = {}; for (const loc of ['earth', 'neptune', 'belt', 'den', 'titan']) { jumpTo(loc); S.loc = loc; S.offers = []; SIM.fill(); out[loc] = { n: S.offers.length, far: S.offers.filter(m => !SIM.isLocal(m.to)).length, days: Math.max(0, ...S.offers.filter(m => SIM.isLocal(m.to)).map(m => SIM.far(m.to).days)) }; }
+    jumpTo('earth'); S.loc = 'earth'; const dens = new Set(); for (let i = 0; i < 12; i++) { const m = SIM.offer(false, null, 'destroy'); dens.add(LOCATIONS[m.to].name + '|' + m.to); LOCATIONS[m.to].hp = 0; S.offers = []; SIM.fill(); }
+    out.dens = dens.size; out.places = Object.keys(S.places).length; out.dead = Object.values(S.places).filter(p => p.hp <= 0).length; out.leak = Object.keys(LOCATIONS).filter(k => LOCATIONS[k].gen && !S.places[k]).length; return out; });
+  for (const k of ['earth', 'neptune', 'belt', 'den', 'titan']) { expect(r[k].n, k).toBeGreaterThanOrEqual(4); expect(r[k].far, k).toBeLessThanOrEqual(2); expect(r[k].days).toBeLessThan(3); }
+  expect(r.dens, 'twelve strikes, twelve different dens').toBe(12); expect(r.dead, 'the destroyed ones are forgotten').toBe(0); expect(r.places).toBeLessThanOrEqual(14); expect(r.leak).toBe(0);
+});
+
+test('shipyards only where the fleet holds the ground, supply commoner but not everywhere; the nearest of each is always on the list of places', async ({ wp }) => {
+  await wp.boot({ query: Q });
+  const r = await wp.run(() => { const S = SIM.S, K = Object.keys(LOCATIONS), yards = K.filter(k => SIM.isYard(k)), sup = K.filter(k => SIM.op(k) === 'supply' && !SIM.isYard(k)), root = k => { const b = LOCATIONS[k].body; return b ? BODIES[b].parent || b : 'free'; }, out = { yards: yards.map(root).sort(), supN: sup.length, depot: Object.values(S.places).filter(p => p.set === 'depot').map(p => p.body), none: [] };
+    for (const loc of ['venus', 'neptune', 'den', 'mercury', 'earth', 'titan']) { jumpTo(loc); S.loc = loc; SIM.fill(); UI.tab = 'places'; UI.key = ''; UI.draw(); const rows = [...document.querySelectorAll('#board .row')].map(x => x.querySelector('button').dataset.go), first = document.querySelector('#board h4').textContent;
+      const localSup = K.concat(Object.keys(S.places)).filter(k => LOCATIONS[k] && SIM.op(k) === 'supply' && SIM.isLocal(k)).length; if (!localSup) out.none.push(loc);
+      out[loc] = { first, yard: SIM.nearestOf('yard'), sup: SIM.nearestOf('supply'), pinned: rows.slice(0, 2), yardFar: SIM.isLocal(SIM.nearestOf('yard')) }; } return out; });
+  expect(r.yards, 'the Earth and Mars').toEqual(['earth', 'earth', 'mars']); expect(r.supN).toBeGreaterThan(r.yards.length); expect(r.depot.length).toBe(1);
+  expect(r.none, 'whole regions with no supply at hand').toEqual(expect.arrayContaining(['venus', 'neptune', 'den', 'mercury'])); expect(r.none).not.toContain('earth');
+  for (const k of ['venus', 'neptune', 'den', 'mercury', 'titan']) { expect(r[k].first).toContain('NEAREST'); expect(r[k].pinned, k + ': the nearest shipyard and supply station head the list').toEqual([r[k].yard, r[k].sup]); expect(r[k].yardFar).toBe(false); }
+  expect(r.neptune.sup).toBe('outpost'); expect(r.earth.yardFar).toBe(true);
 });

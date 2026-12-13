@@ -46,3 +46,8 @@ body.show #info { position: fixed; left: 14px; top: 12px; color: #9ec8f0; font: 
 @media (max-height: 900px) { .card small:first-of-type { display: none; } #side { gap: 5px; } .card, #job, #boardhead { padding: 5px 10px; } #log { display: none; } }
 #board h4 { margin: 6px 0 3px; font: inherit; letter-spacing: .16em; color: #ffb454; } #board h4 em { font-style: normal; color: rgba(190,220,240,.55); letter-spacing: .06em; margin-left: 8px; } #board .card + .card { margin-top: 4px; }
 @media (max-height: 1000px) { .card small:first-of-type { display: none; } .card, #job, #boardhead { padding: 4px 10px; } .card div { margin-top: 2px; } #log { display: none; } .card b { display: inline; } .card span { display: inline; margin-left: 8px; } }
+#tabs { display: flex; gap: 4px; } #tabs button { flex: 1; padding: .45em 0; }
+#board .row { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; align-items: center; background: rgba(3,9,15,.55); border: 1px solid rgba(150,200,230,.28); padding: 4px 10px; margin-top: 3px; } #board .row b { color: #9fd0e8; font-weight: normal; } #board .row small { grid-column: 1; color: rgba(190,220,240,.66); } #board .row button { grid-row: 1 / span 2; grid-column: 2; }
+#board p.none { margin: 3px 0; padding: 6px 10px; color: rgba(190,220,240,.6); background: rgba(3,9,15,.55); border: 1px solid rgba(150,200,230,.2); } #board s { color: rgba(255,180,84,.7); } #job span { color: rgba(190,220,240,.6); }
+#board { max-height: calc(100vh - 190px); overflow: hidden; }
+#tabs .pg { flex: 0 0 30px; padding: .45em 0; }

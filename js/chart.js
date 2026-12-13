@@ -77,7 +77,7 @@ const CHART = {
     g.restore();
     /* the words */
     const hi = '#e8f4fb', lo = 'rgba(160,205,230,0.78)', line = (s, y, col, right) => { g.fillStyle = col; g.textAlign = right ? 'right' : 'left'; g.fillText(s, right ? W - pad : pad, y); };
-    const name = k => LOCATIONS[k].name.toUpperCase(), d = new Date(ms).toISOString();
+    const name = k => LOCATIONS[k] ? LOCATIONS[k].name.toUpperCase() : '', d = new Date(typeof SIM !== 'undefined' && SIM.on && SIM.S ? SIM.date() : ms).toISOString();   // the game's date: with the hours worked on station
     line('TASK FORCE 7', fs * 1.1, hi); line(this.PHASE[NAV.phase] || '', fs * 1.1, NAV.phase === 'orbit' ? lo : '#ffb454', true);
     if (tr) {
       const day = Math.max(0, (ms - tr.t0) / 864e5), all = (tr.t1 - tr.t0) / 864e5;

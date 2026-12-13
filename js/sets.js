@@ -77,7 +77,7 @@ const SETS = {
   at(loc) {
     const kind = LOCATIONS[loc] && LOCATIONS[loc].set || null; if (loc === this.loc && kind === this.kind) return; this.clear(); this.loc = loc; this.kind = kind; if (!kind) return;
     const fr0 = typeof FLEET !== 'undefined' && FLEET.ships.length ? FLEET.R : 300, D = this.DIR[kind] || [0.15, -0.05, 0.985], key = kind === 'rocks' ? 'mine' : kind;
-    const S = STATIONS[key].build(null, this.SEED[loc] || 1), c = new V3(D[0], D[1], D[2]).normalize().multiplyScalar(S.R + fr0 + 380); this.add(S, c, 2.5);   // js/stations.js, js/bases.js: clear of the formation by its own size
+    const S = STATIONS[key].build(null, this.SEED[loc] || LOCATIONS[loc].seed || 1), c = new V3(D[0], D[1], D[2]).normalize().multiplyScalar(S.R + fr0 + 380); this.add(S, c, 2.5);   // js/stations.js, js/bases.js: clear of the formation by its own size
     if (kind === 'rocks') this.rocks(c, S.R / 1.3, 7);   // the claim: the mine and the rubble round it
     /* its outworks: gun platforms standing off it, above and below, along its length */
     const np = S.plan && S.plan.plats || 0; for (let i = 0; i < np; i++) { const G = buildPlatform(S.plan.pal, i), u = np > 1 ? i / (np - 1) - 0.5 : 0.2, up = (i % 2 ? -1 : 1) * (Math.max(S.R * 0.28, 240) + 120);

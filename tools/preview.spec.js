@@ -87,8 +87,9 @@ for (const [name, query] of Object.entries(PLACES)) test(name, async ({ wp }) =>
 });
 
 // stage 4. The game's interface over the picture (the page itself is photographed: the interface is DOM): -g game
-const GAME = { 'game board': ['?loc=earth&sim=1&shot=planet&sub=flagship', () => {}], 'game under way': ['?loc=earth&sim=1&shot=planet&sub=group&pace=0.4', () => { const m = SIM.S.board.find(o => o.kind !== 'resupply' && SIM.can(o)); SIM.take(m.id); __t.sim(50); }],
-  'game away': ['?loc=earth&sim=1&shot=planet&sub=group', () => { SIM.summary = SIM.away(7.4 * 3600); UI.draw(); }] };
+const GAME = { 'game missions': ['?loc=earth&sim=1&shot=planet&sub=flagship', () => { SIM.accept(SIM.S.offers[0].id); }], 'game places': ['?loc=earth&sim=1&shot=planet&sub=flagship', () => { UI.tab = 'places'; }],
+  'game mining': ['?loc=belt&sim=1&sub=scene&shot=stars', () => { SIM.S.jobs.push(Object.assign(SIM.offer(false, null, 'deliver'), { need: 120 })); __t.sim(300); }], 'game menu': ['?loc=earth&sim=1&shot=planet&sub=group&pace=0.4', () => { SIM.go('moon'); __t.sim(60); UI.tab = 'menu'; }],
+  'game away': ['?loc=earth&sim=1&shot=planet&sub=group', () => { SIM.S.xo = true; SIM.summary = SIM.away(3.2 * 86400); UI.draw(); }] };
 for (const [name, [query, fn]] of Object.entries(GAME)) test(name, async ({ wp }) => {
   await wp.boot({ query: query + '&shotlen=600&maps=full&map=1' });
   await wp.run(() => { CAM.force = 'planet'; CAM.shot = null; }); await wp.run(fn); await wp.sim(3); await wp.run(() => { UI.key = ''; UI.draw(); CHART.draw(); __t.render(); });
