@@ -231,15 +231,21 @@
 				"type": "bool",
 				"value": true
 			},
-			"tour": {
-				"order": 11,
-				"text": "Fly between places",
-				"type": "bool",
-				"value": true
-			},
 			"routemap": {
 				"order": 12,
 				"text": "Route map",
+				"type": "bool",
+				"value": true
+			},
+			"xo": {
+				"order": 11,
+				"text": "XO flies the missions",
+				"type": "bool",
+				"value": true
+			},
+			"interface": {
+				"order": 13,
+				"text": "Interface (books, mission board)",
 				"type": "bool",
 				"value": true
 			}

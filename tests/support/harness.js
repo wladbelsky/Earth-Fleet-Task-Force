@@ -54,7 +54,8 @@ class Wallpaper {
       this.installed = true;
     }
     if (!/[?&]gl=/.test(query)) query += (query ? '&' : '?') + 'gl=webgl2';
-    if (page === 'index.html' && !/[?&](tour|to)=/.test(query)) query += '&tour=0';   // the group stays where a test put it unless the test sends it somewhere
+    if (page === 'index.html' && !/[?&](tour|to)=/.test(query)) query += '&tour=0';
+    if (page === 'index.html' && !/[?&]sim=/.test(query)) query += '&sim=0';   // no game unless a test asks for it (?sim=1): the XO would fly the group away   // the group stays where a test put it unless the test sends it somewhere
     await this.page.goto('/' + page + query);
     await this.page.waitForFunction(() => typeof shadersAll !== 'undefined' && shadersAll, null, { timeout: 90000, polling: 50 });   // maps, build, shader warm-up
     if (!splash) await this.page.evaluate(() => { const s = document.getElementById('splash'); if (s) s.style.display = 'none'; });

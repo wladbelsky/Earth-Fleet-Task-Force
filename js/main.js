@@ -24,7 +24,9 @@ const TIME_SCALE = Math.max(1, Math.round(parseFloat(QS.get('ts') || '1')));
    ?to=mars leaves for there at once, ?stay=60 the seconds in orbit between trips, ?pace=0.3 a transfer's screen time ×; ?drive=1 the drives lit in orbit (sheets) */
 const GROUP = QS.get('probe') === '1' ? [] : (QS.get('group') || QS.get('ship') || 'flagship,destroyer,frigate,frigate,corvette,tanker').split(',').filter(k => SHIPS[k]);
 if (QS.has('tour')) NAV.tour = QS.get('tour') !== '0'; if (QS.has('stay')) NAV.stay = parseFloat(QS.get('stay')) || 150; if (QS.has('pace')) NAV.pace = clamp(parseFloat(QS.get('pace')) || 1, 0.05, 4);
-if (QS.has('map')) CFG.map = QS.get('map') !== '0'; FLEET.force = QS.get('drive') === '1';
+if (QS.has('map')) CFG.map = QS.get('map') !== '0'; if (QS.has('ui')) CFG.ui = QS.get('ui') !== '0';
+SIM.on = QS.get('sim') !== '0' && QS.get('probe') !== '1' && !QS.has('to');   // the game (?sim=0: none — the group tours, or stays with ?tour=0)
+FLEET.force = QS.get('drive') === '1';
 
 /* ---- Wallpaper Engine properties ---- */
 window.wallpaperPropertyListener = {
@@ -38,7 +40,8 @@ window.wallpaperPropertyListener = {
     if (has('cameraangle')) CFG.isoAngle = p.cameraangle.value;
     if (has('rotationspeed')) CFG.isoSpeed = p.rotationspeed.value;
     if (has('location') && p.location.value !== CFG.loc) { CFG.loc = p.location.value; CFG.locNew = true; }
-    if (has('tour')) NAV.tour = !!p.tour.value;
+    if (has('xo') && SIM.S) { SIM.S.xo = !!p.xo.value; SIM.dirty = 1; } else if (has('xo')) CFG.xo = !!p.xo.value;
+    if (has('interface')) CFG.ui = !!p.interface.value;
     if (has('routemap')) CFG.map = !!p.routemap.value;
     if (has('bloom')) CFG.bloom = p.bloom.value && CFG.perf.bloom !== false;
     if (has('quality')) {   // the presets build the sky and the spheres: a change starts the page again (kept, since WE gives its properties once)
@@ -54,7 +57,7 @@ window.wallpaperPropertyListener = {
 function applySettings() {
   if (!ready) return;
   if (CFG.locNew) { CFG.locNew = false; jumpTo(CFG.loc); }
-  CAM.setMode(CFG.cam); updatePipeline(); resize(); CHART.show();
+  CAM.setMode(CFG.cam); updatePipeline(); resize(); CHART.show(); UI.show();
 }
 /* the group put at a place at once (the property `location`; the tests): no transfer */
 function jumpTo(loc) { NAV.jump(loc); const maps = SPACE.setLocation(NAV.loc); SETS.at(NAV.loc); CAM.shot = null; CAM.seen = ''; return maps;
@@ -77,10 +80,11 @@ function init() {
   }
   SETS.init(); NAV.init(CFG.loc, EPOCH0);
   SPACE.loadMaps().then(() => {
-    SPACE.build(); CAM.init(); SETS.at(NAV.loc); return SPACE.setLocation(NAV.loc);
+    SPACE.build(); CAM.init(); if (SIM.on) { SIM.init(SAVE.read()); if (CFG.xo != null) SIM.S.xo = CFG.xo; }   // the saved game: where the group is, the date, the time away
+    SETS.at(NAV.loc); return SPACE.setLocation(NAV.loc);
   }).then(() => {
     initPipeline(); updatePipeline();
-    ready = true; addEventListener('resize', resize); resize(); step(0); PERFUI.init(); CHART.init(); if (CFG.locNew) applySettings(); if (QS.has('to')) NAV.go(QS.get('to'));
+    ready = true; addEventListener('resize', resize); resize(); step(0); PERFUI.init(); CHART.init(); UI.init(); if (CFG.locNew) applySettings(); if (QS.has('to')) NAV.go(QS.get('to'));
     return renderer.init();
   }).then(() => { GPU.webgpu = !!renderer.backend.isWebGPUBackend; return warm(); }).then(settle).then(() => { shadersReady = true; renderer.setAnimationLoop(frame); }, e => {
     console.error('renderer could not start', e); const s = document.querySelector('#splash .s'); if (s) s.textContent = 'NO WEBGPU / WEBGL 2 — CANNOT RENDER';
@@ -159,10 +163,10 @@ function frame(ms) {
 function step(dt) {
   T += dt;
   if (splash && shadersReady && T > 0.6) { const s = splash; splash = null; s.classList.add('off'); setTimeout(() => s.remove(), 700); }
-  SKY.time.value = T; NAV.update(dt); SPACE.loc = NAV.loc; SPACE.update(NAV.ms, NAV.at);
+  SKY.time.value = T; SIM.update(dt); NAV.update(dt); SPACE.loc = NAV.loc; SPACE.update(NAV.ms, NAV.at);
   CAM.frame(NAV.at); FLEET.update(dt, T); SETS.update(dt, T);
   CAM.update(dt);
-  updateLights(); CHART.tick(dt);
+  updateLights(); CHART.tick(dt); UI.tick(dt);
 }
 
 /* the frame limit (../pit-wall): Wallpaper Engine's own (applyGeneralProperties), else 60 (a browser draws 165 a second on a 165 Hz

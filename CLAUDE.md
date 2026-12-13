@@ -18,7 +18,7 @@ are game objects drawn for the look.
 set the mood — no names, ships, factions, logos, slang or recognisable silhouettes. **Real planets and moons, yes**;
 every station, ship, faction and company is our own.
 
-Status: **stages 1–3 done, accepted, committed and pushed (stage 3: 2026-12-14 — transfers, the group in formation, modular stations, rock bases, the route map). Stage 4 (`SIM`, the budget, the mission board, saves) is in work.**
+Status: **stages 1–4 done, accepted, committed and pushed (stage 4: 2026-12-14 — the game's core, the board split into local and distant work, the XO, the save, the interface). Stage 5 (the missions' work on the screen) is next, on the user's word.**
 
 ## Plan (stages) — keep this list, it is the source of truth
 **Stop rule: after each stage show the screenshots and STOP. Move to the next stage only when the user says so.**
@@ -449,6 +449,45 @@ those; and I saw no defence module". There was none — each was one drawing. No
   defence module; platforms stand clear of the station and the formation; on a rock base next to nothing is below the
   ground but the legs' feet, the den has a quarry and more sites than the lair.
 
+## The game (`js/sim.js`, `js/ui.js`) — stage 4
+- **`SIM` is rules over a plain state** (`SIM.S`: what the save writes) — nothing of the screen in it, so the time away
+  is played through in a blink and the tests run it without a frame. Its own seeded stream (`SIM.rnd`, carried in the
+  save). `SIM.on` (`?sim=0`: no game — the group tours as in stage 3, or stays with `?tour=0`; the tests' default).
+- **The budget is allotted, never earned** (the user: "budget", never "money"): `GRANT` 60 an hour from the command,
+  plus each mission's grant; spent on resupply (`bill()`: what filling the tanks, magazines and spares costs; never
+  overdrawn — a poor group is filled in part). Other books: reaction mass (a transfer takes `burn(au)` % of the
+  tanks: 4 to the Moon, ~11 to Mars, ~17 to Neptune), munitions, spares, ore, a rating, standing with the Consortium
+  and the Covenant.
+- **The board**: eight offers (`offer`, `fill`): a kind, a place of the sort its work wants (`KINDS[k].where`: by the
+  place's set), the grant (by distance, risk and kind), the risk, the minutes on station, how long the offer stands.
+  Always one resupply, two of any other kind at most. Kinds: mining run, resupply, patrol, convoy escort, inspection,
+  strike (the raiders' rocks), border watch (the Covenant's stations).
+- **Local and distant** (the user, 2026-12-14: split the board, and make it about 70–80 % local): an offer is *local*
+  when the flight takes under three days (`LOCAL_DAYS`: here, or the same planet's family) — the board (eight offers)
+  holds one resupply at the nearest station, `DISTANT` two offers of days away and the rest local, wherever the group
+  is; after a long trip what is now far beyond that share goes. The interface shows the two under their own heads.
+  Kinds added so that there is local work at any place: survey, live-fire drill, blockade; patrol and inspection at stations too.
+- **Taken** (`take`): off the board, reaction mass spent, `NAV.go` — the job is `transit`, then `work` for its minutes on
+  station (**stage 5 puts the work on the screen**), then `finish` books it and the board is filled again.
+- **The XO** (`S.xo`, on by default — this is a wallpaper; the property `xo`, the button): lets an offer lie `XO_WAIT`
+  22 s, then takes the one that grants most for its time (`choose`); resupplies first when the tanks, magazines or
+  spares are low, or when nothing else can be reached.
+- **The save** (`SAVE`): one slot in `localStorage` (`eftf.save`), written every half minute and on every event; the
+  group's place and the game's date come back with it, a job in hand is found on station. `SAVE.code()` / `load()` carry
+  it elsewhere (no interface for that yet). A save of another version is not read.
+- **Away** (`SIM.away(sec)`): at the start the time since the save was last written is played through at the XO's
+  pace (a mission in nine minutes, the grant accruing), capped at twelve hours; the card "WHILE YOU WERE AWAY" tells it
+  once. With the XO off the group holds its station and only the grant accrues.
+- **The interface** (`UI`, DOM over the picture; the property `interface`, `?ui=0`): the books along the top, the job
+  in hand and the board down the right (TAKE on a card; XO on / off), the last lines of the log, the card for the time
+  away. Buttons only. In Wallpaper Engine it dims when the pointer has been still for 25 s. American English, plain.
+- `tests/sim.spec.js` holds all of it. Sheets: `-g game` (the page itself photographed: the interface is DOM).
+- **A line comment that ends a line must not be followed by code on that line** — twice now an assignment was
+  swallowed by the comment before it (`SKY.expo`, stage 1; `FLEET.force`, stage 4).
+- To settle with the user: the numbers (grants, costs, how fast the budget grows); what the budget buys (stage 7);
+  import / export of a save in the interface; whether offers should also come from the Consortium and the Covenant
+  by standing.
+
 ## The route map (`js/chart.js`) — stage 3
 - A 2-D canvas in a corner (`#chart`; the property `routemap`, `?map=0`), drawn four times a second: looking down on
   the ecliptic, the orbits, the bodies on the game's date, **the trajectory as it will be flown** (each point on the
@@ -489,7 +528,7 @@ those; and I saw no defence module". There was none — each was one drawing. No
   output transform (ACES, sRGB) after it. **The canvas has no multisampling and no depth** — each pass multisamples
   itself (`CFG.samples`). **Shaders are warmed one pass after the other** (two `compileAsync` at once break three's state and,
   on WebGPU, left the pipeline invalid).
-- Load order: `core → sol → maps → planets → space → hull → ships → sets → stations → bases → nav → fleet → camera → chart → main` (the showroom: `core → sol → maps → planets → hull → ships → sets → stations → bases → showroom`).
+- Load order: `core → sol → maps → planets → space → hull → ships → sets → stations → bases → nav → sim → fleet → camera → chart → ui → main` (the showroom: `core → sol → maps → planets → hull → ships → sets → stations → bases → showroom`).
 
 | File | Contents |
 |---|---|
@@ -504,6 +543,8 @@ those; and I saw no defence module". There was none — each was one drawing. No
 | `js/stations.js` | the parts (`habWheel`, `solarWing`, `stTrunk`, `smTrunk`, `stTower`, `stTanks`, `stAft`, `stDock`, `fuelBoom`, `moorKid`, `setEnd`), `MOD` (the modules), `buildStation`, `stationPlan`, `buildPlatform`, `STATIONS` |
 | `js/bases.js` | `basePlan`, `buildRockBase` (`site`, the sites, the quarry) |
 | `js/nav.js` | `NAV`: the date, the place, the transfer (`init`, `jump`, `go`, `plan`, `end`, `anchor`, `pathAt`, `when`, `near`, `clear`, `update`, `frame`, `pick`) |
+| `js/sim.js` | `SIM`: the game's state and rules (`KINDS`, `offer`, `fill`, `take`, `choose`, `finish`, `away`, `update`), `SAVE` |
+| `js/ui.js` | `UI`: the books, the board, the job, the card for the time away |
 | `js/fleet.js` | `FLEET`: the group in formation (`init`, `add`, `pose`, `order`, `reset`, `aligned`, `turnTime`, `update`, `draw`, `subjects`) |
 | `js/chart.js` | `CHART`: the route map (`init`, `show`, `size`, `tick`, `orbit`, `line`, `draw`) |
 | `js/showroom.js`, `showroom.html` | `SHOW`: one ship — or a station — in the light of space, buttons and URL parameters |
@@ -538,7 +579,7 @@ those; and I saw no defence module". There was none — each was one drawing. No
   `PycharmProjects/.claude/launch.json`) → `http://localhost:8773/`. URL parameters: `?loc=saturn`, `?cam=iso`,
   `?iso=orbit`, `?az=60`, `?zoom=150`, `?shot=planet|sun|body|stars`, `?shotlen=60`, `?q=low|high|auto`, `?aa=0`, `?res=0.7`,
   `?fps=0`, `?perf=60`, `?tm=agx`, `?exp=1.2`, `?bloom=0`, `?maps=full|far|off`, `?group=flagship,frigate`, `?tour=0`, `?to=mars`,
-  `?stay=60`, `?pace=0.3`, `?sub=scene|set|group|frigate`, `?map=0`, `?drive=1`,
+  `?stay=60`, `?pace=0.3`, `?sub=scene|set|group|frigate`, `?map=0`, `?drive=1`, `?sim=0` (no game), `?ui=0`,
   `?date=2026-01-03T10:00Z` (the sky's date at the start), `?ts=N` (time scale), `?gl=webgl2`, `?probe=1`, `?gputime=1`.
 - WE: "Open from File" → `project.json`.
 - Tests: `powershell -ExecutionPolicy Bypass -File tools/test.ps1 [file / -g pattern]` (Playwright in Docker, no local
@@ -561,7 +602,7 @@ those; and I saw no defence module". There was none — each was one drawing. No
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=34`.
+  (WE's CEF caches aggressively). Current: `v=38`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

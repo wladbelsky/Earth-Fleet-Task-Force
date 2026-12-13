@@ -27,3 +27,22 @@ body.show #info { position: fixed; left: 14px; top: 12px; color: #9ec8f0; font: 
 
 /* the route map (js/chart.js): a corner of the screen, never in the way of a click */
 #chart { position: fixed; left: 26px; bottom: 26px; z-index: 5; pointer-events: none; }
+
+/* the interface (js/ui.js): the books along the top, the board down the right, the word on the time away in the middle */
+#ui { position: fixed; inset: 0; z-index: 6; pointer-events: none; color: #cfe2f4; font: 12px/1.45 Consolas, 'Lucida Console', 'Courier New', monospace; letter-spacing: .06em; transition: opacity 1.2s; }
+#ui.dim { opacity: .28; }
+#ui i { font-style: normal; color: #fff; } #ui i.low { color: #ffb454; }
+#hud { position: absolute; left: 26px; top: 20px; display: flex; gap: 22px; padding: 7px 14px; background: rgba(3,9,15,.5); border: 1px solid rgba(150,200,230,.28); }
+#side { position: absolute; right: 26px; top: 20px; width: 300px; display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
+#job, .card, #boardhead, #log, #away { background: rgba(3,9,15,.55); border: 1px solid rgba(150,200,230,.28); padding: 8px 12px; }
+#job b, .card b, #away b { display: block; color: #e8f4fb; letter-spacing: .14em; } #job span, .card span { display: block; color: #9fd0e8; } #job em { display: block; font-style: normal; color: #ffb454; margin-top: 2px; }
+.bar { height: 3px; margin-top: 6px; background: rgba(150,200,230,.18); } .bar u { display: block; height: 100%; background: #ffb454; }
+#boardhead { display: flex; justify-content: space-between; align-items: center; letter-spacing: .14em; }
+.card small { display: block; color: rgba(190,220,240,.7); } .card div { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; } .card time { color: rgba(190,220,240,.6); }
+#ui button { font: inherit; letter-spacing: .12em; padding: .3em .9em; cursor: pointer; color: #9ec8f0; background: rgba(6,10,16,.85); border: 1px solid rgba(158,200,240,.5); border-radius: 2px; }
+#ui button:hover:not(:disabled), #ui button.on { background: #9ec8f0; color: #05080c; } #ui button:disabled { opacity: .4; cursor: default; }
+#log p { margin: 0; color: rgba(190,220,240,.62); font-size: 11px; } #log:empty { display: none; }
+#away { position: absolute; left: 50%; top: 34%; transform: translateX(-50%); width: 380px; pointer-events: auto; text-align: center; padding: 16px 20px; } #away p { margin: 6px 0; } #away button { margin-top: 8px; }
+@media (max-height: 900px) { .card small:first-of-type { display: none; } #side { gap: 5px; } .card, #job, #boardhead { padding: 5px 10px; } #log { display: none; } }
+#board h4 { margin: 6px 0 3px; font: inherit; letter-spacing: .16em; color: #ffb454; } #board h4 em { font-style: normal; color: rgba(190,220,240,.55); letter-spacing: .06em; margin-left: 8px; } #board .card + .card { margin-top: 4px; }
+@media (max-height: 1000px) { .card small:first-of-type { display: none; } .card, #job, #boardhead { padding: 4px 10px; } .card div { margin-top: 2px; } #log { display: none; } .card b { display: inline; } .card span { display: inline; margin-left: 8px; } }

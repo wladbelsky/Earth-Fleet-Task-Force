@@ -32,6 +32,7 @@ const CFG = {
   low: false, samples: 4, dpr: 1.5, stars: 9000,   // set by the preset
   bloom: true,
   map: true,          // the route map in the corner (js/chart.js)
+  ui: true,           // the interface: the books, the mission board (js/ui.js)
   we: typeof window.wallpaperRegisterAudioListener === 'function'
 };
 
