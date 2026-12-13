@@ -18,7 +18,7 @@ are game objects drawn for the look.
 set the mood — no names, ships, factions, logos, slang or recognisable silhouettes. **Real planets and moons, yes**;
 every station, ship, faction and company is our own.
 
-Status: **stage 1 done, accepted and committed (2026-12-13). Stage 2 under way: the kit, the showroom and the first ship (the frigate) as a concept — shown to the user, waiting for their word on the look before the other ships are built.**
+Status: **stages 1 and 2 done, accepted, committed and pushed (2026-12-13): 21 classes on three lines of hull, weapons on mounts of three sizes. Stage 3 (motion, formation, transfers) is next.**
 
 ## Plan (stages) — keep this list, it is the source of truth
 **Stop rule: after each stage show the screenshots and STOP. Move to the next stage only when the user says so.**
@@ -33,7 +33,7 @@ is finished.
 2. **Ships and the showroom**: ours (flagship-dock, corvette, frigate, destroyer, tanker, tug, mining ship, shuttle,
    drones), raiders, the Consortium, the Covenant, civilian freighters; drive plume, radiators, point-defence guns,
    railgun, torpedo tubes; refit levels visible on the model; `showroom.html`. Models to the level of Danger Close's
-   from the start.
+   from the start. — **done** (the user: "stage 2 on the whole: fine; after the changes commit and push").
 3. **Motion and transfers**: attitude and thrust (RCS turns, the burn, the flip at midpoint, the braking burn, the
    coast), formation, leaving orbit, arrival; scene sets for places (an orbit, an asteroid field, a station, an enemy
    base); the route map.
@@ -185,40 +185,120 @@ records. A tactical overlay on a button (icons, vectors, bearing ellipses, gun z
 - **The air's glow dies out towards the terminator over the ground**; the sunset's colour is only a thin band at the
   limb (it flooded the whole twilight side orange).
 
-## Ships (`js/hull.js`, `js/ships.js`, `showroom.html`) — stage 2, the concept
-- **Concept first** (as the Iron Frame and Code 3's pedestrians were): one ship to the level wanted — the frigate —
-  shown in the showroom and over a planet; the others (corvette, destroyer, flagship-dock, tanker, tug, mining ship,
-  shuttle, drones, the three factions', freighters) only once the user accepts its look.
+## Ships (`js/hull.js`, `js/ships.js`, `showroom.html`) — stage 2
+- **The frigate is the bar** (the user, 2026-12-13: "style and detail are excellent"). It was built first, alone, as a
+  concept; the rest followed it.
+- **Three lines of hull, each a base to build versions on** (the user, 2026-12-13: "the new ships are beautiful, but do
+  not make every ship like that — at least two more variants to base versions on; and I want the sizes to vary"):
+  1. **The spine** (Earth's fleet): a faceted armoured citadel forward, an open lattice spine with tanks outside it,
+     radiators round the axis, the reactor behind a shadow shield, a bell on the axis. Put together from sections
+     (`secCitadel`, `secBow`, `secBands`, `secRailgun`, `secCells`, `secPorts`, `secHatches`, `secOddPlates`,
+     `secStrakes`, `secBelt`, `secSpine`, `secTanks`, `secRadiators`, `secReactor`, `secDrive`, `secLamps`; `dockCollar`,
+     `gondola`, `rcsBlock`, `hatch`): frigate, corvette, destroyer, and the auxiliaries on the same parts.
+  2. **The slab** (`buildSlab(o)`, laid out from its length `L`): an armoured six-sided monohull with a wedge bow,
+     nothing outside it — a keep amidships, a missile deck, two tall radiator blades above and below aft, a row of
+     drives across the flat stern under armoured brows, guns along the flanks. The Covenant's guardship and monitor,
+     Earth's cruiser.
+  3. **The outrigger** (`buildOutrigger(o)`, from `L` and `pods`): a smooth body of revolution with a band of glass
+     and a sensor ring round the nose, tanks strung in line aft, **no drive on the axis** — two or three pods on
+     radiator pylons, each a small reactor and its bell. The Consortium's cutter and warden, Earth's scout.
+  And **the haulers** (`buildHauler(o)`: bays of 54 m on a long spine): the tanker (tanks, a refuelling boom), the
+  freighter and the lighter (containers — the user asked for one on the tanker's lines), the raiders' hulk (a freighter
+  taken: gaps in the stacks, guns where boxes were, plates welded on). The raiders' skiff is the tug's hull with guns
+  for arms (`buildTug(pal, true)`). **A new class is a call of one of these with other numbers, or a new composition of
+  sections — not a new kind of code.**
+- **The classes** (`SHIPS[key] = { name, who, build }`; lengths measured, triangles, draw calls):
+
+  | who | class | m | tris | meshes | what tells it apart |
+  |---|---|---|---|---|---|
+  | Earth | flagship | 507 | 57 k | 20 | a spinning habitat wheel (the only weight aboard), an armoured dock hull with a flight deck and a hangar on its back, two gangways and two mooring arms a side, a crane; eight radiators, four drives, 33 mounts |
+  | Earth | battleship | 463 | 29 k | 18 | the slab at its largest: five great triple turrets on its centre line (L mounts), cannon along the flanks (M), no missile deck |
+  | Earth | cruiser | 353 | 25 k | 14 | the slab: a missile deck, cannon along the flanks (M) |
+  | Earth | destroyer | 225 | 32 k | 34 | two railguns (above, below), six tanks, six radiators, three drives |
+  | Earth | frigate | 152 | 19 k | 21 | one railgun, four tanks, four radiators |
+  | Earth | corvette | 91 | 13 k | 19 | no railgun; two tanks abeam, two radiators: flat |
+  | Earth | scout | 49 | 14 k | 11 | the outrigger at its smallest, two pods |
+  | Earth | tender | 189 | 28 k | 9 | the repair ship: a workshop hull with doors in its flanks, a work deck of lashed-down spares, two cranes, work arms, welding drones |
+  | Earth | tanker | 200 | 26 k | 7 | twelve tanks in two banks, a boom |
+  | Earth | miner | 216 | 30 k | 12 | a capture cage with four jaws at the bow, the crusher's drum behind it, sealed ore pods, a smelter and a centrifuge on top, a gantry crane |
+  | Earth | tug | 47 | 10 k | 3 | four grapple arms, a drive too big for it |
+  | Earth | shuttle | 24 | 8 k | 5 | a glazed nose, two small drives |
+  | Earth | drone | 7 | 4 k | 3 | a dish, two panels |
+  | civil | freighter / lighter | 254 / 146 | 22 k / 13 k | 9 | containers in three bays / one |
+  | raiders | hulk / skiff | 200 / 45 | 21 k / 13 k | 9 / 5 | rust, red, guns bolted on, home-made fittings (`juryRig`) |
+  | Consortium | warden / cutter | 197 / 72 | 19 k / 14 k | 21 / 11 | white and teal, smooth, three pods / two |
+  | Covenant | monitor / guardship | 269 / 116 | 24 k / 14 k | 16 / 9 | bronze slabs, four drives / two; the monitor two siege railguns (L) |
+
+  (meshes = draw calls of the main pass: turrets are instanced, two a kind of weapon.)
+- **Weapons stand on mounts of three sizes** (the user, 2026-12-13, settling what "refit levels" are): `B.spot(frame,
+  'S' | 'M' | 'L', kind, big)` makes a mount; **a mount takes any weapon of its size, and that is the refit that
+  shows** (`FITS`, `WEAPONS`): S — `pdc` (twin point-defence guns), `rack` (a light missile rack); M — `gun` (twin
+  cannon), `launcher` (eight cells that lift); L — `heavy` (a battleship's triple turret), `siege` (a turreted
+  railgun). **What is built into the hull is never swapped** — a railgun, the missile cells (`secRailgun`, `secCells`):
+  those are *improved* (more reach, more harm), and so are drives and the rest; **none of that changes the model**.
+  The barbette (`barbette(P, size)`) is the hull's, the same for every weapon of the size. `ship.mounts`,
+  `ship.refit(i, kind)`, `ship.refitAll()`, `ship.fit()`; the showroom's REFIT button and `?refit=1`. A weapon turns
+  at its own pace (`slew`: an L one slowly). A battleship's main battery is an L mount made larger with the ship (`big`).
+  **Turrets are drawn as instances**: one `InstancedMesh` for the houses and one for the guns of each kind of weapon
+  on a ship (`arm` / `place` in `shipEnd`) — the flagship's 33 turrets are four draws, not 66. `ship.dispose()` lets
+  everything go, the parts of weapons not fitted too.
+- **The battleship** (the user: "one more class — battleships, with big turrets of longer reach and more harm") is
+  the slab with `main` (L mounts on plinths on its back and belly) and `flank: 'M'`. The monitor carries two siege guns.
+- **The flagship is its second design** (the user: "a few more guns to defend it, and a sturdier structure, not of
+  these beams; a hangar / landing deck on the hull, a dock for large ships by a side gangway"): the lattice keel and
+  the gantry berths are gone — an armoured dock hull, an armoured keel, an armoured neck to the reactor; `gangway`,
+  `mooringArm`, `bigDoor`, `addCrane` (a box boom: also the repair ship's). **A main structure is plated hull, not
+  lattice**; lattice is for booms, cranes' rails and the spine of the small auxiliaries.
+- **The raiders build nothing** (the user: "they have no money for ships of their own, so they rebuild abandoned and
+  captured ones; add details that look home-made, done by no professional"): two hulls is right. `juryRig`: slat
+  armour on stand-offs not quite straight, drums strapped on, a crooked three-pole mast with a searchlight, slung
+  cables, stripes daubed by hand; gun plates not quite level on unequal braces, radiators patched with odd plate, a
+  cannon off some other ship under the hulk's bow.
+- **Nothing lies loose** (the user, of the repair ship's deck: "the cargo looks comical because it is not made
+  fast"): stores on a deck stand in racks of posts with clamp bars and straps down to pads (`lash`), reels on axle
+  stands, bottles in a cage, a bell in a clamp ring; the deck is studded with tie-down points; the flagship's
+  tractors are chained. The same goes for anything put on a deck later.
+- **A thruster is black inside** (the user): its bore and bottom are painted black (`rcsBlock`), so no light shows in it.
+- **The miner is its second design** (the user, 2026-12-13, of the first — cutter booms and open hoppers heaped with rock:
+  "few details, and the open baskets of minerals look odd"). **Nothing loose is carried in the open**: rock goes into
+  the cage, through the crusher, along closed conveyor tubes to the works, into sealed pods. An auxiliary gets as
+  much detail as a warship: what it does must show in working parts (the drum and the centrifuge turn; vents glow —
+  `P.hot`), not in a simpler model.
+- **Palettes**: `FLEET_PAL` (Earth), `RAIDER_PAL`, `CONSORTIUM_PAL`, `COVENANT_PAL` — a faction's is laid over Earth's;
+  a builder reads the palette, never a bare hex (paint schemes come in stage 8).
 - **The kit** (`HULL`, the idea of Pit Wall's `KIT`): one writer of geometry — `open`, parts (`face`, `box`, `wedge`,
   `cyl`, `lathe`, `tank`, `ring`, `beam`, `truss`, `loft` + `side` / `span` for placing things on a lofted hull's flats),
-  `at(matrix, fn)` nesting frames, `mesh(material)`. Every vertex carries its colour and `aKit` = (u, v, kind, par): the
-  face's own metres and what it is made of (`HK`: paint, metal, dark, radiator, glow, foil, mark, glass, nozzle).
-  **Every part along x is written from its low x to its high x** (that turns its faces outward). No `Math.random`:
-  `HULL.rnd` is seeded.
+  `at(matrix, fn)` nesting frames (`m4` a place and turns, `sc` a place and a size: a section reused at another scale —
+  `HULL.K` keeps a face's metres right), `mesh(material)`. Every vertex carries its colour and `aKit` = (u, v, kind,
+  par): the face's own metres and what it is made of (`HK`: paint, metal, dark, radiator, glow, foil, mark, glass,
+  nozzle). **Every part along x is written from its low x to its high x** (that turns its faces outward; a test holds
+  every part to it). No `Math.random`: `HULL.rnd` is seeded, so a ship is the same at every start.
 - **One material** (`hullMaterial(U)`, a `MeshStandardNodeMaterial`): plating seams and each sheet's shade from the face's
   metres (sheets 6.4 × 2.9 m, rows shifted by chance — staggered rows read as brickwork; the seam a pixel wide at least
   and gone when sheets are smaller than pixels), foil's crinkle, a radiator's ribs, and the glows — windows and lamps
   (`U.lights`), radiators by the heat they shed (`U.heat`, hotter at the root: `par`), the nozzle's throat (`U.drive`).
   No textures: sharp at any distance. A ship has its own uniforms (`hullUniforms`).
-- **A ship's frame: +X the bow, +Y up, +Z starboard, metres.** `buildShip(key, pal)` → `{ group, U, len, R, turrets,
-  dishes, lamps, plume, tris, meshes, tick(dt, st) }`; `st = { drive, alert, T }`. The static hull is one mesh; what
-  moves is a few more (a turret's house and guns share two geometries between all turrets). `tick` eases the drive
-  (the nozzle lights at once, the radiators warm in seconds and cool slowly), sweeps the turrets and the dish at a
-  limited rate (never a jump), blinks the strobes.
-- **The frigate** (153 m, 18.7 k triangles, 21 meshes): an armoured eight-sided citadel forward (decks across the
-  thrust axis inside, viewports of two decks), a railgun's housing along the top with capacitor banks and twin rails
-  over the bow, torpedo cells on the upper flanks, a raised armour belt on the lower ones, a sensor gondola and a
-  docking collar below, six point-defence turrets on the citadel and two aft; amidships a lattice spine with four
-  tanks (two in gold foil, two white) behind stand-off armour; four long radiators of four hinged sections each
-  (**rectangles: swept ones read as a rocket's fins**); the reactor behind a shadow shield; one fusion bell with
-  field coils. Port red, starboard green, white strobes. The fleet's blue band; `FLEET_PAL` holds every colour (a
-  builder reads the palette, never a bare hex — paint schemes come in stage 8).
-- **The plume** (`plumeMesh`): two nested additive cones, bright enough to bloom; thin — the first one flooded the frame.
+- **A ship in the making** (`shipBegin` → `B`, the sections, `shipEnd`): `B.spot(m, k)` a turret's place (a frame with
+  +Y out of the hull; `k` a smaller mount on a small hull), `B.dishAt(m)`, `B.lamp(…)`, `B.dyn.push({ make, tick })` a
+  class's own moving part (the flagship's wheel and crane). `shipEnd` writes the barbettes, closes the hull into one
+  mesh, makes the turrets (two shared geometries), dishes, lamps and plumes, **measures the length and the radius
+  from the geometry**, and gives `tick`.
+- **A ship's frame: +X the bow, +Y up, +Z starboard, metres.** `buildShip(key, pal)` → `{ key, name, group, U, len, R,
+  turrets, dishes, lamps, plumes, tris, meshes, tick(dt, st) }`; `st = { drive, alert, T }`. `tick` eases the drive
+  (the nozzle lights at once, the radiators warm in seconds and cool slowly), sweeps the turrets and the dishes at a
+  limited rate (never a jump), turns what a class turns, blinks the strobes.
+- Radiators are **rectangles of hinged sections** (swept ones read as a rocket's fins). The plume (`plumeMesh`) is two
+  nested additive cones, thin (the first flooded the frame with bloom).
 - **The showroom** (`showroom.html`, `js/showroom.js`): one ship, a hard Sun with its shadows (and a studio fill on a
-  button), buttons for views, the drive, the alert, the spin; `?s= ?az= ?el= ?d= ?look=x,y,z ?drive=1 ?alert=1 ?fill=1
-  ?sun=az,el ?t=`. The harness boots it with `boot({ page: 'showroom.html' })`. Sheets: `-g model`.
-- **In the wallpaper** for now only by `?ship=frigate` (`&drive=1`, `&zoom=260`): one ship at the task force's place,
+  button), buttons by side for every class, views, the drive, the alert, the spin, and **LINE-UP** (`?lineup=1`, or
+  `=earth` / `civil` / `raiders` / `consortium` / `covenant`): every class side by side to one scale, bows in line.
+  `?s= ?az= ?el= ?d= ?look=x,y,z ?drive=1 ?alert=1 ?fill=1 ?sun=az,el ?t=`. The harness boots it with
+  `boot({ page: 'showroom.html' })`. Sheets: `-g model` (the frigate close up), `-g fleet` (every class from two
+  sides), `-g lineup`.
+- **In the wallpaper** for now only by `?ship=<class>` (`&drive=1`, `&zoom=260`): one ship at the task force's place,
   with the Sun's shadow map fitted to it (stage 3 brings the group, its formation and a shadow map that follows).
+- To settle later with the game: which classes get which mounts as the game's balance wants; a docked escort at the
+  flagship's gangways, shuttles on its deck; hull numbers and names (stage 8).
 
 ## Cameras (`js/camera.js`)
 - The near scene (ships, 1 unit = 1 m) hangs in `LOCAL`, the task force's own frame (+Y up away from the body, +X
@@ -254,7 +334,7 @@ records. A tactical overlay on a button (icons, vectors, bearing ellipses, gun z
 | `js/planets.js` | `SKY` uniforms, `surface` (procedural surfaces), `bodyMaterial`, `cloudMaterial`, `ATMOS` + `atmosMaterial`, `RING_PROFILES` / `ringData` / `ringMaterial`, `sunMaterial`, `GAL`, `buildStars`, `milkyWay` / `buildMilkyWay` |
 | `js/space.js` | `SQUEEZE_K`, `FAR_PLANE`, `SKY_R`, `squeeze`, `MAPS`, `DOTS`, `SHINE`, `MAP_WAIT` / `MAPDATA` (a packed map's script calls it), `SPACE` (`image`, `loadMap`, `loadMaps`, `near`, `swapBack`, `build`, `makeBody`, `setLocation` → a promise, `update(ms)`, `dirTo`) |
 | `js/hull.js` | `HK`, `HULL` (the geometry kit), `hullUniforms`, `hullMaterial`, `plumeMesh` |
-| `js/ships.js` | `FLEET_PAL`, `turretParts`, `rcsBlock`, `hatch`, `buildFrigate`, `SHIPS`, `buildShip` |
+| `js/ships.js` | the palettes, `MOUNTS` / `barbette` / `WEAPONS` / `FITS`, `rcsBlock`, `hatch`, `shipBegin` / `shipEnd`, the sections (`sec…`), `juryRig`, `addCrane`, `bigDoor`, `gangway`, `mooringArm`, the builders (`buildFrigate`, `buildCorvette`, `buildDestroyer`, `buildHauler`, `buildTug`, `buildMiner`, `buildShuttle`, `buildDrone`, `buildFlagship`, `buildTender`, `buildSlab`, `buildOutrigger`), `SHIPS`, `buildShip` |
 | `js/showroom.js`, `showroom.html` | `SHOW`: one ship in the light of space, buttons and URL parameters |
 | `js/camera.js` | `LOCAL`, `CAM` (`init`, `resize`, `setMode`, `frame`, `update`, `cine` / `next` / `aim`, `iso` / `isoTilt`, `place`, `local`) |
 | `js/main.js` | URL parameters, WE properties, `init`, `buildProbe` (`?probe=1`: a grey test hull for the light, not a ship of ours), `warm` / `settle`, `PIPE` (`initPipeline`, `updatePipeline`, `renderFrame`), `updateLights`, `frame`, `step`, `VSYNC`, `RES`, `AUTOQ`, `PERF` / `GPU` / `perfFlags` / `perfReport`, `PERFUI` |
@@ -307,11 +387,15 @@ records. A tactical overlay on a button (icons, vectors, bearing ellipses, gun z
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=5`.
+  (WE's CEF caches aggressively). Current: `v=8`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
-- Personal git identity in this repo (`wladbelsky`, set locally); no remote yet.
+- Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
+  (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before
+  that push (the user's choice: the unpacked JPG maps never went up) — **never rewrite pushed history**.
 - Match the siblings' style: dense one-liners, short comments, `const` scratch vectors at module level.
 - No scrolling UI and no keyboard input in Wallpaper Engine (it passes neither); buttons for anything drag-based.
 - In this repo do not rewrite files with PowerShell `Get-Content` / `Set-Content` (UTF-8 and BOM trouble in Motherbase):
   use Python or the editor.
 - The interface (from stage 4) in **American English, plain words**, as in Motherbase.
+- Licence: PolyForm Noncommercial 1.0.0 (`LICENSE.md`, as Pit Wall's; the user, 2026-12-13); others' parts keep theirs
+  (the maps CC BY 4.0, three.js MIT) — the README's Licence section says so.

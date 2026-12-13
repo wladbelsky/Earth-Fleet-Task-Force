@@ -61,3 +61,49 @@ test('the kit: every part faces outward', async ({ wp }) => {
   });
   for (const k in r) expect(r[k], k).toEqual([1, 1]);
 });
+
+/* every class: built, finite, inside the radius it claims, within a budget of triangles and draw calls; the sizes spread wide */
+test('every class is built within its budget, and the classes differ in size and in their lines', async ({ wp }) => {
+  await wp.boot({ page: 'showroom.html', query: '?s=drone' });
+  const r = await wp.run(() => Object.keys(SHIPS).map(k => { SHOW.key = k; SHOW.load(); step(0.05); let bad = 0, far = 0, lo = 1e9, hi = -1e9;
+    ship.group.updateMatrixWorld(true); const v = new V3();
+    ship.group.traverse(o => { if (!o.isMesh || !o.geometry.attributes.aKit) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i += 3) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (!Number.isFinite(v.x + v.y + v.z)) bad++; far = Math.max(far, v.length()); lo = Math.min(lo, v.x); hi = Math.max(hi, v.x); } });
+    return { k, who: SHIPS[k].who, len: ship.len, span: hi - lo, R: ship.R, far, tris: ship.tris, meshes: ship.meshes, bad, turrets: ship.turrets.length, plumes: ship.plumes.length, lamps: ship.lamps.length }; }));
+  console.log(r.map(s => `${s.k} ${s.who} ${s.span.toFixed(0)} m, ${s.tris} tris, ${s.meshes} meshes, ${s.turrets} turrets, ${s.plumes} drives`).join('\n'));
+  for (const s of r) {
+    expect(s.bad, s.k).toBe(0); expect(s.far, s.k + ' inside its radius').toBeLessThanOrEqual(s.R); expect(s.R, s.k + ': the radius not far too wide').toBeLessThan(s.far * 1.5 + 4);
+    expect(Math.abs(s.span - s.len), s.k + ': its length as said').toBeLessThan(s.len * 0.06 + 1.5);
+    expect(s.tris, s.k).toBeGreaterThan(900); expect(s.tris, s.k).toBeLessThan(140000); expect(s.meshes, s.k, s.k + ': draw calls (turrets are instanced: two a kind of weapon)').toBeLessThan(30); expect(s.plumes, s.k).toBeGreaterThan(0); expect(s.lamps, s.k).toBeGreaterThan(0);
+  }
+  const lens = r.map(s => s.len).sort((a, b) => a - b);
+  expect(r.length).toBeGreaterThanOrEqual(21); expect(lens[0]).toBeLessThan(12); expect(lens[lens.length - 1]).toBeGreaterThan(450);
+  expect(new Set(r.map(s => s.who)).size, 'Earth, civil, raiders, the Consortium, the Covenant').toBe(5);
+});
+
+test('going through every class and the line-up piles nothing up', async ({ wp }) => {
+  await wp.boot({ page: 'showroom.html', query: '?s=frigate' });
+  const tour = () => wp.run(() => { for (const k of Object.keys(SHIPS)) { SHOW.key = k; SHOW.load(); __t.sim(0.5); __t.render(); } SHOW.lineup = '1'; SHOW.load(); __t.sim(0.5); __t.render(); SHOW.lineup = ''; SHOW.key = 'frigate'; SHOW.load(); __t.sim(0.5); __t.render(); return renderer.info.memory.geometries; });
+  const a = await tour(), b = await tour();
+  expect(b).toBe(a);
+});
+
+/* weapons on mounts: a mount has a size, a weapon goes only on a mount of its size, a refit swaps it and shows */
+test('mounts S, M and L take the weapons of their size; a refit changes what is drawn and leaks nothing', async ({ wp }) => {
+  await wp.boot({ page: 'showroom.html', query: '?s=battleship' });
+  const r = await wp.run(() => {
+    const sizes = k => { SHOW.key = k; SHOW.load(); const c = { S: 0, M: 0, L: 0 }; for (const m of ship.mounts) c[m.size]++; return c; };
+    const out = { fits: Object.fromEntries(Object.entries(FITS).map(([s, l]) => [s, l.every(k => WEAPONS[k].size === s) && l.length >= 2])), frigate: sizes('frigate'), destroyer: sizes('destroyer'), monitor: sizes('monitor'), battleship: sizes('battleship') };
+    const kinds = () => [...new Set(ship.fit())].sort(), inst = () => { let n = 0, c = 0; ship.group.traverse(o => { if (o.isInstancedMesh) { n++; c += o.count; } }); return [n, c]; };
+    out.before = kinds(); out.inst = inst(); step(0.05); __t.render(); const g0 = renderer.info.memory.geometries;
+    ship.refitAll(); step(0.05); __t.render(); out.after = kinds(); out.inst2 = inst();
+    out.wrong = ship.mounts[0].size === 'S' || ship.refit(0, 'pdc') === 'pdc'; ship.refit(0, 'siege');   // a weapon of another size is not taken (the mount is an L one); then as it was
+    ship.refitAll(); step(0.05); __t.render(); for (let i = 0; i < 6; i++) { ship.refitAll(); step(0.05); __t.render(); } out.back = kinds(); out.grew = renderer.info.memory.geometries - g0;
+    out.heavy = ship.mounts.filter(m => m.size === 'L').every(m => m.k > 1.5); out.turrets = ship.turrets.length === ship.mounts.length;
+    return out;
+  });
+  expect(r.fits).toEqual({ S: true, M: true, L: true });
+  expect(r.frigate).toEqual({ S: 8, M: 0, L: 0 }); expect(r.destroyer.M).toBe(4); expect(r.monitor.L).toBe(2); expect(r.battleship.L).toBe(5); expect(r.battleship.M).toBeGreaterThan(5);
+  expect(r.before).toEqual(['gun', 'heavy', 'pdc']); expect(r.after).toEqual(['launcher', 'rack', 'siege']); expect(r.back).toEqual(['gun', 'heavy', 'pdc']);
+  expect(r.inst[0]).toBe(6); expect(r.inst2[0]).toBe(6); expect(r.inst[1]).toBe(r.inst2[1]); expect(r.wrong).toBe(false); expect(r.heavy).toBe(true); expect(r.turrets).toBe(true);
+  expect(r.grew, 'geometries after eight refits (the parts of a weapon are made once)').toBeLessThanOrEqual(6);
+});

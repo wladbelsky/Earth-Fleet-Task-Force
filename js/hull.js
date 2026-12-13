@@ -10,16 +10,18 @@
    is a seeded stream, so a ship looks the same at every start. */
 const HK = { paint: 0, metal: 1, dark: 2, radiator: 3, glow: 4, foil: 5, mark: 6, glass: 7, nozzle: 8 };
 const HULL = {
-  b: null, T: new THREE.Matrix4(), rnd: seeded(1), hex: new Map(), tris: 0,
-  open(seed) { this.b = { pos: [], nor: [], col: [], kit: [] }; this.T = new THREE.Matrix4(); this.rnd = seeded(seed || 1); return this.b; },
+  b: null, T: new THREE.Matrix4(), K: 1, rnd: seeded(1), hex: new Map(), tris: 0,   // K: how much the frame in use enlarges (a face's metres grow with it)
+  open(seed) { this.b = { pos: [], nor: [], col: [], kit: [] }; this.T = new THREE.Matrix4(); this.K = 1; this.rnd = seeded(seed || 1); return this.b; },
   c(h) { if (typeof h !== 'number') return h; let q = this.hex.get(h); if (!q) this.hex.set(h, q = new THREE.Color(h).toArray()); return q; },
   /* a matrix: a place, then turns about x, y, z (radians) */
   m4(x, y, z, rx, ry, rz) { return new THREE.Matrix4().compose(_hp.set(x || 0, y || 0, z || 0), _hq.setFromEuler(_he.set(rx || 0, ry || 0, rz || 0)), _hs); },
-  at(m, fn) { const keep = this.T; this.T = keep.clone().multiply(m); try { fn(); } finally { this.T = keep; } },
+  /* a place and a size: what is written through it is k times as large (a section reused at another scale) */
+  sc(x, y, z, k) { return new THREE.Matrix4().makeScale(k, k, k).setPosition(x || 0, y || 0, z || 0); },
+  at(m, fn) { const keep = this.T, kk = this.K, s = m.getMaxScaleOnAxis(); this.T = keep.clone().multiply(m); if (Math.abs(s - 1) > 1e-5) this.K = kk * s; try { fn(); } finally { this.T = keep; this.K = kk; } },
   /* one vertex: place p, normal n (both in the part's frame) */
   v(p, n, k, u, w, kind, par) {
     const b = this.b; _hv.set(p[0], p[1], p[2]).applyMatrix4(this.T); b.pos.push(_hv.x, _hv.y, _hv.z);
-    _hv.set(n[0], n[1], n[2]).transformDirection(this.T); b.nor.push(_hv.x, _hv.y, _hv.z); b.col.push(k[0], k[1], k[2]); b.kit.push(u, w, kind, par || 0);
+    _hv.set(n[0], n[1], n[2]).transformDirection(this.T); b.nor.push(_hv.x, _hv.y, _hv.z); b.col.push(k[0], k[1], k[2]); b.kit.push(u * this.K, w * this.K, kind, par || 0);
   },
   /* a flat polygon (counter-clockwise seen from outside); its metres measured along its first edge unless `uv` gives them */
   face(P, col, kind = 0, par = 0, uv = null) {

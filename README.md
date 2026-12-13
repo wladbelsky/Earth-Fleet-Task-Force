@@ -16,3 +16,9 @@ Open `project.json` in Wallpaper Engine ("Open from File"), or serve this folder
 - [three.js](https://threejs.org) r187, MIT License.
 - Orbits: JPL's approximate Keplerian elements for the planets; the Moon after the Astronomical Almanac's
   low-precision series; poles and rotation after the IAU's working group reports.
+
+## Licence
+[PolyForm Noncommercial 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0) (`LICENSE.md`): free to use, change and share
+for any noncommercial purpose — playing it, personal projects, study, hobby, nonprofits; any commercial use needs the author's permission.
+The parts by others keep their own licences: the planet, ring and sky maps in `assets/planets/` (Solar System Scope,
+CC BY 4.0, above) and three.js (MIT, above).
