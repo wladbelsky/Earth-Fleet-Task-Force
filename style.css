@@ -1,0 +1,20 @@
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; touch-action: none; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* start-up splash (hidden by main.js once the shaders are warm; the 20 s fallback hides it even if scripts fail) */
+#splash {
+  position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: radial-gradient(ellipse at center, #0c1826 0%, #02050a 70%); color: #9ec8f0;
+  font: 13px/1.4 Consolas, 'Lucida Console', 'Courier New', monospace; letter-spacing: .25em; user-select: none;
+  transition: opacity .6s; animation: splashFailsafe .6s 20s forwards;
+}
+#splash .t { font-size: 22px; font-weight: bold; letter-spacing: .3em; text-shadow: 0 0 14px rgba(158,200,240,.45); }
+#splash .s { opacity: .75; animation: splashBlink 1.2s steps(2) infinite; }
+#splash .bar { width: 260px; height: 3px; background: rgba(158,200,240,.15); overflow: hidden; }
+#splash .bar i { display: block; height: 100%; background: #9ec8f0; transform-origin: left; animation: splashBar 3.2s ease-out forwards; }
+#splash.off { opacity: 0; pointer-events: none; }
+/* ?perf=N: the measurement's numbers on the screen (js/main.js PERFUI) */
+#perfui { position: fixed; left: 12px; top: 12px; z-index: 60; padding: 10px 14px; white-space: pre; cursor: pointer; background: rgba(4,8,12,.88); border: 1px solid rgba(158,200,240,.5); border-radius: 4px; color: #cfe2f4; font: 12px/1.5 Consolas, 'Lucida Console', monospace; }
+@keyframes splashBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes splashBlink { 50% { opacity: .35; } }
+@keyframes splashFailsafe { to { opacity: 0; visibility: hidden; } }

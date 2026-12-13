@@ -1,0 +1,14 @@
+{
+  "name": "earth-fleet-task-force-tests",
+  "private": true,
+  "description": "Automated tests for the Earth Fleet Task Force wallpaper (the wallpaper itself has no build step)",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "esbuild": "0.28.2",
+    "gifenc": "1.0.3",
+    "three": "0.187.0"
+  }
+}
