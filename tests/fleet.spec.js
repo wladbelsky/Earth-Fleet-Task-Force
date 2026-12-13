@@ -128,3 +128,21 @@ test('a rock base: everything on decks clear of the rock; the den has a quarry a
   expect(r.den1.floor, 'the pit is cut deep into the rock').toBeLessThan(0.86); expect(r.den1.cut).toEqual([1, 0]); expect(r.mine1.floor).toBeLessThan(0.84);
   expect(r.den1.sites, 'more buildings than the first den had (eleven)').toBeGreaterThan(15); expect(r.den1.sites).toBeGreaterThan(r.lair1.sites); expect(r.mine1.RR).toBeGreaterThan(r.den1.RR); expect(r.den1.RR).toBeGreaterThan(r.lair1.RR);
 });
+
+test('an on-board camera rides a ship: outside her hull, turning with her; shots fade in and out unhurried', async ({ wp }) => {
+  await wp.boot({ query: '?loc=earth&shot=board&shotlen=20' });
+  const r = await wp.run(() => { const out = { n: 0, kinds: new Set(), ships: new Set(), inside: 0, fades: [] }; for (let k = 0; k < 14; k++) { CAM.shot = null; step(0.05); const s = CAM.shot; out.kinds.add(s.kind); if (!s.board) continue; out.n++; out.ships.add(s.board.sh.key);
+      const H = s.board.sh.S, a = WORK.span(H, s.board.p.x - 4, s.board.p.x + 4, 1e9); if (s.board.p.y < a.y1 && s.board.p.y > a.y0 && s.board.p.z < a.z1 && s.board.p.z > a.z0) out.inside++; }
+    const sh = CAM.shot.board.sh, g = sh.S.group, rel = () => CAM.persp.position.clone().applyQuaternion(LOCAL.quaternion.clone().invert()).sub(g.position).applyQuaternion(g.quaternion.clone().invert()), p0 = rel(); sh.q.multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), 0.6)); FLEET.pose(sh); const f0 = CAM.fade; __t.sim(0.5); out.rides = rel().distanceTo(p0); out.fadeEarly = [f0, CAM.fade];
+    __t.sim(2); out.full = CAM.fade; out.F = CAM.F; out.stats = (__t.render(), __t.stats()); return { ...out, kinds: [...out.kinds], ships: out.ships.size }; });
+  expect(r.kinds).toEqual(['board']); expect(r.n).toBe(14); expect(r.ships, 'any ship of the group').toBeGreaterThan(2); expect(r.inside, 'never inside the hull it rides').toBe(0); expect(r.rides, 'it turns with her').toBeLessThan(0.5);
+  expect(r.F).toBeGreaterThan(1); expect(r.fadeEarly[1], 'half a second in: still coming out of the dark').toBeLessThan(0.5); expect(r.full).toBe(1); expect(r.stats.spread).toBeGreaterThan(20);
+});
+
+test('the cameras look at a lit side and at what is doing something', async ({ wp }) => {
+  await wp.boot({ query: '?loc=earth&shotlen=20' });
+  const r = await wp.run(() => { const out = { lit: 0, n: 0, busy: 0, idle: 0 }, sun = new V3(), fr = FLEET.ships[2]; fr.work = { tgt: null, drive: 0, moves: [], m: { L: { len: 1, T: 1e9, tm: 1, c: 0, a: 1, tab: new Array(33).fill(0), p0: fr.slot.clone(), p1: fr.slot.clone(), p2: fr.slot.clone(), p3: fr.slot.clone() }, to: fr.slot.clone(), hold: 1e9 }, stage: 'hold', t: 0 }; WORK.nextDock = 1e9;
+    for (let k = 0; k < 120; k++) { CAM.shot = null; step(0.05); const s = CAM.shot; if (!s || s.board || s.kind === 'sun') continue; CAM.local(SPACE.dirTo('sun', new V3()), sun); const l = new V3(); CAM.look(s, 0, l); if (SPACE.seen > 0.3) { out.n++; if (l.dot(sun) < 0.16) out.lit++; } if (s.sub.ship === fr) out.busy++; else if (s.sub.ship && s.sub.ship.i && s.sub.ship.S) out.idle++; }
+    out.w = [FLEET.busy(fr), FLEET.busy(FLEET.ships[1])]; fr.work = null; return out; });
+  expect(r.n).toBeGreaterThan(40); expect(r.lit / r.n, 'most shots stand on the sunlit side').toBeGreaterThan(0.8); expect(r.w).toEqual([3, 1]); expect(r.busy, 'the ship on an errand is looked at more than the other five escorts each').toBeGreaterThan(r.idle / 5 * 1.6);
+});

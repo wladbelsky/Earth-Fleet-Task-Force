@@ -18,7 +18,7 @@ are game objects drawn for the look.
 set the mood — no names, ships, factions, logos, slang or recognisable silhouettes. **Real planets and moons, yes**;
 every station, ship, faction and company is our own.
 
-Status: **stages 1–5 and stage 6's first part (the fight on the screen, the hulls, the guns on the music's beat, the drill under music; the drive at half a g, the turn-back) done, committed and pushed (2026-12-15). Left of stage 6, being made in this order: ambushes on a flight, damage that shows and losses, the factions' ships and standing.**
+Status: **stages 1–6 done, committed and pushed (2026-12-15; stage 6: the fight, music, ambushes, damage that shows, standing; with it the half-g drive, a new course under way, on-board cameras). Stage 7 (the group grows) is being made.**
 
 ## Plan (stages) — keep this list, it is the source of truth
 **Stop rule: after each stage show the screenshots and STOP. Move to the next stage only when the user says so.**
@@ -43,7 +43,7 @@ is finished.
    summary of time away.
 5. **Peaceful missions on screen**: mining, resupply at a station, patrol, convoy, inspection. — **done** (the user: "yes, great — push and the next stage"; see "The work at a place, seen").
 6. **Battle and music**: combat missions and ambushes, the factions and standing, live-fire drills; settle the music
-   model.
+   model. — **done** (see "The fight, seen").
 7. **The group grows**: requests for ships, refits, flagship modules, crew numbers, radio messages. **No light-lag on the
    radio** (the user, 2026-12-14: "we will not do the delay"). **When the radio is made: if the player comes back after
    a long break (24 h or more), a message from Earth says so** — the group has been out of touch a long time, and so on.
@@ -53,6 +53,8 @@ is finished.
     a manifest and `sw.js`), outside Wallpaper Engine.
 11. **An interface for a telephone**: the same game on a small upright screen under a finger.
 12. **Optimisation**: frame times and memory on both PCs and on a telephone, after everything is in.
+13. **SKIP THE FLIGHT and the TIME switch hidden by default** (the user, 2026-12-15), with a setting to show them — in the
+    page's own settings and as a Wallpaper Engine property.
 
 ## Design (agreed with the user, 2026-12-13)
 
@@ -472,6 +474,13 @@ asked for this one (2026-12-14), which replaces it:
   family, or another point of the same swarm; far: anywhere else). A found place is a `LOCATIONS` entry of its own
   (`gen`, its `seed` picks the station's variant) kept in `S.places`; spent ones and forgotten ones are dropped (`fill`).
   So twelve strikes are twelve different dens.
+- **The hours were cut to sit beside the flights** (the user, 2026-12-15, after the drive was sped up: "under an hour's
+  flight and twelve hours on station"): missions ask 1–12 hours (a patrol 3–8), paid about as before by the hour's
+  higher grant; the holds fill at 20 t an hour (40 at a rich claim), stocks at 25 % an hour, a base is worn down at
+  12 % an hour, hulls mended at 6 % (18 at a yard). **The numbers written further down in this section are the first
+  ones; js/sim.js has the present ones.**
+- **The tour never runs with the game** (`NAV.update`): the user saw "NEXT … DEPARTING IN 0:00" and the group leaving
+  by itself when the game had failed to start — the tour's switch was still on.
 - **What goes on at a place goes on for as long as the group stays** (`work(h)`, by `op(loc)`): `mine` at rocks — the
   holds fill at 6 t an hour up to `HOLD` 200 t, the rock's `rich` runs down; `supply` at the fleet's and the civil
   stations — reaction mass, munitions and spares fill at 8 % an hour up to full, **paid from the budget as they do**
@@ -514,11 +523,15 @@ asked for this one (2026-12-14), which replaces it:
   offers, `DISTANT` two of them far, the rest local (the user: about 70–80 % local), wherever the group is; `fill`
   also keeps rock to mine both near (if the family allows: the Moon, Mars, the giants) and far.
 - **The budget is allotted, never earned**: `GRANT` 60 an hour, plus the missions' grants; spent on resupply.
-- **Turn back** (`SIM.cancel`, `NAV.abort` / `back`; the MENU's TURN BACK — the user: "a button to cancel the course"):
-  before the midpoint only, as the physics has it — the bows go round, one burn of twice the time flown stops the
-  group and brings it back to where it turned, the bows go round again, a last burn stops it where it left: three
-  times what it had flown. An order not yet under way is withdrawn and its reaction mass given back. Past the midpoint
-  the group is already braking for where it is bound. Saved and taken up again like any flight (`S.trip.ret`).
+- **A new course while under way** (`SIM.reroute`, `NAV.halt` / `back`; the user, 2026-12-15, of a TURN BACK button made
+  first: "better not a button to turn back — once a course is set the other places' buttons are not BUSY but override,
+  with an 'are you sure', and the group re-routes"). The places' and the missions' buttons read REROUTE under way, then
+  SURE? (six seconds), then act. Not yet under way: the order is withdrawn, its reaction mass given back, the new one
+  given. Before the midpoint: the bows go round, a burn as long as she had flown stops the group at twice the distance
+  — that point becomes a place (`LOCATIONS.way`: `fix`, the group's own frame kept, so nothing swings) — and it sets
+  out from there for the new place (`S.next`). Past the midpoint it is braking for where it is bound already, and goes
+  on from there. The place it left is on the list while it is away (turning back is re-routing home: three times the
+  time flown, as the physics has it).
 - **Skip the flight** (`skip`, in the MENU tab on purpose — the user: hidden, so it is no habit): the group is put where
   it was bound, and every mission at that place loses `far`.
 - **The XO is off by default** (the user). On (`act`, every `XO_WAIT` s): stays at a supply station until full,
@@ -614,9 +627,20 @@ going on while it does. No sound; every shot is a thing that flies.
   kick. The drill under music goes on for as long as the music plays (the user: all the time, not in rounds), the place's
   own work beside it, and costs nothing. Properties `music` (off: never), `audiosensitivity`.
 - `tests/battle.spec.js`; sheets `-g battle`.
-- **Not done yet (stage 6's second part)**: ambushes on a flight; damage that shows on a ship and losses within a daily budget; the factions' own ships and
-  fights with them (the Covenant's zone breached, the Consortium as a rival), standing changing what is offered; the
-  base firing visibly from its own guns; hits that leave marks; a tactical overlay.
+- **An ambush on a flight** (`S.trip.amb`: one flight in ten of the short, one in three of the long, at a share of the
+  way; `SIM.ambush`): munitions and hulls are spent, far more of the hulls with no munitions. Live, three skiffs fly
+  with the group under its burn for a couple of minutes (`ambushT`, `WORK.ambush`: in the group's own frame), the guns
+  free, no ship turned from the burn; away, it is only counted.
+- **Damage that shows** (`BATTLE.dmg`): the game keeps one number for the hulls; each ship's share is read from it —
+  the same ships always take the most (the save's seed; the flagship the least). Over 35: lights failing, a vent
+  streaming from her side. Over 70: out of action — dark, her guns still (HUD: "1 OUT"). Mended with the hulls.
+  (No ship is lost for good: that comes with the requests for ships, stage 7.)
+- **Standing** (`S.standing`; the MENU's card): **the Covenant** — every hour inside one of its zones is held against
+  the group (0.25), forgotten slowly elsewhere; at −25 it fires: its place fights as a base does, its guardships come
+  out, munitions and hulls are spent there, and it offers nothing. **The Consortium** — a trusted group is offered more
+  of its missions and granted more for them; from +15 one of its cutters fights beside the group at a rich claim.
+- **Not done**: the base firing from guns of its own; hits that leave marks; a tactical overlay; the Consortium as a
+  rival over claims.
 
 ## The route map (`js/chart.js`) — stage 3
 - A 2-D canvas in a corner (`#chart`; the property `routemap`, `?map=0`), drawn four times a second: looking down on
@@ -626,8 +650,17 @@ going on while it does. No sound; every shot is a thing that flies.
   Under it: the day of the flight of its days (hours for a short hop), the distance to go, the speed, 0.03 g, the date.
   In orbit: the Sun's chart, the place's name, where next and when.
 - Words in American English, plain (the interface's rule). `TASK FORCE 7` is a placeholder until the game names it.
+- **With the game the map's clock is the system's own, local** (the user, 2026-12-15: "the system's time, not the
+  simulation's"); the sky still stands as the game's date has it. Without the game it shows the sky's date, UTC.
 
 ## Cameras (`js/camera.js`)
+- **A lit subject, and one that is doing something** (the user, 2026-12-15): a shot's place is first looked for on the
+  subject's sunlit side (`CAM.lit`: strict for five tries, then eased), an on-board view with the light behind the
+  camera is the likelier; a ship away on an errand or one that has just fired weighs three times and more
+  (`FLEET.busy`), a drone at its cutting and a tug with a pod are subjects too.
+- **On-board cameras** (the user, 2026-12-15): one shot in five is from a camera fixed to a ship's hull (`boardShot`: on
+  her back looking aft, at her stern looking forward, off either flank; on the flagship over the flight deck too) — it
+  turns and burns with her. `?shot=board`. **Shots fade in and out over 1.3 s** (`CAM.F`; the user: slower, smoother).
 - The near scene (ships, 1 unit = 1 m) hangs in `LOCAL`, the group's own frame (js/nav.js: +X the way it goes, +Y up
   away from the body). The far camera (`SPACE.cam`) shares the near camera's turn and field of view every frame.
 - **`cine`** (default): **a shot has a subject and a background.** The subject (`CAM.subjects()`): one ship, the whole
@@ -735,7 +768,7 @@ going on while it does. No sound; every shot is a thing that flies.
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=56`.
+  (WE's CEF caches aggressively). Current: `v=61`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

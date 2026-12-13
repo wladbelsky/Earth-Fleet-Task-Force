@@ -77,7 +77,7 @@ const CHART = {
     g.restore();
     /* the words */
     const hi = '#e8f4fb', lo = 'rgba(160,205,230,0.78)', line = (s, y, col, right) => { g.fillStyle = col; g.textAlign = right ? 'right' : 'left'; g.fillText(s, right ? W - pad : pad, y); };
-    const name = k => LOCATIONS[k] ? LOCATIONS[k].name.toUpperCase() : '', d = new Date(typeof SIM !== 'undefined' && SIM.on && SIM.S ? SIM.date() : ms).toISOString();   // the game's date: with the hours worked on station
+    const name = k => LOCATIONS[k] ? LOCATIONS[k].name.toUpperCase() : '', game = typeof SIM !== 'undefined' && SIM.on && SIM.S, d = new Date(ms).toISOString(), p2 = n => String(n).padStart(2, '0'), now = new Date();   // with the game: the system's own clock (the user, 2026-12-15: not the simulation's); without it: the sky's date
     line('TASK FORCE 7', fs * 1.1, hi); line(this.PHASE[NAV.phase] || '', fs * 1.1, NAV.phase === 'orbit' ? lo : '#ffb454', true);
     if (tr) {
       const day = Math.max(0, (ms - tr.t0) / 864e5), all = (tr.t1 - tr.t0) / 864e5;
@@ -89,6 +89,6 @@ const CHART = {
       if (NAV.next) { const s = Math.max(0, NAV.stay - NAV.stayT); line('NEXT  ' + name(NAV.next), fs * 3.5, lo); line(`DEPARTING IN ${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, H - fs * 2.5, lo); }
       line(`${(vlen(NAV.at.pos) / AU).toFixed(2)} AU FROM THE SUN`, H - fs * 1.2, lo);
     }
-    line(d.slice(0, 10) + '  ' + d.slice(11, 16) + ' UTC', H - fs * 1.2, lo, true);
+    line(game ? `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}  ${p2(now.getHours())}:${p2(now.getMinutes())}` : d.slice(0, 10) + '  ' + d.slice(11, 16) + ' UTC', H - fs * 1.2, lo, true);
   }
 };

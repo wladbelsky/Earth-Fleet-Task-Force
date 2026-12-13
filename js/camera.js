@@ -23,7 +23,7 @@ const CAM = {
   init() {
     this.persp = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 1, 2e6);   // far: a station of kilometres is seen from a thousand off (depth is spent near the near plane: `clip`)
     this.ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 10, 60000);
-    this.view = CFG.cam === 'iso' ? this.ortho : this.persp;
+    this.view = CFG.cam === 'iso' ? this.ortho : this.persp; if (QS0.get('shot') === 'board') this.force = 'board';
   },
   resize() {
     const a = innerWidth / Math.max(1, innerHeight);
@@ -57,12 +57,16 @@ const CAM = {
     this.watch();
     if (!this.shot || this.shot.t >= this.shot.dur) this.next();
     const s = this.shot; s.t += dt;
+    if (s.board) { const b = s.board, g = b.sh.S.group, P = this.persp;   // a camera on a ship's own hull: it turns and burns with her
+      P.position.copy(b.p).applyQuaternion(g.quaternion).add(g.position).applyQuaternion(LOCAL.quaternion); P.quaternion.copy(LOCAL.quaternion).multiply(g.quaternion).multiply(b.q).multiply(_q2.setFromAxisAngle(_p.set(0, 1, 0), b.pan * Math.sin(s.t * 0.09)));
+      P.fov = s.fov; P.near = 0.6; P.updateProjectionMatrix(); this.focus.p.copy(b.sh.slot).applyQuaternion(LOCAL.quaternion); this.focus.R = b.sh.S.R;
+      this.fade = Math.min(1, smoothstep(0, this.F, s.t), smoothstep(0, this.F, s.dur - s.t)); return; }
     this.look(s, s.t, _l);
     const d = this.dist(s), pole = s.pole ? this.local(_pw.set(...SOL.axes[s.pole].pole), _pl) : null;
     this.place(this.persp, _l, s.roll + s.droll * s.t / s.dur, d, pole, s.sub.p, s.ox, s.oy, s.fov);
     this.persp.fov = s.fov; this.persp.near = this.clip(this.persp.position, s); this.persp.updateProjectionMatrix();
     this.focus.p.copy(s.sub.p).applyQuaternion(LOCAL.quaternion); this.focus.R = s.sub.R;
-    const f = 0.45; this.fade = Math.min(1, smoothstep(0, f, s.t), smoothstep(0, f, s.dur - s.t));
+    const f = this.F; this.fade = Math.min(1, smoothstep(0, f, s.t), smoothstep(0, f, s.dur - s.t));   // into the dark and out of it, unhurried (the user, 2026-12-15: slower, smoother)
   },
   /* the navigator's phases cut to their own shots */
   watch() {
@@ -72,7 +76,20 @@ const CAM = {
     else if (key.includes('+')) this.cue(tr.B.free ? { kind: 'ahead', dur: 36 } : { kind: 'body', target: tr.B.body, dur: 36, fov: 40 });
     else if (NAV.phase === 'orbit' && this.shot) this.cue(null);
   },
-  cue(w) { this.want = w; if (this.shot) this.shot.dur = Math.min(this.shot.dur, this.shot.t + 0.45); },
+  F: 1.3, boards: QS0.get('board') !== '0',
+  cue(w) { this.want = w; if (this.shot) this.shot.dur = Math.min(this.shot.dur, this.shot.t + this.F); },
+  /* **an on-board camera** (the user, 2026-12-15): fixed to a ship's hull — on her back looking aft along her, at her stern looking forward, off her flank; on the flagship also
+     over the flight deck. Where: measured from her hull (js/work.js `span`). One shot in five; `?shot=board` always. */
+  boardShot() {
+    const S = FLEET.ships, pickW = (a, w) => { let r = Math.random() * a.reduce((x, k) => x + w(k), 0); return a.find(k => (r -= w(k)) < 0) || a[0]; };
+    const sh = this.forceSub ? S.find(s => s.key === this.forceSub) || S[0] : pickW(S, s => FLEET.busy(s)), H = sh.S,   // a ship that is doing something, sooner
+      L = H.len, at = (u, w) => WORK.span(H, H.cx + u * L - w, H.cx + u * L + w, 1e9);
+    const V = [() => { const a = at(0.28, 6); return [[H.cx + 0.28 * L, a.y1 + 5, 2], [-1, -0.1, -0.03]]; }, () => { const a = at(-0.3, 6); return [[H.cx - 0.3 * L, a.y1 + 6, -2], [1, -0.08, 0.03]]; }, () => { const a = at(0.1, 8); return [[H.cx + 0.1 * L, 3, a.z1 + 7], [-1, -0.02, -0.12]]; }, () => { const a = at(0.05, 8); return [[H.cx + 0.05 * L, -2, a.z0 - 7], [1, 0.03, 0.1]]; }];
+    if (sh.key === 'flagship') V.push(() => [[131, 25, 13], [-1, -0.12, -0.1]], () => [[20, 30, -12], [1, -0.16, 0.1]]);
+    /* (of the views, one with the light behind the camera is the likelier) */
+    const sun = this.local(SPACE.dirTo('sun', _w), _sl), cand = V.map(f => f()), [p, d] = pickW(cand, c => Math.max(0.12, 0.55 - _a.set(c[1][0], c[1][1], c[1][2]).normalize().applyQuaternion(sh.q).dot(sun))), z = _z.set(-d[0], -d[1], -d[2]).normalize(), x = _x.crossVectors(_up.set(0, 1, 0), z).normalize(), y = _y.crossVectors(z, x);
+    return { kind: 'board', board: { sh, p: new V3(p[0], p[1], p[2]), q: new THREE.Quaternion().setFromRotationMatrix(_cm.makeBasis(x, y, z)), pan: rand(0.04, 0.12) }, sub: { p: sh.slot, R: H.R, ship: sh }, t: 0, dur: (this.want && this.want.dur) || CFG.shot * rand(0.6, 1.1), fov: rand(52, 64) };
+  },
   /* how far off its subject a shot stands: the subject fills 1/fill of the frame's smaller half */
   dist(s) { const a = this.persp.aspect, t = Math.tan(s.fov * DEG / 2) * Math.min(1, a); return s.sub.R * s.fill / t * 100 / CFG.zoom; },
   /* the way a shot looks (local, unit) t seconds in */
@@ -93,6 +110,7 @@ const CAM = {
     const others = BODY_KEYS.filter(k => k !== 'sun' && k !== SPACE.body && SPACE.bodies[k].ang > 0.15 * DEG);
     if (way && !NAV.trip.B.free && NAV.trip.B.body !== SPACE.body && !others.includes(NAV.trip.B.body)) others.push(NAV.trip.B.body);   // where the group is bound, a dot though it be
     if (others.length) kinds.push(['body', 2]);
+    if ((this.force === 'board' || this.boards && !W.kind && !this.force && !this.forceSub && Math.random() < 0.2) && typeof FLEET !== 'undefined' && FLEET.ships.length && typeof WORK !== 'undefined') { this.shot = this.boardShot(); this.shotN++; return; }
     let kind = W.kind || this.force;
     if (!kind || !(kinds.some(k => k[0] === kind) || kind === 'ahead' || kind === 'body' && W.target)) { let w = Math.random() * kinds.reduce((a, k) => a + k[1], 0); kind = kinds.find(k => (w -= k[1]) < 0)[0]; if (this.shot && kind === this.shot.kind && kind !== 'planet') kind = kinds.some(k => k[0] === 'planet') ? 'planet' : 'stars'; }
     const subs = this.subjects(), wide = subs.find(s => s.group) || subs[0]; let s = null;
@@ -110,7 +128,8 @@ const CAM = {
       else if (kind === 'sun') { s.th = clamp(rho + 6, 20, 120) * DEG; s.az = Math.atan2(sunUp.z, sunUp.x); s.rate = 0; s.off = rand(0.12, 0.24) * fov * DEG; s.spin = rand(0, TAU); }
       else if (kind === 'ahead') { s.rate = 0; s.off = rand(0.1, 0.2) * fov * DEG; s.spin = rand(0, TAU); }
       else { s.target = W.target || pick(others); s.pole = s.target; s.rate = 0; s.off = rand(0.1, 0.22) * s.fov * DEG; s.spin = rand(0, TAU); if (!W.fov) s.fov = clamp(SPACE.bodies[s.target].ang / DEG * 8, 10, 40); }
-      if (this.free(s, subs, tries < 9 ? sunUp : null)) break;
+      this.lit = tries < 5 ? -0.25 : tries < 8 ? 0.15 : 0.5;   // the camera on the subject's sunlit side if a place can be found there (the user, 2026-12-15: a well-lit ship)
+      if (this.free(s, subs, tries < 10 ? sunUp : null)) break;
     }
     this.shot = s; this.shotN++;
   },
@@ -119,7 +138,7 @@ const CAM = {
   free(s, subs, sun) {
     for (const t of [0, s.dur]) {
       this.look(s, t, _l); _p.copy(s.sub.p).addScaledVector(_l, -this.dist(s));
-      if (sun && s.kind !== 'sun' && SPACE.seen > 0.3 && _l.dot(sun) > 0.5) return false;
+      if (sun && s.kind !== 'sun' && SPACE.seen > 0.3 && _l.dot(sun) > (this.lit == null ? 0.5 : this.lit)) return false;   // lit: how far towards the Sun a shot may look (next: strict at first — the subject's lit side — then eased)
       for (const o of subs) { if (o === s.sub || o.group) continue; if (_p.distanceTo(o.p) < o.R * 1.25 + 30) return false;
         if (!s.sub.group) { _a.subVectors(o.p, _p); const u = clamp(_a.dot(_l) / this.dist(s), 0, 1); if (_b.copy(_p).addScaledVector(_l, u * this.dist(s)).distanceTo(o.p) < o.R * 0.5) return false; } }
     }

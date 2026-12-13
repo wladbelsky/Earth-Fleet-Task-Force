@@ -20,7 +20,7 @@ test('the boats lie on the flagship: shuttles on the pads, tugs at the arms, dro
 test('at a station: boats go to it and to the escorts; told to leave, everything is back before the drives light; a full group sends nobody for stores', async ({ wp }) => {
   test.setTimeout(5 * 60 * 1000);
   await wp.boot({ query: '?loc=earth&sim=1&pace=0.3' });
-  const r = await wp.run(run => { const S = SIM.S, out = {}; jumpTo('yard'); S.loc = 'yard'; S.fuel = 30; eval('(' + run + ')()'); const st = SETS.list[0]; let atSt = 0, atShip = 0, far = 0;
+  const r = await wp.run(run => { const S = SIM.S, out = {}; jumpTo('yard'); S.loc = 'yard'; S.fuel = 30; S.budget = 0; eval('(' + run + ')()'); const st = SETS.list[0]; let atSt = 0, atShip = 0, far = 0;
     for (let i = 0; i < 20 * 150; i++) { step(0.05); for (const c of WORK.craft) if (c.out && !c.leg) { if (c.pos.distanceTo(st.p) < st.R) atSt++; else if (FLEET.ships.some(sh => sh.i && c.pos.distanceTo(sh.slot) < 80)) atShip++; } for (const c of WORK.craft) if (c.out) far = Math.max(far, c.pos.length()); }
     out.atSt = atSt; out.atShip = atShip; out.far = far; out.stFar = st.p.length() + st.R; out.drones = WORK.craft.filter(c => c.key === 'drone' && c.out).length; out.out0 = WORK.craft.filter(c => c.out).length; out.tanker = !!FLEET.ships.find(sh => sh.key === 'tanker').work;
     WORK.flagDock = 0; __t.sim(60); out.awayBefore = FLEET.ships.filter(sh => sh.work).map(sh => sh.key).join(); S.fuel = 100; SIM.go('moon'); let rush = 0, jump = 0, form = 0, alignEarly = 0; const prev = FLEET.ships.map(sh => sh.slot.clone());

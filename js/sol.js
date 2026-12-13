@@ -186,6 +186,7 @@ const SOL = {
   /* a place round no body: on its own circle round the Sun, or a fixed angle ahead of a planet. Up is the ecliptic's north,
      fwd the way it goes round the Sun */
   adrift(L, ms) {
+    if (L.fix) { const p = L.fix, q = L.q || [[1, 0, 0], [0, 1, 0], [0, 0, 1]]; return { pos: p, fwd: q[0], up: q[1], right: q[2], r: vlen(p), period: 1e9, body: 'sun', c: p, free: true }; }   // a point where the group stopped between places (js/nav.js halt): its own frame kept
     const at = t => {
       if (L.lead) { const j = this.posAt(L.lead, t), a = L.deg * DEG, c = Math.cos(a), s = Math.sin(a); return [j[0] * c + j[2] * s, j[1], -j[0] * s + j[2] * c]; }
       const a = L.sun.a * AU, lam = L.sun.L0 * DEG + Math.sqrt(BODIES.sun.GM / (a * a * a)) * (t - J2000_MS) / 1000, i = (L.sun.inc || 0) * DEG;

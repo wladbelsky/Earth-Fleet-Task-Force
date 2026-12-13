@@ -12,7 +12,7 @@
    The jets are one instanced mesh for the whole group: a cone of cold gas at every nozzle that fires. Which nozzles —
    those whose push turns her the way she is being turned (`tq`: the torque of each about her middle). */
 const FLEET = {
-  ships: [], R: 400, phase: 'orbit', seq: -1, jets: null, cap: 0, U: null, force: false,
+  T: 0, ships: [], R: 400, phase: 'orbit', seq: -1, jets: null, cap: 0, U: null, force: false,
   SLOTS: [[0, 0, 0], [170, 120, -330], [90, -90, 320], [-130, 160, 520], [320, -150, -560], [-150, -230, -300], [-170, 150, 780], [220, 60, 700], [-280, -40, -620], [400, 140, 300]],   // her middle, m (the group's frame)
   NOZ: [[1.45, 0.5, 0, 1, 0, 0], [-1.45, 0.5, 0, -1, 0, 0], [0, 0.5, 1.45, 0, 0, 1], [0, 0.5, -1.45, 0, 0, -1], [0, 1.6, 0, 0, 1, 0]],   // a block's five nozzles: where each ends and the way it blows (the block's frame, rcsBlock in js/ships.js)
   init(keys) {
@@ -52,7 +52,10 @@ const FLEET = {
   aligned() { return this.ships.every(sh => !sh.pend && sh.err < 0.03 && sh.w.lengthSq() < 1e-4); },
   /* how long the slowest ship takes to turn through the angle a (and the moment each waits before she starts) */
   turnTime(a) { let t = 0; for (const sh of this.ships) { const w = sh.wMax, al = sh.aMax; t = Math.max(t, a <= w * w / al ? 2 * Math.sqrt(a / al) : a / w + w / al); } return t / 0.88 + 4.5; },
+  /* how much a ship is doing, for the cameras (the user, 2026-12-15: "choose the ships that are doing something — firing, mining — more often"): away on an errand, or fired within the last seconds */
+  busy(sh) { return (sh.work ? 3 : 1) * (sh.busyT != null && this.T - sh.busyT < 5 ? 3.5 : 1); },
   update(dt, T) {
+    this.T = T;
     if (NAV.seq !== this.seq) { this.seq = NAV.seq; if (NAV.phase === 'orbit') this.reset(); }   // moved to another place at once
     if (NAV.phase !== this.phase) { this.phase = NAV.phase; this.order(this.phase); }
     const ph = this.phase, burn = ph === 'burn1' || ph === 'burn2';
@@ -96,6 +99,6 @@ const FLEET = {
     J.instanceMatrix.needsUpdate = true;
   },
   /* what the cameras may look at: every ship (her middle, her radius), and the whole group */
-  subjects() { const out = this.ships.map(sh => ({ p: sh.slot, R: sh.S.R, w: sh.i ? 1 : 3, ship: sh })); if (out.length > 1) out.push({ p: _f0, R: this.R, w: 3, group: true }); return out; }
+  subjects() { const out = this.ships.map(sh => ({ p: sh.slot, R: sh.S.R, w: (sh.i ? 1 : 2) * this.busy(sh), ship: sh })); if (out.length > 1) out.push({ p: _f0, R: this.R, w: 3, group: true }); return out; }
 };
 const _fA = new V3(), _fB = new V3(), _fq = new THREE.Quaternion(), _fH = new V3(), _fh = new V3(), _fx = new V3(), _fv = new V3(), _fX = new V3(1, 0, 0), _f0 = new V3(), _fm = new THREE.Matrix4();

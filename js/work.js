@@ -133,6 +133,9 @@ const WORK = {
     if (!boatsFly) for (const c of this.craft) if (c.out && !c.guest) this.aboard(c);
     if (ships) for (const sh of FLEET.ships) if (sh.work) { sh.work = null; sh.slot.copy(sh.slot0); }
   },
+  /* an ambush on a flight (js/battle.js): n skiffs that fly with the group — in its own frame — until they are beaten off or break away */
+  ambush(n) { for (let i = 0; i < n; i++) { const p = this.prowl().p; p.setLength(FLEET.R + 2600 + i * 300); const s = this.guest('skiff', RAIDER_PAL, p); LOCAL.add(s.S.group); Object.assign(s, { role: 'ambush', prowler: true, A: 1.6, TURN: 0.8, coast: 0, hold: i * 2.5 }); this.guests.push(s); } },
+  ambushOff() { for (const c of this.guests) if (c.role === 'ambush' && !c.dead && !c.gone) { c.prowler = false; c.leg = null; c.hold = 0; c.stops = [{ p: c.pos.clone().setLength(FLEET.R + 5000), n: new V3(), hold: 0, home: true }]; } },
   busy() { return FLEET.ships.some(sh => sh.work); },
   /* the group is to leave: every ship away finishes the leg she is on, does not lie where she was going, and flies back — briskly — to her place (only the way back is kept of her errand) */
   callIn() { for (const sh of FLEET.ships) { const W = sh.work; if (W && !W.called) { W.called = true; W.moves = W.moves.filter(m => m.ret); } } },
@@ -171,7 +174,8 @@ const WORK = {
   },
   /* ---- who else is there: the convoy's haulers, the hull adrift. In the place's own frame: they stay behind ---- */
   guest(key, pal, p, q) { const S = buildShip(key, pal); this.root.add(S.group); return { key, S, guest: true, pos: p, q: q || new THREE.Quaternion(), q1: new THREE.Quaternion(), out: true, leg: null, hold: 0, stops: [], rush: false, load: false, cut: null, drive: 0, role: 'convoy', A: 0.35, TURN: 0.12, coast: Math.PI / 0.12 + 3, jet: new V3(), w: new V3(), jets: [], from: new V3(-1, 0, 0) }; },
-  clearGuests() { for (const c of this.guests) if (c.S.group.parent) c.S.dispose(); this.guests = []; if (this.drifter) { if (this.drifter.S.group.parent) this.drifter.S.dispose(); this.drifter = null; } this.rootLoc = null; this.foeN = 0; this.foeT = null; },
+  /* (those of an ambush fly with the group, not with a place: they stay unless all must go) */
+  clearGuests(all) { const keep = []; for (const c of this.guests) { if (!all && c.role === 'ambush' && !c.gone) { keep.push(c); continue; } if (c.S.group.parent) c.S.dispose(); } this.guests = keep; if (this.drifter) { if (this.drifter.S.group.parent) this.drifter.S.dispose(); this.drifter = null; } this.rootLoc = null; this.foeN = 0; this.foeT = null; },
   others(dt, T, quiet) {
     const R = this.root, tr = NAV.trip, ph = NAV.phase;
     if (this.rootLoc && tr && (ph === 'burn1' || ph === 'flip' || ph === 'burn2')) { const E = this.rootLoc === tr.from ? tr.A : null; if (!E) { this.clearGuests(); return; }
@@ -189,8 +193,12 @@ const WORK = {
       const m = this.guest('miner', CONSORTIUM_PAL, at.p, new THREE.Quaternion().setFromUnitVectors(_wX, at.n.clone().negate())); m.role = 'raid'; m.hold = 1e9; m.face = m.q.clone(); this.guests.push(m);
       for (let i = 0; i < 2; i++) { const s = this.guest('skiff', RAIDER_PAL, this.prowl().p); Object.assign(s, { role: 'raid', prowler: true, A: 1.2, TURN: 0.7, coast: 0, hold: i * 9 }); this.guests.push(s); } }
     /* a fight (js/battle.js): the raiders' skiffs come out, two at a time; one knocked out is followed by another after a while */
-    const fight = typeof BATTLE !== 'undefined' && (BATTLE.kind === 'strike' || BATTLE.kind === 'raid');
-    if (fight && this.guests.filter(c => c.prowler).length < 2 && (this.foeT = (this.foeT == null ? 6 : this.foeT) - dt) <= 0) { this.foeN = (this.foeN || 0) + 1; this.foeT = this.foeN < 2 ? 9 : 45 + Math.random() * 70; this.rootLoc = NAV.loc; const from = BATTLE.kind === 'strike' && this.station(60); const s = this.guest('skiff', RAIDER_PAL, from ? from.p : this.prowl().p); Object.assign(s, { role: 'raid', prowler: true, A: 1.2, TURN: 0.7, coast: 0, hold: 0 }); if (from) s.from = from.n; this.guests.push(s); }
+    const fight = typeof BATTLE !== 'undefined' && (BATTLE.kind === 'strike' || BATTLE.kind === 'raid'), cov = fight && SIM.op(NAV.loc) === 'watch';   // cov: the Covenant's own guardships, not skiffs
+    if (fight && this.guests.filter(c => c.prowler).length < 2 && (this.foeT = (this.foeT == null ? 6 : this.foeT) - dt) <= 0) { this.foeN = (this.foeN || 0) + 1; this.foeT = this.foeN < 2 ? 9 : 45 + Math.random() * 70; this.rootLoc = NAV.loc; const from = BATTLE.kind === 'strike' && this.station(60); const s = this.guest(cov ? 'guardship' : 'skiff', cov ? COVENANT_PAL : RAIDER_PAL, from ? from.p : this.prowl().p); Object.assign(s, { role: 'raid', prowler: true, A: 1.2, TURN: 0.7, coast: 0, hold: 0 }, cov ? { A: 0.5, TURN: 0.25, coast: Math.PI / 0.25 + 2, tough: 170 } : null); if (from) s.from = from.n; this.guests.push(s); }
+    /* a friend: where the Consortium trusts the group (standing 15 and over) one of its cutters stands by it at a rich claim and fights beside it */
+    const friend = fight && BATTLE.kind === 'raid' && (this.force === 'ally' || SIM.on && SIM.S && SIM.S.standing.consortium >= 15), al = this.guests.filter(c => c.ally && !c.gone);
+    if (friend && !al.length) { this.rootLoc = NAV.loc; const s = this.guest('cutter', CONSORTIUM_PAL, this.prowl().p); Object.assign(s, { role: 'ally', ally: true, prowler: true, A: 1.0, TURN: 0.6, coast: 0, hold: 0 }); this.guests.push(s); }
+    if (!fight) for (const c of al) if (c.prowler) { c.prowler = false; c.leg = null; c.hold = 0; c.stops = [{ p: c.pos.clone().setLength(FLEET.R + 4000), n: new V3(), hold: 0, home: true }]; }
     const insp = this.scene('inspect');
     if (insp && !this.drifter) { this.rootLoc = NAV.loc; const S = buildShip('lighter', RAIDER_PAL), p = new V3(0.42, 0.2, -0.88).normalize().multiplyScalar(FLEET.R + 620); S.U.lights.value = 0; this.root.add(S.group); this.drifter = { S, p, R: S.R, ax: new V3(0.3, 0.8, 0.5).normalize(), w: 0.035, dark: true }; }
     if (!insp && this.drifter && !this.craft.some(c => c.out && !c.guest)) { this.drifter.S.dispose(); this.drifter = null; }
@@ -198,7 +206,7 @@ const WORK = {
   },
   update(dt, T) {
     if (!this.craft.length) return; this.T = T;
-    if (NAV.seq !== this.seq) { this.seq = NAV.seq; if (NAV.phase === 'orbit') { this.recall(true); this.clearGuests(); } }
+    if (NAV.seq !== this.seq) { this.seq = NAV.seq; if (NAV.phase === 'orbit') { this.recall(true); this.clearGuests(true); } }
     const ph = NAV.phase, quiet = ph === 'orbit' && !(SIM.on && SIM.S && SIM.S.dest), gone = ph === 'burn1' || ph === 'flip' || ph === 'burn2', op = this.op = quiet ? this.opAt(NAV.loc) : null;
     if (ph !== 'orbit' && this.busy()) this.recall(true, true);   // the drives are about to light: every ship in her place
     if (quiet && !FLEET.ships.some(sh => sh.work && sh.work.called)) this.errand(op, dt); for (const sh of FLEET.ships) if (sh.work) this.move(sh, dt);
@@ -219,7 +227,7 @@ const WORK = {
         if (L.t >= L.T) { c.pos.copy(L.p3); c.leg = null; c.from = L.to.n; if (L.to.home) { this.aboard(c); continue; } c.hold = L.to.hold; if (L.to.load != null) c.load = L.to.load; c.cut = L.to.cut ? L.to.rock : null; }
       } else if (c.cut) { _wq.setFromUnitVectors(_wX, _wa.subVectors(c.cut.p, c.pos).normalize()); c.q.rotateTowards(_wq, c.TURN * dt); if ((c.hold -= dt) <= 0) c.cut = null; }
       else if (c.guest && c.hold > 1e8) { if (c.face) _wq.copy(c.face); else _wq.identity(); c.q.rotateTowards(_wq, c.TURN * dt); }   // lying off the station, bows as the group's
-      else if (c.prowler && !c.stops.length && c.hold <= 0) c.stops.push(Object.assign(this.prowl(), { hold: 4 + Math.random() * 22 }));
+      else if (c.prowler && !c.stops.length && c.hold <= 0) { const p = this.prowl(); if (c.ally) p.p.setLength(FLEET.R + 250 + Math.random() * 450); c.stops.push(Object.assign(p, { hold: 4 + Math.random() * 22 })); }
       else if ((c.hold -= dt) <= 0 && c.stops.length) { c.cut = null; this.fly(c, c.stops.shift(), c.A, c.from); }
       const g = c.S.group; g.quaternion.copy(c.q); g.position.set(-c.S.cx, 0, 0).applyQuaternion(c.q).add(c.pos);
       c.drive = lit; c.S.tick(dt, { drive: lit, alert: !!c.prowler && typeof BATTLE !== 'undefined' && BATTLE.on, T }); if (c.pod) c.pod.visible = c.load;
@@ -238,7 +246,8 @@ const WORK = {
   },
   /* what the cameras may look at: a tug or a shuttle with a good way still to go; the haulers lying off the station; the hull adrift */
   subjects() {
-    const out = []; for (const c of this.craft) if (c.out && !c.rush && c.key !== 'drone' && c.leg && c.leg.T - c.leg.t > 24) out.push({ p: c.pos, R: Math.max(16, c.S.R * 1.4), w: 0.5, ship: c, boat: true });
+    const out = []; for (const c of this.craft) if (c.out && !c.rush && c.key !== 'drone' && c.leg && c.leg.T - c.leg.t > 24) out.push({ p: c.pos, R: Math.max(16, c.S.R * 1.4), w: c.load ? 1.3 : 0.5, ship: c, boat: true });
+    for (const c of this.craft) if (c.cut && c.hold > 20) out.push({ p: c.pos, R: 60, w: 2.2, ship: c, boat: true });   // a drone at its cutting
     for (const c of this.guests) if (!c.gone && (c.hold > 1e8 || c.prowler && c.leg && c.leg.T - c.leg.t > 20)) out.push({ p: c.pos, R: c.S.R, w: 0.8, ship: c, guest: true }); if (this.drifter) out.push({ p: this.drifter.p, R: this.drifter.R, w: 1.5, ship: { key: 'drifter' }, guest: true });
     return out;
   }

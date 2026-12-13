@@ -29,7 +29,7 @@ const SIM = {
   S: null, on: true, wait: 0, xoT: 0, summary: null, dirty: 0, leaving: null,
   V: 2, GRANT: 60, RATE: 120, HOLD: 200, JOBS: 5, OFFERS: 6, DISTANT: 2, LOCAL_DAYS: 2, XO_WAIT: 14, AWAY_CAP: 30 * 86400, TELL: 600, GRANT_CAP: 24 * 3600,
   OPS: { rocks: 'mine', yard: 'supply', anchorage: 'supply', ring: 'supply', port: 'supply', depot: 'supply', outpost: 'supply', den: 'strike', lair: 'strike', hold: 'watch', vigil: 'watch', watch: 'watch' },
-  OPNAME: { mine: 'MINING', supply: 'RESUPPLY', strike: 'RAIDERS', watch: 'COVENANT', idle: 'ORBIT' },
+  OPNAME: { mine: 'MINING', supply: 'RESUPPLY', strike: 'RAIDERS', watch: 'COVENANT ZONE · KEEP OUT', idle: 'ORBIT' },
   /* **Shipyards are only where the fleet holds the ground** (the user, 2026-12-14): the Earth's and Mars's. Supply is commoner — the
      yards, the port, the depots and outposts, and now and then a depot found at some moon — but whole regions have none
      (Venus, Mercury, Neptune, the Trojans). The list of places always names the nearest of each (`nearestOf`). */
@@ -41,18 +41,18 @@ const SIM = {
   TYPES: {
     destroy: { kind: 'destroy', name: 'Destroy the base', at: 'raider', base: [240, 320], w: 1.2, text: 'Raiders work from this rock. Wear the base down until nothing answers.' },
     deliver: { kind: 'deliver', name: 'Ore delivery', at: 'station', tons: [40, 160], per: 1.7, w: 1.6, text: 'Mine it anywhere. Hand it over here.' },
-    patrol: { kind: 'stay', name: 'Patrol', at: 'orbit', hours: [12, 36], per: 7, w: 1.3, text: 'Show the flag and watch the lanes.' },
-    survey: { kind: 'stay', name: 'Survey', at: 'orbit', hours: [8, 24], per: 6, w: 1, text: 'Chart the ground below for the command.' },
-    drill: { kind: 'stay', name: 'Live-fire drill', at: 'orbit', hours: [4, 10], per: 9, ammo: 2.2, w: 0.8, text: 'Targets out, guns free. The crews need the practice.' },
-    inspect: { kind: 'stay', name: 'Inspection', at: 'orbit', hours: [3, 8], per: 12, w: 1, text: 'A contact that does not answer. Go and look.' },
-    convoy: { kind: 'stay', name: 'Convoy escort', at: 'station', hours: [12, 30], per: 8, w: 1, who: 'consortium', text: 'Hold the lane while the haulers load.' },
-    watch: { kind: 'stay', name: 'Border watch', at: 'covenant', hours: [24, 60], per: 6, w: 0.8, who: 'covenant', text: 'Stand off the Covenant\'s zone and be seen.' },
+    patrol: { kind: 'stay', name: 'Patrol', at: 'orbit', hours: [3, 8], per: 26, w: 1.3, text: 'Show the flag and watch the lanes.' },
+    survey: { kind: 'stay', name: 'Survey', at: 'orbit', hours: [2, 6], per: 24, w: 1, text: 'Chart the ground below for the command.' },
+    drill: { kind: 'stay', name: 'Live-fire drill', at: 'orbit', hours: [1, 3], per: 32, ammo: 7, w: 0.8, text: 'Targets out, guns free. The crews need the practice.' },
+    inspect: { kind: 'stay', name: 'Inspection', at: 'orbit', hours: [1, 3], per: 34, w: 1, text: 'A contact that does not answer. Go and look.' },
+    convoy: { kind: 'stay', name: 'Convoy escort', at: 'station', hours: [3, 8], per: 30, w: 1, who: 'consortium', text: 'Hold the lane while the haulers load.' },
+    watch: { kind: 'stay', name: 'Border watch', at: 'covenant', hours: [5, 12], per: 26, w: 0.8, who: 'covenant', text: 'Stand off the Covenant\'s zone and be seen.' },
     /* a rich claim (the user, 2026-12-14: "guarding the mining ships from raiders — the same as a mining place, but with enemies and a higher yield:
        valuable asteroids draw pirates"): `raid` on a place of rocks — twice the ore an hour, munitions spent for as long as the group lies there, and no mining without them */
-    guard: { kind: 'stay', name: 'Guard the miners', at: 'contested', hours: [10, 28], per: 10, ammo: 0.6, w: 1.2, who: 'consortium', text: 'A rich claim, and the raiders know it. Keep them off the mining ships.' },
-    blockade: { kind: 'stay', name: 'Blockade', at: 'raider', hours: [24, 48], per: 8, w: 0.7, text: 'Nothing goes in or out while the group stands here.' }
+    guard: { kind: 'stay', name: 'Guard the miners', at: 'contested', hours: [3, 8], per: 34, ammo: 1.5, w: 1.2, who: 'consortium', text: 'A rich claim, and the raiders know it. Keep them off the mining ships.' },
+    blockade: { kind: 'stay', name: 'Blockade', at: 'raider', hours: [6, 12], per: 28, w: 0.7, text: 'Nothing goes in or out while the group stands here.' }
   },
-  fresh(seed) { return { v: this.V, seed: seed || (Date.now() >>> 0), n: 0, budget: 400, fuel: 100, ammo: 100, spares: 100, ore: 0, rating: 0, done: 0, standing: { consortium: 0, covenant: 0 }, xo: false, loc: null, dest: null, ms: 0, extra: 0, rate: 1, trip: null, hull: 100, seen: Date.now(), places: {}, offers: [], jobs: [], log: [], tally: {} }; },
+  fresh(seed) { return { v: this.V, seed: seed || (Date.now() >>> 0), n: 0, budget: 400, fuel: 100, ammo: 100, spares: 100, ore: 0, rating: 0, done: 0, standing: { consortium: 0, covenant: 0 }, xo: false, loc: null, dest: null, ms: 0, extra: 0, rate: 1, trip: null, next: null, hull: 100, seen: Date.now(), places: {}, offers: [], jobs: [], log: [], tally: {} }; },
   rnd() { const S = this.S; S.n = (S.n + 1) >>> 0; let s = (S.seed + Math.imul(S.n, 0x9E3779B1)) >>> 0; s = Math.imul(s ^ (s >>> 15), 1 | s); s = (s + Math.imul(s ^ (s >>> 7), 61 | s)) ^ s; return ((s ^ (s >>> 14)) >>> 0) / 4294967296; },   // the game's own stream: a save carries it on
   ri(a, b) { return a + Math.floor(this.rnd() * (b - a + 1)); }, pk(a) { return a[Math.floor(this.rnd() * a.length)]; },
   /* **The game's time is real time by default** (the user, 2026-12-14: "one to one, perhaps with a multiplier switch"): `S.rate` game seconds
@@ -75,7 +75,7 @@ const SIM = {
     const S = this.S, here = LOCATIONS[S.loc], rocky = ['rocks', 'den', 'lair'].includes(set), root = here && here.body ? BODIES[here.body].parent || here.body : null, fam = b => (BODIES[b].parent || b) === root;
     const hosts = BODY_KEYS.filter(b => b !== 'sun' && (local ? fam(b) : !fam(b)) && (set !== 'depot' || this.DEPOT_AT.includes(b)) && (!rocky || ['mars', 'jupiter', 'saturn', 'uranus', 'neptune'].includes(b) || b === 'moon' && set === 'rocks'));
     const id = 'g' + (++S.n), who = set === 'depot' ? 'Supply depot' : set === 'vigil' ? 'Covenant vigil' : set === 'den' ? 'Raider den' : set === 'lair' ? 'Raider lair' : set === 'rocks' ? (raid ? 'Rich claim ' : 'Claim ') + this.ri(101, 899) : null; let L;
-    if (local && here && !here.body && set !== 'depot') L = here.lead ? { lead: here.lead, deg: here.deg + (this.rnd() - 0.5) * 0.5 } : { sun: { a: here.sun.a, L0: here.sun.L0 + (this.rnd() - 0.5) * 0.8, inc: here.sun.inc } };   // out between the planets: another point of the same swarm
+    if (local && here && !here.body && !here.fix && set !== 'depot') L = here.lead ? { lead: here.lead, deg: here.deg + (this.rnd() - 0.5) * 0.5 } : { sun: { a: here.sun.a, L0: here.sun.L0 + (this.rnd() - 0.5) * 0.8, inc: here.sun.inc } };   // out between the planets: another point of the same swarm
     else if (rocky && (!hosts.length || !local && this.rnd() < 0.6)) { if (local) return null; const t = this.rnd(); L = t < 0.55 ? { sun: { a: 2.1 + this.rnd() * 1.2, L0: this.rnd() * 360, inc: this.rnd() * 8 } } : { lead: t < 0.85 ? 'jupiter' : 'mars', deg: (this.rnd() < 0.5 ? -60 : 60) + (this.rnd() - 0.5) * 12 }; }
     else if (hosts.length) { const b = this.pk(hosts), big = BODIES[b].R > 20000; L = { body: b, inc: Math.round(this.rnd() * 60) }; if (rocky) L.r = +(5 + this.rnd() * 6).toFixed(1); else if (big) L.r = +(2.4 + this.rnd() * 5).toFixed(1); else L.alt = Math.round(BODIES[b].R * (0.12 + this.rnd() * 0.9) + 120); if (big || rocky) L.dawn = 25; }
     else return null;
@@ -86,7 +86,7 @@ const SIM = {
   },
   /* a place for a mission: of a sort (TYPES[].at), near or far; a known one, or — for what comes and goes — a newly found one */
   find(at, local) {
-    const S = this.S, ok = k => LOCATIONS[k] && this.alive(k) && this.sort(k) === at && this.isLocal(k) === local && !(at === 'orbit' && k === S.loc), known = Object.keys(LOCATIONS).filter(ok);
+    const S = this.S, ok = k => LOCATIONS[k] && !LOCATIONS[k].way && this.alive(k) && this.sort(k) === at && this.isLocal(k) === local && !(at === 'orbit' && k === S.loc), known = Object.keys(LOCATIONS).filter(ok);
     if (at === 'station') return known.length ? this.pk(known) : null;
     if (at === 'raider') { const old = known.filter(k => LOCATIONS[k].gen); return old.length && this.rnd() < 0.5 ? this.pk(old) : this.spawn(this.rnd() < 0.6 ? 'den' : 'lair', local) || (old.length ? this.pk(old) : null); }
     if (at === 'contested') return known.length && this.rnd() < 0.5 ? this.pk(known) : this.spawn('rocks', local, true) || (known.length ? this.pk(known) : null);
@@ -95,9 +95,10 @@ const SIM = {
   },
   /* one offer, near or far (null: nothing of the sort to be had there) */
   offer(local, now, type) {
-    const S = this.S, keys = Object.keys(this.TYPES); let w = this.rnd() * keys.reduce((a, k) => a + this.TYPES[k].w, 0); type = type || keys.find(k => (w -= this.TYPES[k].w) < 0) || 'patrol';
+    /* standing shows in what is offered: the Consortium asks more of a group it trusts (and grants more), the Covenant asks nothing of one it shoots at */
+    const S = this.S, keys = Object.keys(this.TYPES), wt = k => this.TYPES[k].w * (this.TYPES[k].who === 'consortium' ? clamp(1 + S.standing.consortium / 40, 0.3, 2.2) : this.TYPES[k].who === 'covenant' && S.standing.covenant <= -25 ? 0 : 1); let w = this.rnd() * keys.reduce((a, k) => a + wt(k), 0); type = type || keys.find(k => (w -= wt(k)) < 0) || 'patrol';
     const T = this.TYPES[type], to = this.find(T.at, local); if (!to) return null; const f = this.far(to), need = T.tons ? Math.round(this.ri(T.tons[0], T.tons[1]) / 10) * 10 : T.hours ? this.ri(T.hours[0], T.hours[1]) : 100;
-    const base = Math.round((T.base ? this.ri(T.base[0], T.base[1]) : need * T.per) / 5) * 5, far = Math.round(55 * Math.log10(1 + f.au * 12) / 5) * 5;
+    const base = Math.round((T.base ? this.ri(T.base[0], T.base[1]) : need * T.per) * (T.who === 'consortium' ? 1 + clamp(S.standing.consortium, 0, 60) / 200 : 1) / 5) * 5, far = Math.round(55 * Math.log10(1 + f.au * 12) / 5) * 5;
     return { id: ++S.n, type, to, need, got: 0, base, far, skip: false, until: (now == null ? Date.now() : now) + Math.max(5, this.ri(8, 24) * this.RATE / this.rate()) * 60000 };   // an offer stands 16–48 hours of the game (five minutes at least)
   },
   /* a mission's grant: for the work, and for the distance — **the part for the distance is divided by how much the clock was sped up on the way**
@@ -118,31 +119,44 @@ const SIM = {
   accept(id) { const S = this.S, m = S.offers.find(o => o.id === id); if (!m || S.jobs.length >= this.JOBS) return false; S.offers = S.offers.filter(o => o !== m); delete m.until; S.jobs.push(m); this.note(`Accepted: ${this.TYPES[m.type].name}, ${LOCATIONS[m.to].name}`); this.fill(); this.dirty = 1; return true; },
   drop(id) { const S = this.S, n = S.jobs.length; S.jobs = S.jobs.filter(m => m.id !== id); this.dirty = 1; return S.jobs.length < n; },
   /* set out for a place (any place: no mission is needed) */
-  go(to) { const S = this.S; if (S.dest || !LOCATIONS[to] || to === S.loc || !this.can(to)) return false; S.fuel = Math.max(0, S.fuel - this.burn(this.far(to).au)); S.dest = to; S.trip = { from: S.loc, to, t0: NAV.ms + S.extra, T: this.far(to).days * 86400, w: 0 }; this.leaving = { to, t: 0 }; this.note(`Under way for ${LOCATIONS[to].name}`); this.dirty = 1; if (typeof CAM !== 'undefined' && CAM.shot) CAM.cue(null); return true; },
+  go(to) { const S = this.S; if (S.dest || !LOCATIONS[to] || to === S.loc || !this.can(to)) return false; S.fuel = Math.max(0, S.fuel - this.burn(this.far(to).au)); S.dest = to; S.trip = { from: S.loc, to, t0: NAV.ms + S.extra, T: this.far(to).days * 86400, w: 0, amb: this.rnd() < (this.isLocal(to) ? 0.1 : 0.35) ? 0.15 + 0.7 * this.rnd() : 0 }; this.leaving = { to, t: 0 }; this.note(`Under way for ${LOCATIONS[to].name}`); this.dirty = 1; if (typeof CAM !== 'undefined' && CAM.shot) CAM.cue(null); return true; },
   arrive() { const S = this.S, tr = S.trip; if (tr && !this.cine && !tr.ret) { const k = clamp(tr.w / tr.T, 0, 1) > 0.97 ? 1 : clamp(tr.w / tr.T, 0, 1); for (const m of S.jobs) if (m.to === S.dest) m.k = Math.min(m.k == null ? 1 : m.k, k); }
-    S.loc = S.dest; S.dest = null; S.trip = null; this.leaving = null; this.note(`On station: ${LOCATIONS[S.loc].name}`); this.fill(); this.dirty = 1; },
+    S.loc = S.dest; S.dest = null; S.trip = null; this.leaving = null; this.note(`On station: ${LOCATIONS[S.loc].name}`); this.fill(); this.dirty = 1;
+    if (S.next) { const n = S.next; S.next = null; if (n !== S.loc && LOCATIONS[n]) this.go(n); } },   // a new course was given on the way: on from here
   /* skip the flight: the group is there — and every mission at that place loses the part of its grant that was for the distance */
-  /* turn back (js/nav.js `abort`): before the midpoint, three times the time flown brings the group back to where it left; an order not yet under way is withdrawn and the reaction mass given back */
-  canCancel() { const S = this.S, g = this.leaving; return !!S.dest && !this.cine && !(S.trip && S.trip.ret) && (!g || !g.gone || NAV.phase === 'align' || NAV.phase === 'burn1'); },
-  cancel() {
-    const S = this.S, to0 = S.dest; if (!this.canCancel()) return false; const under = this.leaving && this.leaving.gone, r = under ? NAV.abort() : { T: 0 }; if (!r) return false;
-    if (!r.T) { S.fuel = Math.min(100, S.fuel + this.burn(this.far(to0).au)); S.dest = null; S.trip = null; this.leaving = null; this.note('The order to leave was withdrawn'); this.dirty = 1; return true; }
-    S.trip = { from: S.loc, to: S.loc, t0: NAV.ms, T: r.T, w: 0, ret: { xc: NAV.trip.ret.xc, to0, t00: NAV.trip.t0 } }; S.dest = S.loc; this.leaving = { to: S.loc, t: 1, gone: true }; this.note(`Turning back for ${LOCATIONS[S.loc].name}`); this.dirty = 1; return true;
+  /* **a new course while under way** (js/nav.js `halt`; the user: the places' own buttons, with an 'are you sure'). Not yet under way: the order is withdrawn, the reaction mass
+     given back, and the new one given. Before the midpoint: the group brakes to a stop — the point becomes the place `way` — and sets out from there (`S.next`). Past the
+     midpoint: it goes on to where it is bound and on from there. */
+  canReroute(to) { const S = this.S; return !!S.dest && !this.cine && to !== S.dest && !!LOCATIONS[to] && !LOCATIONS[to].way && !(S.trip && S.trip.ret); },
+  reroute(to) {
+    const S = this.S; if (!S.dest) return this.go(to); if (!this.canReroute(to)) return false; const g = this.leaving, under = !!(g && g.gone), name = LOCATIONS[to].name;
+    if (!under || NAV.phase === 'align') { if (under) NAV.halt(); S.fuel = Math.min(100, S.fuel + this.burn(this.far(S.dest).au)); S.dest = null; S.trip = null; S.next = null; this.leaving = null; this.note('The order to leave was withdrawn'); this.dirty = 1; return to === S.loc ? true : this.go(to); }
+    if (NAV.phase !== 'burn1') { S.next = to; this.note(`Past the midpoint: on to ${name} from there`); this.dirty = 1; return true; }
+    const r = NAV.halt(); if (!r) return false; LOCATIONS.way = S.places.way = { fix: r.stop, name: 'Deep space', gen: true, way: true, born: S.ms, seed: 1 };
+    S.trip = { from: S.loc, to: 'way', t0: NAV.ms, T: r.T, w: 0, ret: true }; S.dest = 'way'; S.next = to; this.leaving = { to: 'way', t: 1, gone: true }; this.note(`A new course: ${name}. The group brakes first`); this.dirty = 1; return true;
   },
+  /* **an ambush on the way** (stage 6): a flight may have one laid for it (one in ten of the short, one in three of the long: `S.trip.amb`, the share of the flight at which it comes).
+     Raiders match the group's burn and try it: munitions and hulls are spent — far more of the hulls with no munitions. Live, the fight is seen for a while (`ambushT`, js/battle.js) */
+  ambush(live) { const S = this.S, dry = S.ammo <= 0; S.ammo = Math.max(0, S.ammo - this.ri(5, 11)); S.hull = Math.max(0, S.hull - (dry ? this.ri(6, 12) : this.ri(1, 4))); S.spares = Math.max(0, S.spares - 2); S.tally.ambush = (S.tally.ambush || 0) + 1;
+    this.note(dry ? 'Ambushed on the way: no munitions, and the raiders had their way' : 'Ambushed on the way: the raiders were driven off'); if (live) this.ambushT = 110; this.dirty = 1; },
+  /* the Covenant shoots when its zone is breached once too often (standing at −25 or under) */
+  hostile(loc) { return !!LOCATIONS[loc] && this.op(loc) === 'watch' && this.S.standing.covenant <= -25; },
   skip() { const S = this.S, tr = NAV.trip, to = S.dest; if (!to) return false; for (const m of S.jobs) if (m.to === to) m.skip = true; if (tr && tr.to === to) NAV.ms = tr.t1; else NAV.ms += this.far(to).days * 864e5 + S.extra; S.extra = 0; jumpTo(to); this.arrive(); this.note('The flight was skipped: no grant for the distance'); return true; },
   /* h hours on station: what the place gives, what the missions here count */
   work(h) {
     const S = this.S, L = LOCATIONS[S.loc], op = this.op(S.loc); if (!L || !(h > 0)) return;
-    if (op === 'mine' && L.raid && S.ammo > 0) { S.ammo = Math.max(0, S.ammo - 0.6 * h); S.spares = Math.max(0, S.spares - 0.1 * h); }   // the raiders try the claim for as long as the group lies there
-    if (op === 'mine' && L.rich > 0 && S.ore < this.HOLD && !(L.raid && S.ammo <= 0)) { const t = Math.min((L.raid ? 12 : 6) * h, this.HOLD - S.ore, L.rich); S.ore += t; L.rich -= t; S.spares = Math.max(0, S.spares - 0.06 * h); if (L.rich <= 0) this.note(`${L.name} is worked out`); }
+    if (op === 'mine' && L.raid && S.ammo > 0) { S.ammo = Math.max(0, S.ammo - 1.5 * h); S.spares = Math.max(0, S.spares - 0.3 * h); }   // the raiders try the claim for as long as the group lies there
+    if (op === 'mine' && L.rich > 0 && S.ore < this.HOLD && !(L.raid && S.ammo <= 0)) { const t = Math.min((L.raid ? 40 : 20) * h, this.HOLD - S.ore, L.rich); S.ore += t; L.rich -= t; S.spares = Math.max(0, S.spares - 0.2 * h); if (L.rich <= 0) this.note(`${L.name} is worked out`); }
     /* **the hulls** (stage 6): a fight wears them — a strike on a base, the raiders at a rich claim; under 25 % the group strikes at half strength. Mended wherever it resupplies (a shipyard three times as fast), paid from the budget */
-    if (op === 'supply' && S.hull < 100) { const add = Math.min((this.isYard(S.loc) ? 6 : 2) * h, 100 - S.hull, S.budget / 1.5); if (add > 0) { S.hull += add; S.budget -= add * 1.5; } }
-    if (op === 'mine' && L.raid && S.ammo > 0) S.hull = Math.max(0, S.hull - 0.08 * h);
-    if (op === 'supply') for (const [k, cost] of [['fuel', 1.6], ['ammo', 1.2], ['spares', 1.0]]) { const add = Math.min(8 * h, 100 - S[k], S.budget / cost); if (add > 0) { S[k] += add; S.budget -= add * cost; } }
-    else if (op === 'strike' && L.hp > 0 && S.ammo > 0) { const k = Math.min(h, S.ammo / 2.4) * (S.hull < 25 ? 0.5 : 1); S.hull = Math.max(0, S.hull - 0.35 * Math.min(h, S.ammo / 2.4)); L.hp -= 5 * k; S.ammo -= 2.4 * k; S.spares = Math.max(0, S.spares - 0.5 * k); if (L.hp <= 0) { L.hp = 0; S.rating += 3; this.note(`${L.name}: the base is destroyed`); this.dirty = 1; } }
+    if (op === 'supply' && S.hull < 100) { const add = Math.min((this.isYard(S.loc) ? 18 : 6) * h, 100 - S.hull, S.budget / 1.5); if (add > 0) { S.hull += add; S.budget -= add * 1.5; } }
+    /* standing: every hour inside the Covenant's zone is held against the group; elsewhere it is slowly forgotten. Once hostile, lying there is a fight */
+    if (op === 'watch') { S.standing.covenant = Math.max(-100, S.standing.covenant - 0.8 * h); if (this.hostile(S.loc) && S.ammo > 0) { S.ammo = Math.max(0, S.ammo - 3 * h); S.hull = Math.max(0, S.hull - 0.8 * h); } } else if (S.standing.covenant < 0) S.standing.covenant = Math.min(0, S.standing.covenant + 0.3 * h);
+    if (op === 'mine' && L.raid && S.ammo > 0) S.hull = Math.max(0, S.hull - 0.25 * h);
+    if (op === 'supply') for (const [k, cost] of [['fuel', 1.6], ['ammo', 1.2], ['spares', 1.0]]) { const add = Math.min(25 * h, 100 - S[k], S.budget / cost); if (add > 0) { S[k] += add; S.budget -= add * cost; } }
+    else if (op === 'strike' && L.hp > 0 && S.ammo > 0) { const k = Math.min(h, S.ammo / 5) * (S.hull < 25 ? 0.5 : 1); S.hull = Math.max(0, S.hull - 0.8 * Math.min(h, S.ammo / 5)); L.hp -= 12 * k; S.ammo -= 5 * k; S.spares = Math.max(0, S.spares - 1.2 * k); if (L.hp <= 0) { L.hp = 0; S.rating += 3; this.note(`${L.name}: the base is destroyed`); this.dirty = 1; } }
     for (const m of S.jobs.slice()) { if (m.to !== S.loc) continue; const T = this.TYPES[m.type];
       if (T.kind === 'destroy') m.got = 100 - (L.hp || 0);
-      else if (T.kind === 'deliver') { const t = Math.min(30 * h, S.ore, m.need - m.got); S.ore -= t; m.got += t; }
+      else if (T.kind === 'deliver') { const t = Math.min(100 * h, S.ore, m.need - m.got); S.ore -= t; m.got += t; }
       else if (!T.ammo || S.ammo > 0) { m.got = Math.min(m.need, m.got + h); if (T.ammo) S.ammo = Math.max(0, S.ammo - T.ammo * h); }
       if (m.got >= m.need - 1e-6) this.finish(m); }
   },
@@ -171,7 +185,7 @@ const SIM = {
     if (fly) S.loc = S.trip.from; else { if (S.dest && LOCATIONS[S.dest]) S.loc = S.dest; S.dest = null; S.trip = null; }
     if (S.loc !== NAV.loc || NAV.phase !== 'orbit') jumpTo(S.loc); this.leaving = null; this.fill();
     { const sec = saved ? (Date.now() - S.seen) / 1000 : 0, a = saved ? this.away(sec) : null; this.summary = sec >= this.TELL ? a : null; }   // played through whatever its length; told only after ten minutes away (the user) S.seen = this.wall = Date.now(); NAV.tour = false; this.wait = this.xoT = 0;
-    if (S.dest && S.trip) { const rt = S.trip.ret; if (rt ? LOCATIONS[rt.to0] && NAV.resume(S.trip.from, rt.to0, rt.t00, NAV.ms, { xc: rt.xc, ms0: S.trip.t0 }) : NAV.resume(S.trip.from, S.dest, S.trip.t0, NAV.ms)) this.leaving = { to: S.dest, t: 1, gone: true }; else { NAV.ms = Math.max(NAV.ms, S.trip.t0 + S.trip.T * 1000); jumpTo(S.dest); this.arrive(); } }
+    if (S.dest && S.trip) { if (!S.trip.ret && NAV.resume(S.trip.from, S.dest, S.trip.t0, NAV.ms)) this.leaving = { to: S.dest, t: 1, gone: true }; else { NAV.ms = Math.max(NAV.ms, S.trip.t0 + S.trip.T * 1000); jumpTo(S.dest); this.arrive(); } }
   },
   /* sec of absence played through: the work on station goes on, the XO (if on) carries on, the grant accrues. Returns what to tell (null: too short to tell) */
   away(sec) {
@@ -180,7 +194,7 @@ const SIM = {
     for (let i = 0; i < 20000 && left > 0; i++) {
       if (S.dest) { const tr = S.trip;
         if (this.cine || !tr) { left -= Math.min(left, 200); NAV.ms += this.far(S.dest).days * 864e5; }
-        else { const rem = Math.max(0, tr.t0 + tr.T * 1000 - NAV.ms) / 1000; if (rem / R > left) { NAV.ms += left * R * 1000; tr.w += left; left = 0; break; } left -= rem / R; tr.w += rem / R; NAV.ms = Math.max(NAV.ms, tr.t0 + tr.T * 1000); }   // still on the way when the player is back: the flight goes on
+        else { const rem = Math.max(0, tr.t0 + tr.T * 1000 - NAV.ms) / 1000, hit = () => { if (tr.amb && !tr.ret && (NAV.ms - tr.t0) / 1000 >= tr.amb * tr.T) { tr.amb = 0; this.ambush(false); } }; if (rem / R > left) { NAV.ms += left * R * 1000; tr.w += left; left = 0; hit(); break; } left -= rem / R; tr.w += rem / R; NAV.ms = Math.max(NAV.ms, tr.t0 + tr.T * 1000); hit(); }   // still on the way when the player is back: the flight goes on
         this.arrive(); trips++; continue; }
       if (S.xo) { const a = this.act(); if (a === 'go' || a === 'accept') continue; if (!a) this.fill(now); }
       const c = S.xo ? Math.min(left, 600) : left; this.work(c * R / 3600); NAV.ms += c * R * 1000; left -= c;
@@ -194,9 +208,10 @@ const SIM = {
     S.budget += this.GRANT * dt / 3600;
     /* leaving: first every ship that is away on an errand flies back to her place (js/work.js `callIn` — the user: not at once, not by magic; seven minutes at most); then, in the dark between two shots, the hours worked go onto the sky's date and the burn is planned */
     if (this.leaving && !this.leaving.gone && typeof WORK !== 'undefined' && WORK.busy() && (this.leaving.t += dt) < 420) { WORK.callIn(); this.leaving.form = true; }
-    else if (this.leaving) { const g = this.leaving; if (g.form) { g.form = false; if (typeof CAM !== 'undefined' && CAM.shot) CAM.cue(null); } g.w = (g.w || 0) + dt; if (!g.gone && (g.w > 0.7 || typeof CAM !== 'undefined' && CAM.fade < 0.1)) { g.gone = true; NAV.ms += S.extra; S.extra = 0; if (typeof WORK !== 'undefined') WORK.recall(true, true); if (NAV.go(g.to)) S.trip = { from: S.loc, to: g.to, t0: NAV.trip.t0, T: (NAV.trip.t1 - NAV.trip.t0) / 1000, w: S.trip ? S.trip.w || 0 : 0 }; else jumpTo(g.to); } }   // the hours worked go onto the sky's date in the dark between two shots
+    else if (this.leaving) { const g = this.leaving; if (g.form) { g.form = false; if (typeof CAM !== 'undefined' && CAM.shot) CAM.cue(null); } g.w = (g.w || 0) + dt; if (!g.gone && (g.w > 1.6 || typeof CAM !== 'undefined' && CAM.fade < 0.1)) { g.gone = true; NAV.ms += S.extra; S.extra = 0; if (typeof WORK !== 'undefined') WORK.recall(true, true); if (NAV.go(g.to)) S.trip = { from: S.loc, to: g.to, t0: NAV.trip.t0, T: (NAV.trip.t1 - NAV.trip.t0) / 1000, w: S.trip ? S.trip.w || 0 : 0, amb: S.trip ? S.trip.amb || 0 : 0 }; else jumpTo(g.to); } }   // the hours worked go onto the sky's date in the dark between two shots
     if (S.dest) { if (S.trip && NAV.trip) S.trip.w = (S.trip.w || 0) + dt; if (this.leaving && this.leaving.gone && NAV.loc === S.dest && NAV.phase === 'orbit') this.arrive(); }
     else { const R = this.rate(); this.work(dt * R / 3600); S.extra += dt * (R - 1) * 1000; if ((this.wait += dt) > 5) { this.wait = 0; this.fill(); } if (S.xo && (this.xoT += dt) > this.XO_WAIT) { this.xoT = 0; this.act(); } }
+    if (this.ambushT > 0) this.ambushT -= dt; { const tr = S.trip; if (S.dest && tr && tr.amb && !tr.ret && NAV.trip && (NAV.phase === 'burn1' || NAV.phase === 'burn2') && (NAV.ms - tr.t0) / 1000 >= tr.amb * tr.T) { tr.amb = 0; this.ambush(true); } }
     SAVE.tick(dt);
   }
 };

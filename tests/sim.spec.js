@@ -18,7 +18,7 @@ test('a place needs no mission: at rocks the holds fill for as long as the group
   await wp.boot({ query: Q });
   const r = await wp.run(() => { const S = SIM.S, k = SIM.spawn('rocks', true), L = LOCATIONS[k]; L.rich = 260; jumpTo(k); S.loc = k; const a = []; for (const h of [1, 5, 20, 40]) { SIM.work(h); a.push(Math.round(S.ore)); }
     const full = { ore: S.ore, rich: L.rich }; S.ore = 150; SIM.work(100); return { op: SIM.op(k), a, full, ore2: S.ore, rich2: L.rich, alive: SIM.alive(k), local: SIM.isLocal(k), set: SETS.kind, spares: S.spares }; });
-  expect(r.op).toBe('mine'); expect(r.local).toBe(true); expect(r.set, 'the rocks are there to be seen').toBe('rocks'); expect(r.a).toEqual([6, 36, 156, 200]); expect(r.full.rich).toBeCloseTo(60, 5);
+  expect(r.op).toBe('mine'); expect(r.local).toBe(true); expect(r.set, 'the rocks are there to be seen').toBe('rocks'); expect(r.a).toEqual([20, 120, 200, 200]); expect(r.full.rich).toBeCloseTo(60, 5);
   expect(r.ore2, 'what was left in the rock').toBeCloseTo(200, 5); expect(r.rich2).toBeCloseTo(10, 5); expect(r.spares).toBeLessThan(100);
 });
 
@@ -26,7 +26,7 @@ test('a supply station fills the tanks while the group stays, paid from the budg
   await wp.boot({ query: Q });
   const r = await wp.run(() => { const S = SIM.S; jumpTo('yard'); S.loc = 'yard'; S.fuel = 40; S.ammo = 60; S.spares = 90; S.budget = 500; SIM.work(2); const a = { fuel: S.fuel, ammo: S.ammo, spares: S.spares, budget: S.budget }; SIM.work(50); const b = { fuel: S.fuel, ammo: S.ammo, spares: S.spares, budget: S.budget };
     S.fuel = 10; S.ammo = 10; S.spares = 10; S.budget = 30; SIM.work(50); return { a, b, poor: { fuel: S.fuel, budget: S.budget }, op: SIM.op('yard') }; });
-  expect(r.op).toBe('supply'); expect(r.a.fuel).toBeCloseTo(56, 5); expect(r.a.ammo).toBeCloseTo(76, 5); expect(r.a.spares).toBeCloseTo(100, 5); expect(r.a.budget).toBeCloseTo(500 - 16 * 1.6 - 16 * 1.2 - 10, 5);
+  expect(r.op).toBe('supply'); expect(r.a.fuel).toBeCloseTo(90, 5); expect(r.a.ammo).toBeCloseTo(100, 5); expect(r.a.spares).toBeCloseTo(100, 5); expect(r.a.budget).toBeCloseTo(500 - 50 * 1.6 - 40 * 1.2 - 10, 5);
   expect(r.b.fuel).toBeCloseTo(100, 5); expect(r.b.ammo).toBeCloseTo(100, 5); expect(r.b.budget).toBeCloseTo(500 - 60 * 1.6 - 40 * 1.2 - 10, 5);
   expect(r.poor.budget, 'the budget is never overdrawn').toBeGreaterThanOrEqual(-1e-9); expect(r.poor.fuel).toBeGreaterThan(10); expect(r.poor.fuel).toBeLessThan(40);
 });
@@ -37,11 +37,11 @@ test('missions: accepted they stay; destroy a base, deliver ore mined elsewhere,
     const acc = ids.map(id => SIM.accept(id)), twice = SIM.accept(ids[0]); SIM.fill(now + 40 * 60000); const kept = S.jobs.length, b0 = S.budget, out = { acc, twice, kept, offersGone: S.offers.every(m => m.until > now + 40 * 60000) };
     jumpTo(P.to); S.loc = P.to; SIM.work(4); out.half = P.got; SIM.work(7); out.patrol = !S.jobs.includes(P); out.g1 = S.budget - b0; out.p1 = P.base + P.far;
     jumpTo(V.to); S.loc = V.to; S.ore = 30; SIM.work(5); out.part = V.got; out.oreLeft = S.ore; S.ore = 100; SIM.work(5); out.deliver = !S.jobs.includes(V); out.ore = S.ore;
-    jumpTo(D.to); S.loc = D.to; const hp0 = LOCATIONS[D.to].hp; SIM.work(10); out.mid = { hp: LOCATIONS[D.to].hp, got: D.got, ammo: S.ammo }; S.ammo = 100; SIM.work(12); out.destroy = !S.jobs.includes(D); out.hp = LOCATIONS[D.to].hp; out.alive = SIM.alive(D.to); out.hp0 = hp0;
+    jumpTo(D.to); S.loc = D.to; const hp0 = LOCATIONS[D.to].hp; SIM.work(4); out.mid = { hp: LOCATIONS[D.to].hp, got: D.got, ammo: S.ammo }; S.ammo = 100; SIM.work(12); out.destroy = !S.jobs.includes(D); out.hp = LOCATIONS[D.to].hp; out.alive = SIM.alive(D.to); out.hp0 = hp0;
     out.done = S.done; out.total = S.budget - b0; out.sum = [D, V, P].reduce((a, m) => a + m.base + m.far, 0); out.log = S.log.map(l => l.s).join(' | '); return out; });
   expect(r.acc).toEqual([true, true, true]); expect(r.twice).toBe(false); expect(r.kept, 'accepted missions do not lapse').toBe(3); expect(r.offersGone).toBe(true);
   expect(r.half).toBe(4); expect(r.patrol).toBe(true); expect(r.g1).toBeCloseTo(r.p1, 5); expect(r.part).toBe(30); expect(r.oreLeft).toBe(0); expect(r.deliver).toBe(true); expect(r.ore).toBe(80);
-  expect(r.hp0).toBe(100); expect(r.mid.hp).toBe(50); expect(r.mid.got).toBe(50); expect(r.mid.ammo).toBeCloseTo(76, 5); expect(r.destroy).toBe(true); expect(r.hp).toBe(0); expect(r.alive).toBe(false);
+  expect(r.hp0).toBe(100); expect(r.mid.hp).toBe(52); expect(r.mid.got).toBe(48); expect(r.mid.ammo).toBeCloseTo(80, 5); expect(r.destroy).toBe(true); expect(r.hp).toBe(0); expect(r.alive).toBe(false);
   expect(r.done).toBe(3); expect(r.total).toBeCloseTo(r.sum, 5); expect(r.log).toContain('the base is destroyed');
 });
 
@@ -128,7 +128,7 @@ test('the clock is one to one by default: a flight is flown as the physics has i
     out.go = SIM.go('moon'); for (let i = 0; i < 4000 && NAV.phase !== 'burn1'; i++) step(0.05); const t0 = NAV.trip.t0; __t.sim(200); out.t = (NAV.ms - t0) / 1000; out.x = NAV.x; out.want = 0.5 * NAV.accel * out.t * out.t / 1000; out.Tg = NAV.trip.Tg; out.trip = S.trip && S.trip.to;
     UI.draw(); out.eta = document.getElementById('job').textContent; out.set = SIM.setRate(1000); out.bad = SIM.setRate(7); const x1 = NAV.x; step(0.05); out.jump = NAV.x - x1; __t.sim(5); out.t2 = (NAV.ms - t0) / 1000;
     for (let i = 0; i < 20 * 200 && S.dest; i++) step(0.05); out.loc = S.loc; out.total = (NAV.ms - t0) / 3600000; out.tripEnd = S.trip; out.k = S.jobs[0].k; out.pay = SIM.pay(S.jobs[0]); UI.tab = 'menu'; UI.key = ''; UI.draw(); out.btn = [...document.querySelectorAll('#board [data-rate]')].map(b => b.textContent + (b.className === 'on' ? '*' : '')); return out; });
-  expect(r.rate).toBe(1); expect(r.nav).toBe(1); expect(r.cine).toBe(false); expect(r.ore, 'a minute at rocks: a tenth of a ton').toBeCloseTo(0.1, 2); expect(r.extra).toBe(0);
+  expect(r.rate).toBe(1); expect(r.nav).toBe(1); expect(r.cine).toBe(false); expect(r.ore, 'a minute at rocks: a third of a ton').toBeCloseTo(1 / 3, 2); expect(r.extra).toBe(0);
   expect(r.go).toBe(true); expect(r.t, 'the date runs with the clock').toBeCloseTo(200, 0); expect(r.x).toBeCloseTo(r.want, 1); expect(r.Tg / 3600).toBeGreaterThan(4); expect(r.trip).toBe('moon'); expect(r.eta).toMatch(/arrives in \d+ h \d\d min/);
   expect(r.set).toBe(true); expect(r.bad).toBe(false); expect(Math.abs(r.jump), 'no leap when the rate changes (a step at ×1000 is 50 s of flight: some 50 km at this speed)').toBeLessThan(80); expect(r.t2).toBeGreaterThan(200 + 4500); expect(r.t2).toBeLessThan(200 + 5600);
   expect(r.loc).toBe('moon'); expect(r.total).toBeGreaterThan(4); expect(r.total).toBeLessThan(6.5); expect(r.tripEnd).toBe(null); expect(r.btn).toEqual(['×1', '×10', '×100', '×1000*']);
@@ -156,22 +156,23 @@ test('a rich claim: raiders about — twice the ore an hour, munitions spent whi
     S.ammo = 0; S.ore = 0; SIM.work(5); out.dry = S.ore; out.gotDry = m.got; out.doingDry = UI.doing(); out.opDry = WORK.opAt(m.to); S.ammo = 50; const b0 = S.budget, st = S.standing.consortium; SIM.work(6); out.done = !S.jobs.includes(m); out.paid = S.budget - b0 > 0; out.st = S.standing.consortium - st;
     out.plain = Object.values(S.places).filter(p => p.set === 'rocks' && !p.raid).length; return out; });
   expect(r.known.length, 'one is always to be had').toBeGreaterThanOrEqual(1); expect(r.known[0]).toEqual([true, true, 'rocks']); expect(r.type).toBe('Guard the miners'); expect(r.sort).toBe('contested'); expect(r.tag).toBe('RICH CLAIM · RAIDERS');
-  expect(r.ore, 'twelve tons an hour').toBeCloseTo(60, 5); expect(r.ammo).toBeCloseTo(100 - 5 * 0.6 - 5 * 0.6, 5); expect(r.got).toBe(5); expect(r.doing).toContain('UNDER GUARD');
+  expect(r.ore, 'forty tons an hour: the holds are full').toBeCloseTo(200, 5); expect(r.ammo).toBeCloseTo(100 - 5 * 1.5 - 5 * 1.5, 5); expect(r.got).toBe(5); expect(r.doing).toContain('UNDER GUARD');
   expect(r.dry, 'no munitions, no mining').toBe(0); expect(r.gotDry).toBe(5); expect(r.doingDry).toContain('OUT OF MUNITIONS'); expect(r.opDry).toBe('idle'); expect(r.done).toBe(true); expect(r.paid).toBe(true); expect(r.st).toBe(3); expect(r.plain, 'plain claims are still found').toBeGreaterThanOrEqual(2);
 });
 
-test('turn back: an order not yet under way is withdrawn; before the midpoint the group stops and comes home in three times what it had flown; past it, no', async ({ wp }) => {
-  test.setTimeout(5 * 60 * 1000);
+test('a new course while under way: asked twice; not yet under way the order is withdrawn; before the midpoint the group brakes to a stop and sets out from there; past it, it goes on from where it was bound', async ({ wp }) => {
+  test.setTimeout(6 * 60 * 1000);
   await wp.boot({ query: '?sim=1&group=corvette' });
-  const r = await wp.run(() => { const S = SIM.S, out = {}; SIM.setRate(100); const f0 = S.fuel; SIM.go('moon'); out.can0 = SIM.canCancel(); out.w = SIM.cancel(); out.back0 = [S.dest, S.fuel === f0, NAV.phase];
-    const far = Object.keys(LOCATIONS).find(k => LOCATIONS[k].body === 'saturn') || 'titan'; out.days = SIM.far(far).days; SIM.go(far); for (let i = 0; i < 4000 && NAV.phase !== 'burn1'; i++) step(0.05); const t0 = NAV.trip.t0; __t.sim(40); const tc = (NAV.ms - t0) / 1000, xc = NAV.x, d0 = NAV.ms;
-    out.can = SIM.canCancel(); out.ok = SIM.cancel(); out.again = SIM.cancel(); out.dest = S.dest === S.loc && S.loc === 'earth'; out.ret = !!(S.trip && S.trip.ret); out.T = S.trip.T; out.tc = tc; let maxX = 0, lit = 0, jump = 0, px = NAV.x, flips = 0, ph = NAV.phase, n = 0;
-    UI.tab = 'menu'; UI.key = ''; UI.draw(); out.job = document.getElementById('job').textContent; out.btn = document.querySelector('[data-act="cancel"]').disabled;
-    for (; n < 20 * 900 && S.dest; n++) { step(0.05); maxX = Math.max(maxX, NAV.x); jump = Math.max(jump, Math.abs(NAV.x - px)); px = NAV.x; if (NAV.phase !== ph) { ph = NAV.phase; if (ph === 'flip') flips++; } if (FLEET.ships[0].S.drive > 0.5) lit++; }
-    out.loc = S.loc; out.nav = [NAV.loc, NAV.phase]; out.maxX = maxX / xc; out.took = (NAV.ms - d0) / 1000 / tc; out.jump = jump / xc; out.flips = flips; out.lit = lit; out.trip = S.trip;
-    SIM.go('moon'); for (let i = 0; i < 40000 && NAV.phase !== 'burn2'; i++) step(0.05); out.late = [SIM.canCancel(), SIM.cancel()]; return out; });
-  expect(r.can0).toBe(true); expect(r.w).toBe(true); expect(r.back0).toEqual([null, true, 'orbit']); expect(r.days, 'Saturn in under three weeks at half a g').toBeLessThan(21); expect(r.days).toBeGreaterThan(8);
-  expect(r.can).toBe(true); expect(r.ok).toBe(true); expect(r.again, 'once').toBe(false); expect(r.dest).toBe(true); expect(r.ret).toBe(true); expect(r.T / r.tc).toBeGreaterThan(3); expect(r.T / r.tc).toBeLessThan(3.1); expect(r.job).toContain('back to'); expect(r.btn).toBe(true);
-  expect(r.loc).toBe('earth'); expect(r.nav).toEqual(['earth', 'orbit']); expect(r.maxX, 'she goes on to twice as far before she stops').toBeCloseTo(2, 1); expect(r.took, 'three times what she had flown').toBeGreaterThan(2.95); expect(r.took).toBeLessThan(3.3); expect(r.jump, 'no leap').toBeLessThan(0.2); expect(r.flips, 'the bows go round once more before the last burn (the first turn began with the order)').toBe(1); expect(r.lit).toBeGreaterThan(100); expect(r.trip).toBe(null);
-  expect(r.late, 'past the midpoint she is already braking').toEqual([false, false]);
+  const r = await wp.run(() => { const S = SIM.S, out = {}; SIM.setRate(100); const f0 = S.fuel; SIM.go('moon'); out.w = SIM.reroute('yard'); out.back0 = [S.dest, Math.abs(f0 - S.fuel - SIM.burn(SIM.far('yard').au)) < 1e-9]; SIM.reroute('earth'); out.home = [S.dest, S.fuel === f0, NAV.phase];
+    const far = 'titan'; out.days = SIM.far(far).days; SIM.go(far); for (let i = 0; i < 4000 && NAV.phase !== 'burn1'; i++) step(0.05); const t0 = NAV.trip.t0; __t.sim(40); const tc = (NAV.ms - t0) / 1000, xc = NAV.x, d0 = NAV.ms;
+    UI.tab = 'places'; UI.key = ''; UI.draw(); const btn = () => document.querySelector('#board button[data-go="moon"]'); out.b1 = btn().textContent; out.hasHome = !!document.querySelector('#board button[data-go="earth"]'); btn().click(); out.dest1 = S.dest; out.b2 = btn().textContent; btn().click();
+    out.dest = S.dest; out.next = S.next; out.way = !!LOCATIONS.way; out.again = SIM.reroute('yard'); UI.draw(); out.job = document.getElementById('job').textContent; out.b3 = btn().textContent; let maxX = 0, jump = 0, px = NAV.x, swing = 0, n = 0; const q = LOCAL.quaternion.clone();
+    for (; n < 20 * 600 && S.dest !== 'moon'; n++) { step(0.05); if (NAV.trip && NAV.trip.ret) { maxX = Math.max(maxX, NAV.x); jump = Math.max(jump, Math.abs(NAV.x - px)); px = NAV.x; } swing = Math.max(swing, q.angleTo(LOCAL.quaternion)); q.copy(LOCAL.quaternion); }
+    out.maxX = maxX / xc; out.took = (NAV.ms - d0) / 1000 / tc; out.jump = jump / xc; out.swing = swing; out.at = [S.loc, NAV.loc, S.dest, S.next]; out.stopErr = vlen(vsub(SOL.orbit('way', NAV.ms).pos, NAV.at.pos)); SIM.setRate(1000);
+    for (let i = 0; i < 20 * 900 && S.dest; i++) step(0.05); out.end = [S.loc, NAV.loc, NAV.phase]; SIM.fill(); out.wayGone = !LOCATIONS.way && !S.places.way;
+    S.fuel = 100; SIM.go('yard'); for (let i = 0; i < 40000 && NAV.phase !== 'burn2'; i++) step(0.05); out.late = SIM.reroute('moon'); out.lateState = [S.dest, S.next]; for (let i = 0; i < 20 * 900 && !(S.loc === 'moon' && !S.dest); i++) step(0.05); out.lateEnd = [S.loc, S.dest, S.next]; return out; });
+  expect(r.w).toBe(true); expect(r.back0, 'the first order withdrawn, the new one given').toEqual(['yard', true]); expect(r.home, 'back where it lies: nothing spent').toEqual([null, true, 'orbit']); expect(r.days, 'Saturn in under three weeks at half a g').toBeLessThan(21);
+  expect(r.b1).toBe('REROUTE'); expect(r.hasHome, 'the place it left is on the list').toBe(true); expect(r.dest1, 'asked twice').toBe('titan'); expect(r.b2).toBe('SURE?'); expect(r.dest).toBe('way'); expect(r.next).toBe('moon'); expect(r.way).toBe(true); expect(r.again).toBe(false); expect(r.job).toContain('braking for a new course, then Lunar orbit'); expect(r.b3).toBe('BOUND');
+  expect(r.maxX, 'she stops at twice as far').toBeCloseTo(2, 1); expect(r.took, 'in as long again as she had flown').toBeGreaterThan(0.95); expect(r.took).toBeLessThan(1.6); expect(r.jump, 'no leap').toBeLessThan(0.2); expect(r.swing, 'the formation never swings').toBeLessThan(0.02); expect(r.at).toEqual(['way', 'way', 'moon', null]); expect(r.stopErr, 'the place is where she stopped').toBeLessThan(1);
+  expect(r.end).toEqual(['moon', 'moon', 'orbit']); expect(r.wayGone, 'the point is forgotten').toBe(true); expect(r.late).toBe(true); expect(r.lateState).toEqual(['yard', 'moon']); expect(r.lateEnd).toEqual(['moon', null, null]);
 });
