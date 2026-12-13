@@ -183,9 +183,9 @@ const SIM = {
   casualties(d) { const S = this.S, n = d * 2; for (let k = Math.floor(n) + (this.rnd() < n % 1 ? 1 : 0); k > 0; k--) { const s = this.pk(S.ships), C = this.CLASS[s.key]; if (C) s.crew = Math.max(Math.round(C.crew * 0.3), s.crew - Math.max(1, Math.round(C.crew * 0.004))); } },
   /* h hours on, wherever the group lies: what is being built, who joins, the crews made up and what they learned; what is said on the radio */
   grow(h, op, hull0) {
-    const S = this.S, q = S.mods.quarters >= 1; if (hull0 - S.hull > 1e-9) this.casualties(hull0 - S.hull);
+    const S = this.S, q = S.mods.quarters >= 1; this.cite(); if (hull0 - S.hull > 1e-9) this.casualties(hull0 - S.hull);
     for (const k in S.mods) if (S.mods[k] > 0 && S.mods[k] < 1) { S.mods[k] = Math.min(1, S.mods[k] + h / this.MODS[k].hours); if (S.mods[k] >= 1) this.note(`The flagship: the ${this.MODS[k].name.toLowerCase()} is finished`); }
-    if (this.isYard(S.loc)) for (const o of S.orders.slice()) if (o.ready <= this.date() && S.ships.length < this.MAXSHIPS) { S.orders = S.orders.filter(x => x !== o); S.ships.push(this.ship(o.key)); this.radio('FLEET YARD', `The ${SHIPS[o.key].name.toLowerCase()} is yours. She has taken her place in the group.`); }
+    if (this.isYard(S.loc)) for (const o of S.orders.slice()) if (o.ready <= this.date() && S.ships.length < this.MAXSHIPS) { S.orders = S.orders.filter(x => x !== o); const s = this.ship(o.key); S.ships.push(s); this.christen(s); this.radio('FLEET YARD', `The ${SHIPS[o.key].name.toLowerCase()} ${s.name} is yours. She takes her place in the group.`); }
     if (op === 'supply') for (const s of S.ships) { const C = this.CLASS[s.key]; if (!C || s.crew >= C.crew) continue; const add = Math.min(C.crew - s.crew, Math.ceil(C.crew * 0.03 * (q ? 2 : 1) * h), Math.floor(S.budget / 0.5)); if (add > 0) { s.crew += add; S.budget -= add * 0.5; } }
     const L = LOCATIONS[S.loc], learn = (op === 'strike' && L.hp > 0 && S.ammo > 0 ? 0.6 : op === 'mine' && L.raid && S.ammo > 0 ? 0.3 : 0) + (S.jobs.some(m => m.type === 'drill' && m.to === S.loc) && S.ammo > 0 ? 1 : 0);
     if (learn) for (const s of S.ships) s.xp = Math.min(100, s.xp + learn * h * (q ? 1.25 : 1));
@@ -194,6 +194,37 @@ const SIM = {
     if (cov !== !!T.cov) { T.cov = cov; this.radio('THE COVENANT', cov ? 'You were warned. Our zones are closed to you, and we will keep them so.' : 'The Watch has let it rest. Keep your distance and we keep ours.'); }
     if (con !== !!T.con) { T.con = con; if (con) this.radio('HALDEN-VEY', 'You have been good for business. Our cutters will stand by you at the claims.'); }
   },
+  /* ===== stage 8: looks =====
+     Paint is the group's (`S.paint`: scheme, camo, stripe) unless a ship has her own (`s.paint`). Every ship has a hull number and a name (`s.no`, `s.name`; ships have
+     names — crews do not). **Citations** (`AWARDS`; `S.awards`: when each was earned) are given for what the group has done, told on the radio, worn on the hulls as
+     ribbons, and each opens a scheme, a camouflage or a stripe. Paint costs nothing and is done anywhere. */
+  SCHEMES: { grey: { name: 'Fleet gray', c: [0xc3c8ce, 0x9199a2, 0xaab0b7], camo: [0x6f7780, 0x3f454c] }, white: { name: 'Survey white', c: [0xe4e6e8, 0xb9bfc6, 0xd2d6da], camo: [0x9aa3ad, 0x5d6670], need: 'ten' },
+    navy: { name: 'Deep navy', c: [0x4a5a70, 0x34404f, 0x55657a], camo: [0x26303c, 0x7d8894], dark: 1, need: 'rating' }, rust: { name: 'Mars ocher', c: [0xa8795a, 0x7a5642, 0x96684c], camo: [0x5c3d30, 0xc9a583], need: 'ore' },
+    olive: { name: 'Belt drab', c: [0x7b8068, 0x5a5f4c, 0x6c715b], camo: [0x3e4234, 0xa3a78c], need: 'guard' }, black: { name: 'Night', c: [0x3a3d42, 0x2a2c30, 0x44474c], camo: [0x1b1c1f, 0x63676d], dark: 1, need: 'bases' } },
+  CAMOS: { none: { name: 'None' }, splinter: { name: 'Splinter', need: 'base' }, dazzle: { name: 'Dazzle', need: 'ambush' }, blotch: { name: 'Blotch', need: 'fifty' } },
+  STRIPES: { blue: { name: 'Blue', c: 0x1d4a8c }, white: { name: 'White', c: 0xe8e8e8 }, red: { name: 'Red', c: 0x9c2a22, need: 'first' }, green: { name: 'Green', c: 0x2f7d4a, need: 'convoy' }, yellow: { name: 'Yellow', c: 0xd6a21e, need: 'full' }, black: { name: 'Black', c: 0x1a1c1f, need: 'bases' } },
+  AWARDS: { first: { name: 'First mission', text: 'One mission done.', col: ['#9c2a22', '#e8e8e8'], test: S => S.done >= 1 }, ten: { name: 'Ten missions', text: 'Ten missions done.', col: ['#e8e8e8', '#1d4a8c'], test: S => S.done >= 10 },
+    fifty: { name: 'Fifty missions', text: 'Fifty missions done.', col: ['#d6a21e', '#1d4a8c'], test: S => S.done >= 50 }, base: { name: 'Base breaker', text: 'A raiders\' base destroyed.', col: ['#1a1c1f', '#9c2a22'], test: S => (S.tally.destroy || 0) >= 1 },
+    bases: { name: 'Scourge of the raiders', text: 'Five bases destroyed.', col: ['#1a1c1f', '#d6a21e'], test: S => (S.tally.destroy || 0) >= 5 }, ambush: { name: 'Came through', text: 'Ambushed on a flight, and came through.', col: ['#9c2a22', '#d6a21e'], test: S => (S.tally.ambush || 0) >= 1 },
+    rating: { name: 'In good standing', text: 'A rating of 20.', col: ['#1d4a8c', '#d6a21e'], test: S => S.rating >= 20 }, ore: { name: 'Ore run', text: 'Five ore deliveries.', col: ['#a8795a', '#e8e8e8'], test: S => (S.tally.deliver || 0) >= 5 },
+    guard: { name: 'Claim guard', text: 'The miners guarded three times.', col: ['#7b8068', '#d6a21e'], test: S => (S.tally.guard || 0) >= 3 }, convoy: { name: 'Lane keeper', text: 'Three convoys escorted.', col: ['#2f7d4a', '#e8e8e8'], test: S => (S.tally.convoy || 0) >= 3 },
+    full: { name: 'Full strength', text: 'Ten ships in the group.', col: ['#d6a21e', '#1a1c1f'], test: S => S.ships.length >= 10 } },
+  NAMES: { flag: ['Meridian', 'Equinox', 'Solstice', 'Zenith', 'Horizon', 'Perihelion'],
+    war: ['Resolute', 'Steadfast', 'Vigilant', 'Dauntless', 'Intrepid', 'Valiant', 'Tenacious', 'Undaunted', 'Relentless', 'Stalwart', 'Defiant', 'Constant', 'Ardent', 'Fearless', 'Unbroken', 'Watchful', 'Forthright', 'Enduring'],
+    aux: ['Yukon', 'Danube', 'Mekong', 'Zambezi', 'Orinoco', 'Volga', 'Murray', 'Tagus', 'Indus', 'Parana', 'Yenisei', 'Limpopo'] },
+  has(K, k) { const o = this[K][k]; return !!o && (!o.need || !!this.S.awards[o.need]); },
+  /* what a citation opens, in words */
+  gives(k) { const out = []; for (const [K, w] of [['SCHEMES', 'scheme'], ['CAMOS', 'camouflage'], ['STRIPES', 'stripe']]) for (const o in this[K]) if (this[K][o].need === k) out.push(`the ${this[K][o].name.toLowerCase()} ${w}`); return out.join(', '); },
+  paintOf(i) { const S = this.S, s = S.ships[i]; return s && s.paint || S.paint; },
+  /* i: a ship's index, or null — the whole group */
+  setPaint(i, f, v) { const S = this.S, K = { scheme: 'SCHEMES', camo: 'CAMOS', stripe: 'STRIPES' }[f]; if (!K || !this.has(K, v)) return false; if (i == null) S.paint[f] = v; else { const s = S.ships[i]; if (!s) return false; if (!s.paint) s.paint = Object.assign({}, S.paint); s.paint[f] = v; } this.dirty = 1; return true; },
+  unpaint(i) { const s = this.S.ships[i]; if (!s || !s.paint) return false; s.paint = null; this.dirty = 1; return true; },
+  names(s) { return this.NAMES[s.key === 'flagship' ? 'flag' : (this.CLASS[s.key] || {}).fp ? 'war' : 'aux']; },
+  /* a hull number and a name for a ship that has none */
+  christen(s) { const S = this.S, used = new Set(S.ships.map(x => x.name)); if (!s.no) s.no = S.nextNo = (S.nextNo || 100) + 1; if (!s.name) s.name = this.names(s).find(n => !used.has(n)) || 'Hull ' + s.no; return s; },
+  /* no keys in Wallpaper Engine: the next name of her kind not taken */
+  rename(i) { const S = this.S, s = S.ships[i]; if (!s) return false; const L = this.names(s), used = new Set(S.ships.map(x => x.name)), at = L.indexOf(s.name); for (let k = 1; k <= L.length; k++) { const nm = L[(at + k) % L.length]; if (!used.has(nm)) { s.name = nm; this.dirty = 1; return true; } } return false; },
+  cite() { const S = this.S; for (const k in this.AWARDS) if (!S.awards[k] && this.AWARDS[k].test(S)) { S.awards[k] = Date.now(); const g = this.gives(k); this.radio('EARTH COMMAND', `Task Force 7 is cited: ${this.AWARDS[k].name}.${g ? ' Yours to paint: ' + g + '.' : ''}`); } },
   skip() { const S = this.S, tr = NAV.trip, to = S.dest; if (!to) return false; for (const m of S.jobs) if (m.to === to) m.skip = true; if (tr && tr.to === to) NAV.ms = tr.t1; else NAV.ms += this.far(to).days * 864e5 + S.extra; S.extra = 0; jumpTo(to); this.arrive(); this.note('The flight was skipped: no grant for the distance'); return true; },
   /* h hours on station: what the place gives, what the missions here count */
   work(h) {
@@ -214,7 +245,7 @@ const SIM = {
       if (m.got >= m.need - 1e-6) this.finish(m); }
     this.grow(h, op, hull0);
   },
-  finish(m) { const S = this.S, T = this.TYPES[m.type], p = this.pay(m); S.jobs = S.jobs.filter(o => o !== m); S.budget += p; S.done++; S.rating += T.kind === 'destroy' ? 3 : 1; S.tally[m.type] = (S.tally[m.type] || 0) + 1; if (T.who) S.standing[T.who] = clamp(S.standing[T.who] + (T.who === 'covenant' ? -1 : 3), -100, 100);
+  finish(m) { const S = this.S, T = this.TYPES[m.type], p = this.pay(m); S.jobs = S.jobs.filter(o => o !== m); S.budget += p; S.done++; S.rating += T.kind === 'destroy' ? 3 : 1; S.tally[m.type] = (S.tally[m.type] || 0) + 1; this.cite(); if (T.who) S.standing[T.who] = clamp(S.standing[T.who] + (T.who === 'covenant' ? -1 : 3), -100, 100);
     this.note(`${T.name} done: +${p} to the budget` + (m.skip ? ' (no grant for the distance)' : '')); this.dirty = 1; },
   note(s) { const L = this.S.log; L.unshift({ t: Date.now(), s }); if (L.length > 30) L.length = 30; },
   /* ---- the XO: one decision. Returns what he did ('go', 'stay', 'accept', null) ---- */
@@ -232,10 +263,12 @@ const SIM = {
   },
   /* a new game, or the saved one; the time away played through */
   init(saved) {
+    const again = !!saved && saved === this.S;   // the same game after a pause of the page: a card not yet read stays
     this.S = saved && saved.v === this.V ? saved : this.fresh(); const S = this.S; for (const k in S.places) LOCATIONS[k] = S.places[k];
     if (!S.ships) S.ships = (typeof GROUP !== 'undefined' ? GROUP : []).map(k => this.ship(k)); if (!S.orders) S.orders = []; if (!S.mods) S.mods = {};
     /* a save of the first design of stage 7 (guns or missiles for the whole ship, marks): read as the new one */
     for (const s of S.ships) { if (!s.fit) s.fit = s.arm === 'missiles' ? ['missiles', 'missiles', 'missiles'] : [null, null, null]; if (!s.up) s.up = s.lvl ? { battery: s.lvl } : {}; delete s.arm; delete s.lvl; }
+    if (!S.paint) S.paint = { scheme: 'grey', camo: 'none', stripe: 'blue' }; if (!S.awards) S.awards = {}; for (const s of S.ships) this.christen(s);
     if (!(S.fp0 > 0)) S.fp0 = this.fp() || 1; if (!this.ACC) this.ACC = NAV.accel; NAV.accel = this.ACC * this.thrust();
     if (!(S.hull >= 0)) S.hull = 100; S.rate = this.RATES.includes(S.rate) ? S.rate : 1; if (S.trip === undefined) S.trip = null; NAV.rate = this.cine ? 0 : S.rate;
     if (!LOCATIONS[S.loc]) S.loc = NAV.loc; if (S.ms > 0) NAV.ms = S.ms + S.extra; else S.ms = NAV.ms; S.extra = 0;
@@ -244,7 +277,7 @@ const SIM = {
     if (S.loc !== NAV.loc || NAV.phase !== 'orbit') jumpTo(S.loc); this.leaving = null; this.fill();
     /* the user: after a long break Earth says so */
     if (saved && Date.now() - S.seen >= 24 * 3600e3) this.radio('EARTH COMMAND', `Task Force 7, this is Earth. Nothing has been heard from you for ${Math.max(1, Math.round((Date.now() - S.seen) / 864e5))} day${Date.now() - S.seen >= 1.5 * 864e5 ? 's' : ''}. Report your state.`);
-    { const sec = saved ? (Date.now() - S.seen) / 1000 : 0, a = saved ? this.away(sec) : null; this.summary = sec >= this.TELL ? a : null; }   // played through whatever its length; told only after ten minutes away (the user)
+    { const sec = saved ? (Date.now() - S.seen) / 1000 : 0, a = saved ? this.away(sec) : null; this.summary = sec >= this.TELL ? a : again ? this.summary : null; }   // played through whatever its length; told only after ten minutes away (the user)
     S.seen = this.wall = Date.now(); NAV.tour = false; this.wait = this.xoT = 0;
     if (S.dest && S.trip) { if (!S.trip.ret && NAV.resume(S.trip.from, S.dest, S.trip.t0, NAV.ms)) this.leaving = { to: S.dest, t: 1, gone: true }; else { NAV.ms = Math.max(NAV.ms, S.trip.t0 + S.trip.T * 1000); jumpTo(S.dest); this.arrive(); } }
   },
@@ -265,7 +298,7 @@ const SIM = {
   },
   update(dt) {
     const S = this.S; if (!S || !this.on) return; S.ms = NAV.ms;
-    { const now = Date.now(); if (!this.cine && this.wall && now - this.wall > 120000) { S.seen = this.wall; this.init(S); return; } this.wall = now; }   // the wallpaper was paused (a game on the screen, the PC asleep): that time is played through as time away
+    { const now = Date.now(); if (!this.cine && this.wall && now - this.wall > 30000) { S.seen = this.wall; this.init(S); return; } this.wall = now; }   // the wallpaper was paused (a game on the screen, the PC asleep): that time is played through as time away
     S.budget += this.GRANT * dt / 3600;
     /* leaving: first every ship that is away on an errand flies back to her place (js/work.js `callIn` — the user: not at once, not by magic; seven minutes at most); then, in the dark between two shots, the hours worked go onto the sky's date and the burn is planned */
     if (this.leaving && !this.leaving.gone && typeof WORK !== 'undefined' && WORK.busy() && (this.leaving.t += dt) < 420) { WORK.callIn(); this.leaving.form = true; }

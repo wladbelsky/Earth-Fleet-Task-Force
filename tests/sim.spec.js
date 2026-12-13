@@ -176,3 +176,15 @@ test('a new course while under way: asked twice; not yet under way the order is 
   expect(r.maxX, 'she stops at twice as far').toBeCloseTo(2, 1); expect(r.took, 'in as long again as she had flown').toBeGreaterThan(0.95); expect(r.took).toBeLessThan(1.6); expect(r.jump, 'no leap').toBeLessThan(0.2); expect(r.swing, 'the formation never swings').toBeLessThan(0.02); expect(r.at).toEqual(['way', 'way', 'moon', null]); expect(r.stopErr, 'the place is where she stopped').toBeLessThan(1);
   expect(r.end).toEqual(['moon', 'moon', 'orbit']); expect(r.wayGone, 'the point is forgotten').toBe(true); expect(r.late).toBe(true); expect(r.lateState).toEqual(['yard', 'moon']); expect(r.lateEnd).toEqual(['moon', null, null]);
 });
+
+/* the user, 2026-12-16: back after 47 minutes the camera went mad and the card would not go — the game was begun anew on every frame (the clock of the last frame was never set) */
+test('a pause of the page is played through once: the card can be dismissed, the game is not begun again on every frame; a hidden tab loses no time', async ({ wp }) => {
+  await wp.boot({ query: '?sim=1' });
+  const r = await wp.run(() => { let n = 0; const init0 = SIM.init; SIM.init = function (s) { n++; return init0.call(this, s); }; const S = SIM.S, out = {}; __t.sim(1); out.cine = SIM.cine; const b0 = S.budget;
+    SIM.wall = Date.now() - 47 * 60e3; __t.sim(0.5); out.first = n; out.card = !!SIM.summary && SIM.summary.hours; out.grant = S.budget - b0; SIM.summary = null; __t.sim(2); out.after = n; out.gone = SIM.summary === null; out.same = SIM.S === S;
+    /* a flight goes on while the tab is hidden */
+    SIM.go('moon'); for (let i = 0; i < 20 * 600 && !NAV.trip; i++) step(0.05); __t.sim(5); const x0 = NAV.x, ms0 = NAV.ms; SIM.wall = Date.now() - 40 * 60e3; __t.sim(0.5); out.flew = [NAV.x > x0, Math.round((NAV.ms - ms0) / 60e3), !!NAV.trip, S.dest];
+    SIM.summary = { hours: 3 }; SIM.wall = Date.now() - 60e3; __t.sim(0.5); out.kept = !!SIM.summary; out.inits = n; return out; });
+  expect(r.cine).toBe(false); expect(r.first, 'played through once').toBe(1); expect(r.card).toBeCloseTo(47 / 60, 1); expect(r.grant).toBeGreaterThan(40); expect(r.after, 'and not again').toBe(1); expect(r.gone, 'the card stays dismissed').toBe(true); expect(r.same).toBe(true);
+  expect(r.flew[0], 'the flight went on meanwhile').toBe(true); expect(r.flew[1]).toBeGreaterThanOrEqual(39); expect(r.flew[1]).toBeLessThan(42); expect(r.flew[2]).toBe(true); expect(r.flew[3]).toBe('moon'); expect(r.kept, 'a short pause does not take an unread card away').toBe(true); expect(r.inits).toBe(3);
+});

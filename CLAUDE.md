@@ -18,7 +18,7 @@ are game objects drawn for the look.
 set the mood — no names, ships, factions, logos, slang or recognisable silhouettes. **Real planets and moons, yes**;
 every station, ship, faction and company is our own.
 
-Status: **stages 1–7 done, committed and pushed (2026-12-15; stage 7 in its second design). Stage 8 (looks) next.**
+Status: **stages 1–8 done, committed and pushed (2026-12-15). Stage 9 (finish) under way.**
 
 ## Plan (stages) — keep this list, it is the source of truth
 **Stop rule: after each stage show the screenshots and STOP. Move to the next stage only when the user says so.**
@@ -47,7 +47,7 @@ is finished.
 7. **The group grows**: requests for ships, refits, flagship modules, crew numbers, radio messages. **No light-lag on the
    radio** (the user, 2026-12-14: "we will not do the delay"). **When the radio is made: if the player comes back after
    a long break (24 h or more), a message from Earth says so** — the group has been out of touch a long time, and so on.
-8. **Looks**: paint schemes, camouflage, hull numbers and ship names, rewards.
+8. **Looks**: paint schemes, camouflage, hull numbers and ship names, rewards. — **done** (the user: "push and the next stage").
 9. **Finish**: WE properties, README, preview, soak test for leaks, frame times on both PCs.
 10. **The app** (the user, 2026-12-14): the wallpaper installed and run as an application of its own (Pit Wall's way:
     a manifest and `sw.js`), outside Wallpaper Engine.
@@ -506,7 +506,7 @@ asked for this one (2026-12-14), which replaces it:
   and Mars weeks. `NAV.rate` > 0 makes the flight's plan even (x = a·t²/2 as flown, `H` = Tg/2/rate, n = 2, `tr.k` 0);
   `NAV.setRate` re-times a flight under way without a leap. **A flight is saved and taken up again** (`S.trip` = from,
   to, t0, T; `NAV.resume`): time away is flown at the rate, and only a flight that is over by then ends at its place.
-  **A pause of the wallpaper** (two minutes and more between frames: a game on the screen, the PC asleep) is played
+  **A pause of the wallpaper** (thirty seconds and more between frames — it was two minutes; the user, 2026-12-16: a hidden tab must lose no time, the wallpaper lives in the background: a game on the screen, the PC asleep) is played
   through as time away (`SIM.wall`). Offers stand 16–48 hours of the game. The job card says when the group arrives.
   **Speeding the clock divides the grant for the distance** (the user): `m.k` = the real seconds the flight to a
   mission's place took over the game's (`S.trip.w` / `T`; 1 at ×1, 0.01 at ×100), set on arrival, in `pay`. The
@@ -687,6 +687,27 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - `tests/group.spec.js`; sheets `-g "group (tab|upgrade|flagship|join|modules)"`. Not done: ranks; the tactical overlay;
   ships lost for good; the yard's dock does not open for the ship that leaves it (she starts beside it).
 
+## Looks (`js/hull.js`, `js/group.js` `DECAL`, the PAINT tab) — stage 8
+- **Paint is in the shader, not in the geometry.** A painted face carries in `aKit`'s fourth number which of the fleet's
+  paints it has (`HULL.slots`: 1 hull, 2 the darker hull, 3 plates, 4 the stripe; found by its colour as it is written).
+  A ship's uniforms give each its colour (`c1`…`c4` — the fleet's own until a scheme is chosen, so nothing else changed),
+  and a **camouflage** lays two tones (`cc`, `cd`) over the first three by a pattern in the hull's own space (`pat`:
+  splinter, dazzle, blotch). No shader is made by repainting; `GROW.paint` sets the uniforms.
+- **The game** (js/sim.js): `S.paint` (scheme, camo, stripe) is the group's; a ship may have her own (`s.paint`). Six
+  schemes, three camouflages, six stripes (`SCHEMES`, `CAMOS`, `STRIPES`). Paint costs nothing, anywhere. The flagship's
+  boats wear the group's.
+- **Hull numbers and names** (`s.no` from 101 by joining, `s.name` from `NAMES`: the flagship's, the warships', the
+  auxiliaries' — rivers; ships have names, crews do not). No keys in Wallpaper Engine: NEXT NAME takes the next one free.
+  On the hull: **one canvas and one material for the whole group** (`DECAL`: ten rows, a row a ship), a quad on each
+  flank showing her row, laid where rays from the side find her forward flank flat enough (three sizes tried).
+- **Citations** (`AWARDS`, `S.awards`; "rewards" of the plan): eleven, for what the group has done (missions, bases,
+  an ambush, the rating, ore, guards, convoys, ten ships); told on the radio by Earth, **worn as ribbons** beside the
+  name on every hull, and each opens a scheme, a camouflage or a stripe.
+- The PAINT tab: the whole group or one ship picked (the camera goes to her), then scheme / camouflage / stripe; the
+  citations listed under the list. Sheets `-g paint`.
+- Not done: text only on the two flanks (in shadow it is not read); no free typing of a name; the showroom has no paint
+  buttons; station and faction hulls are never repainted.
+
 ## The route map (`js/chart.js`) — stage 3
 - A 2-D canvas in a corner (`#chart`; the property `routemap`, `?map=0`), drawn four times a second: looking down on
   the ecliptic, the orbits, the bodies on the game's date, **the trajectory as it will be flown** (each point on the
@@ -757,7 +778,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 | `js/work.js` | `WORK`: the flagship's boats at work (`span`, `init`, `home` / `ship` / `station` / `rock` / `picket` / `miner` / `wreck`, `opAt`, `scene`, `sortie`, `path` / `fly`, `aboard`, `recall`, `send` / `errand` / `move`, `guest` / `others`, `update`, `subjects`) |
 | `js/audio.js` | `AUD`: the music's level, beats and the latch `armed` (`feed`, `beat`, `update`, `stood`, `demoFrame`) |
 | `js/battle.js` | `BATTLE`: the fight on the screen (`init`, `kindAt`, `flash`, `shot`, `missile`, `foes`, `update`) |
-| `js/group.js` | `GROW`: the game's group on the screen — ships that join, refits, the flagship's modules (`update`, `make`) |
+| `js/group.js` | `GROW`: the game's group on the screen — ships that join, refits, the flagship's modules, paint (`init`, `update`, `join`, `paint`, `make`); `DECAL`: numbers, names and ribbons on the hulls |
 | `js/chart.js` | `CHART`: the route map (`init`, `show`, `size`, `tick`, `orbit`, `line`, `draw`) |
 | `js/showroom.js`, `showroom.html` | `SHOW`: one ship — or a station — in the light of space, buttons and URL parameters |
 | `js/camera.js` | `LOCAL`, `CAM` (`init`, `resize`, `setMode`, `frame`, `subjects`, `all`, `update`, `cine` / `watch` / `cue` / `next` / `look` / `aim` / `free` / `clip` / `dist`, `iso` / `isoTilt`, `place`, `local`, `focus`) |
@@ -814,7 +835,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=66`.
+  (WE's CEF caches aggressively). Current: `v=69`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

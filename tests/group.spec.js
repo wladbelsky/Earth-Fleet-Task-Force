@@ -49,8 +49,8 @@ test('a ship picked: her mounts refitted by the group, her systems improved, the
   expect(r.up).toEqual([true, true, true, false]); expect(r.lvl).toBe(3); expect(r.costs).toBe(true); expect(r.p1).toBe(true);
   expect(r.drive[0]).toBe(true); expect(r.drive[1], 'a little more thrust for the whole group').toBeCloseTo(1.01, 6); expect(r.drive[2]).toBe(true); expect(r.no).toEqual([false, false, false]); expect(r.armour).toBe(true); expect(r.pumps).toBe(true);
   expect(r.hold, 'the camera is held on her').toBe(true); expect(r.cam).toBe(true); expect(r.free).toBe(true);
-  expect(r.card1).toContain('DESTROYER'); expect(r.card1).toContain('WEAPONS'); expect(r.card1).toContain('MIDSHIPS'); expect(r.card1).toContain('Main battery ●●●'); expect(r.card1).not.toContain('Reaction-mass bunker');
-  expect(r.card0).toContain('FLAGSHIP'); expect(r.card0).toContain('Reaction-mass bunker'); expect(r.cardB).toContain('ASK THE COMMAND'); expect((r.card0 + r.card1 + r.cardB).toLowerCase()).not.toMatch(/money|credits|\$/);
+  expect(r.card1).toContain('Destroyer 102'); expect(r.card1).toContain('WEAPONS'); expect(r.card1).toContain('MIDSHIPS'); expect(r.card1).toContain('Main battery ●●●'); expect(r.card1).not.toContain('Reaction-mass bunker');
+  expect(r.card0).toContain('MERIDIAN'); expect(r.card0).toContain('Reaction-mass bunker'); expect(r.cardB).toContain('ASK THE COMMAND'); expect((r.card0 + r.card1 + r.cardB).toLowerCase()).not.toMatch(/money|credits|\$/);
   expect(r.build).toEqual([true, false, true]); expect(r.frame, 'two frames under her hull').toBe(2); expect(r.half[0]).toBeCloseTo(0.5, 2); expect(r.half[1]).toBeCloseTo(0.667, 2); expect(r.done).toEqual([1, 1]); expect(r.built, 'the frame gives way to the thing').toBe(true); expect(r.below, 'under the hull (its hangers reach a metre into the plating)').toBeLessThanOrEqual(r.hullBottom + 1.5);
   expect(r.burn[1], 'the bunker: a quarter less').toBeLessThan(r.burn[0]); expect(r.ore1, 'the ore works').toBeCloseTo(25, 5); expect(r.ore2, 'and a second mining ship').toBeCloseTo(37.5, 5);
   expect(r.lost, 'crews fall with the hulls').toBeGreaterThan(3); expect(r.hull).toBeLessThan(97); expect(Math.min(...r.xp), 'they learn in a fight').toBeGreaterThan(3); expect(r.back, 'made up where the group resupplies').toBe(0); expect(r.paidCrew).toBe(true);
@@ -58,4 +58,31 @@ test('a ship picked: her mounts refitted by the group, her systems improved, the
   const b = await wp.run(() => { __t.sim(0.3); const D = FLEET.ships[1], s = SIM.S.ships; return { from: SIM.S.log.find(l => l.from === 'EARTH COMMAND'), mods: FLEET.ships[0].S.group.children.filter(o => /^module/.test(o.name)).length, fit: s[1].fit.join(), model: [0, 1, 2].map(g => D.S.roleOf(g)).join(), old: [s[2].fit.join(), s[2].up.battery, 'arm' in s[2]], accel: NAV.accel / SIM.ACC, log: document.getElementById('log').textContent }; });
   expect(b.from.s).toContain('Nothing has been heard from you for 2 days'); expect(b.mods, 'the modules come back with the save').toBe(2); expect(b.fit).toBe('missiles,pd,guns'); expect(b.model, 'and the mounts as they were refitted').toBe('missiles,pd,guns');
   expect(b.old, 'a save of the first design is read').toEqual(['missiles,missiles,missiles', 2, false]); expect(b.accel).toBeCloseTo(1.01, 6); expect(b.log).toContain('EARTH COMMAND');
+});
+
+// stage 8: looks
+test('paint by scheme, camouflage and stripe for the group or one ship; hull numbers and names; citations that open paints and are told on the radio', async ({ wp }) => {
+  test.setTimeout(6 * 60 * 1000);
+  await wp.boot({ query: '?sim=1&pace=0.3' });
+  const r = await wp.run(() => { const S = SIM.S, out = {}, hex = (sh, k) => sh.S.U[k].value.getHex(), H = h => new THREE.Color(h).getHex(), D = FLEET.ships[1]; __t.sim(0.3);
+    out.names = S.ships.map(s => s.name); out.nos = S.ships.map(s => s.no); out.first = [hex(D, 'c1') === H(FLEET_PAL.hull), hex(D, 'c4') === H(FLEET_PAL.accent), D.S.U.pat.value];
+    const kit = D.S.group.children.find(o => o.name === 'hull').geometry.attributes.aKit, n = [0, 0, 0, 0, 0]; for (let i = 0; i < kit.count; i++) if (kit.getZ(i) === 0 || kit.getZ(i) === 6) n[Math.round(kit.getW(i))]++; out.slots = n.map(v => v > 0);
+    out.locked = [SIM.setPaint(null, 'scheme', 'navy'), SIM.setPaint(null, 'stripe', 'red'), SIM.setPaint(null, 'stripe', 'white')]; __t.sim(0.2); out.white = hex(D, 'c4') === H(SIM.STRIPES.white.c);
+    S.done = 1; SIM.cite(); out.cited = [!!S.awards.first, S.log[0].from, S.log[0].s]; SIM.cite(); out.once = S.log.filter(l => /First mission/.test(l.s)).length; out.red = SIM.setPaint(null, 'stripe', 'red'); __t.sim(0.2); out.redOn = [hex(D, 'c4') === H(SIM.STRIPES.red.c), WORK.craft[0].S.U.c4.value.getHex() === H(SIM.STRIPES.red.c)];
+    for (const k in SIM.AWARDS) S.awards[k] = 1; out.own = [SIM.setPaint(2, 'scheme', 'rust'), SIM.setPaint(2, 'camo', 'blotch'), SIM.setPaint(2, 'camo', 'tartan')]; __t.sim(0.2); out.two = [hex(FLEET.ships[2], 'c1') === H(SIM.SCHEMES.rust.c[0]), FLEET.ships[2].S.U.pat.value, hex(D, 'c1') === H(FLEET_PAL.hull), D.S.U.pat.value];
+    UI.tab = 'group'; UI.sub = 'paint'; UI.pp = null; UI.key = ''; UI.draw(); out.list = document.getElementById('board').textContent; UI.pp = 2; UI.key = ''; UI.draw(); out.card = document.getElementById('board').textContent; out.hold = CAM.hold === FLEET.ships[2];
+    out.back = SIM.unpaint(2); __t.sim(0.2); out.grey = hex(FLEET.ships[2], 'c1') === H(FLEET_PAL.hull);
+    const n0 = S.ships[1].name; out.ren = SIM.rename(1); out.newName = S.ships[1].name !== n0 && new Set(S.ships.map(s => s.name)).size === S.ships.length;
+    /* on the hulls */
+    __t.sim(0.2); out.decals = FLEET.ships.map(sh => sh.decals.length); out.flat = FLEET.ships.every(sh => sh.decals.every(d => Math.abs(d.matrix.elements[10]) > 0.7)); const px = DECAL.g.getImageData(0, 0, 1024, 96).data; let ink = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 128) ink++; out.ink = ink; out.oneMat = FLEET.ships.every(sh => sh.decals.every(d => d.material === DECAL.mat));
+    const j = SIM.christen(SIM.ship('frigate')); out.joined = [j.no, typeof j.name];
+    SIM.setPaint(null, 'scheme', 'navy'); SAVE.write(); return out; });
+  expect(new Set(r.names).size, 'every ship her own name').toBe(7); expect(r.names[0]).toBe('Meridian'); expect(r.nos).toEqual([101, 102, 103, 104, 105, 106, 107]); expect(r.first, 'the fleet\'s own paint until a scheme is chosen').toEqual([true, true, 0]); expect(r.slots, 'faces of each paint on a hull').toEqual([true, true, true, true, true]);
+  expect(r.locked, 'what a citation opens is shut until then').toEqual([false, false, true]); expect(r.white).toBe(true); expect(r.cited[0]).toBe(true); expect(r.cited[1]).toBe('EARTH COMMAND'); expect(r.cited[2]).toContain('First mission'); expect(r.cited[2]).toContain('red stripe'); expect(r.once).toBe(1);
+  expect(r.red).toBe(true); expect(r.redOn, 'on the ships and on the flagship\'s boats').toEqual([true, true]); expect(r.own).toEqual([true, true, false]); expect(r.two, 'one ship in her own paint, the rest as the group').toEqual([true, 3, true, 0]);
+  expect(r.list).toContain('The whole group'); expect(r.list).toContain('CITATIONS'); expect(r.list).toContain('Meridian'); expect(r.card).toContain('NEXT NAME'); expect(r.card).toContain('MARS OCHER'); expect(r.card).toContain('AS THE GROUP'); expect(r.hold).toBe(true); expect(r.back).toBe(true); expect(r.grey).toBe(true); expect(r.ren).toBe(true); expect(r.newName).toBe(true);
+  expect(Math.min(...r.decals), 'a number and a name on every hull').toBeGreaterThanOrEqual(1); expect(r.flat).toBe(true); expect(r.ink).toBeGreaterThan(2000); expect(r.oneMat, 'one material for all of them').toBe(true); expect(r.joined[0]).toBe(108); expect(r.joined[1]).toBe('string');
+  await wp.boot({ query: '?sim=1&pace=0.3' });
+  const b = await wp.run(() => { __t.sim(0.3); return [SIM.S.paint.scheme, FLEET.ships[1].S.U.c1.value.getHex() === new THREE.Color(SIM.SCHEMES.navy.c[0]).getHex(), SIM.S.ships[0].name, Object.keys(SIM.S.awards).length]; });
+  expect(b).toEqual(['navy', true, 'Meridian', 11]);
 });

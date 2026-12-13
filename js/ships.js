@@ -10,6 +10,7 @@
    the same sections (`sec…` below), so they share its look; a class differs in what it carries and how it is laid out. */
 const FLEET_PAL = { hull: 0xc3c8ce, hull2: 0x9199a2, plate: 0xaab0b7, accent: 0x1d4a8c, mark: 0xeceded, warn: 0xd8802a, metal: 0x767c84, dark: 0x1c1f23, foil: 0xc9a352, foilW: 0xd6d8da, rad: 0x2b2e33,
   glass: 0x0a1522, lamp: 0xffe0aa, port: 0xff3524, stbd: 0x2dff74, white: 0xf2f6ff, hot: 0xff7a2a, deck: 0x3d4249 };   // hot: what glows with heat (a furnace's vents)
+HULL.slots = new Map([[FLEET_PAL.hull, 1], [FLEET_PAL.hull2, 2], [FLEET_PAL.plate, 3], [FLEET_PAL.accent, 4]]);   // the fleet's paints a scheme may change (js/hull.js)
 
 /* the others' colours (a builder reads the palette, never a bare hex). boxes: what cargo containers are painted */
 FLEET_PAL.boxes = [0x8c3b2e, 0x2e5c8c, 0x3d6b4a, 0x9a9da1, 0xc9a23a, 0xd8d9da, 0x5a5d63, 0x7a4a2c];

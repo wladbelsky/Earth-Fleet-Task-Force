@@ -9,11 +9,18 @@
      vent (the ore works), a block with rows of lit windows (the quarters). Where: measured from her hull. */
 const GROW = {
   mods: {}, X: { tanks: 40, works: 76, quarters: 112 },
+  init() { DECAL.init(); for (const sh of FLEET.ships) DECAL.place(sh); },
+  /* a scheme's colours into a hull's uniforms (js/hull.js) */
+  paint(U, p) { const Sc = SIM.SCHEMES[p.scheme] || SIM.SCHEMES.grey, St = SIM.STRIPES[p.stripe] || SIM.STRIPES.blue; U.c1.value.set(Sc.c[0]); U.c2.value.set(Sc.c[1]); U.c3.value.set(Sc.c[2]); U.c4.value.set(St.c); U.cc.value.set(Sc.camo[0]); U.cd.value.set(Sc.camo[1]); U.pat.value = Math.max(0, ['none', 'splinter', 'dazzle', 'blotch'].indexOf(p.camo)); },
   update(dt, T) {
     const S = SIM.on && SIM.S; if (!S || !S.ships || !FLEET.ships.length) return;
-    while (FLEET.ships.length < S.ships.length && FLEET.ships.length < FLEET.SLOTS.length && SHIPS[S.ships[FLEET.ships.length].key]) { const i = FLEET.ships.length, sh = FLEET.add(S.ships[i].key, i); sh.slot0 = sh.slot.clone(); sh.work = null; FLEET.R = Math.max(FLEET.R, sh.slot.length() + sh.S.R); if (this.live) this.join(sh); }
+    while (FLEET.ships.length < S.ships.length && FLEET.ships.length < FLEET.SLOTS.length && SHIPS[S.ships[FLEET.ships.length].key]) { const i = FLEET.ships.length, sh = FLEET.add(S.ships[i].key, i); sh.slot0 = sh.slot.clone(); sh.work = null; FLEET.R = Math.max(FLEET.R, sh.slot.length() + sh.S.R); DECAL.place(sh); if (this.live) this.join(sh); }
     this.live = true;
     FLEET.ships.forEach((sh, i) => { const fit = S.ships[i] && S.ships[i].fit; if (!fit) return; const now = sh.fit || (sh.fit = []); for (let g = 0; g < sh.S.groups.length; g++) if (fit[g] && now[g] !== fit[g]) { sh.S.fitGroup(g, fit[g]); now[g] = fit[g]; } });
+    /* paint: each ship's own, or the group's; the flagship's boats wear the group's. Numbers, names and ribbons on the hulls */
+    if (S.paint) { const key = p => p.scheme + p.camo + p.stripe; FLEET.ships.forEach((sh, i) => { const p = SIM.paintOf(i), k = key(p); if (sh.pk !== k) { sh.pk = k; this.paint(sh.S.U, p); } });
+      if (typeof WORK !== 'undefined') for (const c of WORK.craft) if (!c.guest && c.pk !== key(S.paint)) { c.pk = key(S.paint); this.paint(c.S.U, S.paint); }
+      DECAL.sync(S); }
     const F = FLEET.ships[0]; if (F.key !== 'flagship') return;
     for (const k in SIM.MODS) {
       const p = S.mods[k] || 0, st = p >= 1 ? 2 : p > 0 ? 1 : 0, M = this.mods[k] || (this.mods[k] = { st: 0, mesh: null }); if (M.st !== st) this.make(k, st);
@@ -54,3 +61,50 @@ const GROW = {
   }
 };
 const _ga = new V3();
+/* ===== Hull numbers, names and ribbons (stage 8) =====
+   **One picture and one material for the whole group** (so a ship that joins later makes no shader): a canvas of ten rows, a row a ship — her number, her name, the
+   group's ribbons — and on each flank of each ship a quad that shows her row. Where the quad lies is found on the hull itself: rays from the side onto her forward
+   part until a place flat enough for the whole of it is met (`place`). */
+const DECAL = {
+  ROWS: 10, W: 1024, RH: 96, key: '',
+  init() {
+    const c = this.cv = document.createElement('canvas'); c.width = this.W; c.height = 1024; this.g = c.getContext('2d');
+    const t = this.tex = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    const m = this.mat = new THREE.MeshStandardNodeMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.7, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    /* laid over the hull without touching the picture's alpha (the near pass is laid over the far one by it) */
+    m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor;
+  },
+  /* the nearest face under a ray along z (dz ±1) from (ox, oy, oz), over the hull's triangles P: { z, n } */
+  ray(P, ox, oy, oz, dz) {
+    let best = 1e9, n = null;
+    for (let i = 0; i < P.length; i += 9) { const ax = P[i], ay = P[i + 1], az = P[i + 2], bx = P[i + 3], by = P[i + 4], bz = P[i + 5], cx = P[i + 6], cy = P[i + 7], cz = P[i + 8];
+      if (ax < ox && bx < ox && cx < ox || ax > ox && bx > ox && cx > ox || ay < oy && by < oy && cy < oy || ay > oy && by > oy && cy > oy) continue;
+      const d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (Math.abs(d) < 1e-9) continue; const u = ((by - cy) * (ox - cx) + (cx - bx) * (oy - cy)) / d, v = ((cy - ay) * (ox - cx) + (ax - cx) * (oy - cy)) / d, w = 1 - u - v; if (u < 0 || v < 0 || w < 0) continue;
+      const t = (u * az + v * bz + w * cz - oz) * dz; if (t > 0 && t < best) { best = t; n = [(by - ay) * (cz - az) - (bz - az) * (cy - ay), (bz - az) * (cx - ax) - (bx - ax) * (cz - az), (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)]; } }
+    if (!n) return null; const l = Math.hypot(n[0], n[1], n[2]) || 1, s = n[2] * dz > 0 ? -1 / l : 1 / l; return { z: oz + dz * best, n: [n[0] * s, n[1] * s, n[2] * s] };
+  },
+  place(sh) {
+    if (!this.mat || sh.decals || sh.i >= this.ROWS) return; sh.decals = [];
+    const H = sh.S, hull = H.group.children.find(o => o.name === 'hull'); if (!hull) return; const P = hull.geometry.attributes.position.array, far = H.R + 50;
+    /* as large as her flank has a flat place for: three sizes tried */
+    for (const side of [1, -1]) for (const k of [1, 0.72, 0.5]) { let best = null; const h = clamp(H.len * 0.026, 2.6, 11) * k, w = h * this.W / this.RH;
+      for (const u of [0.3, 0.36, 0.24, 0.18, 0.4, 0.1, 0.02, -0.08, -0.2]) for (const y of [0, h * 1.2, -h * 1.2, h * 2.6, -h * 2.6]) { if (best && best.dev < 0.25) break;
+        const x = H.cx + u * H.len, c = this.ray(P, x, y, side * far, -side); if (!c || Math.abs(c.n[2]) < 0.75) continue; let dev = 0;
+        for (const [dx, dy] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5], [-0.25, 0], [0.25, 0]]) { const r = this.ray(P, x + dx * w, y + dy * h, side * far, -side), want = c.z - (c.n[0] * dx * w + c.n[1] * dy * h) / c.n[2]; dev = Math.max(dev, r ? Math.abs(r.z - want) : 99); }
+        if (!best || dev < best.dev) best = { x, y, c, dev }; }
+      if (!best || best.dev > 1.2) continue;
+      const N = new V3(...best.c.n), X = new V3(side, 0, 0).addScaledVector(N, -N.x * side).normalize(), Y = new V3().crossVectors(N, X), g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv, v0 = 1 - (sh.i + 1) * this.RH / 1024, v1 = 1 - sh.i * this.RH / 1024;
+      for (let k = 0; k < uv.count; k++) uv.setY(k, uv.getY(k) > 0.5 ? v1 : v0);
+      const m = new THREE.Mesh(g, this.mat); m.matrixAutoUpdate = false; m.matrix.makeBasis(X, Y, N).setPosition(best.x + N.x * 0.1, best.y + N.y * 0.1, best.c.z + N.z * 0.1); m.receiveShadow = true; m.renderOrder = 2; m.name = 'decal'; H.group.add(m); sh.decals.push(m); break; }
+    this.key = '';
+  },
+  /* the rows drawn again when a name, a number, a scheme or the ribbons change */
+  sync(S) {
+    const key = S.ships.map((s, i) => [s.no, s.name, SIM.paintOf(i).scheme]).join('|') + Object.keys(S.awards); if (key === this.key || !this.g) return; this.key = key;
+    const g = this.g, R = Object.keys(S.awards); g.clearRect(0, 0, this.W, 1024); g.textBaseline = 'middle';
+    S.ships.slice(0, this.ROWS).forEach((s, i) => { if (!s.no) return; const y = i * this.RH, dark = (SIM.SCHEMES[SIM.paintOf(i).scheme] || {}).dark, txt = `${s.no}  ${(s.name || '').toUpperCase()}`; let f = 66; g.font = `bold ${f}px Arial, Helvetica, sans-serif`; const tw = g.measureText(txt).width, room = this.W - 24 - (R.length ? Math.ceil(R.length / 2) * 34 + 24 : 0); if (tw > room) { f = Math.floor(f * room / tw); g.font = `bold ${f}px Arial, Helvetica, sans-serif`; }
+      g.fillStyle = dark ? 'rgba(232,235,238,0.94)' : 'rgba(22,26,32,0.94)'; g.fillText(txt, 12, y + this.RH / 2 + 2);
+      const x0 = 12 + Math.min(tw, room) + 24; R.forEach((k, j) => { const A = SIM.AWARDS[k]; if (!A) return; const x = x0 + Math.floor(j / 2) * 34, yy = y + 22 + (j % 2) * 28; g.fillStyle = A.col[0]; g.fillRect(x, yy, 28, 22); g.fillStyle = A.col[1]; g.fillRect(x + 10, yy, 8, 22); }); });
+    this.tex.needsUpdate = true;
+  }
+};

@@ -79,7 +79,7 @@ function init() {
   if (QS.get('probe') === '1') { probe = buildProbe(); LOCAL.add(probe); }
   if (GROUP.length) {   // the Sun's shadow map: one for the scene, fitted every frame to what the camera's shot is of (updateLights)
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; sunLight.castShadow = true; sunLight.shadow.mapSize.set(CFG.low ? 2048 : 4096, CFG.low ? 2048 : 4096); sunLight.shadow.bias = -0.0004;
-    FLEET.init(GROUP); if (QS.get('boats') !== '0') { WORK.force = QS.get('scene'); WORK.init(); } BATTLE.force = QS.get('scene'); BATTLE.init(); if (QS.has('demo')) AUD.demo = parseFloat(QS.get('demo')) || 124;
+    FLEET.init(GROUP); if (QS.get('boats') !== '0') { WORK.force = QS.get('scene'); WORK.init(); } BATTLE.force = QS.get('scene'); BATTLE.init(); GROW.init(); if (QS.has('demo')) AUD.demo = parseFloat(QS.get('demo')) || 124;
   }
   SETS.init(); NAV.init(CFG.loc, EPOCH0);
   SPACE.loadMaps().then(() => {

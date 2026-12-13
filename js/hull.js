@@ -12,7 +12,7 @@ const HK = { paint: 0, metal: 1, dark: 2, radiator: 3, glow: 4, foil: 5, mark: 6
 const HULL = {
   b: null, T: new THREE.Matrix4(), K: 1, rnd: seeded(1), hex: new Map(), tris: 0,   // K: how much the frame in use enlarges (a face's metres grow with it)
   open(seed) { this.b = { pos: [], nor: [], col: [], kit: [] }; this.T = new THREE.Matrix4(); this.K = 1; this.rnd = seeded(seed || 1); return this.b; },
-  c(h) { if (typeof h !== 'number') return h; let q = this.hex.get(h); if (!q) this.hex.set(h, q = new THREE.Color(h).toArray()); return q; },
+  c(h) { if (typeof h !== 'number') return h; let q = this.hex.get(h); if (!q) { this.hex.set(h, q = new THREE.Color(h).toArray()); q.slot = this.slots && this.slots.get(h) || 0; } return q; },   // slot: a colour of the fleet's paint that a scheme may change (stage 8)
   /* a matrix: a place, then turns about x, y, z (radians) */
   m4(x, y, z, rx, ry, rz) { return new THREE.Matrix4().compose(_hp.set(x || 0, y || 0, z || 0), _hq.setFromEuler(_he.set(rx || 0, ry || 0, rz || 0)), _hs); },
   /* a place and a size: what is written through it is k times as large (a section reused at another scale) */
@@ -21,7 +21,7 @@ const HULL = {
   /* one vertex: place p, normal n (both in the part's frame) */
   v(p, n, k, u, w, kind, par) {
     const b = this.b; _hv.set(p[0], p[1], p[2]).applyMatrix4(this.T); b.pos.push(_hv.x, _hv.y, _hv.z);
-    _hv.set(n[0], n[1], n[2]).transformDirection(this.T); b.nor.push(_hv.x, _hv.y, _hv.z); b.col.push(k[0], k[1], k[2]); b.kit.push(u * this.K, w * this.K, kind, par || 0);
+    _hv.set(n[0], n[1], n[2]).transformDirection(this.T); b.nor.push(_hv.x, _hv.y, _hv.z); b.col.push(k[0], k[1], k[2]); b.kit.push(u * this.K, w * this.K, kind, par || ((kind === 0 || kind === 6) && k.slot) || 0);   // painted faces carry their paint's slot in `par`
   },
   /* a flat polygon (counter-clockwise seen from outside); its metres measured along its first edge unless `uv` gives them */
   face(P, col, kind = 0, par = 0, uv = null) {
@@ -114,9 +114,13 @@ const _hp = new V3(), _hq = new THREE.Quaternion(), _he = new THREE.Euler(), _hs
 
 /* ---- the one material of every hull. U: the ship's own uniforms — heat (radiators, 0…1), drive (the nozzle's glow,
    0…1), lights (windows and lamps, 0…1) ---- */
-function hullUniforms() { const { uniform } = THREE.TSL; return { heat: uniform(0), drive: uniform(0), lights: uniform(1) }; }
+/* **Paint** (stage 8): a painted face (kind paint or mark) carries in `par` which of the fleet's paints it has — 1 the hull's, 2 the darker hull's, 3 the plates', 4 the stripe's
+   (0: none of them — as written). The ship's uniforms give each its colour (`c1`…`c4`: the fleet's own at first, so nothing changes until a scheme is chosen), and a
+   camouflage lays two more tones (`cc`, `cd`) over the first three by a pattern in the hull's own space (`pat`: 0 none, 1 splinter, 2 dazzle, 3 blotch). js/group.js sets them. */
+function hullUniforms() { const { uniform } = THREE.TSL, C = h => uniform(new THREE.Color(h)), P = typeof FLEET_PAL !== 'undefined' ? FLEET_PAL : { hull: 0xc3c8ce, hull2: 0x9199a2, plate: 0xaab0b7, accent: 0x1d4a8c };
+  return { heat: uniform(0), drive: uniform(0), lights: uniform(1), c1: C(P.hull), c2: C(P.hull2), c3: C(P.plate), c4: C(P.accent), cc: C(0x6f7780), cd: C(0x3f454c), pat: uniform(0) }; }
 function hullMaterial(U) {
-  const { Fn, attribute, vec2, vec3, float, floor, fract, min, max, mix, smoothstep, sin, dot, fwidth, positionLocal, mx_noise_float, select } = THREE.TSL;
+  const { Fn, attribute, vec2, vec3, float, floor, fract, min, max, mix, smoothstep, step, clamp, sin, dot, fwidth, positionLocal, mx_noise_float, select } = THREE.TSL;
   const m = new THREE.MeshStandardNodeMaterial();
   const kit = attribute('aKit', 'vec4'), uvm = kit.xy, kind = kit.z, par = kit.w, vc = attribute('color', 'vec3'), is = k => kind.sub(k).abs().lessThan(0.5);
   const rnd = c => fract(sin(dot(c, vec2(12.9898, 78.233))).mul(43758.5453));
@@ -125,11 +129,19 @@ function hullMaterial(U) {
   const seamD = min(min(f.x, f.x.oneMinus()).mul(PW), min(f.y, f.y.oneMinus()).mul(PH)), px = fwidth(uvm.x).add(fwidth(uvm.y)).mul(0.7);   // metres to the nearest seam; metres a pixel
   const seam = smoothstep(px.mul(0.8).add(0.03), float(0.012), seamD).mul(smoothstep(0.9, 0.12, px));                                                // drawn a pixel wide at least, gone when sheets are smaller than pixels
   const shade = rnd(cell).mul(0.09).sub(0.045).mul(smoothstep(2.5, 0.6, px)), grime = mx_noise_float(positionLocal.mul(0.11)).mul(0.07).add(mx_noise_float(positionLocal.mul(0.9)).mul(0.03));
-  const paint = vc.mul(float(1).add(shade).add(grime)).mul(seam.mul(0.3).oneMinus());
+  /* the paint's colour: by its slot; over slots 1–3 the camouflage's two tones */
+  const pl = positionLocal, base = select(par.lessThan(0.5), vc, select(par.lessThan(1.5), U.c1, select(par.lessThan(2.5), U.c2, select(par.lessThan(3.5), U.c3, U.c4))));
+  const rnd3 = c => fract(sin(dot(c, vec3(12.9898, 78.233, 37.719))).mul(43758.5453)), q = pl.mul(0.05), low = mx_noise_float(pl.mul(0.03));
+  const splinter = rnd3(floor(vec3(q.x.add(q.y.mul(0.7)), q.y.add(q.z.mul(0.6)).mul(1.8), q.z.add(q.x.mul(0.5)).mul(1.8))));
+  const dazzle = mix(fract(dot(pl, vec3(0.031, 0.052, 0.027))), fract(dot(pl, vec3(0.036, -0.046, 0.03))), step(0, low));
+  const blotch = clamp(low.mul(0.9).add(0.5).add(mx_noise_float(pl.mul(0.09)).mul(0.22)), 0, 1);
+  const pr = select(U.pat.lessThan(1.5), splinter, select(U.pat.lessThan(2.5), dazzle, blotch)), camo = step(0.5, U.pat).mul(step(0.5, par)).mul(step(par, 3.5));
+  const pc = mix(mix(base, U.cc, step(0.5, pr).mul(camo)), U.cd, step(0.78, pr).mul(camo));
+  const paint = pc.mul(float(1).add(shade).add(grime)).mul(seam.mul(0.3).oneMinus());
   const foil = vc.mul(mx_noise_float(positionLocal.mul(2.6)).mul(0.22).add(mx_noise_float(positionLocal.mul(9)).mul(0.1)).add(0.95));
   const rib = smoothstep(0.42, 0.5, fract(uvm.y.mul(1.6)).sub(0.5).abs()), radiator = vc.mul(rib.mul(0.35).oneMinus());
   const metal = vc.mul(float(1).add(grime.mul(1.6)));
-  m.colorNode = select(is(HK.paint), paint, select(is(HK.foil), foil, select(is(HK.radiator), radiator, select(is(HK.metal), metal, vc))));
+  m.colorNode = select(is(HK.paint), paint, select(is(HK.foil), foil, select(is(HK.radiator), radiator, select(is(HK.metal), metal, select(is(HK.mark), base, vc)))));
   m.roughnessNode = select(is(HK.foil), float(0.42), select(is(HK.glass), float(0.12), select(is(HK.metal), float(0.5), select(is(HK.paint), shade.mul(1.2).add(0.62), float(0.8)))));
   m.metalnessNode = select(is(HK.foil), float(0.55), select(is(HK.metal), float(0.45), select(is(HK.glass), float(0.3), float(0.08))));
   /* what glows: windows and lamps (their own colour), a radiator by the heat it sheds (hotter at its root: par 0 root … 1 tip), a nozzle's throat */
