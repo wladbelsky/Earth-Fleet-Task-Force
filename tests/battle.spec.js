@@ -29,7 +29,7 @@ test('a drill puts targets out and the guns shoot them down; a rich claim brings
     const d = SIM.offer(true, null, 'destroy') || SIM.offer(false, null, 'destroy'); S.ammo = 100; S.hull = 100; jumpTo(d.to); S.loc = d.to; SIM.work(4); out.hull = S.hull; out.hp = LOCATIONS[d.to].hp; S.hull = 20; S.ammo = 100; SIM.work(2); out.weak = LOCATIONS[d.to].hp;
     jumpTo('yard'); S.loc = 'yard'; S.hull = 40; S.budget = 1000; S.fuel = S.ammo = S.spares = 100; SIM.work(2); out.yard = S.hull; out.cost = 1000 - S.budget; jumpTo('port'); S.loc = 'port'; S.hull = 40; SIM.work(2); out.port = S.hull; S.xo = true; S.hull = 30; out.xo = SIM.act(); out.to = S.dest && SIM.op(S.dest); return out; });
   expect(b.hull0).toBe(100); expect(b.hud).toBe(true); expect(b.raid).toBe('raid'); expect(b.foes).toBeGreaterThanOrEqual(2); expect(b.dry, 'no munitions, no fight').toBe(null);
-  expect(b.hull).toBeCloseTo(96.8, 5); expect(b.hp).toBe(52); expect(b.weak, 'under a quarter: half strength').toBe(40); expect(b.yard).toBeCloseTo(76, 5); expect(b.cost).toBeCloseTo(54, 5); expect(b.port).toBeCloseTo(52, 5); expect(['stay', 'go']).toContain(b.xo);
+  expect(b.hull).toBeCloseTo(96.8, 5); expect(b.hp, '(a crew a little short after the raid: a shade less)').toBeCloseTo(52, 0); expect(b.weak, 'under a quarter: half strength').toBeCloseTo(40, 0); expect(b.yard).toBeCloseTo(76, 5); expect(b.cost, 'the hulls, and the crews made up').toBeGreaterThanOrEqual(54); expect(b.cost).toBeLessThan(75); expect(b.port).toBeCloseTo(52, 5); expect(['stay', 'go']).toContain(b.xo);
 });
 
 test('music: in a fight the great guns fire on the kick; with music and no enemy the group holds a drill for as long as it plays; silence — its own pace, no drill', async ({ wp }) => {

@@ -13,7 +13,7 @@ test('the formation: every ship at her slot, none in another\'s plume, all in on
   expect(r.lat, 'no ship lies along the line of thrust behind another (m across it)').toBeGreaterThan(150);
   expect(r.gap, 'room for each to turn end for end').toBeGreaterThan(0);
   expect(r.mid, 'her middle is at her slot').toBeLessThan(0.01);
-  expect(Math.min(...r.each), 'every ship has jets to turn on').toBeGreaterThanOrEqual(20); expect(r.jets).toBe(r.each.reduce((a, b) => a + b, 0));
+  expect(Math.min(...r.each), 'every ship has jets to turn on').toBeGreaterThanOrEqual(20); expect(r.jets, 'and room for the ships that join later').toBe(r.each.reduce((a, b) => a + b, 0) + 1600);
   expect(r.sub, 'a shot may be of any ship, or of them all').toBe(r.n + 1);
 });
 

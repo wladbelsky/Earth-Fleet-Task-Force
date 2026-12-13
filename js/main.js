@@ -22,7 +22,8 @@ if (QS.has('fps')) fpsLimit = parseFloat(QS.get('fps')) || 0;   // 0: no limit (
 const TIME_SCALE = Math.max(1, Math.round(parseFloat(QS.get('ts') || '1')));
 /* the group: ?group=flagship,frigate,… (?ship=frigate: one ship, as stage 2's sheets ask); ?probe=1: none. Where it goes: ?tour=0 stays,
    ?to=mars leaves for there at once, ?stay=60 the seconds in orbit between trips, ?pace=0.3 a transfer's screen time ×; ?drive=1 the drives lit in orbit (sheets) */
-const GROUP = QS.get('probe') === '1' ? [] : (QS.get('group') || QS.get('ship') || 'flagship,destroyer,frigate,frigate,corvette,tanker,miner').split(',').filter(k => SHIPS[k]);
+const SAVED0 = !QS.has('group') && !QS.has('ship') && QS.get('sim') !== '0' && QS.get('probe') !== '1' && !QS.has('to') ? SAVE.read() : null;
+const GROUP = QS.get('probe') === '1' ? [] : SAVED0 && SAVED0.ships && SAVED0.ships.length && SAVED0.ships.every(s => SHIPS[s.key]) ? SAVED0.ships.map(s => s.key) : (QS.get('group') || QS.get('ship') || 'flagship,destroyer,frigate,frigate,corvette,tanker,miner').split(',').filter(k => SHIPS[k]);
 if (QS.has('tour')) NAV.tour = QS.get('tour') !== '0'; if (QS.has('stay')) NAV.stay = parseFloat(QS.get('stay')) || 150; if (QS.has('pace')) { NAV.pace = clamp(parseFloat(QS.get('pace')) || 1, 0.05, 4); SIM.cine = true; }
 if (QS.has('map')) CFG.map = QS.get('map') !== '0'; if (QS.has('ui')) CFG.ui = QS.get('ui') !== '0';
 SIM.on = QS.get('sim') !== '0' && QS.get('probe') !== '1' && !QS.has('to');   // the game (?sim=0: none — the group tours, or stays with ?tour=0)
@@ -166,7 +167,7 @@ function step(dt) {
   T += dt;
   if (splash && shadersReady && T > 0.6) { const s = splash; splash = null; s.classList.add('off'); setTimeout(() => s.remove(), 700); }
   SKY.time.value = T; SIM.update(dt); NAV.update(dt); SPACE.loc = NAV.loc; SPACE.update(NAV.ms, NAV.at);
-  CAM.frame(NAV.at); FLEET.update(dt, T); SETS.update(dt, T); WORK.update(dt, T); AUD.update(dt); BATTLE.update(dt, T);
+  CAM.frame(NAV.at); FLEET.update(dt, T); SETS.update(dt, T); WORK.update(dt, T); AUD.update(dt); BATTLE.update(dt, T); GROW.update(dt, T);
   CAM.update(dt);
   updateLights(); CHART.tick(dt); UI.tick(dt);
 }

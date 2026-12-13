@@ -28,6 +28,8 @@ const COVENANT_PAL = { hull: 0x8b7b62, hull2: 0x5d5343, plate: 0x9d8d71, accent:
 const MOUNTS = { S: { r: 2.2, h: 0.9 }, M: { r: 3.7, h: 1.3 }, L: { r: 7.6, h: 2.2 } };
 function barbette(P, size) { const M = MOUNTS[size]; HULL.at(HULL.m4(0, 0, 0, 0, 0, Math.PI / 2), () => { HULL.cyl(0, M.h, M.r, M.r * 0.89, size === 'L' ? 28 : 16, P.hull2, HK.paint, 0, 2); HULL.ring(0.1 * M.r / 2.2, M.r * 1.02, 0.12 * M.r / 2.2, size === 'L' ? 28 : 16, 5, P.warn, HK.mark); });
   if (size === 'L') for (let k = 0; k < 8; k++) HULL.at(HULL.m4(0, 0, 0, 0, k * TAU / 8, 0), () => HULL.wedge(8.6, 0, 0, 2.4, 1.8, 0.1, 1.6, P.plate)); }
+/* a weapon's parts made k times the size (an L mount's launcher and point defence are the M ones grown): the faces' own metres grow with them */
+function grown(pr, k) { const f = g => { g.scale(k, k, k); const a = g.attributes.aKit; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i) * k, a.getY(i) * k); return g; }; return { house: f(pr.house), gun: f(pr.gun) }; }
 const WEAPONS = {
   /* S — point defence: twin rapid guns in a small house */
   pdc: { size: 'S', name: 'Point-defence guns', slew: 1, pivot: [0.9, 0.95], parts(P, mat) {
@@ -85,9 +87,36 @@ const WEAPONS = {
     const house = HULL.mesh(mat).geometry;
     HULL.open(22); HULL.box(3, 0, 0, 4.8, 3.0, 4.4, P.hull2); HULL.wedge(6.2, -1.5, 0, 1.8, 3.0, 1.6, 4.4, P.hull2);
     for (const s of [-1, 1]) HULL.box(17, 0, s * 0.8, 24, 1.1, 0.7, P.dark, HK.dark); for (let x = 7; x <= 28; x += 4.2) HULL.box(x, 0, 0, 0.7, 1.9, 2.9, P.metal, HK.metal); HULL.box(29.4, 0, 0, 1.2, 2.2, 3.2, P.dark, HK.dark); HULL.box(17, 0.96, 0, 22, 0.14, 1.0, P.plate);
-    return { house, gun: HULL.mesh(mat).geometry }; } }
+    return { house, gun: HULL.mesh(mat).geometry }; } },
+  /* S — a light gun: one long cannon in a narrow house (what "guns" are on a small mount) */
+  auto: { size: 'S', name: 'Light cannon', slew: 0.9, pivot: [0.9, 1.0], parts(P, mat) {
+    HULL.open(23);
+    HULL.box(-0.2, 0.85, 0, 2.6, 1.6, 1.7, P.hull2); HULL.wedge(1.6, 0.05, 0, 1.0, 1.6, 0.8, 1.7, P.hull2); HULL.wedge(-1.95, 0.05, 0, 0.9, 0.6, 1.6, 1.7, P.hull2); HULL.box(-0.3, 1.76, 0, 1.6, 0.2, 1.2, P.plate);
+    HULL.box(-0.5, 0.9, 1.05, 1.4, 1.1, 0.5, P.metal, HK.metal); HULL.box(-0.6, 2.0, -0.4, 0.5, 0.34, 0.5, P.glass, HK.glass);
+    const house = HULL.mesh(mat).geometry;
+    HULL.open(24);
+    HULL.cyl(-0.2, 2.2, 0.3, 0.24, 8, P.hull2, HK.paint); HULL.cyl(2.2, 5.6, 0.17, 0.14, 8, P.dark, HK.dark); HULL.cyl(5.6, 6.2, 0.24, 0.24, 8, P.metal, HK.metal); HULL.box(0.5, 0, 0, 1.3, 0.6, 0.9, P.metal, HK.metal);
+    return { house, gun: HULL.mesh(mat).geometry }; } },
+  /* M — point defence on a larger mount: four rapid guns, a pair to each side of a director */
+  flak: { size: 'M', name: 'Quad point-defence mount', slew: 0.9, pivot: [1.2, 1.9], parts(P, mat) {
+    HULL.open(25); HULL.at(HULL.m4(0, 0, 0, 0, 0, Math.PI / 2), () => HULL.cyl(0, 0.6, 3.0, 2.7, 16, P.metal, HK.metal)); HULL.box(-0.4, 1.5, 0, 3.6, 2.0, 2.6, P.hull2); HULL.wedge(2.0, 0.5, 0, 1.2, 2.0, 1.0, 2.6, P.hull2);
+    for (const s of [-1, 1]) { HULL.box(0.2, 1.9, s * 2.0, 2.6, 2.2, 0.36, P.plate); HULL.at(HULL.m4(-1.6, 1.5, s * 2.5, 0, Math.PI / 2 * s, 0), () => HULL.cyl(0, 0.8, 0.95, 0.95, 12, P.metal, HK.metal)); }
+    HULL.box(-0.6, 2.9, 0, 1.4, 0.9, 1.4, P.plate); HULL.box(0.2, 3.0, 0, 0.3, 0.6, 1.0, P.glass, HK.glass); HULL.at(HULL.m4(-1.2, 3.3, 0.5, 0, 0, Math.PI / 2), () => HULL.cyl(0, 2.0, 0.06, 0.03, 5, P.dark, HK.dark));
+    const house = HULL.mesh(mat).geometry;
+    HULL.open(26);
+    for (const s of [-1, 1]) for (const y of [-0.38, 0.38]) HULL.at(HULL.m4(0, y, s * 2.9), () => { HULL.cyl(-0.2, 4.6, 0.2, 0.15, 8, P.dark, HK.dark); HULL.cyl(4.6, 5.2, 0.25, 0.25, 8, P.metal, HK.metal); HULL.cyl(0.2, 1.8, 0.32, 0.32, 8, P.metal, HK.metal); });
+    for (const s of [-1, 1]) HULL.box(0.5, 0, s * 2.9, 1.6, 1.3, 0.9, P.metal, HK.metal); HULL.box(0, 0, 0, 0.7, 0.7, 5.0, P.metal, HK.metal);
+    return { house, gun: HULL.mesh(mat).geometry }; } },
+  /* L — the M launcher and the M point defence, twice the size */
+  salvo: { size: 'L', name: 'Great missile launcher', slew: 0.3, pivot: [0, 5.8], parts(P, mat) { return grown(WEAPONS.launcher.parts(P, mat), 2); } },
+  bastion: { size: 'L', name: 'Point-defence battery', slew: 0.6, pivot: [2.4, 3.8], parts(P, mat) { return grown(WEAPONS.flak.parts(P, mat), 2); } }
 };
 for (const k in WEAPONS) WEAPONS[k].key = k;
+/* **what a mount is for** (the user, 2026-12-15: point defence too, and a choice of what goes where): three roles, and the weapon of each on a mount of each size.
+   A ship's mounts are in three groups along her (`ship.groups`: bow, midships, stern) and a group is refitted whole (`ship.fitGroup`). */
+const ROLES = { guns: { S: 'auto', M: 'gun', L: 'heavy' }, missiles: { S: 'rack', M: 'launcher', L: 'salvo' }, pd: { S: 'pdc', M: 'flak', L: 'bastion' } };
+for (const r in ROLES) for (const s in ROLES[r]) WEAPONS[ROLES[r][s]].role = r;
+WEAPONS.siege.role = 'guns';
 /* what a mount of a size takes; the first is what it carries unless a class says otherwise */
 const FITS = { S: ['pdc', 'rack'], M: ['gun', 'launcher'], L: ['heavy', 'siege'] };
 
@@ -156,7 +185,7 @@ function shipEnd(B, o) {
     U.drive.value = S.drive; U.heat.value = S.heat; for (const p of plumes) p.visible = S.drive > 0.003;
     for (const t of turrets) {   // at rest a slow sweep of the sky now and then; never a jump. A larger weapon turns slower
       /* a fight (js/battle.js): the point the small mounts (aimS) or the rest (aimL) train on, in the ship's frame; a mount that cannot bear on it sweeps as ever */
-      const aim = t.mount.size === 'S' ? st.aimS : st.aimL; t.bear = false;
+      const aim = t.arm.W.role === 'pd' ? st.aimS : st.aimL; t.bear = false;
       if (aim) { _v.copy(aim).applyMatrix4(t.inv || (t.inv = t.mount.m.clone().invert())); _v.y -= MOUNTS[t.mount.size].h; const hz = Math.hypot(_v.x, _v.z), te = Math.atan2(_v.y, hz);
         if (te > -0.05 && hz + Math.abs(_v.y) > 2) { let ta = Math.atan2(-_v.z, _v.x); ta += Math.round((t.a - ta) / TAU) * TAU; t.ta = ta; t.te = Math.min(te, 1.45); t.bear = true; t.wait = 1.5; } }
       if (!t.bear && (t.wait -= dt) <= 0) { t.ta = (HULL.rnd() - 0.5) * 5; t.te = 0.05 + HULL.rnd() * (t.mount.size === 'L' ? 0.5 : 0.9); t.wait = (st.alert ? 0.8 + HULL.rnd() * 1.5 : 4 + HULL.rnd() * 9) / t.arm.W.slew; }
@@ -173,6 +202,12 @@ function shipEnd(B, o) {
   S.refit = (i, kind) => { const t = B.TUR[i], opts = FITS[t.size]; t.kind = kind && WEAPONS[kind] && WEAPONS[kind].size === t.size ? kind : opts[(opts.indexOf(t.kind) + 1) % opts.length]; arm(); return t.kind; };
   S.refitAll = () => { for (const t of B.TUR) { const opts = FITS[t.size]; t.kind = opts[(opts.indexOf(t.kind) + 1) % opts.length]; } arm(); };
   S.fit = () => B.TUR.map(t => t.kind);
+  /* the mounts in three groups along her, bow to stern (two or one on a ship with so few; mounts abreast stay together); a group takes a role whole */
+  { const o = B.TUR.map((t, i) => [t.m.elements[12], i]).sort((a, b) => b[0] - a[0]), n = Math.min(3, o.length), cuts = [0];
+    for (let k = 1; k < n; k++) { let c = Math.round(k * o.length / n); while (c < o.length && c > 0 && Math.abs(o[c][0] - o[c - 1][0]) < 0.5) c++; cuts.push(Math.max(c, cuts[cuts.length - 1])); } cuts.push(o.length);
+    S.groups = []; for (let k = 0; k < n; k++) { const g = o.slice(cuts[k], cuts[k + 1]).map(a => a[1]); if (g.length) S.groups.push(g); } }
+  S.fitGroup = (gi, role) => { const G = S.groups[gi], Rl = ROLES[role]; if (!G || !Rl) return false; for (const i of G) B.TUR[i].kind = Rl[B.TUR[i].size]; arm(); return true; };
+  S.roleOf = gi => { const c = {}; let best = null; for (const i of S.groups[gi] || []) { const r = WEAPONS[B.TUR[i].kind].role; c[r] = (c[r] || 0) + 1; if (!best || c[r] > c[best]) best = r; } return best; };
   /* everything of the ship let go (the weapons' parts not in use too) */
   S.dispose = () => { const mats = new Set(), geos = new Set(); g.traverse(n => { if (n.geometry && !n.isSprite) geos.add(n.geometry); if (n.material) mats.add(n.material); }); for (const k in parts) { geos.add(parts[k].house); geos.add(parts[k].gun); }
     for (const a of armed) { a.house.dispose(); a.gun.dispose(); } geos.forEach(x => x.dispose()); mats.forEach(x => { if (!x.userData.keep) x.dispose(); }); if (g.parent) g.parent.remove(g); };   // keep: a material shared by more than this (the rocks': js/sets.js)

@@ -18,7 +18,7 @@ are game objects drawn for the look.
 set the mood — no names, ships, factions, logos, slang or recognisable silhouettes. **Real planets and moons, yes**;
 every station, ship, faction and company is our own.
 
-Status: **stages 1–6 done, committed and pushed (2026-12-15; stage 6: the fight, music, ambushes, damage that shows, standing; with it the half-g drive, a new course under way, on-board cameras). Stage 7 (the group grows) is being made.**
+Status: **stages 1–7 done, committed and pushed (2026-12-15; stage 7 in its second design). Stage 8 (looks) next.**
 
 ## Plan (stages) — keep this list, it is the source of truth
 **Stop rule: after each stage show the screenshots and STOP. Move to the next stage only when the user says so.**
@@ -55,6 +55,8 @@ is finished.
 12. **Optimisation**: frame times and memory on both PCs and on a telephone, after everything is in.
 13. **SKIP THE FLIGHT and the TIME switch hidden by default** (the user, 2026-12-15), with a setting to show them — in the
     page's own settings and as a Wallpaper Engine property.
+14. **A review of the interface's descriptions** (the user, 2026-12-15: "some seem too long and too detailed"): every
+    card's and row's text read again and cut to what is needed.
 
 ## Design (agreed with the user, 2026-12-13)
 
@@ -642,6 +644,49 @@ going on while it does. No sound; every shot is a thing that flies.
 - **Not done**: the base firing from guns of its own; hits that leave marks; a tactical overlay; the Consortium as a
   rival over claims.
 
+## The group grows (`js/sim.js`, `js/group.js`, the GROUP tab) — stage 7 (its second design)
+The first design (guns or missiles for a whole ship, marks, one long list) was shown; the user then asked for this one (2026-12-15):
+- **The group is the game's** (`S.ships`: class, crew aboard, experience 0–100, `fit` — what each of her three groups of
+  mounts is for, `up` — her improvements; js/main.js builds the formation from the save's). `S.fp0` is the firepower the
+  game began with; what the group does to a base is measured against it (`power`). A save of the first design is read.
+- **A new ship is asked of the command at a shipyard** (`order`; `CLASS`: the budget, the rating she wants, the hours to
+  build — **a corvette an hour, a battleship a day**, the user's numbers) and joins when the group lies at a yard and she
+  is ready; it may leave meanwhile. **Joining while the group is there, she is seen to** (`GROW.join`): she comes off the
+  yard beside its building dock and flies to her slot as a ship on an errand does; the camera is cued to her.
+- **Weapons: three roles, three groups of mounts** (the user: "point defence too, and a choice of what goes where — the
+  mounts in three groups, all the turrets of a group changed"). `ROLES` (js/ships.js): guns / missiles / pd, and the
+  weapon of each on a mount of each size — S `auto` · `rack` · `pdc`; M `gun` · `launcher` · `flak`; L `heavy` · `salvo` ·
+  `bastion` (the last two are the M ones twice the size, `grown`). `ship.groups` — bow, midships, stern, by where the
+  mounts stand (mounts abreast stay together); `ship.fitGroup(g, role)`, `ship.roleOf(g)`. In the game (`refit(i, g, role)`,
+  150 a group, at a yard): missiles strike harder and cost more munitions and hulls; point defence spares the hulls and
+  strikes less; a group left as built counts for neither. **In a fight a mount does what it is for** (js/battle.js): point
+  defence throws tracers at what comes in, guns fire shells, missile mounts launch missiles that steer.
+- **A ship's systems** (`UPS`, three steps each, at a yard; the user: no marks — "the general improvement goes to modules
+  of its own"): the main battery (what is built into the hull: a tenth more of her firepower a step), **the drive — a
+  percent more thrust a step for the whole group** (the user: a small bonus to all, else it is felt only when every ship
+  has it; `NAV.accel` = `SIM.ACC` × `thrust()`), armour (the group's hulls wear a percent slower a step), and the working
+  gear of the mining ship, the tanker and the repair ship.
+- **The flagship's modules** (`MODS`, built anywhere over three or four hours, seen under her dock hull — a frame of
+  girders with welding sparks, then the thing): the bunker, the ore works, the quarters. They are on her own page.
+- **The GROUP tab has three of its own** (the user): REQUEST (new ships, what is being built), UPGRADE (**a ship is picked
+  first — the camera goes to her and stays, `CAM.hold`, so the turrets are seen to change** — then her mounts, her
+  systems, and on the flagship the modules), PAINT (empty until stage 8).
+- **More of a kind**: a second mining ship half as much ore again; a second tanker a tenth less reaction mass; a
+  repair ship mends the hulls a little anywhere.
+- **Crews are numbers** (the user's rule): a complement by class, how many are aboard; they fall with the hulls
+  (`casualties`), are made up where the group resupplies (3 % of a complement an hour, half a budget a head), and
+  learn — per ship — in a strike, at a rich claim, in a drill, in an ambush. A short crew fights worse.
+- **The radio** (`radio(from, text)`: lines in the log with who speaks — no light-lag, the user's word): the command
+  grants a request, the yard hands a ship over, the Covenant closes its zones, the Consortium offers its cutters, and
+  **after a break of a day or more Earth says the group has not been heard from**.
+- **An idea kept for later** (the user, 2026-12-15: "do nothing yet"): in the browser (not Wallpaper Engine) background
+  radio chatter cut from open recordings. Found: NASA's own uploads at archive.org (Mercury, Gemini, Apollo air-to-ground
+  and flight-director loops, Shuttle and ISS items, marked public domain), NASA's Artemis audio library, the Apollo 11
+  loops of "Explore Apollo"; military: DVIDS audio (public-affairs material mostly, not radio traffic). A sound file
+  must be packed as a script (see "The maps are packed as scripts").
+- `tests/group.spec.js`; sheets `-g "group (tab|upgrade|flagship|join|modules)"`. Not done: ranks; the tactical overlay;
+  ships lost for good; the yard's dock does not open for the ship that leaves it (she starts beside it).
+
 ## The route map (`js/chart.js`) — stage 3
 - A 2-D canvas in a corner (`#chart`; the property `routemap`, `?map=0`), drawn four times a second: looking down on
   the ecliptic, the orbits, the bodies on the game's date, **the trajectory as it will be flown** (each point on the
@@ -691,7 +736,7 @@ going on while it does. No sound; every shot is a thing that flies.
   output transform (ACES, sRGB) after it. **The canvas has no multisampling and no depth** — each pass multisamples
   itself (`CFG.samples`). **Shaders are warmed one pass after the other** (two `compileAsync` at once break three's state and,
   on WebGPU, left the pipeline invalid).
-- Load order: `core → sol → maps → planets → space → hull → ships → sets → stations → bases → nav → sim → fleet → work → audio → battle → camera → chart → ui → main` (the showroom: `core → sol → maps → planets → hull → ships → sets → stations → bases → showroom`).
+- Load order: `core → sol → maps → planets → space → hull → ships → sets → stations → bases → nav → sim → fleet → work → audio → battle → group → camera → chart → ui → main` (the showroom: `core → sol → maps → planets → hull → ships → sets → stations → bases → showroom`).
 
 | File | Contents |
 |---|---|
@@ -712,6 +757,7 @@ going on while it does. No sound; every shot is a thing that flies.
 | `js/work.js` | `WORK`: the flagship's boats at work (`span`, `init`, `home` / `ship` / `station` / `rock` / `picket` / `miner` / `wreck`, `opAt`, `scene`, `sortie`, `path` / `fly`, `aboard`, `recall`, `send` / `errand` / `move`, `guest` / `others`, `update`, `subjects`) |
 | `js/audio.js` | `AUD`: the music's level, beats and the latch `armed` (`feed`, `beat`, `update`, `stood`, `demoFrame`) |
 | `js/battle.js` | `BATTLE`: the fight on the screen (`init`, `kindAt`, `flash`, `shot`, `missile`, `foes`, `update`) |
+| `js/group.js` | `GROW`: the game's group on the screen — ships that join, refits, the flagship's modules (`update`, `make`) |
 | `js/chart.js` | `CHART`: the route map (`init`, `show`, `size`, `tick`, `orbit`, `line`, `draw`) |
 | `js/showroom.js`, `showroom.html` | `SHOW`: one ship — or a station — in the light of space, buttons and URL parameters |
 | `js/camera.js` | `LOCAL`, `CAM` (`init`, `resize`, `setMode`, `frame`, `subjects`, `all`, `update`, `cine` / `watch` / `cue` / `next` / `look` / `aim` / `free` / `clip` / `dist`, `iso` / `isoTilt`, `place`, `local`, `focus`) |
@@ -768,7 +814,7 @@ going on while it does. No sound; every shot is a thing that flies.
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=61`.
+  (WE's CEF caches aggressively). Current: `v=66`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

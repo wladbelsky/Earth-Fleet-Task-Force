@@ -18,7 +18,7 @@ const FLEET = {
   init(keys) {
     keys.forEach((k, i) => this.add(k, i));
     this.R = this.ships.reduce((m, s) => Math.max(m, s.slot.length() + s.S.R), 100);
-    this.cap = Math.max(1, this.ships.reduce((n, s) => n + s.jets.length, 0));
+    this.cap = Math.max(1, this.ships.reduce((n, s) => n + s.jets.length, 0)) + 1600;
     const { Fn, vec3, vec4, float, pow, max, dot, normalize, smoothstep, positionGeometry, cameraPosition, positionWorld, normalWorld, uniform } = THREE.TSL;
     const geo = new THREE.CylinderGeometry(0.2, 0.012, 1, 10, 3, true); geo.rotateZ(-Math.PI / 2); geo.translate(0.5, 0, 0);   // from the nozzle (x = 0) out along +x, widening: gas into a vacuum
     const m = glowBlend(new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide })); this.U = uniform(1);

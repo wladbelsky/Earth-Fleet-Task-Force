@@ -65,7 +65,7 @@ const SIM = {
   /* how far a place is from where the group is, AU, and the days the flight takes */
   far(to, from) { const ms = NAV.ms, d = vlen(vsub(SOL.orbit(to, ms).pos, SOL.orbit(from || this.S.loc || NAV.loc, ms).pos)); return { au: d / AU, days: 2 * Math.sqrt(d * 1000 / NAV.accel) / 86400 }; },
   isLocal(to) { return to === this.S.loc || this.far(to).days < this.LOCAL_DAYS; },
-  burn(au) { return au <= 0 ? 0 : Math.round(3 + 5.5 * Math.log10(1 + au * 12)); },   // reaction mass a transfer takes, % of the tanks
+  burn(au) { const S = this.S, k = S && S.mods ? (S.mods.tanks >= 1 ? 0.75 : 1) * (1 - 0.1 * Math.max(0, this.count('tanker') - 1)) * (1 - 0.03 * this.sum('gear', 'tanker')) : 1; return au <= 0 ? 0 : Math.round((3 + 5.5 * Math.log10(1 + au * 12)) * k); },   // reaction mass a transfer takes, % of the tanks
   can(to) { return this.S.fuel >= this.burn(this.far(to).au); },
   op(loc) { const L = LOCATIONS[loc]; return L && this.OPS[L.set] || 'idle'; },
   sort(loc) { const o = this.op(loc); return o === 'strike' ? 'raider' : o === 'watch' ? 'covenant' : o === 'supply' || ['works', 'relay'].includes(LOCATIONS[loc].set) ? 'station' : o === 'mine' ? (LOCATIONS[loc].raid ? 'contested' : 'rocks') : 'orbit'; },   // the sort of place a mission asks for
@@ -137,28 +137,82 @@ const SIM = {
   },
   /* **an ambush on the way** (stage 6): a flight may have one laid for it (one in ten of the short, one in three of the long: `S.trip.amb`, the share of the flight at which it comes).
      Raiders match the group's burn and try it: munitions and hulls are spent — far more of the hulls with no munitions. Live, the fight is seen for a while (`ambushT`, js/battle.js) */
-  ambush(live) { const S = this.S, dry = S.ammo <= 0; S.ammo = Math.max(0, S.ammo - this.ri(5, 11)); S.hull = Math.max(0, S.hull - (dry ? this.ri(6, 12) : this.ri(1, 4))); S.spares = Math.max(0, S.spares - 2); S.tally.ambush = (S.tally.ambush || 0) + 1;
+  ambush(live) { const S = this.S, dry = S.ammo <= 0; S.ammo = Math.max(0, S.ammo - this.ri(5, 11)); { const lost = dry ? this.ri(6, 12) : this.ri(1, 4); S.hull = Math.max(0, S.hull - lost * this.wear()); if (S.ships) { this.casualties(lost); for (const x of S.ships) x.xp = Math.min(100, x.xp + 2); } } S.spares = Math.max(0, S.spares - 2); S.tally.ambush = (S.tally.ambush || 0) + 1;
     this.note(dry ? 'Ambushed on the way: no munitions, and the raiders had their way' : 'Ambushed on the way: the raiders were driven off'); if (live) this.ambushT = 110; this.dirty = 1; },
   /* the Covenant shoots when its zone is breached once too often (standing at −25 or under) */
   hostile(loc) { return !!LOCATIONS[loc] && this.op(loc) === 'watch' && this.S.standing.covenant <= -25; },
+  /* ===== stage 7: the group grows =====
+     `S.ships`: who is in the group — class, crew aboard (numbers only), experience 0–100, what each of her three groups of mounts is for (`fit`: guns, missiles, pd; null — as built), her improvements (`up`). `S.fp0`: the firepower the game began with:
+     what the group can do in a fight is measured against it (`power`). A new ship is **asked of the command at a shipyard** (`order`: the budget, a rating, hours to build) and
+     joins there when she is ready. At a yard a ship's mounts are refitted by the group (missiles strike harder and cost munitions and hulls; point defence spares the hulls) and she is improved (`UPS`). The flagship's
+     modules (`MODS`) are built anywhere, over hours. Crews fall with the hulls and are made up where the group resupplies; they learn in fights and drills. */
+  CLASS: { flagship: { fp: 2, crew: 420 }, battleship: { fp: 8, crew: 380, cost: 12000, rating: 60, hours: 24 }, cruiser: { fp: 5, crew: 260, cost: 7000, rating: 35, hours: 12 }, destroyer: { fp: 3, crew: 140, cost: 4200, rating: 20, hours: 6 },
+    frigate: { fp: 2, crew: 90, cost: 2600, rating: 10, hours: 3 }, corvette: { fp: 1, crew: 45, cost: 1500, rating: 4, hours: 1 }, scout: { fp: 0.4, crew: 12, cost: 900, rating: 0, hours: 1 },
+    tanker: { fp: 0, crew: 30, cost: 1800, rating: 4, hours: 2 }, miner: { fp: 0, crew: 60, cost: 2200, rating: 6, hours: 3 }, tender: { fp: 0, crew: 80, cost: 2400, rating: 10, hours: 4 } },
+  MODS: { tanks: { name: 'Reaction-mass bunker', text: 'A quarter less reaction mass for every flight.', cost: 1800, hours: 4 }, works: { name: 'Ore works', text: 'A quarter more ore an hour.', cost: 1600, hours: 3 }, quarters: { name: 'Crew quarters', text: 'Replacements come twice as fast; the crews learn a quarter faster.', cost: 1400, hours: 3 } },
+  MAXSHIPS: 10,
+  /* **what one ship is given at a yard** (the user, 2026-12-15: no marks — "the general improvement goes to modules of its own"): three steps each. The drive's step is for the
+     whole group (a little: the user — felt at once, not only when every ship has it); so is the armour's, the hulls being one number. */
+  UPS: { battery: { name: 'Main battery', text: 'What is built into her hull — the railgun, the missile cells: a tenth more of her firepower a step.' }, drive: { name: 'Drive', text: 'One percent more thrust a step, for the whole group.' },
+    armour: { name: 'Armor', text: 'The hulls of the whole group wear one percent slower a step.' }, gear: { name: 'Working gear', text: '' } },
+  GEAR: { miner: 'A tenth more ore an hour a step.', tanker: 'Three percent less reaction mass for a flight a step.', tender: 'She mends the hulls a third faster a step.' },
+  FITCOST: 150,
+  ship(key) { const C = this.CLASS[key] || { crew: 20 }; return { key, crew: C.crew, xp: 0, fit: [null, null, null], up: {} }; },
+  ups(i) { const s = this.S.ships[i], C = s && this.CLASS[s.key]; return !s ? [] : [C && C.fp ? 'battery' : null, 'drive', 'armour', this.GEAR[s.key] ? 'gear' : null].filter(Boolean); },
+  /* the steps of an improvement over the whole group (or over the ships of one class) */
+  sum(k, key) { let n = 0; for (const s of this.S.ships) if ((!key || s.key === key) && s.up) n += s.up[k] || 0; return n; },
+  /* how much of the group's armament has a role (by firepower; a group of mounts left as built counts for none) */
+  share(role) { let n = 0, w = 0; for (const s of this.S.ships) { const C = this.CLASS[s.key]; if (!C || !C.fp) continue; for (const f of s.fit) { w += C.fp; if (f === role) n += C.fp; } } return w ? n / w : 0; },
+  count(key) { const S = this.S; return S && S.ships ? S.ships.filter(s => s.key === key).length : 0; },
+  fp() { let f = 0; for (const s of this.S.ships) { const C = this.CLASS[s.key]; if (C) f += C.fp * (1 + 0.1 * (s.up.battery || 0)) * (1 + s.fit.reduce((a, r) => a + (r === 'missiles' ? 0.05 : r === 'guns' ? 0.02 : r === 'pd' ? -0.03 : 0), 0)) * (1 + 0.5 * s.xp / 100) * clamp(s.crew / C.crew, 0.4, 1); } return f; },
+  power() { const S = this.S; return S.fp0 > 0 ? clamp(this.fp() / S.fp0, 0.3, 4) : 1; },
+  /* how fast the hulls wear in a fight: missiles cost them more, point defence spares them, armour too */
+  wear() { return (1 + 0.2 * this.share('missiles') - 0.3 * this.share('pd')) * (1 - 0.01 * this.sum('armour')); },
+  thrust() { return 1 + 0.01 * this.sum('drive'); },
+  atYard() { return !this.S.dest && this.isYard(this.S.loc); },
+  radio(from, s) { const L = this.S.log; L.unshift({ t: Date.now(), s, from }); if (L.length > 30) L.length = 30; this.dirty = 1; },
+  /* a group of her mounts (0 bow, 1 midships, 2 stern) to a role: guns, missiles, pd */
+  refit(i, g, role) { const S = this.S, s = S.ships[i]; if (!s || !this.atYard() || S.budget < this.FITCOST || !(this.CLASS[s.key] || {}).fp || !['guns', 'missiles', 'pd'].includes(role) || !(g >= 0 && g < 3) || s.fit[g] === role) return false; S.budget -= this.FITCOST; s.fit[g] = role; this.dirty = 1; return true; },
+  upCost(i, k) { const s = this.S.ships[i], C = this.CLASS[s.key] || {}; return Math.round((300 + 250 * (s.up[k] || 0)) * (1 + (C.fp || 1) * 0.5) / 50) * 50; },
+  upgrade(i, k) { const S = this.S, s = S.ships[i]; if (!s || !this.atYard() || !this.ups(i).includes(k) || (s.up[k] || 0) >= 3 || S.budget < this.upCost(i, k)) return false; S.budget -= this.upCost(i, k); s.up[k] = (s.up[k] || 0) + 1; NAV.accel = this.ACC * this.thrust(); this.dirty = 1; return true; },
+  /* why a class cannot be asked for now ('': it can) */
+  cannot(key) { const S = this.S, C = this.CLASS[key]; return !C || !C.cost ? 'not to be had' : !this.atYard() ? 'at a shipyard only' : S.ships.length + S.orders.length >= this.MAXSHIPS ? 'the group is full' : S.rating < C.rating ? `rating ${C.rating}` : S.budget < C.cost ? 'the budget' : ''; },
+  order(key) { const S = this.S, C = this.CLASS[key]; if (this.cannot(key)) return false; S.budget -= C.cost; S.orders.push({ key, ready: this.date() + C.hours * 3.6e6 }); this.radio('EARTH COMMAND', `Your request is granted: a ${SHIPS[key].name.toLowerCase()}, ready in ${C.hours} hours. She joins you at a shipyard.`); return true; },
+  build(k) { const S = this.S, M = this.MODS[k]; if (!M || S.mods[k] > 0 || S.budget < M.cost || this.count('flagship') < 1) return false; S.budget -= M.cost; S.mods[k] = 1e-4; this.note(`The flagship: work begins on the ${M.name.toLowerCase()}`); this.dirty = 1; return true; },
+  /* crews lost with d points of the hulls: the ships hit are taken by chance */
+  casualties(d) { const S = this.S, n = d * 2; for (let k = Math.floor(n) + (this.rnd() < n % 1 ? 1 : 0); k > 0; k--) { const s = this.pk(S.ships), C = this.CLASS[s.key]; if (C) s.crew = Math.max(Math.round(C.crew * 0.3), s.crew - Math.max(1, Math.round(C.crew * 0.004))); } },
+  /* h hours on, wherever the group lies: what is being built, who joins, the crews made up and what they learned; what is said on the radio */
+  grow(h, op, hull0) {
+    const S = this.S, q = S.mods.quarters >= 1; if (hull0 - S.hull > 1e-9) this.casualties(hull0 - S.hull);
+    for (const k in S.mods) if (S.mods[k] > 0 && S.mods[k] < 1) { S.mods[k] = Math.min(1, S.mods[k] + h / this.MODS[k].hours); if (S.mods[k] >= 1) this.note(`The flagship: the ${this.MODS[k].name.toLowerCase()} is finished`); }
+    if (this.isYard(S.loc)) for (const o of S.orders.slice()) if (o.ready <= this.date() && S.ships.length < this.MAXSHIPS) { S.orders = S.orders.filter(x => x !== o); S.ships.push(this.ship(o.key)); this.radio('FLEET YARD', `The ${SHIPS[o.key].name.toLowerCase()} is yours. She has taken her place in the group.`); }
+    if (op === 'supply') for (const s of S.ships) { const C = this.CLASS[s.key]; if (!C || s.crew >= C.crew) continue; const add = Math.min(C.crew - s.crew, Math.ceil(C.crew * 0.03 * (q ? 2 : 1) * h), Math.floor(S.budget / 0.5)); if (add > 0) { s.crew += add; S.budget -= add * 0.5; } }
+    const L = LOCATIONS[S.loc], learn = (op === 'strike' && L.hp > 0 && S.ammo > 0 ? 0.6 : op === 'mine' && L.raid && S.ammo > 0 ? 0.3 : 0) + (S.jobs.some(m => m.type === 'drill' && m.to === S.loc) && S.ammo > 0 ? 1 : 0);
+    if (learn) for (const s of S.ships) s.xp = Math.min(100, s.xp + learn * h * (q ? 1.25 : 1));
+    if (this.count('tender') && op !== 'supply' && S.hull < 100) S.hull = Math.min(100, S.hull + (1 + this.sum('gear', 'tender') / 3) * h);
+    const T = S.told || (S.told = {}), cov = S.standing.covenant <= -25, con = S.standing.consortium >= 15;
+    if (cov !== !!T.cov) { T.cov = cov; this.radio('THE COVENANT', cov ? 'You were warned. Our zones are closed to you, and we will keep them so.' : 'The Watch has let it rest. Keep your distance and we keep ours.'); }
+    if (con !== !!T.con) { T.con = con; if (con) this.radio('HALDEN-VEY', 'You have been good for business. Our cutters will stand by you at the claims.'); }
+  },
   skip() { const S = this.S, tr = NAV.trip, to = S.dest; if (!to) return false; for (const m of S.jobs) if (m.to === to) m.skip = true; if (tr && tr.to === to) NAV.ms = tr.t1; else NAV.ms += this.far(to).days * 864e5 + S.extra; S.extra = 0; jumpTo(to); this.arrive(); this.note('The flight was skipped: no grant for the distance'); return true; },
   /* h hours on station: what the place gives, what the missions here count */
   work(h) {
-    const S = this.S, L = LOCATIONS[S.loc], op = this.op(S.loc); if (!L || !(h > 0)) return;
+    const S = this.S, L = LOCATIONS[S.loc], op = this.op(S.loc); if (!L || !(h > 0)) return; const hull0 = S.hull;
     if (op === 'mine' && L.raid && S.ammo > 0) { S.ammo = Math.max(0, S.ammo - 1.5 * h); S.spares = Math.max(0, S.spares - 0.3 * h); }   // the raiders try the claim for as long as the group lies there
-    if (op === 'mine' && L.rich > 0 && S.ore < this.HOLD && !(L.raid && S.ammo <= 0)) { const t = Math.min((L.raid ? 40 : 20) * h, this.HOLD - S.ore, L.rich); S.ore += t; L.rich -= t; S.spares = Math.max(0, S.spares - 0.2 * h); if (L.rich <= 0) this.note(`${L.name} is worked out`); }
+    if (op === 'mine' && L.rich > 0 && S.ore < this.HOLD && !(L.raid && S.ammo <= 0)) { const t = Math.min((L.raid ? 40 : 20) * (1 + 0.5 * Math.max(0, this.count('miner') - 1)) * (S.mods.works >= 1 ? 1.25 : 1) * (1 + 0.1 * this.sum('gear', 'miner')) * h, this.HOLD - S.ore, L.rich); S.ore += t; L.rich -= t; S.spares = Math.max(0, S.spares - 0.2 * h); if (L.rich <= 0) this.note(`${L.name} is worked out`); }
     /* **the hulls** (stage 6): a fight wears them — a strike on a base, the raiders at a rich claim; under 25 % the group strikes at half strength. Mended wherever it resupplies (a shipyard three times as fast), paid from the budget */
     if (op === 'supply' && S.hull < 100) { const add = Math.min((this.isYard(S.loc) ? 18 : 6) * h, 100 - S.hull, S.budget / 1.5); if (add > 0) { S.hull += add; S.budget -= add * 1.5; } }
     /* standing: every hour inside the Covenant's zone is held against the group; elsewhere it is slowly forgotten. Once hostile, lying there is a fight */
-    if (op === 'watch') { S.standing.covenant = Math.max(-100, S.standing.covenant - 0.8 * h); if (this.hostile(S.loc) && S.ammo > 0) { S.ammo = Math.max(0, S.ammo - 3 * h); S.hull = Math.max(0, S.hull - 0.8 * h); } } else if (S.standing.covenant < 0) S.standing.covenant = Math.min(0, S.standing.covenant + 0.3 * h);
-    if (op === 'mine' && L.raid && S.ammo > 0) S.hull = Math.max(0, S.hull - 0.25 * h);
+    if (op === 'watch') { S.standing.covenant = Math.max(-100, S.standing.covenant - 0.8 * h); if (this.hostile(S.loc) && S.ammo > 0) { S.ammo = Math.max(0, S.ammo - 3 * h); S.hull = Math.max(0, S.hull - 0.8 * this.wear() * h); } } else if (S.standing.covenant < 0) S.standing.covenant = Math.min(0, S.standing.covenant + 0.3 * h);
+    if (op === 'mine' && L.raid && S.ammo > 0) S.hull = Math.max(0, S.hull - 0.25 * this.wear() * h);
     if (op === 'supply') for (const [k, cost] of [['fuel', 1.6], ['ammo', 1.2], ['spares', 1.0]]) { const add = Math.min(25 * h, 100 - S[k], S.budget / cost); if (add > 0) { S[k] += add; S.budget -= add * cost; } }
-    else if (op === 'strike' && L.hp > 0 && S.ammo > 0) { const k = Math.min(h, S.ammo / 5) * (S.hull < 25 ? 0.5 : 1); S.hull = Math.max(0, S.hull - 0.8 * Math.min(h, S.ammo / 5)); L.hp -= 12 * k; S.ammo -= 5 * k; S.spares = Math.max(0, S.spares - 1.2 * k); if (L.hp <= 0) { L.hp = 0; S.rating += 3; this.note(`${L.name}: the base is destroyed`); this.dirty = 1; } }
+    else if (op === 'strike' && L.hp > 0 && S.ammo > 0) { const k = Math.min(h, S.ammo / 5) * (S.hull < 25 ? 0.5 : 1); S.hull = Math.max(0, S.hull - 0.8 * this.wear() * Math.min(h, S.ammo / 5)); L.hp -= 12 * k * this.power(); S.ammo -= 5 * k * (1 + 0.3 * this.share('missiles')); S.spares = Math.max(0, S.spares - 1.2 * k); if (L.hp <= 0) { L.hp = 0; S.rating += 3; this.note(`${L.name}: the base is destroyed`); this.dirty = 1; } }
     for (const m of S.jobs.slice()) { if (m.to !== S.loc) continue; const T = this.TYPES[m.type];
       if (T.kind === 'destroy') m.got = 100 - (L.hp || 0);
       else if (T.kind === 'deliver') { const t = Math.min(100 * h, S.ore, m.need - m.got); S.ore -= t; m.got += t; }
       else if (!T.ammo || S.ammo > 0) { m.got = Math.min(m.need, m.got + h); if (T.ammo) S.ammo = Math.max(0, S.ammo - T.ammo * h); }
       if (m.got >= m.need - 1e-6) this.finish(m); }
+    this.grow(h, op, hull0);
   },
   finish(m) { const S = this.S, T = this.TYPES[m.type], p = this.pay(m); S.jobs = S.jobs.filter(o => o !== m); S.budget += p; S.done++; S.rating += T.kind === 'destroy' ? 3 : 1; S.tally[m.type] = (S.tally[m.type] || 0) + 1; if (T.who) S.standing[T.who] = clamp(S.standing[T.who] + (T.who === 'covenant' ? -1 : 3), -100, 100);
     this.note(`${T.name} done: +${p} to the budget` + (m.skip ? ' (no grant for the distance)' : '')); this.dirty = 1; },
@@ -179,12 +233,19 @@ const SIM = {
   /* a new game, or the saved one; the time away played through */
   init(saved) {
     this.S = saved && saved.v === this.V ? saved : this.fresh(); const S = this.S; for (const k in S.places) LOCATIONS[k] = S.places[k];
+    if (!S.ships) S.ships = (typeof GROUP !== 'undefined' ? GROUP : []).map(k => this.ship(k)); if (!S.orders) S.orders = []; if (!S.mods) S.mods = {};
+    /* a save of the first design of stage 7 (guns or missiles for the whole ship, marks): read as the new one */
+    for (const s of S.ships) { if (!s.fit) s.fit = s.arm === 'missiles' ? ['missiles', 'missiles', 'missiles'] : [null, null, null]; if (!s.up) s.up = s.lvl ? { battery: s.lvl } : {}; delete s.arm; delete s.lvl; }
+    if (!(S.fp0 > 0)) S.fp0 = this.fp() || 1; if (!this.ACC) this.ACC = NAV.accel; NAV.accel = this.ACC * this.thrust();
     if (!(S.hull >= 0)) S.hull = 100; S.rate = this.RATES.includes(S.rate) ? S.rate : 1; if (S.trip === undefined) S.trip = null; NAV.rate = this.cine ? 0 : S.rate;
     if (!LOCATIONS[S.loc]) S.loc = NAV.loc; if (S.ms > 0) NAV.ms = S.ms + S.extra; else S.ms = NAV.ms; S.extra = 0;
     const fly = !this.cine && S.dest && S.trip && LOCATIONS[S.dest] && LOCATIONS[S.trip.from];   // saved on the way: the flight goes on (the time-lapse: found at the place)
     if (fly) S.loc = S.trip.from; else { if (S.dest && LOCATIONS[S.dest]) S.loc = S.dest; S.dest = null; S.trip = null; }
     if (S.loc !== NAV.loc || NAV.phase !== 'orbit') jumpTo(S.loc); this.leaving = null; this.fill();
-    { const sec = saved ? (Date.now() - S.seen) / 1000 : 0, a = saved ? this.away(sec) : null; this.summary = sec >= this.TELL ? a : null; }   // played through whatever its length; told only after ten minutes away (the user) S.seen = this.wall = Date.now(); NAV.tour = false; this.wait = this.xoT = 0;
+    /* the user: after a long break Earth says so */
+    if (saved && Date.now() - S.seen >= 24 * 3600e3) this.radio('EARTH COMMAND', `Task Force 7, this is Earth. Nothing has been heard from you for ${Math.max(1, Math.round((Date.now() - S.seen) / 864e5))} day${Date.now() - S.seen >= 1.5 * 864e5 ? 's' : ''}. Report your state.`);
+    { const sec = saved ? (Date.now() - S.seen) / 1000 : 0, a = saved ? this.away(sec) : null; this.summary = sec >= this.TELL ? a : null; }   // played through whatever its length; told only after ten minutes away (the user)
+    S.seen = this.wall = Date.now(); NAV.tour = false; this.wait = this.xoT = 0;
     if (S.dest && S.trip) { if (!S.trip.ret && NAV.resume(S.trip.from, S.dest, S.trip.t0, NAV.ms)) this.leaving = { to: S.dest, t: 1, gone: true }; else { NAV.ms = Math.max(NAV.ms, S.trip.t0 + S.trip.T * 1000); jumpTo(S.dest); this.arrive(); } }
   },
   /* sec of absence played through: the work on station goes on, the XO (if on) carries on, the grant accrues. Returns what to tell (null: too short to tell) */

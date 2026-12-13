@@ -110,15 +110,17 @@ const CAM = {
     const others = BODY_KEYS.filter(k => k !== 'sun' && k !== SPACE.body && SPACE.bodies[k].ang > 0.15 * DEG);
     if (way && !NAV.trip.B.free && NAV.trip.B.body !== SPACE.body && !others.includes(NAV.trip.B.body)) others.push(NAV.trip.B.body);   // where the group is bound, a dot though it be
     if (others.length) kinds.push(['body', 2]);
-    if ((this.force === 'board' || this.boards && !W.kind && !this.force && !this.forceSub && Math.random() < 0.2) && typeof FLEET !== 'undefined' && FLEET.ships.length && typeof WORK !== 'undefined') { this.shot = this.boardShot(); this.shotN++; return; }
+    if ((this.force === 'board' || this.boards && !W.kind && !W.ship && !this.hold && !this.force && !this.forceSub && Math.random() < 0.2) && typeof FLEET !== 'undefined' && FLEET.ships.length && typeof WORK !== 'undefined') { this.shot = this.boardShot(); this.shotN++; return; }
     let kind = W.kind || this.force;
     if (!kind || !(kinds.some(k => k[0] === kind) || kind === 'ahead' || kind === 'body' && W.target)) { let w = Math.random() * kinds.reduce((a, k) => a + k[1], 0); kind = kinds.find(k => (w -= k[1]) < 0)[0]; if (this.shot && kind === this.shot.kind && kind !== 'planet') kind = kinds.some(k => k[0] === 'planet') ? 'planet' : 'stars'; }
     const subs = this.subjects(), wide = subs.find(s => s.group) || subs[0]; let s = null;
     for (let tries = 0; tries < 12; tries++) {
       let sub = wide; if (!W.wide || tries > 8) { let w = Math.random() * subs.reduce((a, k) => a + k.w, 0); sub = subs.find(k => (w -= k.w) < 0) || wide; }
       if (this.forceSub) { const f = this.forceSub; sub = subs.find(k => f === 'scene' ? k.scene : f === 'set' ? k.S || k.w && !k.ship && !k.group : f === 'group' ? k.group && !k.scene : k.ship && k.ship.key === f) || sub; }
-      s = { kind, sub, t: 0, dur: W.dur || CFG.shot * rand(0.7, 1.3), fov: W.fov || fov, fill: sub.group ? rand(0.85, 1.15) : rand(1.35, 2.5), roll: rand(-6, 6) * DEG, droll: rand(-3, 3) * DEG,
-        az: rand(0, TAU), rate: rand(0.25, 0.9) * (Math.random() < 0.5 ? -1 : 1), th: 0, dth: 0, ox: rand(-0.3, 0.3), oy: rand(-0.22, 0.22), limb };
+      /* one ship asked for: a cue's (`W.ship`: she who joins), or the one held (`CAM.hold`: picked in the interface, the user — "the camera flies to her, so the turrets are seen to change") */
+      const one = W.ship || !W.kind && this.hold; if (one) sub = subs.find(k => k.ship === one) || sub;
+      s = { kind, sub, t: 0, dur: W.dur || CFG.shot * rand(0.7, 1.3), fov: W.fov || fov, fill: sub.group ? rand(0.85, 1.15) : one ? rand(0.75, 1.0) : rand(1.35, 2.5), roll: rand(-6, 6) * DEG, droll: rand(-3, 3) * DEG,
+        az: rand(0, TAU), rate: rand(0.25, 0.9) * (Math.random() < 0.5 ? -1 : 1), th: 0, dth: 0, ox: one && this.hold ? rand(-0.34, -0.2) : rand(-0.3, 0.3), oy: rand(-0.22, 0.22) * (one ? 0.4 : 1), limb };
       if (kind === 'planet') {
         if (rho > 22) { s.th = clamp(rho + rand(-0.15, 0.42) * fov, 20, 120) * DEG; s.dth = rand(-2, 2) * DEG; }   // close: the limb across the frame
         else { s.fov = clamp(rho * rand(3.2, 4.6), 18, 45); s.th = rand(0.08, 0.3) * s.fov * DEG; s.dth = rand(-0.03, 0.03) * s.fov * DEG; s.rate *= 0.5; s.pole = SPACE.body; }   // far: the whole disc, off centre

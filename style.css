@@ -40,7 +40,7 @@ body.show #info { position: fixed; left: 14px; top: 12px; color: #9ec8f0; font: 
 #boardhead { display: flex; justify-content: space-between; align-items: center; letter-spacing: .14em; }
 .card small { display: block; color: rgba(190,220,240,.7); } .card div { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; } .card time { color: rgba(190,220,240,.6); }
 #ui button { font: inherit; letter-spacing: .12em; padding: .3em .9em; cursor: pointer; color: #9ec8f0; background: rgba(6,10,16,.85); border: 1px solid rgba(158,200,240,.5); border-radius: 2px; }
-#ui button:hover:not(:disabled), #ui button.on { background: #9ec8f0; color: #05080c; } #ui button:disabled { opacity: .4; cursor: default; }
+#ui button:hover:not(:disabled), #ui button.on { background: #9ec8f0; color: #05080c; } #ui button:disabled { opacity: .4; cursor: default; } #ui button.on:disabled { opacity: 1; }
 #log p { margin: 0; color: rgba(190,220,240,.62); font-size: 11px; } #log:empty { display: none; }
 #away { position: absolute; left: 50%; top: 34%; transform: translateX(-50%); width: 380px; pointer-events: auto; text-align: center; padding: 16px 20px; } #away p { margin: 6px 0; } #away button { margin-top: 8px; }
 @media (max-height: 900px) { .card small:first-of-type { display: none; } #side { gap: 5px; } .card, #job, #boardhead { padding: 5px 10px; } #log { display: none; } }
@@ -52,3 +52,6 @@ body.show #info { position: fixed; left: 14px; top: 12px; color: #9ec8f0; font: 
 #board { max-height: calc(100vh - 190px); overflow: hidden; }
 #tabs .pg { flex: 0 0 30px; padding: .45em 0; }
 #board .rates { display: flex; gap: 4px; } #board .rates button { flex: 1; }
+#board .row .two { grid-row: 1 / span 2; grid-column: 2; display: flex; gap: 3px; } #board .row .two button { grid-row: auto; grid-column: auto; padding: .3em .5em; } #log p b { color: #ffb454; font-weight: normal; }
+#board .row.wide b, #board .row.wide small { grid-column: 1 / -1; } #board .row.wide .two { grid-column: 1 / -1; grid-row: 3; margin: 3px 0 2px; } #board .row.wide .two button { flex: 1; }
+#board .subs { display: flex; gap: 4px; margin: 0 0 5px; } #board .subs button { flex: 1; padding: .35em 0; } #board .row b i { font-style: normal; color: #ffb454; letter-spacing: .12em; margin-left: 6px; }
