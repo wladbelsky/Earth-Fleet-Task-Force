@@ -40,6 +40,7 @@ const CAM = {
   subjects() {
     const out = typeof FLEET !== 'undefined' && FLEET.ships.length ? FLEET.subjects() : [{ p: _c0, R: 150, w: 1, group: true }];
     if (typeof SETS !== 'undefined' && NAV.phase === 'orbit') for (const s of SETS.subjects()) out.push(s);
+    if (typeof WORK !== 'undefined' && NAV.phase === 'orbit') for (const s of WORK.subjects()) out.push(s);   // a boat on its way
     return out;
   },
   all() { const S = this.subjects(); return S.find(s => s.scene) || S.find(s => s.group) || S[0]; },   // the whole of what is here: the group, and what stands beside it

@@ -138,6 +138,9 @@ const MOD = {
   power: { len: c => c.r * 2.6 + 30,
     make(c, x, o, L) { const { B, P, r } = c, n = o.n || 4, span = o.span || r * 5.5; c.trunk(x, x + L, { win: 0, gun: 0 }); secRadiators(B, x + 7, x + L - 7, r + 4, r + 4 + span, Math.max(2, Math.round(span / 26)), n, n === 4 ? Math.PI / 4 : 0, null, r); for (const xx of [x + 9, x + L - 9]) HULL.ring(xx, r + 1.2, 1, 32, 6, P.metal, HK.metal); } },
   /* decks to live and work on; `tower`: the command tower on its back (its size) */
+  /* the flagship's pier (the user, 2026-12-14: "a dock module of its own for her — where there is one, the flagship docks too"): a plain length of trunk;
+     the pier itself is built on it when the rest stands (`stPier`: it must reach past everything the station has) */
+  pier: { len: c => Math.max(96, c.r * 4), make(c, x, o, L) { c.trunk(x, x + L, { win: 30, gun: 0 }); } },
   hab: { len: (c, o) => o.len || c.r * 6,
     make(c, x, o, L) { const { B, P, r, F } = c, C = c.trunk(x, x + L, { win: o.win || Math.max(40, r * 5), gun: o.gun == null ? Math.max(70, r * 6) : o.gun });
       if (o.tower) stTower(B, C, x + L * 0.5, F.top, o.tower);
@@ -295,6 +298,29 @@ const MOD = {
 };
 
 /* ---- the assembler: a recipe's modules end to end, the station's middle at the origin ---- */
+/* ---- the flagship's pier at px along a station that is built: a box-girder arm to each side, out past everything the station has within a
+   flagship's length of it (wheels, wings, ships at their berths: measured), and at each tip a landing 84 m long that her two gangways come to.
+   `S.pier` = { x, reach: from the station's axis to the landing's face }. None where it would have to be longer than 900 m. ---- */
+function stPier(S, c, px) {
+  const g = S.group, r = c.r, P = c.P, bb = new THREE.Box3(), m4 = new THREE.Matrix4(), inv = new THREE.Matrix4(); let E = r * 1.5;
+  g.updateWorldMatrix(true, true); inv.copy(g.matrixWorld).invert();
+  g.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.geometry || !o.geometry.attributes.position) return; const a = o.geometry.attributes.position;
+    if (a.count > 20000 && o.parent === g) { const v = a.array; for (let i = 0; i < v.length; i += 3) if (Math.abs(v[i] - px) < 300) E = Math.max(E, Math.abs(v[i + 1]), Math.abs(v[i + 2])); return; }   // the hull itself: what of it lies near
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb.copy(o.geometry.boundingBox).applyMatrix4(m4.multiplyMatrices(inv, o.matrixWorld));
+    if (bb.max.x > px - 300 && bb.min.x < px + 300) E = Math.max(E, -bb.min.y, bb.max.y, -bb.min.z, bb.max.z); });
+  const reach = E + 70; if (reach > 900) return;
+  HULL.open(900 + c.seed);
+  for (const s of [-1, 1]) { const z0 = s * r * 0.8, z1 = s * (reach - 8), zm = (z0 + z1) / 2, len = Math.abs(z1 - z0);
+    HULL.box(px, 0, zm, 13, 13, len, P.hull); for (const y of [-1, 1]) HULL.box(px, y * 6.6, zm, 9, 0.3, len - 6, P.plate);
+    for (let d = 40; d < len - 20; d += 60) { HULL.box(px, 0, z0 + s * d, 13.6, 13.6, 2.2, P.dark, HK.dark); HULL.box(px, 6.9, z0 + s * (d + 12), 1.2, 0.3, 5, P.lamp, HK.glow); HULL.box(px, -6.9, z0 + s * (d + 12), 1.2, 0.3, 5, P.lamp, HK.glow); }
+    HULL.box(px, 0, z0 + s * (len * 0.5), 13.7, 13.7, 3, P.warn, HK.mark);
+    for (const f of [-1, 1]) HULL.beam([px + f * Math.min(60, c.r * 2.2), 0, s * r * 0.7], [px + f * 8, 0, s * reach * 0.62], 4.2, P.hull2, HK.paint);   // the stays
+    HULL.box(px, 0, s * (reach - 5), 84, 17, 10, P.hull2); HULL.box(px, 0, s * (reach - 0.2), 80, 13, 0.4, P.plate); HULL.box(px, 8.7, s * (reach - 5), 84, 0.4, 10.4, P.warn, HK.mark); HULL.box(px, -8.7, s * (reach - 5), 84, 0.4, 10.4, P.warn, HK.mark);
+    for (const f of [-27, 27]) { HULL.box(px + f, 0, s * (reach - 0.1), 9, 9, 0.5, P.dark, HK.dark); HULL.box(px + f, 5.4, s * (reach + 0.1), 9.6, 0.6, 0.3, P.warn, HK.mark); HULL.box(px + f, -5.4, s * (reach + 0.1), 9.6, 0.6, 0.3, P.warn, HK.mark); }   // where her gangways land
+    for (let x = -39; x <= 39; x += 6) HULL.box(px + x, 7.6, s * (reach + 0.1), 0.7, 0.5, 0.3, x % 12 ? P.lamp : P.stbd, HK.glow);
+  }
+  const m = HULL.mesh(hullMaterial(S.U)); m.castShadow = m.receiveShadow = true; m.name = 'pier'; g.add(m); S.pier = { x: px, reach };
+}
 function buildStation(R, pal) {
   const style = R.style || 'armour', B = shipBegin(R.key, R.name, Object.assign({}, R.pal, pal), R.seed || 1), P = B.P, r = R.r;
   const c = { B, P, r, k: r / 50, style, seed: R.seed || 1, kids: [], rocks: [], n: 0, F: style === 'smooth' ? { top: 23, star: 5, bot: 11, port: 17, diag: [2, 8, 14, 20] } : { top: 7, star: 1, bot: 3, port: 5, diag: [0, 2, 4, 6] } };
@@ -303,6 +329,7 @@ function buildStation(R, pal) {
   R.mods.forEach(([n, o], i) => { c.n = i; at.push({ mod: n, x, len: L[i] }); MOD[n].make(c, x, o || {}, L[i]); if (i && style !== 'slab') HULL.ring(x, r * 0.64, Math.max(0.8, r * 0.07), 24, 6, P.metal, HK.metal); x += L[i]; });
   const lk = clamp(r / 9, 1, 3.2); if (style !== 'slab') secLamps(B, tot / 2 - 12, r + 5, -tot / 2 + 12, r + 5, [0, r + 8], [0, -r - 8], -tot / 2 - 3, r * 0.5, lk);
   const S = setEnd(B, R.heat == null ? 0.3 : R.heat); for (const k of c.kids) moorKid(S, k[0], k[1]); for (const m of c.rocks) S.group.add(m);
+  const pr = at.find(a => a.mod === 'pier'); if (pr) stPier(S, c, pr.x + pr.len / 2);
   S.mods = at; S.plan = R; S.defence = at.filter(a => MOD[a.mod].def).length; S.R = Math.max(S.R, tot / 2 * 1.02); return S;
 }
 /* ---- the recipe of a station of a type, from a seed: what it must have, and what the seed may vary ---- */
@@ -336,6 +363,7 @@ function stationPlan(type, seed) {
     else if (type === 'hold') { Object.assign(R, { name: 'Covenant hold', r: ri(46, 54), plats: 2 }); const mid = [['keep', { short: ch(0.4) }], ['waistdrum'], ['bastions', { kid: 'guardship' }]]; if (ch(0.5)) mid.reverse(); if (ch(0.4)) mid.push(['keep', { short: true }]); add(['blades'], ...mid, ['prow']); }
     else { Object.assign(R, { name: 'The Long Watch', r: ri(160, 176), plats: 4 }); add(['blades'], ['keep', { short: true }], ['greatdrum', { L: ri(14, 18) * 100, R: ri(31, 34) * 10 }], ch(0.4) ? ['bastions', { kid: 'monitor' }] : ['keep', { short: ch(0.6), kid: 'monitor' }], ['prow']); R.mods = R.mods.filter(Boolean); }
   }
+  if (['yard', 'anchorage', 'port'].includes(type)) M.splice(Math.max(1, Math.floor(M.length / 2)), 0, ['pier']);   // the great stations have a pier for the flagship (put in after the seed's own choices: they stay as they were)
   return R;
 }
 

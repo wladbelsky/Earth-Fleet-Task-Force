@@ -148,3 +148,14 @@ test('a flight saved on the way goes on: an hour away is an hour flown, a long t
   const c = await wp.run(() => ({ dest: SIM.S.dest, loc: SIM.S.loc, nav: NAV.loc, phase: NAV.phase, trips: SIM.summary.trips, set: SETS.loc || NAV.loc }));
   expect(c).toMatchObject({ dest: null, loc: 'moon', nav: 'moon', phase: 'orbit', trips: 1 });
 });
+
+test('a rich claim: raiders about — twice the ore an hour, munitions spent while the group lies there, no mining without them; a mission to guard the miners', async ({ wp }) => {
+  await wp.boot({ query: Q });
+  const r = await wp.run(() => { const S = SIM.S, out = {}; out.known = Object.values(S.places).filter(p => p.raid).map(p => [p.name.startsWith('Rich claim'), p.rich >= 700, p.set]); const m = SIM.offer(true, null, 'guard') || SIM.offer(false, null, 'guard'); out.type = SIM.TYPES.guard.name; out.sort = SIM.sort(m.to); out.tag = SIM.tag(m.to); S.jobs.push(m); m.need = 10;
+    jumpTo(m.to); S.loc = m.to; const L = LOCATIONS[m.to]; L.rich = 1000; S.ammo = 100; S.ore = 0; SIM.work(5); out.ore = S.ore; out.ammo = S.ammo; out.got = m.got; UI.draw(); out.doing = UI.doing();
+    S.ammo = 0; S.ore = 0; SIM.work(5); out.dry = S.ore; out.gotDry = m.got; out.doingDry = UI.doing(); out.opDry = WORK.opAt(m.to); S.ammo = 50; const b0 = S.budget, st = S.standing.consortium; SIM.work(6); out.done = !S.jobs.includes(m); out.paid = S.budget - b0 > 0; out.st = S.standing.consortium - st;
+    out.plain = Object.values(S.places).filter(p => p.set === 'rocks' && !p.raid).length; return out; });
+  expect(r.known.length, 'one is always to be had').toBeGreaterThanOrEqual(1); expect(r.known[0]).toEqual([true, true, 'rocks']); expect(r.type).toBe('Guard the miners'); expect(r.sort).toBe('contested'); expect(r.tag).toBe('RICH CLAIM · RAIDERS');
+  expect(r.ore, 'twelve tons an hour').toBeCloseTo(60, 5); expect(r.ammo).toBeCloseTo(100 - 5 * 0.6 - 5 * 0.6, 5); expect(r.got).toBe(5); expect(r.doing).toContain('UNDER GUARD');
+  expect(r.dry, 'no munitions, no mining').toBe(0); expect(r.gotDry).toBe(5); expect(r.doingDry).toContain('OUT OF MUNITIONS'); expect(r.opDry).toBe('idle'); expect(r.done).toBe(true); expect(r.paid).toBe(true); expect(r.st).toBe(3); expect(r.plain, 'plain claims are still found').toBeGreaterThanOrEqual(2);
+});

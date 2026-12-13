@@ -13,7 +13,7 @@
    those whose push turns her the way she is being turned (`tq`: the torque of each about her middle). */
 const FLEET = {
   ships: [], R: 400, phase: 'orbit', seq: -1, jets: null, cap: 0, U: null, force: false,
-  SLOTS: [[0, 0, 0], [170, 120, -330], [90, -90, 320], [-130, 160, 520], [320, -150, -560], [-150, -230, -300], [-170, 130, 250], [220, 60, 700], [-280, -40, -620], [400, 140, 300]],   // her middle, m (the group's frame)
+  SLOTS: [[0, 0, 0], [170, 120, -330], [90, -90, 320], [-130, 160, 520], [320, -150, -560], [-150, -230, -300], [-170, 150, 780], [220, 60, 700], [-280, -40, -620], [400, 140, 300]],   // her middle, m (the group's frame)
   NOZ: [[1.45, 0.5, 0, 1, 0, 0], [-1.45, 0.5, 0, -1, 0, 0], [0, 0.5, 1.45, 0, 0, 1], [0, 0.5, -1.45, 0, 0, -1], [0, 1.6, 0, 0, 1, 0]],   // a block's five nozzles: where each ends and the way it blows (the block's frame, rcsBlock in js/ships.js)
   init(keys) {
     keys.forEach((k, i) => this.add(k, i));
@@ -61,13 +61,14 @@ const FLEET = {
     for (const sh of this.ships) {
       const S = sh.S;
       if (sh.pend && (sh.hold -= dt) <= 0 && S.drive < 0.05) sh.pend = false;   // she turns once her drive is out
-      if (!sh.pend) sh.tgt.copy(_fH);
+      const wk = sh.work;   // on an errand (js/work.js): she points where it wants her, and burns when it says
+      if (!sh.pend) sh.tgt.copy(wk && wk.tgt ? wk.tgt : _fH);
       /* where her bow should point, in her own frame; the turn that takes it there (the shortest; end for end: about her own axis) */
       _fh.copy(sh.tgt).applyQuaternion(_fq.copy(sh.q).invert());
       const sn = Math.hypot(_fh.y, _fh.z), th = Math.atan2(sn, _fh.x); sh.err = th;
       if (th > Math.PI - 0.02 || sn < 1e-7) _fx.copy(sh.flip); else _fx.set(0, -_fh.z / sn, _fh.y / sn);
       _fv.copy(_fx).multiplyScalar(Math.min(sh.wMax, Math.sqrt(2 * sh.aMax * th) * 0.9, th / 1.5));   // as fast as she can still stop from; gently over the last of it (no hunting about the mark)
-      if (ph === 'orbit' && sh.i) {   // now and then a slow roll
+      if (ph === 'orbit' && sh.i && !wk) {   // now and then a slow roll
         if (sh.roll === 0 && (sh.rollWait -= dt) <= 0) { sh.roll = (Math.random() < 0.5 ? -1 : 1) * (0.8 + Math.random() * 2.2); sh.rollWait = 70 + Math.random() * 200; }
         if (sh.roll !== 0) { _fv.x = Math.sign(sh.roll) * Math.min(sh.wMax * 0.35, Math.sqrt(sh.aMax * Math.abs(sh.roll)) * 0.9); const was = sh.roll; sh.roll -= sh.w.x * dt; if (Math.abs(sh.roll) < 0.004 || sh.roll * was < 0) { sh.roll = 0; _fv.x = 0; } }
       }
@@ -75,7 +76,7 @@ const FLEET = {
       sh.w.add(_fv); if (dt > 0) sh.acc.copy(_fv).multiplyScalar(1 / dt / sh.aMax);   // −1…1: how hard the jets work, and which way
       const wl = sh.w.length(); if (wl > 1e-7) { sh.q.multiply(_fq.setFromAxisAngle(_fx.copy(sh.w).multiplyScalar(1 / wl), wl * dt)).normalize(); }
       this.pose(sh);
-      const on = burn && !sh.pend && th < (S.drive > 0.5 ? 0.5 : 0.05) && (sh.lit -= dt) <= 0 || this.force;   // lit when she points along the burn; kept while the path bends under her
+      const on = burn && !sh.pend && th < (S.drive > 0.5 ? 0.5 : 0.05) && (sh.lit -= dt) <= 0 || this.force || !!wk && wk.drive > 0 && th < 0.12;   // lit when she points along the burn; kept while the path bends under her
       S.tick(dt, { drive: on ? 1 : 0, alert: false, T });
       /* the jets: those that turn her as she is being turned (her own turn and the frame's) */
       sh.jet.lerp(sh.acc, Math.min(1, dt / 0.15)); _fh.copy(sh.jet); const hard = _fh.length();

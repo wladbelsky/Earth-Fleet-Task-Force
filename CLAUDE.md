@@ -18,7 +18,7 @@ are game objects drawn for the look.
 set the mood — no names, ships, factions, logos, slang or recognisable silhouettes. **Real planets and moons, yes**;
 every station, ship, faction and company is our own.
 
-Status: **stages 1–4 done, committed and pushed (2026-12-14; the clock one to one with a switch). Stage 5 (the work at a place on the screen) is being made.**
+Status: **stages 1–5 done, committed and pushed (2026-12-14; stage 5: the boats, the ships on errands, the flagship's pier, the convoy, the inspection, the rich claim). Stage 6 (battle and music) is being made.**
 
 ## Plan (stages) — keep this list, it is the source of truth
 **Stop rule: after each stage show the screenshots and STOP. Move to the next stage only when the user says so.**
@@ -41,7 +41,7 @@ is finished.
    kilometres** — twelve built things now, 150 m to 3.5 km.
 4. **`SIM`, the budget, the mission board, saves**: a generator of missions, picked by the player or the XO, the
    summary of time away.
-5. **Peaceful missions on screen**: mining, resupply at a station, patrol, convoy, inspection.
+5. **Peaceful missions on screen**: mining, resupply at a station, patrol, convoy, inspection. — **done** (the user: "yes, great — push and the next stage"; see "The work at a place, seen").
 6. **Battle and music**: combat missions and ambushes, the factions and standing, live-fire drills; settle the music
    model.
 7. **The group grows**: requests for ships, refits, flagship modules, crew numbers, radio messages. **No light-lag on the
@@ -354,8 +354,8 @@ records. A tactical overlay on a button (icons, vectors, bearing ellipses, gun z
   `SPACE.update` (0.18)**.
 
 ## The group (`js/fleet.js`) — stage 3
-- **Six ships by default** (`GROUP`, `?group=flagship,frigate,…`; stage 4 makes it the game's): flagship, destroyer, two
-  frigates, corvette, tanker — each at her slot in LOCAL (`FLEET.SLOTS`, her middle; 350–660 m from the flagship). **No
+- **Seven ships by default** (`GROUP`, `?group=flagship,frigate,…`; the game's later): flagship, destroyer, two
+  frigates, corvette, tanker, and since stage 5 the mining ship — each at her slot in LOCAL (`FLEET.SLOTS`, her middle; 350–660 m from the flagship). **No
   ship lies along the line of thrust behind another** (150 m across it at least: a plume is half a kilometre long) and
   each has room to turn end for end. The formation is tight for the look: escorts a kilometre off were specks.
 - **Newtonian, and seen to be.** A ship turns about her own middle on her reaction jets: they fire to start the turn
@@ -482,6 +482,12 @@ asked for this one (2026-12-14), which replaces it:
   for forty days and then another elsewhere; Venus, Mercury, Neptune's far side of things and the Trojans have none at
   hand. **The list of places is always headed by the nearest shipyard and the nearest supply station** (`nearestOf`),
   however far.
+- **A rich claim** (the user, 2026-12-14: "guarding mining ships from raiders — a mining place, but with enemies and a
+  higher yield: valuable asteroids draw pirates"): rocks with `raid` (`spawn('rocks', local, true)`: "Rich claim N",
+  700–1600 t; one is always to be had). There the holds fill at 12 t an hour, munitions are spent for as long as the
+  group lies there (0.6 % an hour) and **without munitions nothing is mined**. Its sort is `contested`; the mission
+  `guard` ("Guard the miners", the Consortium's) asks for hours there. On the screen (js/work.js): the Consortium's
+  mining ship at a rock of her own, two raider skiffs prowling well off the group; the fight itself is stage 6.
 - **The game's clock is real time by default** (the user, 2026-12-14, after playing it: "why are flights so fast? I meant
   one to one, perhaps with a multiplier switch, one to one by default"). `S.rate` (`RATES` 1, 10, 100, 1000; the MENU's
   TIME card) is the game's seconds a real second **on a flight and on station alike**: at ×1 the Moon is 20 hours away
@@ -526,6 +532,53 @@ asked for this one (2026-12-14), which replaces it:
 - To settle with the user: the numbers (rates, grants); what the budget buys
   (stage 7); a use for ore beyond deliveries; import / export of a save in the interface.
 
+## The work at a place, seen (`js/work.js`) — stage 5
+Purely for the eye: nothing in it changes the game; it shows what the game says goes on (`opAt`: the game's `op`; a
+full hold or full tanks — nothing more to fetch). `?boats=0`: none of it.
+- **The flagship's boats** (`WORK.craft`): two shuttles, two tugs, three drones, built at the start. **They are seen
+  aboard** (the user: not out of thin air): the shuttles stand on the flight deck's two pads, the tugs lie at the
+  mooring arms of her starboard side, the drones are in the hangar (hidden; they come out of its door). Parked, a boat
+  is the flagship's child (`aboard`) and turns with her; where each lies is measured from the hull (`span`: the deck's
+  height, how far an arm reaches).
+- **Sorties by the place**: `mine` — the drones cut (a hot spot on a rock's skin that stays under the drone as the rock
+  turns, a thin beam now and then) and go between the rocks, the mining ship and the hangar; the tugs bring sealed pods
+  from the worked asteroid. `supply` — tugs bring stores from the station to the flagship or first to an escort,
+  shuttles go between the station, the ships and the flagship. Anything else — a shuttle goes the round of the ships
+  now and then, a drone flies out on picket. At the raiders' rocks nobody is out (stage 6).
+- **A boat flies as the ships do, only quicker** (2 m/s²): a burn, a turn end for end at the middle, a burn to stop;
+  **its reaction jets fire as a turn starts and stops** (`WORK.jets`: the twin of the group's jet mesh, the same
+  geometry and material). Its way is a cubic that leaves a deck, an arm, a hull, a rock straight out and comes in
+  straight on (`path`), pushed aside from a ship in its middle.
+- **The group's own ships go on errands** (the user, 2026-12-14: "the other ships should take part — the mining ship
+  flying to the asteroid"). **The mining ship is in the default group now** (seven ships). A ship on an errand leaves
+  her slot (`sh.slot` is moved, `sh.slot0` is her place; `sh.work` = where to point and when to burn — js/fleet.js
+  turns her on her jets as ever and lights her drive), flies with a coast for the turn end for end, and comes back
+  (`send`, `errand`, `move`): **the mining ship** to the rock nearest her, her cage towards it, for as long as there
+  is ore to take; **the tanker** alongside the station while the group resupplies; **the flagship docks at the
+  station's pier, where it has one** (the user: "a dock module of its own for her — where there is one, she docks
+  too"): `MOD.pier` + `stPier` (js/stations.js) — a box-girder arm to each side of a plain length of trunk, out past
+  everything the station has within a flagship's length (measured when the rest stands), a landing 84 m long at each
+  tip; in the plans of the yard, the anchorage and the port (put in after the seed's own choices, which stay as they
+  were). She comes off the landing first, then sideways in on no drive until her two port gangways touch it — turned
+  end for end if it is on her starboard hand; her boats go with her and fly on from where she lies; **an escort** (corvette, frigate,
+  destroyer; one at a time, every four to nine minutes) **alongside the flagship's port gangways** — off her beam
+  first, then sideways in on no drive, a few minutes there, out and back. (The tugs lie to starboard, so port is free.)
+- **Who else is there**, by the missions held at the place (`scene`; `?scene=convoy|inspect` without the mission):
+  a **convoy** — two of the Consortium's haulers come in from afar, lie off the station bows as the group's, and leave
+  when it is done; an **inspection** — a dark hull adrift, tumbling, and the shuttles go across to it. They hang in
+  the place's own frame (`WORK.root`) and stay behind when the group leaves; built when wanted (no new shader: a
+  ship's programs exist), let go with the place.
+- **Leaving**: the boats run for home (twelve seconds, whatever burn it takes; home follows the flagship as she moves).
+  **The ships away on errands fly back first** (the user, 2026-12-14: not put back at once): `callIn` — each finishes
+  the leg she is on, does not lie where she was going, and flies the way back briskly (× 2.5; sideways × 3); the game
+  (`leaving`, js/sim.js: "FORMING UP") and the tour wait for `WORK.busy()` to clear, seven minutes at most, and only
+  then is the burn planned. `recall(true)` — at once — is left for when the group is put somewhere (a save, the skip,
+  the tests' `jumpTo`) and as the last resort.
+- A tug or a shuttle with a good way to go, the haulers and the hull adrift are subjects for the cameras.
+- `tests/work.spec.js`; sheets `-g work`.
+- Not done: a boat's last metres onto a pad are a straight descent, with no deck crew or tractor; a docked escort is
+  not joined to the gangway by anything that moves; the haulers do not load.
+
 ## The route map (`js/chart.js`) — stage 3
 - A 2-D canvas in a corner (`#chart`; the property `routemap`, `?map=0`), drawn four times a second: looking down on
   the ecliptic, the orbits, the bodies on the game's date, **the trajectory as it will be flown** (each point on the
@@ -566,7 +619,7 @@ asked for this one (2026-12-14), which replaces it:
   output transform (ACES, sRGB) after it. **The canvas has no multisampling and no depth** — each pass multisamples
   itself (`CFG.samples`). **Shaders are warmed one pass after the other** (two `compileAsync` at once break three's state and,
   on WebGPU, left the pipeline invalid).
-- Load order: `core → sol → maps → planets → space → hull → ships → sets → stations → bases → nav → sim → fleet → camera → chart → ui → main` (the showroom: `core → sol → maps → planets → hull → ships → sets → stations → bases → showroom`).
+- Load order: `core → sol → maps → planets → space → hull → ships → sets → stations → bases → nav → sim → fleet → work → camera → chart → ui → main` (the showroom: `core → sol → maps → planets → hull → ships → sets → stations → bases → showroom`).
 
 | File | Contents |
 |---|---|
@@ -584,6 +637,7 @@ asked for this one (2026-12-14), which replaces it:
 | `js/sim.js` | `SIM`: the game's state and rules (`KINDS`, `offer`, `fill`, `take`, `choose`, `finish`, `away`, `update`), `SAVE` |
 | `js/ui.js` | `UI`: the books, the board, the job, the card for the time away |
 | `js/fleet.js` | `FLEET`: the group in formation (`init`, `add`, `pose`, `order`, `reset`, `aligned`, `turnTime`, `update`, `draw`, `subjects`) |
+| `js/work.js` | `WORK`: the flagship's boats at work (`span`, `init`, `home` / `ship` / `station` / `rock` / `picket` / `miner` / `wreck`, `opAt`, `scene`, `sortie`, `path` / `fly`, `aboard`, `recall`, `send` / `errand` / `move`, `guest` / `others`, `update`, `subjects`) |
 | `js/chart.js` | `CHART`: the route map (`init`, `show`, `size`, `tick`, `orbit`, `line`, `draw`) |
 | `js/showroom.js`, `showroom.html` | `SHOW`: one ship — or a station — in the light of space, buttons and URL parameters |
 | `js/camera.js` | `LOCAL`, `CAM` (`init`, `resize`, `setMode`, `frame`, `subjects`, `all`, `update`, `cine` / `watch` / `cue` / `next` / `look` / `aim` / `free` / `clip` / `dist`, `iso` / `isoTilt`, `place`, `local`, `focus`) |
@@ -640,7 +694,7 @@ asked for this one (2026-12-14), which replaces it:
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=45`.
+  (WE's CEF caches aggressively). Current: `v=53`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

@@ -9,7 +9,7 @@ test('the formation: every ship at her slot, none in another\'s plume, all in on
     __t.sim(1); const mid = S.map(s => new V3(s.S.cx, 0, 0).applyMatrix4(s.S.group.matrixWorld.clone().premultiply(new THREE.Matrix4().copy(LOCAL.matrixWorld).invert())).distanceTo(s.slot));
     return { n: S.length, keys: S.map(s => s.key), lat, gap, R: FLEET.R, mid: Math.max(...mid), jets: FLEET.cap, each: S.map(s => s.jets.length), sub: CAM.subjects().length };
   });
-  expect(r.keys).toEqual(['flagship', 'destroyer', 'frigate', 'frigate', 'corvette', 'tanker']);
+  expect(r.keys).toEqual(['flagship', 'destroyer', 'frigate', 'frigate', 'corvette', 'tanker', 'miner']);
   expect(r.lat, 'no ship lies along the line of thrust behind another (m across it)').toBeGreaterThan(150);
   expect(r.gap, 'room for each to turn end for end').toBeGreaterThan(0);
   expect(r.mid, 'her middle is at her slot').toBeLessThan(0.01);

@@ -137,7 +137,7 @@ const NAV = {
       if (this.phase === 'arrive') { if (this.tp > 4 && this.ready() || this.tp > 120) { this.phase = 'orbit'; this.trip = null; this.tp = 0; this.stayT = 0; } return; }
       if (!this.tour) return;
       this.stayT += dt; if (!this.next && this.stayT > this.stay * 0.5) this.next = this.pick();   // known half a stay ahead: the map shows where to, and what is there is built meanwhile
-      if (this.stayT > this.stay && this.next) this.go(this.next);
+      if (this.stayT > this.stay && this.next) { if (typeof WORK !== 'undefined' && WORK.busy() && this.stayT < this.stay + 420) WORK.callIn(); else this.go(this.next); }   // the ships away on errands come back first
       return;
     }
     const h = tr.d / 2, tot = tr.H1 + this.FLIP + tr.H2; let u = 0, sign = 1;

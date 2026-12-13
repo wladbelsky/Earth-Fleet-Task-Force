@@ -33,8 +33,8 @@ test('the fine maps of the body nearby come with it and go when it is left; noth
   await go('jupiter');
   const b = await wp.run(() => ({ venusFine: !!MAPS.venus.fine, venusNode: MAPS.venus.nodes.day.value === MAPS.venus.day, jup: MAPS.jupiter.fine.day.userData.file, jupNode: MAPS.jupiter.nodes.day.value === MAPS.jupiter.fine.day }));
   expect(b).toEqual({ venusFine: false, venusNode: true, jup: '8k_jupiter.jpg', jupNode: true });
-  const t1 = await go('venus'); await go('jupiter'); const t2 = await go('venus');
-  expect(t2, 'textures after two more trips').toBe(t1);
+  const t1 = await go('venus'); let t2 = 0; for (const l of ['jupiter', 'venus', 'jupiter', 'venus', 'jupiter', 'venus']) t2 = Math.max(t2, await go(l));   // one either way by what the shot shows (a texture goes to the card when it is first drawn)
+  expect(t2, 'textures after six more trips').toBeLessThanOrEqual(t1 + 1);
   expect((await wp.run(() => __t.stats())).spread).toBeGreaterThan(60);
 });
 
