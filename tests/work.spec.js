@@ -67,15 +67,16 @@ test('a rich claim on the screen: the Consortium mining ship at a rock of her ow
   test.setTimeout(5 * 60 * 1000);
   await wp.boot({ query: '?loc=belt&scene=raid' });
   const r = await wp.run(() => { const out = {}; for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; step(0.05); const G = WORK.guests; out.keys = G.map(c => c.key).join(); const m = G[0], ours = FLEET.ships.find(sh => sh.key === 'miner');
-    let near = 1e9, moved = 0, lit = 0; const p0 = G[1].pos.clone(); for (let i = 0; i < 20 * 240; i++) { step(0.05); for (const c of G) if (c.prowler) { near = Math.min(near, c.pos.length()); if (c.drive) lit++; } }
-    out.near = near; out.R = FLEET.R; out.moved = G[1].pos.distanceTo(p0); out.lit = lit; out.minerStill = m.hold > 1e8 && !m.leg; out.apart = WORK.minerRock !== null && ours.work ? m.pos.distanceTo(ours.slot) : -1; out.subs = CAM.subjects().filter(s => s.guest).length;
+    let near = 1e9, moved = 0, lit = 0; const sk = G.find(c => c.prowler), p0 = sk.pos.clone(); for (let i = 0; i < 20 * 240; i++) { step(0.05); for (const c of G) if (c.prowler) { near = Math.min(near, c.pos.length()); if (c.drive) lit++; } }
+    out.near = near; out.R = FLEET.R; out.moved = sk.pos.distanceTo(p0); out.lit = lit; out.minerStill = m.hold > 1e8 && !m.leg; out.apart = WORK.minerRock !== null && ours.work ? m.pos.distanceTo(ours.slot) : -1; out.subs = CAM.subjects().filter(s => s.guest).length;
     WORK.force = null; jumpTo('earth'); step(0.05); out.left = WORK.guests.length + WORK.root.children.length; return out; });
-  expect(r.keys).toBe('miner,skiff,skiff'); expect(r.minerStill).toBe(true); expect(r.apart, 'not at our mining ship\'s rock').toBeGreaterThan(300); expect(r.near, 'the raiders keep off').toBeGreaterThan(r.R + 100); expect(r.moved).toBeGreaterThan(200); expect(r.lit).toBeGreaterThan(200); expect(r.subs).toBeGreaterThanOrEqual(1); expect(r.left).toBe(0);
+  expect(r.keys, "three of the Consortium's mining ships, two skiffs").toBe('miner,miner,miner,skiff,skiff'); expect(r.minerStill).toBe(true); expect(r.apart, 'not at our mining ship\'s rock').toBeGreaterThan(300); expect(r.near, 'the raiders keep off').toBeGreaterThan(r.R + 100); expect(r.moved).toBeGreaterThan(200); expect(r.lit).toBeGreaterThan(200); expect(r.subs).toBeGreaterThanOrEqual(1); expect(r.left).toBe(0);
 });
 
 test('the great stations have a pier for the flagship, and she docks at it: her two port gangways on its landing, her boats with her; a station without one she leaves alone', async ({ wp }) => {
   test.setTimeout(8 * 60 * 1000);
   await wp.boot({ query: '?loc=yard' });
+  await wp.run(() => { WORK.noSnap = true; jumpTo('yard'); step(0.05); });   // the way in, not found at the berth
   const r = await wp.run(() => { const out = {}, F = FLEET.ships[0], st = SETS.list[0], pier = st.S.pier; out.pier = pier && { x: Math.round(pier.x), reach: Math.round(pier.reach) }; out.mod = st.S.mods.some(m => m.mod === 'pier'); out.mesh = !!st.S.group.children.find(o => o.name === 'pier');
     out.types = ['yard', 'anchorage', 'port', 'depot', 'outpost', 'ring', 'hold'].map(k => stationPlan(k, 2).mods.some(m => m[0] === 'pier'));
     for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; WORK.flagDock = 0; step(0.05); out.sent = !!(F.work && F.work.berth); let lit = 0, t = 0;
@@ -97,7 +98,7 @@ test('the great stations have a pier for the flagship, and she docks at it: her 
 test('at a station with a pier: DOCKING while the flagship comes in, RESUPPLYING once she lies there', async ({ wp }) => {
   test.setTimeout(300000);
   await wp.boot({ query: '?loc=yard&sim=1&pace=0.12' });
-  const r = await wp.run(() => { const S = SIM.S; jumpTo('yard'); S.loc = 'yard'; S.fuel = 30; for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; WORK.flagDock = 0; const seen = [];
+  const r = await wp.run(() => { const S = SIM.S; WORK.noSnap = true; jumpTo('yard'); S.loc = 'yard'; S.fuel = 30; for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; WORK.flagDock = 0; const seen = [];
     for (let i = 0; i < 20 * 400; i++) { step(0.05); const d = UI.doing(); if (seen[seen.length - 1] !== d) seen.push(d); if (FLEET.ships[0].work && FLEET.ships[0].work.docked && d !== 'DOCKING') break; }
     return { seen, cue: CAM.shot && CAM.shot.sub && CAM.shot.sub.ship === FLEET.ships[0] }; });
   console.log('statuses', JSON.stringify(r.seen));

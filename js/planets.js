@@ -98,7 +98,7 @@ function bodyMaterial(key, U, ring) {
   const map = MAPS[key] || {}, q = CFG.low ? 'low' : 'high';
   const m = new THREE.MeshBasicNodeMaterial();
   // the maps' texture nodes are made here, not in the shader's function (that runs only when the shader is built): SPACE.near swaps their textures
-  const nodes = map.nodes = map.nodes || {}; if (map.day) nodes.day = texture(map.day, uv()); if (map.night) nodes.night = texture(map.night, uv());
+  const nodes = map.nodes = map.nodes || {}; if (map.day) nodes.day = texture(map.day, uv()); if (map.night) { const pq = positionLocal.normalize(); nodes.night = texture(map.night, uv().add(T_.vec2(mx_noise_float(pq.mul(900)), mx_noise_float(pq.mul(900).add(17.3))).mul(1.2 / 4096))); }   /* the night map read a little askew by noise: a texel's straight edges do not show near by */
   m.colorNode = Fn(() => {
     const p = positionLocal.normalize(), N = normalize(normalWorld), L = SKY.sun, V = normalize(cameraPosition.sub(positionWorld));
     const ndl = dot(N, L), ndv = max(dot(N, V), 0.001);
@@ -123,7 +123,9 @@ function bodyMaterial(key, U, ring) {
     const water = map.day ? smoothstep(0.03, 0.1, alb.b.sub(alb.r)).mul(smoothstep(0.45, 0.25, alb.g)) : S.water;
     if (water) c = c.add(vec3(1, 0.95, 0.85).mul(pow(max(dot(reflect(L.negate(), N), V), 0), 40).mul(water).mul(0.7).mul(smoothstep(0, 0.15, ndl))).mul(SKY.expo));
     const night = float(1).sub(smoothstep(-0.12, 0.06, ndl));
-    if (map.night) { const grain = mx_noise_float(p.mul(2600)).mul(0.5).add(0.5).mul(mx_noise_float(p.mul(700).add(9.1)).mul(0.4).add(0.8)).mul(U.detail).add(float(1).sub(U.detail));   // near by, a city is grains of light, not a texel's square
+    /* **near by, a city is points of light, not a texel's soft square** (the user's screenshot, 2026-12-17, from high Earth orbit): the map's light gathered
+       into small round points (a cellular noise), as bright on the whole as the map; they fade out where they would be under a pixel (far off: the map as it is) */
+    if (map.night) { const q = p.mul(4200), fade = smoothstep(1.2, 0.4, length(T_.fwidth(q))).mul(U.detail), dots = smoothstep(0.42, 0.1, T_.mx_worley_noise_float(q)).mul(mx_noise_float(p.mul(700).add(9.1)).mul(0.4).add(0.8)).mul(2.6), grain = mix(float(1), dots, fade);
       c = c.add(nodes.night.rgb.sub(vec3(0.004, 0.006, 0.012)).max(0).mul(night).mul(grain).mul(1.5)); }   // the map's night is dark blue, not black: taken off, so only the lights glow
     else if (S.glow) c = c.add(S.glow.mul(night));
     const A = ATMOS[key];

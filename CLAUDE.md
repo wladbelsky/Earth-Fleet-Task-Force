@@ -65,7 +65,9 @@ is finished.
     Ring, Grimaldi Port, Thera Depot, Occator Works, Ninth Hold, Dawn Vigil, Halcyon Outpost, Proteus Relay — the property "Start at" too;
     no British spelling was found in what is shown; leaving UPGRADE / PAINT lets the picked ship go and the camera with her.
     `tests/group.spec.js` "the interface, read again". (An INSPECTION is the hull adrift: the user is content with it.) — **done** (the user, 2026-12-17).
-16. **New kinds of mission** (the user, 2026-12-16; the user's three and seven of the list put to the user):
+16. **New kinds of mission** (the user, 2026-12-16; the user's three and seven of the list put to the user). In three parts (the user, 2026-12-17),
+    a stop after each: **part one** — defend a station, both inspections, clearing a field, a distress call — **written** (see "New missions, part one");
+    part two — escort traders, carry people, evacuate; part three — a tow, an interception, an asteroid turned aside:
     - **Escort traders**: at the meeting place (an orbit or a station) a convoy of large and small haulers; the group flies with them to
       where they are bound (a trade station, a yard…); dangers on the way may come (raiders…) or not. The haulers fly in the formation.
     - **Carry people** (a VIP, marines and so on): at a station, docking, boarding (the shuttles), off to another station.
@@ -82,6 +84,22 @@ is finished.
     - **Clear a field of debris or mines** round a station: the point defense shoots them one by one (a drill, but paid).
     - **Evacuate a station**: an accident aboard; the shuttles — and escorts at the airlocks — take the people off in several runs; a
       hard deadline.
+17. **Music for the browser** (the user, 2026-12-17; the user will generate and fetch tracks on the other PC, in a session of its own): calm
+    space ambient for the quiet hours, epic orchestral themes in a fight; played in the browser only (Wallpaper Engine has the user's own
+    music), packed as scripts like the maps. Sources found (2026-12-17, nothing downloaded; licences marked [idx] only seen in a search
+    snapshot — check them on the page first):
+    - Kevin MacLeod, incompetech.com, CC BY 4.0 (credit: `"Title" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By
+      Attribution 4.0 https://creativecommons.org/licenses/by/4.0/`): ambient — Tranquility Base 18:29, Tranquility 16:27, Wisps of Whorls
+      14:16, Floating Cities 3:04, Lightless Dawn 6:20, Mirage 4:00; battle — Five Armies 2:36, Volatile Reaction 2:45, Black Vortex 2:50,
+      Space Fighter Loop 1:41 (loops), Clash Defiant 6:16.
+    - Public domain recordings (Musopen, on Wikimedia Commons; Musopen asks for credit): Mussorgsky, Night on Bald Mountain 12:13; Dvořák,
+      Symphony 9, finale 11:43. Not Holst's Mars from Commons (a band arrangement possibly still in copyright).
+    - OpenGameArt [idx]: Steller Dreams (Synth-thetic, CC0), Space ambient (Osmic, CC BY 3.0), Battle Theme A (cynicmusic, CC0),
+      QaziJamJam (Emma_MA, CC0), War Theme (Spring Spring, CC0). Avoid CC BY-SA / GPL tracks and Pixabay's (no standalone redistribution,
+      Content ID).
+    - Generated locally on the RTX 5080: **ACE-Step 1.5** (MIT code and weights, output usable commercially, up to 10 min, torch cu128 —
+      the RTX 50 works), Stable Audio 3 medium (Stability Community licence, free under $1M a year), Magenta RealTime (CC BY 4.0 weights).
+      Not MusicGen / YuE (non-commercial weights). No model loops by itself: generate long, join the ends (ACE-Step repaint / inpainting).
 15. **The TIME setting made over** (the user, 2026-12-16): no more multipliers (×1 … ×1000) but words — Realistic, Fast and so on — and
     it no longer speeds what happens on the screen: it only shortens the flights and the missions (the hours of a flight and of the work
     at a place are fewer; the picture's own pace stays as it is). In the menu, the page's settings and the Wallpaper Engine property. —
@@ -904,6 +922,46 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   (TIME, SKIP)", off) — in Wallpaper Engine and the browser's drawer alike; `timescale` is shown under it only when it is on.
 - `tests/sim.spec.js` "the clock is one to one …".
 
+### New missions, part one (stage 16, 2026-12-17)
+- **The game** (`SIM.TYPES`): `defend` "Defend the station" (3–6 raiders) and `sweep` "Clear the approaches" (16–36 mines) are of a new kind,
+  `clear` — so many put out of the way at `rate` an hour × the group's firepower, munitions (and for raiders the hulls) spent meanwhile, done
+  with the last; a couple of hours, never a siege. `board` "Station inspection" and `lane` "Lane inspection" are hours on station with a
+  chance an hour (`contra` 0.35) of **contraband** (`SIM.contraband`: +25 to the mission's grant; she runs or fires — a little munitions and
+  hull for that; `SIM.contra` tells the screen). `rescue` "Distress call": offered near only, **her air** (`m.air`: half as long again as
+  the flight there and a few hours) is a deadline from the acceptance (`m.dl`); there in time (`lapse`: `m.met`) the shuttles take the crew
+  off for an hour or two; too late — the mission is lost and a point of the rating with it. The card says how long her air lasts.
+- **On the screen**: `defend` (`BATTLE.kind`) — skiffs come in three at a time at most, as many as are left, and one is knocked out
+  (`BATTLE.down`: dark, tumbling, a blast) each time the game counts one; the last as the mission is done. `sweep` — mines and wreckage
+  (`BATTLE.mines`: two instanced meshes in the missiles' material, made at the start) drift between the group and the station, a dozen at
+  most, blinking red; the point defense fires at them and one goes each time the game counts one. Inspections (`WORK`, role `insp`):
+  haulers (`CIVIL_PAL` or the Consortium's) come one at a time — past the group along a lane, or in to a station — lie to, a shuttle goes
+  alongside, and they are let go (to the station first); the next comes while one leaves. Contraband: she **runs** — a shot across her bow
+  from a railgun ship (`BATTLE.warn`) and she stops, is boarded and let go — or **fires**: `rogue`, fought until she is disabled. The scene
+  alone (`?scene=board|lane`) has contraband now and then. `rescue` — a freighter adrift (`WORK.drifter.distress`), lights failing, air
+  streaming from two places, an amber beacon; the shuttles go across. A fight that ends sends the skiffs left away. The radar's names:
+  DEFENSE, CLEARING, CONTRABAND. `?scene=defend|sweep|board|lane|rescue`.
+- `tests/missions.spec.js`; sheets `-g "mission "`.
+- **On the way** (the user, 2026-12-17):
+  - **Shots are spindles** (the user's screenshots: from afar tracers and a blast's fragments were square, flat-ended columns): `BATTLE.bolts`
+    is a lathe pointed at both ends, thickest near the head; trails and vents are rods of their own mesh (`trails`, 700); a blast's fragments
+    are thin, short and die as they fly (`frag`); the least width far off 1.2 mrad.
+  - **City lights near by are points**: the night map read a little askew by noise (no texel's straight edge), its light gathered into small
+    round points (cellular noise) where a point is bigger than a pixel, the map as it is farther off (`fwidth`).
+  - The auxiliaries' names: rivers, winds, lakes, mountains and seas in turn; no Limpopo (a ship of that name is named anew).
+  - **The interface's times follow TIME**: a flight's (`SIM.flightH`: with the TIME chosen now, whatever the flight under way keeps), the
+    hours on station, what is left of a mission, a ship's and a module's building (`UI.hrs`); a ship ordered is ready that much sooner.
+  - **An accepted mission given up**: DROP, then SURE? (six seconds), `SIM.drop` — a point of the rating, two for a base, never below none.
+  - **A salvo is seen from its start**: when the director takes it (`CAM.salvo`) the launch waits for the shot to fade in (`V.wait`), and the
+    missile is ridden only once the last has left.
+  - **PLACES lists every place with something at it**, near or far (Venus and Mercury never showed: a distant place was listed only for a
+    mission or a supply station); **of the empty orbits the three nearest** (from the Earth: Venus, Mars…); of the orbits found, those a mission wants.
+  - **Out of reaction mass where there is none** (`SIM.stranded`: not enough to reach any supply station, none here): CALL A TANKER (asked
+    twice) on PLACES — a tanker of the command (`callTanker`) brings enough for the nearest supply station and a little over, two points of
+    the rating (never below none); the XO calls her himself. On the screen she comes alongside the flagship's port side a minute and a half.
+  - **Guard the miners**: three of the Consortium's mining ships, each at a rock of her own (`m.miner`).
+  - **The plot's colours**: friends (the Consortium's miners and cutter, a convoy's haulers) green squares; a hauler not yet inspected a yellow
+    square (UNKNOWN) — the plot stands in for the route map while an inspection is held (`WORK.insp`, the head INSPECTION in yellow).
+
 ### The enemy farther off (the user, 2026-12-17: "within a kilometre is too near for space")
 - The skiffs lie 3.5–5.5 km off the group (`WORK.prowl`), a pass in a fight 1.6–2.4 km — one in four still right through the formation (the user: now and then close in); an ambush comes in
   from 6–7.5 km and leaves to 10; they manoeuvre at 2 m/s² (an ambush's 2.4). The guns reach as far: a ship's point defence 2.6 km, her
@@ -1042,7 +1100,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=101`.
+  (WE's CEF caches aggressively). Current: `v=107`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

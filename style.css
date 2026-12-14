@@ -67,6 +67,7 @@ body.small #marks .mk b { font-size: 9px; }
 #board p.none { margin: 3px 0; padding: 6px 10px; color: rgba(190,220,240,.66); background: rgba(3,9,15,.72); border: 1px solid rgba(150,200,230,.2); } #board s { color: rgba(255,180,84,.7); } #job span { color: rgba(190,220,240,.6); }
 #board { max-height: calc(100vh - 190px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; } #board::-webkit-scrollbar { display: none; }   /* a wheel or a finger scrolls it where there is one; ▲ ▼ page it in Wallpaper Engine */
 #tabs .pg { flex: 0 0 32px; padding: .5em 0; }
+#board button.sure { border-color: #ff7a5c; color: #ffa58f; } #board button.drop { margin-right: 6px; }
 #board .rates { display: flex; gap: 4px; } #board .rates button { flex: 1 1 auto; white-space: nowrap; padding-left: 6px; padding-right: 6px; }
 #board .row .two { grid-row: 1 / span 2; grid-column: 2; display: flex; gap: 3px; } #board .row .two button { grid-row: auto; grid-column: auto; padding: .3em .5em; } #log p b { color: #ffb454; font-weight: normal; }
 #board .row.wide b, #board .row.wide small { grid-column: 1 / -1; } #board .row.wide .two { grid-column: 1 / -1; grid-row: 3; margin: 3px 0 2px; } #board .row.wide .two button { flex: 1; }

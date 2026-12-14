@@ -32,7 +32,10 @@ const BATTLE = {
   onBeat(band, k) { this.b[band] = k; if (band === 'low') this.lowN++; else if (band === 'mid') this.midN++; },
   init() {
     AUD.listeners.push((band, k) => this.onBeat(band, k));
-    const g = new THREE.CylinderGeometry(0.5, 0.5, 1, 5, 1, false); g.rotateZ(-Math.PI / 2); g.translate(0.5, 0, 0);
+    /* **a shot is a spindle** (the user's screenshot, 2026-12-17: from afar tracers and a blast's fragments were square, flat-ended columns): pointed at both
+       ends, thickest near the head; the trails and the vents (`trails`) stay rods — spindles end to end would read as beads */
+    const g = new THREE.LatheGeometry([[0, 0], [0.16, 0.1], [0.42, 0.6], [0.5, 0.84], [0.3, 0.96], [0, 1]].map(([r, y]) => new THREE.Vector2(r, y)), 6); g.rotateZ(-Math.PI / 2);
+    const gc = new THREE.CylinderGeometry(0.5, 0.5, 1, 6, 1, true); gc.rotateZ(-Math.PI / 2); gc.translate(0.5, 0, 0);
     const m = glowBlend(new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false })); { const T = THREE.TSL, k = T.mix(T.float(0.1), T.float(1.9), T.pow(T.uv().y, T.float(1.6))); m.colorNode = T.vec4(T.vec3(k), T.float(1)); }   /* × the instance's colour; bright at the head, dying along the tail (the user, 2026-12-16: "just lines") */
     /* **a missile has a body** (the user, 2026-12-16: "just a beam"): 6.4 m, a nose, four fins, a band of her side's colour — the hull's material, so
        the Sun lights it; ours and theirs one instanced mesh each. The glow behind her is her exhaust */
@@ -40,18 +43,37 @@ const BATTLE = {
       for (let k = 0; k < 4; k++) HULL.at(HULL.m4(0, 0, 0, k * Math.PI / 2, 0, 0), () => HULL.box(-2.6, 0.55, 0, 1.1, 0.5, 0.05, hullc)); return HULL.mesh(this.bodyMat).geometry; };
     this.bodyMat = hullMaterial(hullUniforms());
     this.bodies = [body(0x2a6fd6, 0xd8dde3), body(0xc23a22, 0x3a3d42)].map(geo => { const im = new THREE.InstancedMesh(geo, this.bodyMat, 20); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.name = 'missiles'; LOCAL.add(im); return im; });
+    /* stage 16: mines and wreckage on a station's approaches (`sweep`): two instanced meshes in the missiles' material, made now (no shader is made later) */
+    const mine = () => { HULL.open(17); HULL.lathe([[-1.7, 0.05], [-1.3, 1.1], [-0.5, 1.65], [0.5, 1.65], [1.3, 1.1], [1.7, 0.05]], 12, 0x4c463e, HK.paint);
+        for (const [rx, ry, rz] of [[0, 0, 0], [0, 0, Math.PI / 2], [0, Math.PI / 2, 0]]) HULL.at(HULL.m4(0, 0, 0, rx, ry, rz), () => { HULL.cyl(-2.5, -1.5, 0.12, 0.2, 6, 0x8a8172, HK.metal); HULL.cyl(1.5, 2.5, 0.2, 0.12, 6, 0x8a8172, HK.metal); });
+        HULL.cyl(-0.2, 0.2, 1.72, 1.72, 12, 0xb0402a, HK.mark, 0, 0); return HULL.mesh(this.bodyMat).geometry; },
+      junk = () => { HULL.open(19); HULL.box(0, 0, 0, 6, 0.4, 3.2, 0x8f9298, HK.paint); HULL.at(HULL.m4(1.2, 0.8, 0.3, 0.5, 0.3, 0.9), () => HULL.box(0, 0, 0, 3.5, 0.3, 2.2, 0x6c7178, HK.paint));
+        HULL.at(HULL.m4(-1.6, -0.5, -0.4, -0.4, 0.8, 0.2), () => HULL.cyl(-1.8, 1.8, 0.45, 0.45, 8, 0x55595f, HK.metal)); return HULL.mesh(this.bodyMat).geometry; };
+    this.mines = [mine(), junk()].map(geo => { const im = new THREE.InstancedMesh(geo, this.bodyMat, 16); im.count = 0; im.frustumCulled = false; im.name = 'mines'; LOCAL.add(im); return im; });
     const b = this.bolts = new THREE.InstancedMesh(g, m, this.CAP); b.setColorAt(0, _bc.setRGB(1, 1, 1)); b.count = 0; b.frustumCulled = false; b.renderOrder = 11; b.name = 'bolts'; LOCAL.add(b);
+    const tr = this.trails = new THREE.InstancedMesh(gc, m, 700); tr.setColorAt(0, _bc.setRGB(1, 1, 1)); tr.count = 0; tr.frustumCulled = false; tr.renderOrder = 11; tr.name = 'trails'; LOCAL.add(tr);
     for (let i = 0; i < 40; i++) { const s = new THREE.Sprite(glowBlend(new THREE.SpriteMaterial({ map: TEX.glow, color: 0xffffff, depthWrite: false, transparent: true }))); s.visible = false; s.renderOrder = 12; LOCAL.add(s); this.flashes.push({ s, t: 0, life: 0, size: 0 }); }
   },
   flash(p, size, col, life) { const f = this.flashes[this.fi = (this.fi + 1) % this.flashes.length]; f.s.position.copy(p); f.size = size; f.life = f.t = life || 0.35; f.s.material.color.setRGB(col[0], col[1], col[2]); f.s.visible = true; },
   /* **a missile's blast** (the user, 2026-12-17): a white-hot core, an orange ball swelling and gone in a second (no air to hold it), and its fragments
      flying out glowing; size in metres */
   boom(p, size, col, n) { const R = (a, b) => a + Math.random() * (b - a); this.flash(p, size * 0.55, [7, 6.2, 5.2], 0.22); this.flash(p, size * 1.15, [3.4, 1.7, 0.6], 0.75); this.flash(p, size * 1.7, col, 1.25);
-    for (let k = 0; k < (n || 12) && this.shots.length < 380; k++) { const v = _bb.set(R(-1, 1), R(-1, 1), R(-1, 1)).normalize().multiplyScalar(R(40, 170) * size / 150); this.shots.push({ p: p.clone(), v: v.clone(), life: R(0.7, 2.2), len: R(3, 7) * size / 150, w: 0.45, col: k % 3 ? [3.2, 1.5, 0.5] : [4, 3.4, 2.6], hit: null }); } },
+    for (let k = 0; k < (n || 12) && this.shots.length < 380; k++) { const v = _bb.set(R(-1, 1), R(-1, 1), R(-1, 1)).normalize().multiplyScalar(R(40, 170) * size / 150); const life = R(0.6, 1.6); this.shots.push({ p: p.clone(), v: v.clone(), life, life0: life, len: R(2, 5) * size / 150, w: 0.25, col: k % 3 ? [3.2, 1.5, 0.5] : [4, 3.4, 2.6], hit: null, frag: true }); } },   /* (fragments: thin, dying as they fly) */
   shot(p, dir, speed, dist, len, w, col, hit) { if (this.shots.length > 380) return; this.shots.push({ p: p.clone(), v: dir.clone().multiplyScalar(speed), life: dist / speed, len, w, col, hit }); this.fired++; },
   /* a missile: steers at tgt (a thing with .p, or a point) all the way. side 0 ours, 1 theirs; ship: whom theirs is for */
   missile(p, v, tgt, side, ship) { if (this.miss.length > 18) return null; const m = { p0: p.clone(), cold: false, p: p.clone(), v: v.clone(), tgt, side, ship, hp: 0.5 + Math.random() * 1.3, under: 0, doom: side === 0 ? Math.random() < 0.3 : Math.random() < 0.94, t: 0 }; this.miss.push(m); this.launched++; return m; },
   /* what kind of fight is on where the group is (null: none) */
+  /* the game's mission of a type at this place (stage 16), and how many of its foes or mines are left (99: no game, the scene alone) */
+  job(type) { return typeof SIM !== 'undefined' && SIM.on && SIM.S ? SIM.S.jobs.find(m => m.type === type && m.to === NAV.loc) || null : null; },
+  left(type) { const m = this.job(type); return m ? Math.max(0, Math.ceil(m.need - m.got - 1e-6)) : 99; },
+  /* a mine or a piece of wreckage on the approaches: between the group and the station, drifting and turning */
+  mineAt(it) { const R = (a, b) => a + Math.random() * (b - a), c = it ? it.p.clone().multiplyScalar(R(0.3, 0.6)) : new V3(R(-1, 1), R(-0.3, 0.3), R(-1, 1)).normalize().multiplyScalar(FLEET.R + 900), p = c.add(new V3(R(-1, 1), R(-0.4, 0.4), R(-1, 1)).multiplyScalar(R(150, 700)));
+    if (p.length() < FLEET.R + 250) p.setLength(FLEET.R + 250); return { p, v: new V3(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(1.2), hp: this.job('sweep') ? 1e9 : R(3, 7), under: 0, mine: Math.random() < 0.6 ? 0 : 1, ax: new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(), w: R(0.1, 0.5) }; },
+  /* a skiff knocked out: dark, tumbling away, a blast */
+  down(c) { const R = (a, b) => a + Math.random() * (b - a); c.dead = true; c.prowler = false; c.leg = null; c.stops = []; c.drift = (c.vel || new V3(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(20)).clone(); c.spin = new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(); c.deadT = 0; this.kills++; this.boom(c.pos, 90, this.COL.theirs, 8); },
+  /* a shot across a runner's bow (stage 16: a hauler ran from the boarding party): a slug from a railgun ship, past her a hundred metres ahead */
+  warn(c) { const sh = FLEET.ships.find(s => (s.key === 'frigate' || s.key === 'destroyer') && !s.work && s.dmg <= 70) || FLEET.ships[0]; if (!sh) return; const ahead = _bb.set(1, 0, 0).applyQuaternion(c.q), tp = c.pos.clone().addScaledVector(ahead, c.S.len * 0.5 + 120), d = tp.sub(sh.slot), L = d.length(); d.normalize();
+    const p = sh.slot.clone().addScaledVector(d, sh.S.len / 2 + 4); this.flash(p, 46, this.COL.slug, 0.16); this.shot(p, d, 7000, L + 2500, 240, 1.1, this.COL.slug, null); sh.busyT = FLEET.T; this.warned = (this.warned || 0) + 1; },
   flightDraw() { return Math.random() < 0.5 ? 'ambush' : 'drill'; },
   /* a fight that matters: not a drill, not one put on for the eye on a flight (the chart shows the way then: the review, 2026-12-17) */
   real() { return this.on && !this.eye && this.kind !== 'drill'; },
@@ -67,6 +89,7 @@ const BATTLE = {
       if (!F.off) return null; this.eye = true; return F.pick; }
     if (NAV.phase !== 'orbit') return null; const S = SIM.on && SIM.S, L = LOCATIONS[NAV.loc], it = SETS.loc === NAV.loc && SETS.list[0];
     if (S && S.dest) return null; const ammo = !S || S.ammo > 0;
+    if (typeof WORK !== 'undefined') { if (WORK.rogue()) return 'rogue'; if (WORK.scene('defend') && ammo) return 'defend'; if (WORK.scene('sweep') && ammo) return 'sweep'; }   // stage 16: a hauler that fired when boarded; raiders at a station; its approaches cleared
     if (this.force === 'drill' || typeof WORK !== 'undefined' && WORK.scene('drill') && ammo) return 'drill';
     if (L && SIM.op(NAV.loc) === 'strike' && it && ammo && (S ? L.hp > 0 : true)) return 'strike';
     if (S && L && it && ammo && SIM.hostile(NAV.loc)) return 'strike';   // the Covenant's zone, breached once too often
@@ -89,6 +112,8 @@ const BATTLE = {
     for (const sh of FLEET.ships) { const d = sh.dmg = this.dmg(sh); sh.S.U.lights.value = d > 70 ? 0.05 : d > 35 ? 0.55 + 0.25 * Math.sin(T * 13 + sh.i) * Math.sin(T * 1.7 + sh.i * 2) : 1; }
     const kind = this.kindAt(), music = this.music = AUD.armed, bt = this.b, glow = 1 + (music ? AUD.pulse * 0.8 : 0);
     if (kind !== this.kind) { if (this.kind === 'strike' && !kind && SIM.on && SIM.S && LOCATIONS[NAV.loc] && LOCATIONS[NAV.loc].hp <= 0) this.over = 3.2; if (typeof WORK !== 'undefined' && WORK.craft.length) { if (kind === 'ambush') { WORK.ambush(3); if (typeof CAM !== 'undefined' && CAM.shot) CAM.cue({ kind: 'stars', dur: 40, wide: true }); } else if (this.kind === 'ambush') WORK.ambushOff(); }
+      if (this.kind === 'defend' && kind !== 'defend' && this.on && SIM.on && !this.job('defend')) for (const c of this.foes()) this.down(c);   // done: the last of them
+      if (this.kind === 'sweep' && kind !== 'sweep' && SIM.on && !this.job('sweep')) for (const t of this.targets) this.boom(t.p, 30, [3, 1.6, 0.6], 5);
       this.stop(); this.kind = kind; this.on = !!kind; if (NAV.phase !== 'orbit') { this.shots = []; this.miss = []; } }
     const it = SETS.loc === NAV.loc && SETS.list[0], ships = FLEET.ships, R = (a, b) => a + Math.random() * (b - a);
     if (this.over > 0 && it) { this.over -= dt; if (Math.random() < dt * 5) this.flash(_ba.set(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(it.R * 0.3).add(it.p), R(60, 200), this.COL.theirs, R(0.4, 0.9)); }
@@ -98,13 +123,19 @@ const BATTLE = {
       /* a drill: targets put out, shot down, put out again */
       if (kind === 'drill') { if (this.targets.length < 3 && this.due('tgt', 2, 5)) { const d = _ba.set(R(-1, 1), R(-0.5, 0.5), R(-1, 1)).normalize(); this.targets.push({ p: d.clone().multiplyScalar(FLEET.R + R(500, 1200)), v: new V3(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(14), hp: R(5, 11), under: 0 }); }
         for (const t of this.targets) { t.p.addScaledVector(t.v, dt); if (Math.sin(T * 9 + t.hp * 7) > 0.6) this.flash(t.p, 9, [3, 0.4, 0.3], 0.08); } }
+      /* clearing the approaches (stage 16): as many out as are left (a dozen at most); one is gone each time the game counts one, the most shot at first */
+      if (kind === 'sweep') { const job = this.job('sweep'), left = job ? this.left('sweep') : 99; while (this.targets.length < Math.min(12, left)) this.targets.push(this.mineAt(it));
+        if (job && this.targets.length > left) { this.targets.sort((a, b) => b.under - a.under); const t = this.targets.shift(); this.boom(t.p, 30, [3, 1.6, 0.6], 5); this.kills++; }
+        for (const t of this.targets) { t.p.addScaledVector(t.v, dt); if (Math.sin(T * 5 + t.w * 40) > 0.93) this.flash(t.p, 6, [3, 0.4, 0.3], 0.1); } }
+      /* raiders at a station (stage 16): one is knocked out each time the game counts one */
+      if (kind === 'defend' && this.job('defend')) { const live = foes.filter(c => !c.dead); if (live.length > this.left('defend')) this.down(live[0]); }
       /* every ship: on alert, what her small and her great mounts train on, where her bow should point */
       for (const sh of ships) {
         if (sh.dmg > 70) { if (sh.vls) { for (const c of sh.vls.pick) sh.S.cells[c].want = 0; sh.vls = null; } sh.alert = false; sh.aim = sh.aimS = sh.aimL = null; continue; }   // out of action (her lids shut, her salvo given up)
         sh.alert = true; let near = null, nd = 2600;   // (the ranges grew with the skiffs' distance: the user, 2026-12-17)
         for (const m of this.miss) if (m.side === 1) { const d = m.p.distanceTo(sh.slot); if (d < nd) { nd = d; near = m; } }
         if (!near) for (const c of foes) { const d = c.pos.distanceTo(sh.slot); if (d < nd) { nd = d; near = c; } }
-        if (!near && kind === 'drill') for (const t of this.targets) { const d = t.p.distanceTo(sh.slot); if (d < 2400 && (!near || d < nd)) { nd = d; near = t; } }
+        if (!near && (kind === 'drill' || kind === 'sweep')) for (const t of this.targets) { const d = t.p.distanceTo(sh.slot); if (d < 2400 && (!near || d < nd)) { nd = d; near = t; } }
         sh.tS = near; sh.aimS = near ? (near.pos || near.p) : null;
         let big = base ? { p: this.aimP } : null; if (!base || Math.random() < 0) big = null; const fo = foes.find(c => c.pos.distanceTo(sh.slot) < 7000); if (!big && fo) big = fo; if (!big && kind === 'drill') big = this.targets[sh.i % Math.max(1, this.targets.length)] || null;
         sh.tL = big; sh.aimL = big ? (big.pos || big.p) : null;
@@ -127,24 +158,24 @@ const BATTLE = {
           if (C && C.length) { const n = Math.min(C.length, 2 + Math.floor(Math.random() * 3)), pick = [...C.keys()].sort(() => Math.random() - 0.5).slice(0, n); for (const c of pick) C[c].want = 1; sh.vls = { pick, t: 0, k: 0, tg: vt, first: null }; if (typeof CAM !== 'undefined') CAM.salvo(sh, sh.vls); }
           else { _ba.copy(sh.slot).add(_bd.set(0, sh.i % 2 ? -18 : 18, 0)); this.missile(_ba, _bd.set(0, sh.i % 2 ? -40 : 40, 0), vt, 0); this.flash(_ba, 12, this.COL.ours, 0.2); } }
         if (sh.vls) { const V = sh.vls; V.t += dt;
-          if (V.k < V.pick.length && V.t > 1.0 + V.k * 0.4) { const c = V.pick[V.k++], gq = sh.S.group.quaternion; sh.S.cellAt(c, _ba, _bd); _ba.applyQuaternion(gq).add(sh.S.group.position); _bd.applyQuaternion(gq); const m = this.missile(_ba, _bd.multiplyScalar(45), V.tg, 0); if (m) m.cold = true; if (m && !V.first) V.first = m; this.flash(_ba, 9, [3, 2.6, 2.2], 0.25); sh.busyT = T; }
-          if (V.k >= V.pick.length && V.t > 1.0 + V.k * 0.4 + 2.2) { for (const c of V.pick) sh.S.cells[c].want = 0; sh.vls = null; } }
+          if (V.k < V.pick.length && V.t > (V.wait || 1.0) + V.k * 0.4) { const c = V.pick[V.k++], gq = sh.S.group.quaternion; sh.S.cellAt(c, _ba, _bd); _ba.applyQuaternion(gq).add(sh.S.group.position); _bd.applyQuaternion(gq); const m = this.missile(_ba, _bd.multiplyScalar(45), V.tg, 0); if (m) m.cold = true; if (m && !V.first) V.first = m; this.flash(_ba, 9, [3, 2.6, 2.2], 0.25); sh.busyT = T; }
+          if (V.k >= V.pick.length && V.t > (V.wait || 1.0) + V.k * 0.4 + 2.2) { for (const c of V.pick) sh.S.cells[c].want = 0; sh.vls = null; } }
       }
       /* the base's answer: a missile at one of ours; the skiffs' fire on their passes */
       if (base && (music ? bt.mid && this.midN % 6 === 3 : this.due('base', 4.5, 10))) { const sh = ships[Math.floor(Math.random() * ships.length)], d = _bb.subVectors(sh.slot, base.p).normalize(); _ba.copy(base.p).addScaledVector(d, base.R * 0.45).add(_bd.set(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(base.R * 0.2)); this.missile(_ba, d.multiplyScalar(60), sh, 1, sh); this.flash(_ba, 22, this.COL.theirs, 0.25); }
       for (const c of foes) { let sh = null, nd = 4000; for (const s of ships) { const d = c.pos.distanceTo(s.slot); if (d < nd) { nd = d; sh = s; } }
         if (sh && (c.gun = (c.gun || 0) - dt) <= 0) { c.gun = c.burst > 0 ? 0.09 : R(1.5, 4); c.burst = c.burst > 0 ? c.burst - 1 : 14; _bb.subVectors(sh.slot, c.pos).normalize().add(_bd.set(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(0.035)).normalize(); this.shot(c.pos, _bb, 1300, nd * R(0.8, 1.02), 14, 0.45, this.COL.foe, null); }
         if (sh && kind !== 'drill' && this.due('fm' + (c.S.group.id % 7), 18, 40)) this.missile(c.pos, _bd.subVectors(sh.slot, c.pos).normalize().multiplyScalar(80), sh, 1, sh);
-        if ((c.hurt || 0) > (c.tough || (c.tough = R(22, 60)))) { c.dead = true; c.prowler = false; c.leg = null; c.stops = []; c.drift = (c.vel || new V3(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(20)).clone(); c.spin = new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(); c.deadT = 0; this.kills++; this.flash(c.pos, 70, this.COL.theirs, 0.6); for (let k = 0; k < 5; k++) this.shot(c.pos, _bb.set(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(), R(30, 90), R(60, 200), 5, 0.5, [1.6, 1.8, 2.0], null); } }
+        if ((c.hurt || 0) > (c.tough || (c.tough = R(22, 60)))) this.down(c); }
       /* a friend's cutter fires on what tries the group */
       for (const c of WORK.guests) if (c.ally && !c.gone && foes.length) { let f = null, nd = 6000; for (const o of foes) { const d = o.pos.distanceTo(c.pos); if (d < nd) { nd = d; f = o; } }
         if (f && (c.gun = (c.gun || 0) - dt) <= 0) { c.gun = c.burst > 0 ? 0.08 : R(1, 2.5); c.burst = c.burst > 0 ? c.burst - 1 : 16; _bb.subVectors(f.pos, c.pos).normalize().add(_bd.set(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(0.02)).normalize(); this.shot(c.pos, _bb, 1500, nd * R(0.95, 1.1), 15, 0.45, this.COL.tracer, null); f.hurt = (f.hurt || 0) + 0.1; } }
-      if (kind === 'drill') this.targets = this.targets.filter(t => { if (t.under < t.hp) return true; this.flash(t.p, 40, this.COL.tracer, 0.4); this.kills++; return false; });
+      if (kind === 'drill' || kind === 'sweep') this.targets = this.targets.filter(t => { if (t.under < t.hp) return true; if (t.ax) this.boom(t.p, 30, [3, 1.6, 0.6], 5); else this.flash(t.p, 40, this.COL.tracer, 0.4); this.kills++; return false; });
     }
     /* what flies */
     /* a streak is never thinner than a couple of pixels nor shorter than a dash, however far the camera (grow) */
     if (typeof CAM !== 'undefined') { CAM.persp.getWorldPosition(_bcam); LOCAL.worldToLocal(_bcam); }
-    let n = 0; const B = this.bolts, put = (p, v, len, w, col, grow) => { if (n >= this.CAP) return; const sp = v.length(); if (sp < 1e-6) return; if (grow) { const d = p.distanceTo(_bcam); w = Math.max(w, d * 0.0016); if (grow !== 2) len = Math.max(len, d * 0.02); }   /* 2: the width only */ _bq.setFromUnitVectors(_bX, _bd.copy(v).multiplyScalar(1 / sp)); _bp.copy(p).addScaledVector(_bd, -len); B.setMatrixAt(n, _bm.compose(_bp, _bq, _bs.set(len, w, w))); B.setColorAt(n++, _bc.setRGB(col[0], col[1], col[2])); };
+    let n = 0, nt = 0; const B = this.bolts, TR = this.trails, put = (p, v, len, w, col, grow, tr) => { if (tr ? nt >= 700 : n >= this.CAP) return; const sp = v.length(); if (sp < 1e-6) return; if (grow) { const d = p.distanceTo(_bcam); w = Math.max(w, d * 0.0012); if (grow !== 2) len = Math.max(len, d * 0.02); }   /* 2: the width only */ _bq.setFromUnitVectors(_bX, _bd.copy(v).multiplyScalar(1 / sp)); _bp.copy(p).addScaledVector(_bd, -len); const M = tr ? TR : B, i = tr ? nt++ : n++; M.setMatrixAt(i, _bm.compose(_bp, _bq, _bs.set(len, w, w))); M.setColorAt(i, _bc.setRGB(col[0], col[1], col[2])); };
     for (const im of this.bodies) im.count = 0;
     this.miss = this.miss.filter(m => { m.t += dt; const tp = m.tgt.slot || m.tgt.pos || m.tgt.p, d = _ba.subVectors(tp, m.p), dist = d.length(); d.multiplyScalar(1 / dist);
       const sp = Math.min(460, m.v.length() + 90 * dt); m.v.lerp(_bb.copy(d).multiplyScalar(sp), Math.min(1, 2.2 * dt)).setLength(sp); m.p.addScaledVector(m.v, dt);
@@ -153,19 +184,26 @@ const BATTLE = {
          (every other frame at her full speed), drawn as straight streaks from one to the next back to 110 m behind her, dimmer and thinner towards
          the tail — a hard turn leaves it curved; a hot flame at her nozzle */
       if (lit) { const H = m.hist || (m.hist = []); if (!H.length || H[H.length - 1].distanceToSquared(_bt) > 16) H.push((H.length >= 30 ? H.shift() : new V3()).copy(_bt));
-        let a = _bt, run = 0; const TL = 110; for (let i = H.length - 1; i >= 0 && run < TL; i--) { const b = H[i], d = _bh.subVectors(a, b); let L = d.length(); if (L > 0.3) { L = Math.min(L, TL - run); const f = 1 - run / TL, k = 0.2 + 0.8 * f; _bha2[0] = col[0] * k; _bha2[1] = col[1] * k; _bha2[2] = col[2] * k; put(a, d, L + 0.6, 1.1 * (0.4 + 0.6 * f), _bha2, 2); run += L; } a = b; }
-        put(_bp.copy(_bt), m.v, 5, 1.5, [5, 4.4, 3.6], 2); }   // her exhaust behind her body: lit once she is clear of her cell (a cold launch), never longer than the way she has come — it showed through small hulls (the user)
+        let a = _bt, run = 0; const TL = 110; for (let i = H.length - 1; i >= 0 && run < TL; i--) { const b = H[i], d = _bh.subVectors(a, b); let L = d.length(); if (L > 0.3) { L = Math.min(L, TL - run); const f = 1 - run / TL, k = 0.2 + 0.8 * f; _bha2[0] = col[0] * k; _bha2[1] = col[1] * k; _bha2[2] = col[2] * k; put(a, d, L + 0.6, 1.1 * (0.4 + 0.6 * f), _bha2, 2, true); run += L; } a = b; }
+        put(_bp.copy(_bt), m.v, 5, 1.5, [5, 4.4, 3.6], 2, true); }   // her exhaust behind her body: lit once she is clear of her cell (a cold launch), never longer than the way she has come — it showed through small hulls (the user)
       { const im = this.bodies[m.side ? 1 : 0]; if (im.count < 20) { _bq.setFromUnitVectors(_bX, _bv); im.setMatrixAt(im.count++, _bm.compose(_bp.copy(m.p).addScaledVector(_bv, -3.2), _bq, _bs.set(1, 1, 1))); } }
       if (m.side === 1 ? m.under > m.hp || m.doom && dist < 260 : m.doom && dist < 420) { this.flash(m.p, 34, col, 0.4); this.boom(m.p, 40, col, 4); this.shotDown++; return false; }
       if (dist < (m.side ? 30 + (m.ship ? m.ship.S.len * 0.12 : 0) : 40) || m.t > 40) { this.boom(m.p, m.side ? 70 : 150, col); if (m.side) this.hitsOnUs++; else if (m.tgt.prowler) m.tgt.hurt = (m.tgt.hurt || 0) + 14; else if (m.tgt.under != null) m.tgt.under += 6; return false; }
       return true; });
     /* the vents of the damaged: gas streaming from her side */
     for (const sh of FLEET.ships) if (sh.dmg > 35) { const g = sh.S.group, nv = sh.dmg > 70 ? 2 : 1; for (let v = 0; v < nv; v++) { const a = sh.i * 2.4 + v * 2.1; _bb.set(0.15 * (v ? -1 : 1), Math.cos(a), Math.sin(a)).normalize().applyQuaternion(g.quaternion); _ba.set((v ? -0.22 : 0.18) * sh.S.len, 0, 0).applyQuaternion(g.quaternion).add(sh.slot).addScaledVector(_bb, 5 + sh.S.len * 0.02);
-      for (let k = 0; k < 4; k++) { const u = (T * 0.9 + k / 4 + sh.i * 0.37) % 1, c = 0.55 * (1 - u); put(_bp2.copy(_ba).addScaledVector(_bb, 6 + u * 46), _bb, 9 * (1 - u * 0.5), 0.5 + u * 1.6, [c, c * 1.05, c * 1.15]); } if (sh.dmg > 70 && Math.random() < dt * 0.6) this.flash(_ba, 8, [3, 1.6, 0.6], 0.15); } }
+      for (let k = 0; k < 4; k++) { const u = (T * 0.9 + k / 4 + sh.i * 0.37) % 1, c = 0.55 * (1 - u); put(_bp2.copy(_ba).addScaledVector(_bb, 6 + u * 46), _bb, 9 * (1 - u * 0.5), 0.5 + u * 1.6, [c, c * 1.05, c * 1.15], 0, true); } if (sh.dmg > 70 && Math.random() < dt * 0.6) this.flash(_ba, 8, [3, 1.6, 0.6], 0.15); } }
+    /* a ship in distress (stage 16): air streaming from two places, her beacon blinking amber */
+    { const D = typeof WORK !== 'undefined' && WORK.drifter; if (D && D.distress) { const g = D.S.group; for (let v = 0; v < 2; v++) { _bb.set(0.2, v ? -1 : 1, 0.3 * v).normalize().applyQuaternion(g.quaternion); _ba.set((v ? -0.2 : 0.25) * D.S.len, 0, 0).applyQuaternion(g.quaternion).add(D.p).addScaledVector(_bb, D.S.R * 0.15);
+        for (let k = 0; k < 4; k++) { const u = (T * 0.7 + k / 4 + v * 0.5) % 1, c = 0.6 * (1 - u); put(_bp2.copy(_ba).addScaledVector(_bb, 6 + u * 60), _bb, 12 * (1 - u * 0.5), 0.8 + u * 2.2, [c, c * 1.05, c * 1.15], 0, true); } }
+      if (Math.floor(T / 1.4) !== D.blink) { D.blink = Math.floor(T / 1.4); this.flash(_ba.set(0, D.S.R * 0.3, 0).applyQuaternion(g.quaternion).add(D.p), 22, [4, 2.2, 0.4], 0.35); } } }
+    for (const im of this.mines) im.count = 0; if (kind === 'sweep') for (const t of this.targets) if (t.ax) { const im = this.mines[t.mine]; if (im.count < 16) { _bq.setFromAxisAngle(t.ax, t.w * T); im.setMatrixAt(im.count++, _bm.compose(t.p, _bq, _bs.set(1, 1, 1))); } }
+    for (const im of this.mines) if (im.count) im.instanceMatrix.needsUpdate = true;
     /* the shots last (the review, 2026-12-17): at the cap it is the farthest tracers that go, not the missiles' trails or the vents */
-    this.shots = this.shots.filter(s => { s.p.addScaledVector(s.v, dt); if ((s.life -= dt) <= 0) { if (s.hit) s.hit(s.p); return false; } put(s.p, s.v, s.len, s.w, s.col, true); if (s.len < 100 && s.p.distanceTo(_bcam) * 0.02 < s.len * 0.6) put(s.p, s.v, s.len * 0.22, s.w * 2.4, _bh.set(s.col[0] * 1.6, s.col[1] * 1.5, s.col[2] * 1.4).toArray(_bha), true); return true; });   // a hot head on every shell and tracer near enough for it to show
+    this.shots = this.shots.filter(s => { s.p.addScaledVector(s.v, dt); if ((s.life -= dt) <= 0) { if (s.hit) s.hit(s.p); return false; } if (s.frag) { const k = s.life / s.life0; put(s.p, s.v, s.len, s.w, _bh.set(s.col[0] * k, s.col[1] * k, s.col[2] * k).toArray(_bha), 2); return true; }   /* a fragment: no head, no dash grown with distance, dimmer as it dies */
+      put(s.p, s.v, s.len, s.w, s.col, true); if (s.len < 100 && s.p.distanceTo(_bcam) * 0.02 < s.len * 0.6) put(s.p, s.v, s.len * 0.22, s.w * 2.4, _bh.set(s.col[0] * 1.6, s.col[1] * 1.5, s.col[2] * 1.4).toArray(_bha), true); return true; });   // a hot head on every shell and tracer near enough for it to show
     bt.low = bt.mid = bt.high = 0;
-    B.count = n; if (n) { B.instanceMatrix.needsUpdate = true; B.instanceColor.needsUpdate = true; } for (const im of this.bodies) if (im.count) im.instanceMatrix.needsUpdate = true;
+    B.count = n; if (n) { B.instanceMatrix.needsUpdate = true; B.instanceColor.needsUpdate = true; } TR.count = nt; if (nt) { TR.instanceMatrix.needsUpdate = true; TR.instanceColor.needsUpdate = true; } for (const im of this.bodies) if (im.count) im.instanceMatrix.needsUpdate = true;
     for (const f of this.flashes) if (f.t > 0) { f.t -= dt; const k = Math.max(0, f.t / f.life); f.s.scale.setScalar(f.size * (1.25 - 0.5 * k)); f.s.material.opacity = k; f.s.visible = f.t > 0; }
   }
 };

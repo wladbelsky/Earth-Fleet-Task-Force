@@ -73,7 +73,7 @@ const CAM = {
       _a.copy(m.v).normalize(); s.vd.lerp(_a, Math.min(1, dt * 3)).normalize(); _b.copy(m.p).addScaledVector(s.vd, -s.back).addScaledVector(_up.set(0, 1, 0), s.up);
       _c.copy(m.p).addScaledVector(s.vd, 300); P.position.copy(_b).applyQuaternion(LOCAL.quaternion); _c.applyQuaternion(LOCAL.quaternion); P.quaternion.setFromRotationMatrix(_cm.lookAt(P.position, _c, _up.set(0, 1, 0).applyQuaternion(LOCAL.quaternion)));
       P.fov = s.fov; P.near = 0.5; P.updateProjectionMatrix(); this.focus.p.copy(m.p).applyQuaternion(LOCAL.quaternion); this.focus.R = 60; this.fade = Math.min(1, smoothstep(0, this.F, s.t), smoothstep(0, this.F, s.dur - s.t)); return; }
-    if (s.vls && s.vls.first && !s.cued && s.t > 2.4 && BATTLE.miss.includes(s.vls.first)) { s.cued = true; const m = s.vls.first; if (!this.hold && !this.want && !this.force) this.cue({ make: () => this.chaseShot(m) }); }   // the salvo seen, then one of its missiles ridden (never over a ship the player chose, nor a shot cued meanwhile)
+    if (s.vls && s.vls.first && !s.cued && s.vls.k >= s.vls.pick.length && s.vls.t > (s.vls.wait || 1) + s.vls.pick.length * 0.4 + 0.6 && BATTLE.miss.includes(s.vls.first)) { s.cued = true; const m = s.vls.first; if (!this.hold && !this.want && !this.force) this.cue({ make: () => this.chaseShot(m) }); }   // the salvo seen, then one of its missiles ridden (never over a ship the player chose, nor a shot cued meanwhile)
     if (s.board) { const b = s.board, g = b.sh.S.group, P = this.persp;   // a camera on a ship's own hull: it turns and burns with her
       P.position.copy(b.p).applyQuaternion(g.quaternion).add(g.position).applyQuaternion(LOCAL.quaternion); P.quaternion.copy(LOCAL.quaternion).multiply(g.quaternion).multiply(b.q).multiply(_q2.setFromAxisAngle(_p.set(0, 1, 0), b.pan * Math.sin(s.t * 0.09)));
       P.fov = s.fov; P.near = 0.6; P.updateProjectionMatrix(); this.focus.p.copy(b.sh.slot).applyQuaternion(LOCAL.quaternion); this.focus.R = b.sh.S.R;
@@ -136,7 +136,8 @@ const CAM = {
     const ks = [1, -1].sort((a, b) => side.dot(sun) * b - side.dot(sun) * a);   // the side the Sun is on first: the light behind the camera
     for (const k of ks) { const cam = c.clone().addScaledVector(n, 22 + L * 0.06).addScaledVector(side, k * (22 + L * 0.05)).add(p.set(L * 0.08, 0, 0)), look = c.clone().addScaledVector(n, 7), d = look.sub(cam), B = this.basis([d.x, d.y, d.z]), fov = 46;
       if (!this.clear(H, [cam.x, cam.y, cam.z], B, fov, Math.min(L, 90))) continue;
-      this.cue({ make: () => ({ kind: 'board', vls: V, board: { sh, p: cam, q: new THREE.Quaternion().setFromRotationMatrix(_cm.makeBasis(B[0], B[1], B[2])), pan: 0 }, sub: { p: sh.slot, R: H.R, ship: sh }, t: 0, dur: 6, fov }) }); return; } },
+      V.wait = 2 * this.F + 0.5;   // the launch waits for the shot (the user, 2026-12-17: some showed only the lids closing): the shot before fades out, this one in, then the first leaves
+      this.cue({ make: () => ({ kind: 'board', vls: V, board: { sh, p: cam, q: new THREE.Quaternion().setFromRotationMatrix(_cm.makeBasis(B[0], B[1], B[2])), pan: 0 }, sub: { p: sh.slot, R: H.R, ship: sh }, t: 0, dur: V.wait - this.F + V.pick.length * 0.4 + 3.2, fov }) }); return; } },
   /* riding a missile (the user, 2026-12-17): not for less than five seconds of her flight — the cuts would come too quick */
   chaseShot(m) { if (!BATTLE.miss.includes(m)) return null; const left = this.rideT(m); if (left < 5) return null;
     return { kind: 'chase', chase: m, vd: m.v.clone().normalize(), back: rand(48, 70), up: rand(7, 12), sub: { p: m.p, R: 20 }, t: 0, dur: Math.min(rand(7, 10), left + 1), fov: rand(50, 60) }; },

@@ -11,7 +11,7 @@ test('a strike on a raiders\' rock: the guns train and fire, railgun ships turn 
       if (i % 20 === 0) for (const sh of FLEET.ships) { if (sh.alert) out.alert++; for (const t of sh.S.turrets) { if (t.bear) out.bear++; if (t.on) out.on++; } }
       if (i > 20 * 60) bow = Math.max(bow, new V3(1, 0, 0).applyQuaternion(fr.q).dot(base.p.clone().sub(fr.slot).normalize())); }
     Object.assign(out, { came: seenFoes.size, kind: BATTLE.kind, fired: BATTLE.fired, launched: BATTLE.launched, down: BATTLE.shotDown, hits: BATTLE.hitsOnUs, kills: BATTLE.kills, bow, dead: WORK.guests.filter(c => c.dead).length, boats: WORK.craft.filter(c => c.out).length });
-    jumpTo('earth'); __t.sim(3); out.after = { kind: BATTLE.kind, on: BATTLE.on, alert: FLEET.ships.filter(s => s.alert || s.aim || s.aimS).length, miss: BATTLE.miss.length, guests: WORK.guests.length }; __t.sim(6); out.boltsAfter = BATTLE.bolts.count; return out; });
+    jumpTo('earth'); __t.sim(3); out.after = { kind: BATTLE.kind, on: BATTLE.on, alert: FLEET.ships.filter(s => s.alert || s.aim || s.aimS).length, miss: BATTLE.miss.length, guests: WORK.guests.length }; __t.sim(6); out.boltsAfter = BATTLE.bolts.count + BATTLE.trails.count; return out; });
   expect(r.kind0).toBe('strike'); expect(r.bolts0).toBe(0); expect(r.kind).toBe('strike'); expect(r.bad).toBe(0); expect(r.alert).toBeGreaterThan(1000); expect(r.bear, 'turrets that can bear train').toBeGreaterThan(2000); expect(r.on, 'and are laid').toBeGreaterThan(500);
   expect(r.fired).toBeGreaterThan(400); expect(r.tracers).toBeGreaterThan(200); expect(r.shells).toBeGreaterThan(50); expect(r.slugs, 'the railguns').toBeGreaterThan(2); expect(r.bow, 'a frigate\'s bow on the base').toBeGreaterThan(0.995);
   expect(r.missOurs).toBeGreaterThan(100); expect(r.missTheirs).toBeGreaterThan(100); expect(r.launched).toBeGreaterThan(15); expect(r.down, 'most are met').toBeGreaterThan(8); expect(r.hits, 'few get through').toBeLessThan(r.down / 3);
@@ -61,7 +61,7 @@ test('an ambush on a flight: skiffs fly with the group under its burn, the guns 
     Object.assign(out, { seenAt, kinds: [...kinds].filter(Boolean), guests, local, lit, bow, fired: BATTLE.fired, after: BATTLE.kind, left: WORK.guests.filter(c => c.role === 'ambush' && c.prowler).length, phase: NAV.phase, log: S.log.map(l => l.s).join('|'), tally: S.tally.ambush });
     SIM.skip(); S.fuel = 100; S.ammo = 100; S.hull = 100; SIM.go('moon'); S.trip.amb = 0.5; const s = SIM.away(20 * 3600); out.away = [S.loc, 100 - S.ammo > 4, S.tally.ambush, SIM.ambushT > 0 && false]; return out; });
   expect(r.share, 'about one long flight in three').toBeGreaterThan(0.25); expect(r.share).toBeLessThan(0.45); expect(r.seenAt).toBeGreaterThan(20); expect(r.seenAt).toBeLessThan(45); expect(r.spent[0]).toBeGreaterThanOrEqual(5); expect(r.spent[1]).toBeGreaterThanOrEqual(1); expect(r.job).toContain('UNDER ATTACK');
-  expect(r.kinds).toEqual(['ambush']); expect(r.guests).toBe(3); expect(r.local, 'they fly with the group').toBe(true); expect(r.fired).toBeGreaterThan(100); expect(r.lit, 'the burn goes on').toBeGreaterThan(1000); expect(r.bow, 'no ship turns from the burn').toBeGreaterThan(0.99);
+  expect(r.kinds).toEqual(['ambush']); expect(r.guests).toBe(3); expect(r.local, 'they fly with the group').toBe(true); expect(r.fired, 'the guns answer (the skiffs keep kilometres off now)').toBeGreaterThan(25); expect(r.lit, 'the burn goes on').toBeGreaterThan(1000); expect(r.bow, 'no ship turns from the burn').toBeGreaterThan(0.99);
   expect(r.after, 'it ends').toBe(null); expect(r.left).toBe(0); expect(r.phase).toBe('burn1'); expect(r.log).toContain('Ambushed on the way'); expect(r.tally).toBe(1); expect(r.away).toEqual(['moon', true, 2, false]);
 });
 
@@ -69,7 +69,7 @@ test('damage shows: the same ships take the most, lights fail, vents stream, a s
   test.setTimeout(6 * 60 * 1000);
   await wp.boot({ query: '?sim=1&pace=0.3' });
   const a = await wp.run(() => { const S = SIM.S, out = {}; for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; __t.sim(1); out.clean = [BATTLE.state(), BATTLE.bolts.count, FLEET.ships.map(s => s.S.U.lights.value).every(v => v === 1)];
-    S.hull = 55; __t.sim(2); const D = FLEET.ships.map(s => Math.round(BATTLE.dmg(s))); out.D = D; out.flag = D[0] === Math.min(...D); out.state = BATTLE.state(); out.vents = BATTLE.bolts.count; out.lights = FLEET.ships.map(s => +s.S.U.lights.value.toFixed(2)); out.mean = D.reduce((x, y) => x + y, 0) / D.length; UI.draw(); out.hud = document.getElementById('hud').textContent;
+    S.hull = 55; __t.sim(2); const D = FLEET.ships.map(s => Math.round(BATTLE.dmg(s))); out.D = D; out.flag = D[0] === Math.min(...D); out.state = BATTLE.state(); out.vents = BATTLE.trails.count; out.lights = FLEET.ships.map(s => +s.S.U.lights.value.toFixed(2)); out.mean = D.reduce((x, y) => x + y, 0) / D.length; UI.draw(); out.hud = document.getElementById('hud').textContent;
     const worst = FLEET.ships[D.indexOf(Math.max(...D))]; const dk = SIM.spawn('den', false); jumpTo(dk); S.loc = dk; __t.sim(40); out.kind = BATTLE.kind; out.silent = [worst.alert, worst.S.turrets.some(t => t.bear)]; out.others = FLEET.ships.filter(s => s.alert).length; S.hull = 100; __t.sim(1); out.mended = [BATTLE.state(), FLEET.ships.every(s => s.S.U.lights.value === 1)];
     /* the Covenant */
     jumpTo('hold'); S.loc = 'hold'; S.ammo = 100; S.standing.covenant = 0; __t.sim(20); out.peace = [BATTLE.kind, SIM.hostile('hold')]; S.standing.covenant = 0; SIM.work(10); out.cov = S.standing.covenant; out.ammoPeace = S.ammo; S.standing.covenant = -30; const h0 = S.hull; SIM.work(10); out.war = [SIM.hostile('hold'), 100 - S.ammo, h0 - S.hull];
@@ -92,7 +92,7 @@ test('a fight on the screen: the tactical plot, markers on the enemy (off by the
   const r = await wp.run(() => { for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; let radar = 0; const r0 = CHART.radar.bind(CHART); CHART.radar = (...a) => { radar++; return r0(...a); };
     const out = { shots: 0, act: 0, dur: 0, kinds: {}, gun: 0, marks: 0, base: false, wide: 0 }; let last = -1;
     /* tracers: a far one is drawn wider than its own metres (looked for all through the fight) */
-    const m = new THREE.Matrix4(), sc = new V3(), p = new V3(), q = new THREE.Quaternion(), wide = () => { const cam = CAM.persp.getWorldPosition(new V3()); LOCAL.worldToLocal(cam); for (let i = 0; i < BATTLE.bolts.count; i++) { BATTLE.bolts.getMatrixAt(i, m); m.decompose(p, q, sc); const dd = p.distanceTo(cam); if (dd > 600 && sc.y >= dd * 0.0015) out.wide++; } };
+    const m = new THREE.Matrix4(), sc = new V3(), p = new V3(), q = new THREE.Quaternion(), wide = () => { const cam = CAM.persp.getWorldPosition(new V3()); LOCAL.worldToLocal(cam); for (let i = 0; i < BATTLE.bolts.count; i++) { BATTLE.bolts.getMatrixAt(i, m); m.decompose(p, q, sc); const dd = p.distanceTo(cam); if (dd > 600 && sc.y >= dd * 0.0011) out.wide++; } };
     for (let i = 0; i < 2400; i++) { step(0.05); const s = CAM.shot;
       if (CAM.shotN !== last && s) { last = CAM.shotN; out.shots++; out.dur += s.dur; out.kinds[s.gun ? 'gun' : s.kind] = (out.kinds[s.gun ? 'gun' : s.kind] || 0) + 1;
         const sub = s.board ? { ship: s.board.sh } : s.sub, T = FLEET.T; if (s.gun || s.chase || s.vls || s.kind === 'foe' || sub.foe || sub.ship && sub.ship.busyT != null && T - sub.ship.busyT < 6 || sub.group || sub.scene) out.act++; }
@@ -126,9 +126,10 @@ test('a salvo from the cells: lids open, missiles leave along the cells and turn
     for (let i = 0; i < 20 * 90; i++) { step(0.05); const C = sh.S.cells; out.open = Math.max(out.open, C.filter(c => c.a > 0.95).length);
       if (sh.vls) { seen = sh.vls; } else if (seen) { out.shut = C.every(c => c.want === 0); }
       for (const m of BATTLE.miss) if (!m.seenT && !m.side) { m.seenT = 1; const p = new V3(), n = new V3(); let best = 1e9; for (let c = 0; c < C.length; c++) { sh.S.cellAt(c, p, n); p.applyQuaternion(sh.S.group.quaternion).add(sh.S.group.position); best = Math.min(best, p.distanceTo(m.p)); } out.from.push(Math.round(best)); }
+      { const V = CAM.shot && CAM.shot.vls; if (V && V.k === 1 && out.firstT == null) out.firstT = CAM.shot.t; }   // the first missile leaves once the shot is in (the user: some showed only the lids closing)
       if (CAM.shot && CAM.shot.vls) out.vls++; if (CAM.shot && CAM.shot.chase) out.chase++; out.bodies = Math.max(out.bodies || 0, BATTLE.bodies[0].count); out.theirs = Math.max(out.theirs || 0, BATTLE.bodies[1].count); }
     out.lids = !!sh.S.group.getObjectByName('lids'); return out; });
   console.log('salvo', JSON.stringify(Object.assign({}, r, { from: r.from.slice(0, 12) })));
   expect(r.bodies, 'our missiles have bodies').toBeGreaterThan(0); expect(r.theirs, 'and theirs').toBeGreaterThan(0); expect(r.lids).toBe(true); expect(r.open, 'lids open for a launch').toBeGreaterThan(1); expect(r.shut, 'and close after').toBe(true); expect(Math.min(...r.from), 'a missile leaves a cell').toBeLessThan(15);
-  expect(r.vls + r.chase, 'the director showed a salvo or rode a missile').toBeGreaterThan(0);
+  expect(r.vls + r.chase, 'the director showed a salvo or rode a missile').toBeGreaterThan(0); expect(r.firstT, 'the launch is seen: the first leaves after the shot has faded in').toBeGreaterThan(1.2);
 });

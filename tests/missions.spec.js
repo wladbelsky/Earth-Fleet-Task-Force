@@ -1,0 +1,114 @@
+// Stage 16, part one (the user, 2026-12-17): new kinds of mission — defend a station, clear its approaches, inspections at a station and
+// on a lane (contraband: she runs or fires), a distress call with a hard deadline. The game's rules (js/sim.js) and what is seen (js/battle.js, js/work.js)
+const { test, expect } = require('./support/harness');
+
+test('the game: each new kind is offered at its sort of place; raiders and mines are put out of the way and the mission is done; contraband pays; a distress call is lost if the group is late', async ({ wp }) => {
+  test.setTimeout(3 * 60 * 1000);
+  await wp.boot({ query: '?sim=1&group=flagship,frigate,corvette' });
+  const r = await wp.run(() => { const S = SIM.S, out = { kinds: {} };
+    for (const t of ['defend', 'sweep', 'board', 'lane', 'rescue']) { let m = null; for (let i = 0; i < 60 && !m; i++) m = SIM.offer(true, null, t); out.kinds[t] = m && { sort: SIM.sort(m.to), need: m.need, air: m.air || 0, stands: (m.until - Date.now()) / 60000, far: SIM.offer(false, null, t) ? 'far too' : 'near only' }; }
+    const at = (t, to) => { const m = SIM.offer(true, null, t); S.jobs = [m]; jumpTo(m.to); S.loc = m.to; S.ammo = 100; S.hull = 100; S.budget = 0; return m; };   // (no budget: the station resupplies nothing meanwhile)
+    for (const t of ['defend', 'sweep']) { const m = at(t); let h = 0; for (; h < 20 && S.jobs.length; h += 0.1) SIM.work(0.1); out[t] = { done: !S.jobs.length, hours: +h.toFixed(1), need: m.need, ammo: Math.round(100 - S.ammo), hull: +(100 - S.hull).toFixed(2), log: S.log[0].s }; }
+    { const m = at('board'), b0 = m.base, c0 = SIM.TYPES.board.contra; SIM.TYPES.board.contra = 1.5; S.tally.contra = 0; for (let i = 0; i < 40 && S.jobs.length; i++) SIM.work(0.125); out.board = { done: !S.jobs.length, contra: S.tally.contra, more: m.base - b0, screen: SIM.contra }; SIM.contra = null; SIM.TYPES.board.contra = c0; }
+    { jumpTo('earth'); S.loc = 'earth'; S.jobs = []; let m = null; for (let i = 0; i < 60 && !m; i++) m = SIM.offer(true, null, 'rescue'); S.offers = [m]; SIM.accept(m.id); const r0 = S.rating = 5; out.dl = (m.dl - NAV.ms) / 3600e3; out.air = m.air;
+      UI.tab = 'missions'; UI.key = ''; UI.draw(); out.card = document.getElementById('board').textContent.includes('air for'); NAV.ms += (m.air + 1) * 3600e3; SIM.lapse(); out.late = { left: S.jobs.length, rating: S.rating - r0, log: S.log[0].s }; }
+    { let m = null; for (let i = 0; i < 60 && !m; i++) m = SIM.offer(true, null, 'rescue'); S.offers = [m]; SIM.accept(m.id); jumpTo(m.to); S.loc = m.to; SIM.lapse(); out.met = !!m.met; for (let i = 0; i < 40 && S.jobs.length; i++) SIM.work(0.1); out.saved = !S.jobs.length; }
+    return out; });
+  console.log('missions', JSON.stringify(r));
+  expect(r.kinds.defend.sort).toBe('station'); expect(r.kinds.sweep.sort).toBe('station'); expect(r.kinds.board.sort).toBe('station'); expect(r.kinds.lane.sort).toBe('orbit'); expect(r.kinds.rescue.sort).toBe('orbit');
+  expect(r.kinds.defend.need).toBeGreaterThanOrEqual(3); expect(r.kinds.defend.need).toBeLessThanOrEqual(6); expect(r.kinds.sweep.need).toBeGreaterThanOrEqual(16); expect(r.kinds.rescue.air).toBeGreaterThan(2); expect(r.kinds.rescue.stands, 'the call stands a while (minutes)').toBeGreaterThan(30); expect(r.kinds.rescue.far, 'a distress call is near').toBe('near only');
+  for (const t of ['defend', 'sweep']) { expect(r[t].done, t).toBe(true); expect(r[t].hours, t + ': hours, not a siege').toBeLessThan(4); expect(r[t].ammo, t + ': munitions spent').toBeGreaterThan(0); expect(r[t].log).toContain('done'); }
+  expect(r.defend.hull, 'the raiders wear the hulls').toBeGreaterThan(0);
+  expect(r.board.done).toBe(true); expect(r.board.contra, 'contraband found now and then').toBeGreaterThan(0); expect(r.board.more).toBe(25 * r.board.contra); expect(['run', 'fire']).toContain(r.board.screen);
+  expect(r.dl).toBeCloseTo(r.air, 5); expect(r.card, 'the card says how long her air lasts').toBe(true); expect(r.late.left, 'too late: lost').toBe(0); expect(r.late.rating).toBe(-1); expect(r.late.log).toContain('Too late');
+  expect(r.met, 'there in time').toBe(true); expect(r.saved).toBe(true);
+});
+
+test('defend a station on the screen: raiders come in, three at a time at most; one is knocked out each time the game counts one, the last as the mission is done', async ({ wp }) => {
+  test.setTimeout(5 * 60 * 1000);
+  await wp.boot({ query: '?sim=1&group=flagship,frigate,corvette' });
+  const r = await wp.run(() => { const S = SIM.S, out = { kinds: new Set(), most: 0, seen: new Set() }; jumpTo('yard'); S.loc = 'yard'; S.ammo = 100; for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9;
+    const m = { id: 990, type: 'defend', to: 'yard', need: 4, got: 0, base: 100, far: 0, skip: false }; S.jobs = [m]; const rate = SIM.TYPES.defend.rate; SIM.TYPES.defend.rate = 0;   // the game's count moved by hand
+    for (let i = 0; i < 20 * 150; i++) { step(0.05); out.kinds.add(BATTLE.kind); const F = BATTLE.foes(); out.most = Math.max(out.most, F.length); for (const c of F) out.seen.add(c);
+      if (i % (20 * 30) === 20 * 30 - 1 && m.got < m.need - 1) m.got++; }
+    out.before = BATTLE.foes().length; out.kills0 = BATTLE.kills; m.got = m.need; SIM.work(0.001); for (let i = 0; i < 40; i++) step(0.05); out.after = BATTLE.foes().length; out.kind = BATTLE.kind; out.done = !S.jobs.length; out.killed = BATTLE.kills - out.kills0; out.fired = BATTLE.fired;
+    SIM.TYPES.defend.rate = rate; return Object.assign(out, { kinds: [...out.kinds], seen: out.seen.size }); });
+  console.log('defend', JSON.stringify(r));
+  expect(r.kinds).toContain('defend'); expect(r.most).toBeGreaterThan(0); expect(r.most, 'three at a time at most').toBeLessThanOrEqual(3); expect(r.fired).toBeGreaterThan(50);
+  expect(r.before, 'one left before the last count').toBeGreaterThan(0); expect(r.done).toBe(true); expect(r.after, 'none after it').toBe(0); expect(r.killed).toBeGreaterThan(0); expect(r.kind).toBe(null);
+});
+
+test('clearing the approaches: mines and wreckage drift between the group and the station, the point defense shoots them one by one; inspections: haulers lie to, are boarded and go on; one runs and is stopped by a shot across her bow, one fires and is fought', async ({ wp }) => {
+  test.setTimeout(6 * 60 * 1000);
+  await wp.boot({ query: '?loc=yard&scene=sweep' });
+  const a = await wp.run(() => { for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; const out = { mines: 0, tracers: 0 }, st = SETS.list[0];
+    for (let i = 0; i < 20 * 90; i++) { step(0.05); out.mines = Math.max(out.mines, BATTLE.mines[0].count + BATTLE.mines[1].count); out.tracers += BATTLE.shots.filter(s => s.col === BATTLE.COL.tracer).length > 0 ? 1 : 0; }
+    out.kind = BATTLE.kind; out.kills = BATTLE.kills; out.between = BATTLE.targets.every(t => t.p.length() > FLEET.R + 100 && t.p.distanceTo(st.p) < st.p.length()); return out; });
+  console.log('sweep', JSON.stringify(a));
+  expect(a.kind).toBe('sweep'); expect(a.mines, 'mines seen').toBeGreaterThan(4); expect(a.tracers, 'the point defense at them').toBeGreaterThan(200); expect(a.kills, 'shot down one by one').toBeGreaterThan(2); expect(a.between).toBe(true);
+
+  await wp.boot({ query: '?sim=1&group=flagship,frigate,corvette' });
+  const b = await wp.run(() => { const S = SIM.S, out = { lay: -1, boarded: false, gone: 0, warned: 0, caught: false, rogue: false, dead: false }; jumpTo('yard'); S.loc = 'yard'; S.ammo = 100; WORK.nextDock = 1e9;
+    S.jobs = [{ id: 991, type: 'board', to: 'yard', need: 50, got: 0, base: 100, far: 0, skip: false }]; const T0 = SIM.TYPES.board.contra; SIM.TYPES.board.contra = 0;
+    const H = () => WORK.guests.find(c => c.role === 'insp' && !c.gone && !c.dead && !c.done); let first = null, run = false, fire = false, lay = null;
+    for (let i = 0; i < 20 * 1300 && !out.dead; i++) { step(0.05); const c = H(); if (!c) continue; if (!first) first = c;
+      if (out.lay < 0 && !c.leg && c.hold > 1e8 && !c.stops.length) { out.lay = i / 20; lay = c.pos.clone(); }
+      if (c.boarded && WORK.craft.some(s => s.key === 'shuttle' && s.out && s.pos.distanceTo(c.pos) < c.S.R + 120)) out.boarded = true;
+      if (c !== first && !run && c.lyT > 30) { run = true; SIM.contra = 'run'; }
+      if (c.rogue === 'caught') out.caught = true; out.warned = BATTLE.warned || 0;
+      if (run && !c.rogue && c.lyT > 30 && out.caught) { fire = true; SIM.contra = 'fire'; }
+      if (BATTLE.kind === 'rogue') out.rogue = true; if (WORK.guests.some(g => g.role === 'insp' && g.dead)) out.dead = true; }
+    SIM.TYPES.board.contra = T0; out.firstGone = !!(first && first.done && lay && first.pos.distanceTo(lay) > 300); return out; });
+  console.log('inspection', JSON.stringify(b));
+  expect(b.lay, 'a hauler comes in and lies to').toBeGreaterThan(0); expect(b.boarded, 'a shuttle alongside').toBe(true); expect(b.firstGone, 'and she goes on').toBe(true);
+  expect(b.warned, 'a runner: a shot across her bow').toBeGreaterThan(0); expect(b.caught, 'and she stops').toBe(true); expect(b.rogue, 'one that fires is fought').toBe(true); expect(b.dead, 'and disabled').toBe(true);
+});
+
+test('a distress call on the screen: a hauler adrift, her lights failing, air streaming out, her beacon blinking; the shuttles go across', async ({ wp }) => {
+  test.setTimeout(3 * 60 * 1000);
+  await wp.boot({ query: '?loc=earth&scene=rescue' });
+  const r = await wp.run(() => { const out = { across: 0, bolts: 0, beacon: 0 }; WORK.nextDock = 1e9;
+    for (let i = 0; i < 20 * 150; i++) { step(0.05); const D = WORK.drifter; if (!D) continue; out.bolts = Math.max(out.bolts, BATTLE.trails.count); out.beacon = Math.max(out.beacon, BATTLE.flashes.filter(f => f.t > 0 && f.s.position.distanceTo(D.p) < D.R).length);
+      if (WORK.craft.some(c => c.key === 'shuttle' && c.out && c.pos.distanceTo(D.p) < D.R + 120)) out.across++; }
+    const D = WORK.drifter; return Object.assign(out, { distress: !!(D && D.distress), key: D && D.S.key, fight: BATTLE.on, lights: D && D.S.U.lights.value }); });
+  console.log('rescue', JSON.stringify(r));
+  expect(r.distress).toBe(true); expect(r.key).toBe('freighter'); expect(r.fight, 'no fight').toBe(false); expect(r.bolts, 'air streaming out').toBeGreaterThan(4); expect(r.beacon, 'her beacon').toBeGreaterThan(0); expect(r.across, 'the shuttles go across').toBeGreaterThan(20);
+});
+
+/* the user, 2026-12-17: an accepted mission can be given up (asked twice, a point of the rating, never below none); TIME changes the times the interface shows */
+test('an accepted mission given up: DROP, SURE?, a point of the rating — never below none; the interface\'s times follow TIME', async ({ wp }) => {
+  await wp.boot({ query: '?sim=1' });
+  const r = await wp.run(() => { const S = SIM.S, out = {}; S.jobs = []; S.offers = []; for (const t of ['patrol', 'survey']) { const m = SIM.offer(true, null, t); m.need = 6; S.offers.push(m); SIM.accept(m.id); } S.rating = 1;
+    UI.tab = 'missions'; UI.key = ''; UI.draw(); const btn = () => document.querySelector('#board button[data-drop]'); out.b0 = btn().textContent; btn().click(); UI.draw(); out.b1 = btn().textContent; out.still = S.jobs.length; btn().click(); UI.draw();
+    out.after = [S.jobs.length, S.rating, S.log[0].s]; btn().click(); UI.draw(); btn().click(); UI.draw(); out.floor = [S.jobs.length, S.rating];
+    const m = SIM.offer(true, null, 'patrol'); m.need = 6; S.offers = [m]; SIM.accept(m.id); const card = () => { UI.key = ''; UI.draw(); return document.getElementById('board').textContent; };
+    out.real = [card().includes('6 h on station'), UI.far('mars')]; SIM.setRate(1000); out.fast = [card().includes('12 min on station'), UI.far('mars'), UI.far('moon')]; SIM.setRate(1); return out; });
+  console.log('drop', JSON.stringify(r));
+  expect(r.b0).toBe('DROP'); expect(r.b1).toBe('SURE?'); expect(r.still, 'asked twice').toBe(2); expect(r.after[0]).toBe(1); expect(r.after[1], 'a point of the rating').toBe(0); expect(r.after[2]).toContain('Given up'); expect(r.floor, 'never below none').toEqual([0, 0]);
+  expect(r.real[0]).toBe(true); expect(r.real[1]).toMatch(/flight \d+ days/); expect(r.fast[0], 'the work at a place a thirtieth').toBe(true); expect(r.fast[1], 'a flight a thousandth').toMatch(/flight \d+ (min|h)/); expect(r.fast[2]).toMatch(/flight \d+ min/);
+});
+
+/* the user, 2026-12-17: the empty orbits — only the nearest few on the list; out of reaction mass where there is none — a tanker called, two points of the rating */
+test('PLACES: every place with something at it, the three nearest empty orbits; stranded: CALL A TANKER, SURE?, enough for the nearest supply, the rating, the tanker alongside', async ({ wp }) => {
+  test.setTimeout(3 * 60 * 1000);
+  await wp.boot({ query: '?sim=1' });
+  const r = await wp.run(() => { const S = SIM.S, out = {}; UI.tab = 'places'; UI.key = ''; UI.draw(); const names = () => [...document.querySelectorAll('#board .row b')].map(b => b.textContent);
+    out.list = names(); out.venus = out.list.some(n => /Venus/.test(n)); out.hold = out.list.some(n => /Ninth Hold/.test(n)); out.relay = out.list.some(n => /Proteus Relay/.test(n));
+    out.bare = Object.keys(LOCATIONS).filter(k => !LOCATIONS[k].set && !LOCATIONS[k].gen && !SIM.isLocal(k) && out.list.includes(LOCATIONS[k].name)).length;
+    jumpTo('neptune'); S.loc = 'neptune'; S.fuel = 1; S.rating = 1; out.stranded = SIM.stranded(); UI.key = ''; UI.draw(); const btn = () => document.querySelector('#board button[data-act="tanker"]'); out.b0 = btn() && btn().textContent; btn().click(); UI.key = ''; UI.draw(); out.b1 = btn().textContent; btn().click();
+    const sp = SIM.supplyNear(); out.after = { fuel: S.fuel, need: SIM.burn(SIM.far(sp).au), can: SIM.can(sp), rating: S.rating, stranded: SIM.stranded(), log: S.log[0].s };
+    let seen = 0, near = 1e9; for (let i = 0; i < 20 * 260; i++) { step(0.05); const t = WORK.guests.find(c => c.call && !c.gone); if (t) { seen++; near = Math.min(near, t.pos.distanceTo(FLEET.ships[0].slot)); } } out.tanker = { seen, near: Math.round(near) }; return out; });
+  console.log('places', JSON.stringify(Object.assign({}, r, { list: r.list.length })));
+  expect(r.venus, 'Venus on the list from the Earth').toBe(true); expect(r.hold, 'a station far off too').toBe(true); expect(r.relay).toBe(true); expect(r.bare, 'the empty orbits: the nearest three').toBe(3);
+  expect(r.stranded).toBe(true); expect(r.b0).toBe('CALL A TANKER'); expect(r.b1).toBe('SURE?'); expect(r.after.can, 'enough for the nearest supply').toBe(true); expect(r.after.fuel).toBeLessThan(r.after.need + 4); expect(r.after.rating, 'never below none').toBe(0); expect(r.after.stranded).toBe(false); expect(r.after.log).toContain('tanker');
+  expect(r.tanker.seen, 'the tanker comes').toBeGreaterThan(100); expect(r.tanker.near, 'alongside the flagship').toBeLessThan(800);
+});
+
+/* the user, 2026-12-17: the page closed and opened again at a shipyard, and they were still docking — found at the berth */
+test('found at the berth: the page started (or the group put) at a station resupplying, the flagship and the tanker are there already, docked; a flight in still docks from afar', async ({ wp }) => {
+  await wp.boot({ query: '?sim=1' });
+  const r = await wp.run(() => { const S = SIM.S; S.fuel = 40; S.budget = 5000; jumpTo('yard'); S.loc = 'yard'; for (let i = 0; i < 20 * 3; i++) step(0.05);
+    const F = FLEET.ships[0], T = FLEET.ships.find(s => s.key === 'tanker'); return { flag: !!(F.work && F.work.docked), tanker: !!(T && T.work && T.work.docked), docking: WORK.docking(), job: (UI.draw(), document.getElementById('job').textContent) }; });
+  console.log('berth', JSON.stringify(r));
+  expect(r.flag, 'the flagship at the pier').toBe(true); expect(r.tanker, 'the tanker alongside').toBe(true); expect(r.docking).toBe(false); expect(r.job).not.toContain('DOCKING');
+});
