@@ -909,7 +909,8 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   from 6–7.5 km and leaves to 10; they manoeuvre at 2 m/s² (an ambush's 2.4). The guns reach as far: a ship's point defence 2.6 km, her
   great mounts at a skiff 7 km, a skiff's fire 4 km, the Consortium's cutter 6 km. The plot scales itself.
 - **Guns at rest** (the user: they looked about too quickly and too often): a new bearing every 15–45 s (÷ √slew), a short way (±1 rad),
-  at a third of the old rate; two mounts in five stay put. On alert as before.
+  at a third of the old rate; two mounts in five stay put. On alert with nothing in reach (a rich claim: the skiffs kilometres off) a new
+  bearing every 4–10 s (÷ slew), not every second as it was; laid on a target, as quick as ever.
 
 ## The route map (`js/chart.js`) — stage 3
 - A 2-D canvas in a corner (`#chart`; the property `routemap`, `?map=0`), drawn four times a second: looking down on
@@ -1041,7 +1042,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=100`.
+  (WE's CEF caches aggressively). Current: `v=101`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

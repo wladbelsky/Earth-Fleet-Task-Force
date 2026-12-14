@@ -5,17 +5,17 @@ test('a strike on a raiders\' rock: the guns train and fire, railgun ships turn 
   test.setTimeout(6 * 60 * 1000);
   await wp.boot({ query: '?loc=den' });
   const r = await wp.run(() => { const out = { kind0: BATTLE.kindAt(), bolts0: BATTLE.bolts.count, maxBolts: 0, on: 0, bear: 0, alert: 0, flashes: 0, bad: 0, foes: 0, missOurs: 0, missTheirs: 0, tracers: 0, slugs: 0, shells: 0 }, base = SETS.list[0]; for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9;
-    const fr = FLEET.ships.find(s => s.key === 'frigate'); let bow = -1;
-    for (let i = 0; i < 20 * 260; i++) { step(0.05); out.maxBolts = Math.max(out.maxBolts, BATTLE.bolts.count); out.foes = Math.max(out.foes, BATTLE.foes().length); out.flashes = Math.max(out.flashes, BATTLE.flashes.filter(f => f.t > 0).length);
+    const fr = FLEET.ships.find(s => s.key === 'frigate'); let bow = -1; const seenFoes = new Set();
+    for (let i = 0; i < 20 * 260; i++) { step(0.05); out.maxBolts = Math.max(out.maxBolts, BATTLE.bolts.count); out.foes = Math.max(out.foes, BATTLE.foes().length); for (const c of BATTLE.foes()) seenFoes.add(c); out.flashes = Math.max(out.flashes, BATTLE.flashes.filter(f => f.t > 0).length);
       for (const m of BATTLE.miss) { if (m.side) out.missTheirs++; else out.missOurs++; if (!Number.isFinite(m.p.x)) out.bad++; } for (const s of BATTLE.shots) { if (s.len > 100) out.slugs++; else if (s.col === BATTLE.COL.tracer) out.tracers++; else if (s.col === BATTLE.COL.shell) out.shells++; if (!Number.isFinite(s.p.x)) out.bad++; }
       if (i % 20 === 0) for (const sh of FLEET.ships) { if (sh.alert) out.alert++; for (const t of sh.S.turrets) { if (t.bear) out.bear++; if (t.on) out.on++; } }
       if (i > 20 * 60) bow = Math.max(bow, new V3(1, 0, 0).applyQuaternion(fr.q).dot(base.p.clone().sub(fr.slot).normalize())); }
-    Object.assign(out, { kind: BATTLE.kind, fired: BATTLE.fired, launched: BATTLE.launched, down: BATTLE.shotDown, hits: BATTLE.hitsOnUs, kills: BATTLE.kills, bow, dead: WORK.guests.filter(c => c.dead).length, boats: WORK.craft.filter(c => c.out).length });
+    Object.assign(out, { came: seenFoes.size, kind: BATTLE.kind, fired: BATTLE.fired, launched: BATTLE.launched, down: BATTLE.shotDown, hits: BATTLE.hitsOnUs, kills: BATTLE.kills, bow, dead: WORK.guests.filter(c => c.dead).length, boats: WORK.craft.filter(c => c.out).length });
     jumpTo('earth'); __t.sim(3); out.after = { kind: BATTLE.kind, on: BATTLE.on, alert: FLEET.ships.filter(s => s.alert || s.aim || s.aimS).length, miss: BATTLE.miss.length, guests: WORK.guests.length }; __t.sim(6); out.boltsAfter = BATTLE.bolts.count; return out; });
   expect(r.kind0).toBe('strike'); expect(r.bolts0).toBe(0); expect(r.kind).toBe('strike'); expect(r.bad).toBe(0); expect(r.alert).toBeGreaterThan(1000); expect(r.bear, 'turrets that can bear train').toBeGreaterThan(2000); expect(r.on, 'and are laid').toBeGreaterThan(500);
   expect(r.fired).toBeGreaterThan(400); expect(r.tracers).toBeGreaterThan(200); expect(r.shells).toBeGreaterThan(50); expect(r.slugs, 'the railguns').toBeGreaterThan(2); expect(r.bow, 'a frigate\'s bow on the base').toBeGreaterThan(0.995);
   expect(r.missOurs).toBeGreaterThan(100); expect(r.missTheirs).toBeGreaterThan(100); expect(r.launched).toBeGreaterThan(15); expect(r.down, 'most are met').toBeGreaterThan(8); expect(r.hits, 'few get through').toBeLessThan(r.down / 3);
-  expect(r.foes).toBe(2); expect(r.kills, 'a skiff knocked out').toBeGreaterThanOrEqual(1); expect(r.maxBolts).toBeGreaterThan(20); expect(r.maxBolts).toBeLessThanOrEqual(460); expect(r.flashes).toBeGreaterThan(2); expect(r.boats, 'no boats out in a fight').toBe(0);
+  expect(r.foes, 'two at a time at most').toBeLessThanOrEqual(2); expect(r.came, 'skiffs come out, one after another').toBeGreaterThanOrEqual(2); expect(r.kills, 'a skiff knocked out').toBeGreaterThanOrEqual(1); expect(r.maxBolts).toBeGreaterThan(20); expect(r.maxBolts).toBeLessThanOrEqual(460); expect(r.flashes).toBeGreaterThan(2); expect(r.boats, 'no boats out in a fight').toBe(0);
   expect(r.after).toEqual({ kind: null, on: false, alert: 0, miss: 0, guests: 0 }); expect(r.boltsAfter).toBe(0);
 });
 

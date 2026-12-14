@@ -199,7 +199,7 @@ function shipEnd(B, o) {
       const aim = t.arm.W.role === 'pd' ? st.aimS : st.aimL; t.bear = false;
       if (aim) { _v.copy(aim).applyMatrix4(t.inv || (t.inv = t.mount.m.clone().invert())); _v.y -= MOUNTS[t.mount.size].h; const hz = Math.hypot(_v.x, _v.z), te = Math.atan2(_v.y, hz);
         if (te > -0.05 && hz + Math.abs(_v.y) > 2) { let ta = Math.atan2(-_v.z, _v.x); ta += Math.round((t.a - ta) / TAU) * TAU; t.ta = ta; t.te = Math.min(te, 1.45); t.bear = true; t.wait = 1.5; } }
-      if (!t.bear && (t.wait -= dt) <= 0) { if (st.alert) { t.ta = (HULL.rnd() - 0.5) * 5; t.te = 0.05 + HULL.rnd() * (t.mount.size === 'L' ? 0.5 : 0.9); t.wait = (0.8 + HULL.rnd() * 1.5) / t.arm.W.slew; }
+      if (!t.bear && (t.wait -= dt) <= 0) { if (st.alert) { t.ta = clamp(t.a + (HULL.rnd() - 0.5) * 3, -2.5, 2.5); t.te = 0.05 + HULL.rnd() * (t.mount.size === 'L' ? 0.5 : 0.9); t.wait = (4 + HULL.rnd() * 6) / t.arm.W.slew; }   // on alert with nothing in reach (a rich claim, the skiffs kilometres off — the user, 2026-12-17: they whirled once a second): a watchful look about every few seconds
         else { if (HULL.rnd() < 0.6) { t.ta = clamp(t.a + (HULL.rnd() - 0.5) * 2, -2.5, 2.5); t.te = 0.05 + HULL.rnd() * (t.mount.size === 'L' ? 0.3 : 0.6); } t.wait = (15 + HULL.rnd() * 30) / Math.sqrt(t.arm.W.slew); } }   // at rest (the user, 2026-12-17: too quick, too often): now and then, a short way, slowly; two in five stay as they are
       const k = (st.alert ? 2.2 : 0.16) * dt * t.arm.W.slew; t.a += clamp(t.ta - t.a, -k, k); t.e += clamp(t.te - t.e, -k * 0.7, k * 0.7); t.on = t.bear && Math.abs(t.ta - t.a) < 0.05 && Math.abs(t.te - t.e) < 0.05;   // laid on it
     }
