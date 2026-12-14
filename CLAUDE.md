@@ -930,7 +930,8 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   = b; the date then follows the flight's own physics at `NAV.rate` 1); **a flight under way keeps the TIME it began with** (`S.trip.b`), the
   new one counts from the next — so a save taken up mid-flight plans the same flight again. On station the hours go `WORKR` times quicker
   (`SIM.rate()`, `work(dt · R)`), the picture at its own pace. The map shows her real drive and speed (÷ b², ÷ b). A shortened flight earns that many times
-  less for the distance (`m.k` ÷ `tr.b`). The property `timescale` has the words.
+  less for the distance (`m.k` ÷ `tr.b`). The card strikes the grant for the distance through **only for a skipped flight** (the user, 2026-12-17: TIME's
+  cut is not to be told every time; a near mission's "+0" struck through read as a fine). The property `timescale` has the words.
 - **TIME and SKIP THE FLIGHT are hidden** unless asked for (the user, 2026-12-15): `CFG.timectl`, the property `timecontrols` ("Time controls
   (TIME, SKIP)", off) — in Wallpaper Engine and the browser's drawer alike; `timescale` (the TIME itself) is always shown — the switch hides only the menu's TIME and SKIP cards (the user, 2026-12-17).
 - `tests/sim.spec.js` "the clock is one to one …".
@@ -1204,7 +1205,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=131`.
+  (WE's CEF caches aggressively). Current: `v=133`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before
