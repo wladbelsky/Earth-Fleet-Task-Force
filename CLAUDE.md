@@ -905,9 +905,11 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - `tests/sim.spec.js` "the clock is one to one …".
 
 ### The enemy farther off (the user, 2026-12-17: "within a kilometre is too near for space")
-- The skiffs lie 3.5–5.5 km off the group (`WORK.prowl`), a pass in a fight 1.6–2.4 km (it cut through the formation); an ambush comes in
+- The skiffs lie 3.5–5.5 km off the group (`WORK.prowl`), a pass in a fight 1.6–2.4 km — one in four still right through the formation (the user: now and then close in); an ambush comes in
   from 6–7.5 km and leaves to 10; they manoeuvre at 2 m/s² (an ambush's 2.4). The guns reach as far: a ship's point defence 2.6 km, her
   great mounts at a skiff 7 km, a skiff's fire 4 km, the Consortium's cutter 6 km. The plot scales itself.
+- **Guns at rest** (the user: they looked about too quickly and too often): a new bearing every 15–45 s (÷ √slew), a short way (±1 rad),
+  at a third of the old rate; two mounts in five stay put. On alert as before.
 
 ## The route map (`js/chart.js`) — stage 3
 - A 2-D canvas in a corner (`#chart`; the property `routemap`, `?map=0`), drawn four times a second: looking down on
@@ -1039,7 +1041,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=99`.
+  (WE's CEF caches aggressively). Current: `v=100`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

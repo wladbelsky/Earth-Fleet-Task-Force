@@ -199,8 +199,9 @@ function shipEnd(B, o) {
       const aim = t.arm.W.role === 'pd' ? st.aimS : st.aimL; t.bear = false;
       if (aim) { _v.copy(aim).applyMatrix4(t.inv || (t.inv = t.mount.m.clone().invert())); _v.y -= MOUNTS[t.mount.size].h; const hz = Math.hypot(_v.x, _v.z), te = Math.atan2(_v.y, hz);
         if (te > -0.05 && hz + Math.abs(_v.y) > 2) { let ta = Math.atan2(-_v.z, _v.x); ta += Math.round((t.a - ta) / TAU) * TAU; t.ta = ta; t.te = Math.min(te, 1.45); t.bear = true; t.wait = 1.5; } }
-      if (!t.bear && (t.wait -= dt) <= 0) { t.ta = (HULL.rnd() - 0.5) * 5; t.te = 0.05 + HULL.rnd() * (t.mount.size === 'L' ? 0.5 : 0.9); t.wait = (st.alert ? 0.8 + HULL.rnd() * 1.5 : 4 + HULL.rnd() * 9) / t.arm.W.slew; }
-      const k = (st.alert ? 2.2 : 0.5) * dt * t.arm.W.slew; t.a += clamp(t.ta - t.a, -k, k); t.e += clamp(t.te - t.e, -k * 0.7, k * 0.7); t.on = t.bear && Math.abs(t.ta - t.a) < 0.05 && Math.abs(t.te - t.e) < 0.05;   // laid on it
+      if (!t.bear && (t.wait -= dt) <= 0) { if (st.alert) { t.ta = (HULL.rnd() - 0.5) * 5; t.te = 0.05 + HULL.rnd() * (t.mount.size === 'L' ? 0.5 : 0.9); t.wait = (0.8 + HULL.rnd() * 1.5) / t.arm.W.slew; }
+        else { if (HULL.rnd() < 0.6) { t.ta = clamp(t.a + (HULL.rnd() - 0.5) * 2, -2.5, 2.5); t.te = 0.05 + HULL.rnd() * (t.mount.size === 'L' ? 0.3 : 0.6); } t.wait = (15 + HULL.rnd() * 30) / Math.sqrt(t.arm.W.slew); } }   // at rest (the user, 2026-12-17: too quick, too often): now and then, a short way, slowly; two in five stay as they are
+      const k = (st.alert ? 2.2 : 0.16) * dt * t.arm.W.slew; t.a += clamp(t.ta - t.a, -k, k); t.e += clamp(t.te - t.e, -k * 0.7, k * 0.7); t.on = t.bear && Math.abs(t.ta - t.a) < 0.05 && Math.abs(t.te - t.e) < 0.05;   // laid on it
     }
     place();
     for (const d of dishes) { if ((d.wait -= dt) <= 0) { d.ta = (HULL.rnd() - 0.5) * 2.4; d.wait = 10 + HULL.rnd() * 20; } d.a += clamp(d.ta - d.a, -0.12 * dt, 0.12 * dt); d.piv.rotation.set(0, d.a * 0.6, d.a); }
