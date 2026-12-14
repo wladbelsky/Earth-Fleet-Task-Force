@@ -1,7 +1,8 @@
 {
 	"title": "Earth Fleet Task Force",
-	"description": "A task force of Earth's fleet in the Solar System of the near future: no artificial gravity, no sound in space. An idle game as a live wallpaper (in development).",
+	"description": "An idle game as a live wallpaper: a task force of Earth's fleet in the Solar System of the near future. Real planets and moons where they are today, no artificial gravity, no sound in space. Fly missions between them on the budget the fleet allots you — mining, convoys, patrols, strikes on raiders' bases — grow the group, refit and paint its ships. Time runs one to one; what you missed is worked out when you come back.",
 	"file": "index.html",
+	"preview": "preview.gif",
 	"type": "web",
 	"version": 1,
 	"visibility": "private",

@@ -1,16 +1,77 @@
 # Earth Fleet Task Force
 
-A live wallpaper for Wallpaper Engine (in development): a task force of Earth's fleet in the Solar System of the near
-future — real planets and moons where they really are today, no artificial gravity, no sound in space.
+An idle game as a live wallpaper for [Wallpaper Engine](https://www.wallpaperengine.io/) — and a page any modern browser can
+open. A task force of Earth's fleet in the Solar System of the near future: real planets and moons where they really are
+today, no artificial gravity, no sound in space, ships that turn on their jets and fly on the physics.
 
-So far: the sky and the planets on today's date; twenty-one classes of ship; **the group flying from place to place** —
-a burn all the way, a flip at the midpoint, a braking burn, each ship turning on her own reaction jets — between
-twenty-five places from Mercury to Neptune, with a route map in the corner; and at those places a field of rocks, a
-raiders' den and eleven stations from a 160 m relay to an anchorage 3.5 km long. The game itself (the budget, the
-missions) comes next.
+![The group over the Earth](docs/screens/1-earth.jpg)
 
-Open `project.json` in Wallpaper Engine ("Open from File"), or serve this folder and open it in a browser
-(`python -m http.server 8773`, then `http://localhost:8773/`).
+Most of the time the screen shows the group: a flagship that is a dock of its own and her escorts, in orbit of a planet, at a
+station, at work in the belt, or on the long flight between. You glance at it now and then. When you want to, you run it: pick
+the missions the command offers, send the group where they are, spend the **budget** the fleet allots you on reaction mass,
+munitions, repairs and new ships. Time runs one to one by default — the Moon is most of a day away, Saturn weeks — and whatever
+happened while the wallpaper was off is worked out when you come back.
+
+Everything in it is made up but the sky: the ships, stations, factions and companies are its own.
+
+| | |
+|---|---|
+| ![The group under its burn over the Earth](docs/screens/2-flight.jpg) | ![Mining in the belt](docs/screens/3-mining.jpg) |
+| *A flight is a burn all the way, a flip at the midpoint and a burn to stop; the route map shows the days.* | *At a claim the drones cut rock, the tugs bring pods and the mining ship works her own asteroid.* |
+| ![A ship picked for her refit](docs/screens/4-upgrade.jpg) | ![Paint, numbers and names](docs/screens/5-paint.jpg) |
+| *A ship picked: the camera goes to her, and her turrets change as she is refitted.* | *Schemes, camouflage and stripes; a number and a name on every hull, ribbons for each citation.* |
+
+![Saturn, above the rings](docs/screens/6-saturn.jpg)
+*Every planet and the larger moons where they are today, lit by a Sun that grows dim far out.*
+
+## Install
+- **Wallpaper Engine**: copy this folder into `…/wallpaper_engine/projects/myprojects/` (or open `project.json` with the
+  editor's "Open from File") and pick *Earth Fleet Task Force* from *Installed*.
+- **A browser**: serve the folder (`python -m http.server 8773`) and open `http://localhost:8773/`. A card that speaks WebGPU is
+  used where there is one; WebGL 2 otherwise. The gear holds the settings (the same as Wallpaper Engine's properties). Over http(s) it
+  can be installed as an app (the browser's menu, or the settings' INSTALL button): its own icon, full screen, and it opens without a
+  connection once it has run. A telephone gets a layout of its own: held upright, the board is a sheet along the bottom.
+
+## How it plays
+1. **The places.** Twenty-five fixed ones from Mercury to Neptune — orbits, Earth's shipyards and anchorages, the Consortium's
+   depots and works, the Covenant's holds, a free port on the Moon — and more found and lost as the game goes: claims of rock,
+   raiders' dens, bare orbits. The PLACES tab lists them, near and far, with what goes on at each; GO sends the group.
+2. **The missions.** Destroy a raiders' base, deliver ore, patrol, survey, a live-fire drill, an inspection, a convoy, a border
+   watch on the Covenant, a blockade, guarding the miners at a rich claim. Accepted missions stay until done; the farther, the more
+   the grant.
+3. **The books.** Reaction mass for every flight, munitions for every fight, the hulls worn by fighting and mended at a station
+   (a shipyard faster). The budget is allotted by the hour and added to by missions; it is never money of your own.
+4. **The group grows.** Ships asked of the command at a shipyard (a corvette in an hour, a battleship in a day) come off the yard
+   and fly to their place. Each ship's mounts are fitted in three groups — guns, missiles or point defence — and her systems
+   improved; the flagship builds modules under her dock hull. Crews are numbers: a complement, how many are aboard, their
+   experience.
+5. **The factions.** Raiders are always hostile. The Halden-Vey Consortium hires the group and trusts it more each time. The
+   Covenant of the Long Watch keeps zones round its settlements all over the system — linger in them and it closes them to you.
+6. **Looks.** Paint for the whole group or one ship; a hull number and a name on every hull; citations from Earth for what the
+   group has done, worn as ribbons, each opening a paint.
+
+Or leave it to the **XO**: he accepts missions, flies them, mines and resupplies. Off by default.
+
+With music playing (Wallpaper Engine passes it on), a fight's guns fire on the beat, and with no enemy about the group holds a
+live-fire drill to it. There is no keyboard and no scrolling: everything is a click (a list too long for the screen gets ▲ ▼). A tab pressed again puts the
+board away; in Wallpaper Engine the interface fades when the mouse is still and comes back when it moves.
+
+## Properties (Wallpaper Engine)
+| | |
+|---|---|
+| Camera | Cinematic (shots of a ship, the group, the place, against the planet or the stars) or Isometric (static, orbit, drift) |
+| Shot length, Camera zoom | how long a cinematic shot lasts; how close the cameras stand |
+| Start at | where a new game begins (an existing game keeps its place) |
+| XO flies the missions, Time | the XO on or off; the game's clock ×1 … ×1000 |
+| Route map, Interface | the map in the corner; the books and the tabs |
+| Guns follow the music, Audio sensitivity | fights and drills on the beat |
+| Quality, Bloom | Auto (by the card, then by measuring), High, Low (a built-in GPU) |
+
+## Running and testing
+Playwright in Docker: `powershell -ExecutionPolicy Bypass -File tools/test.ps1` (the whole suite) or `tools/test.ps1 tests/soak.spec.js`
+(a long game with the XO at the helm: nothing may pile up). Review sheets: `tools/test.ps1 -c tools/preview.config.js -g <name>`.
+Frame times on a real card: `perfReport(60)` in the wallpaper's console (Wallpaper Engine: Settings → General → "CEF devtools
+port"), or `?perf=60` in a browser. See `CLAUDE.md` for the rest.
 
 ## Credits
 - **Planet, ring and sky maps** (`assets/planets/`): [Solar System Scope](https://www.solarsystemscope.com/textures/),

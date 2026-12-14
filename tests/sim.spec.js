@@ -188,3 +188,27 @@ test('a pause of the page is played through once: the card can be dismissed, the
   expect(r.cine).toBe(false); expect(r.first, 'played through once').toBe(1); expect(r.card).toBeCloseTo(47 / 60, 1); expect(r.grant).toBeGreaterThan(40); expect(r.after, 'and not again').toBe(1); expect(r.gone, 'the card stays dismissed').toBe(true); expect(r.same).toBe(true);
   expect(r.flew[0], 'the flight went on meanwhile').toBe(true); expect(r.flew[1]).toBeGreaterThanOrEqual(39); expect(r.flew[1]).toBeLessThan(42); expect(r.flew[2]).toBe(true); expect(r.flew[3]).toBe('moon'); expect(r.kept, 'a short pause does not take an unread card away').toBe(true); expect(r.inits).toBe(3);
 });
+
+test('the property Start at: a new game begins again there; a game going on keeps its place', async ({ wp }) => {
+  await wp.boot({ query: Q });
+  const r = await wp.run(() => { const set = v => { window.wallpaperPropertyListener.applyUserProperties({ location: { value: v } }); __t.sim(0.5); return [SIM.S.loc, NAV.loc]; }; const out = {};
+    SIM.S.xo = true; out.mars = set('mars'); out.xo = SIM.S.xo; out.local = SIM.S.offers.filter(m => SIM.isLocal(m.to)).length; out.ships = [SIM.S.ships.length, FLEET.ships.length];
+    SIM.S.done = 1; out.done = set('moon');
+    SIM.init(JSON.parse(JSON.stringify(SIM.S))); SIM.S.done = 0; out.saved = set('venus'); return out; });
+  expect(r.mars).toEqual(['mars', 'mars']); expect(r.xo, 'the XO as he was').toBe(true); expect(r.local).toBeGreaterThanOrEqual(3); expect(r.ships[0]).toBe(r.ships[1]);
+  expect(r.done, 'a game with a mission done keeps its place').toEqual(['mars', 'mars']); expect(r.saved, 'and so does a saved one').toEqual(['mars', 'mars']);
+});
+
+test('the interface: the open tab pressed again puts the board away; in Wallpaper Engine it dims, then goes, and is back at a move; a telephone gets a sheet', async ({ wp }) => {
+  await wp.boot({ query: Q });
+  const r = await wp.run(() => { const out = {}, tab = t => document.querySelector(`#tabs button[data-tab="${t}"]`).click(), B = document.getElementById('board'), U = document.getElementById('ui');
+    out.open = [UI.tab, B.style.display]; tab('missions'); out.shut = [UI.tab, B.style.display, document.querySelectorAll('#tabs button.on').length]; tab('places'); out.again = [UI.tab, B.style.display];
+    window.wallpaperPropertyListener.applyUserProperties({}); __t.sim(UI.DIM + 2); out.dim = [U.classList.contains('dim'), U.classList.contains('gone')]; __t.sim(UI.HIDE - UI.DIM); out.gone = [U.classList.contains('dim'), U.classList.contains('gone'), getComputedStyle(document.getElementById('side')).pointerEvents];
+    dispatchEvent(new MouseEvent('mousemove')); out.back = U.classList.contains('gone') || U.classList.contains('dim'); return out; });
+  expect(r.open).toEqual(['missions', '']); expect(r.shut, 'pressed again: closed').toEqual([null, 'none', 0]); expect(r.again).toEqual(['places', '']);
+  expect(r.dim).toEqual([true, false]); expect(r.gone, 'a minute still: gone, and no click lands on it').toEqual([false, true, 'none']); expect(r.back).toBe(false);
+  await wp.page.setViewportSize({ width: 390, height: 844 });
+  const p = await wp.run(() => { __t.sim(0.6); const C = document.body.classList, s = document.getElementById('side').getBoundingClientRect(), t = document.getElementById('tabs').getBoundingClientRect(), b = document.getElementById('board').getBoundingClientRect();
+    return { phone: C.contains('phone'), small: C.contains('small'), sheet: C.contains('sheet'), bottom: Math.round(innerHeight - s.bottom), tabsLast: t.top > b.bottom - 1, wide: Math.round(s.width), chart: getComputedStyle(document.getElementById('chart')).visibility }; });
+  expect(p.phone).toBe(true); expect(p.small).toBe(true); expect(p.sheet).toBe(true); expect(p.bottom).toBeLessThan(20); expect(p.tabsLast, 'the tabs under the board, by the thumb').toBe(true); expect(p.wide).toBeGreaterThan(360); expect(p.chart, 'the map out of the way of the sheet').toBe('hidden');
+});

@@ -18,7 +18,7 @@ const CHART = {
   },
   show() { if (this.el) this.el.style.display = CFG.map === false ? 'none' : 'block'; },
   size() {
-    const W = Math.round(clamp(innerHeight * 0.36, 250, 470)), H = Math.round(W * 0.84), k = Math.min(2, devicePixelRatio || 1);
+    const W = Math.round(clamp(Math.min(innerHeight * 0.36, innerWidth * 0.46), innerWidth < 700 || innerHeight < 480 ? 150 : 250, 470)), H = Math.round(W * 0.84), k = Math.min(2, devicePixelRatio || 1);
     this.W = W; this.H = H; this.k = k; this.el.width = W * k; this.el.height = H * k; this.el.style.width = W + 'px'; this.el.style.height = H + 'px'; this.t = 1;
   },
   tick(dt) { if (!this.el || CFG.map === false) return; if ((this.t += dt) < 0.25) return; this.t = 0; this.draw(); },

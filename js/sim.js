@@ -264,7 +264,7 @@ const SIM = {
   /* a new game, or the saved one; the time away played through */
   init(saved) {
     const again = !!saved && saved === this.S;   // the same game after a pause of the page: a card not yet read stays
-    this.S = saved && saved.v === this.V ? saved : this.fresh(); const S = this.S; for (const k in S.places) LOCATIONS[k] = S.places[k];
+    this.born = !(saved && saved.v === this.V); this.S = this.born ? this.fresh() : saved; const S = this.S; for (const k in S.places) LOCATIONS[k] = S.places[k];
     if (!S.ships) S.ships = (typeof GROUP !== 'undefined' ? GROUP : []).map(k => this.ship(k)); if (!S.orders) S.orders = []; if (!S.mods) S.mods = {};
     /* a save of the first design of stage 7 (guns or missiles for the whole ship, marks): read as the new one */
     for (const s of S.ships) { if (!s.fit) s.fit = s.arm === 'missiles' ? ['missiles', 'missiles', 'missiles'] : [null, null, null]; if (!s.up) s.up = s.lvl ? { battery: s.lvl } : {}; delete s.arm; delete s.lvl; }
@@ -281,6 +281,9 @@ const SIM = {
     S.seen = this.wall = Date.now(); NAV.tour = false; this.wait = this.xoT = 0;
     if (S.dest && S.trip) { if (!S.trip.ret && NAV.resume(S.trip.from, S.dest, S.trip.t0, NAV.ms)) this.leaving = { to: S.dest, t: 1, gone: true }; else { NAV.ms = Math.max(NAV.ms, S.trip.t0 + S.trip.T * 1000); jumpTo(S.dest); this.arrive(); } }
   },
+  /* the property 'Start at' (stage 9): where a new game begins. A game begun this session with nothing done yet begins again there;
+     a game going on keeps its place (it moved the group behind the game's back) */
+  startAt(loc) { const S = this.S; if (!LOCATIONS[loc] || !this.born || S.done || S.dest || S.jobs.length || S.loc === loc) return false; const xo = S.xo, r = S.rate; jumpTo(loc); this.init(null); this.S.xo = xo; this.setRate(r); this.dirty = 1; return true; },
   /* sec of absence played through: the work on station goes on, the XO (if on) carries on, the grant accrues. Returns what to tell (null: too short to tell) */
   away(sec) {
     const S = this.S; if (!(sec > 90)) return null; const R = this.rate(), t = Math.min(sec, this.AWAY_CAP), b0 = S.budget, d0 = S.done, o0 = S.ore, now = Date.now(); let left = t, trips = 0;

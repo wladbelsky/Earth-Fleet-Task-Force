@@ -128,3 +128,55 @@ for (const [name, [query, fn]] of Object.entries(GAME)) test(name, async ({ wp }
   await wp.run(() => { CAM.force = 'planet'; CAM.shot = null; }); await wp.run(fn); await wp.sim(3); await wp.run(() => { UI.key = ''; UI.draw(); CHART.draw(); __t.render(); });
   fs.mkdirSync('test-results', { recursive: true }); await wp.page.screenshot({ path: `test-results/${name.replace(/ /g, '-')}.png` });
 });
+
+// Wallpaper Engine's thumbnail (project.json "preview"), animated (stage 9): a few seconds of the group as the cameras show it,
+// two films → test-results/preview-<name>.gif (tools/gif.js, Pit Wall's writer); the one chosen is copied to preview.gif (under 1 MB for the Workshop)
+const FILMS = { drill: '?loc=earth&sim=0&ui=0&map=0&shot=planet&sub=destroyer&scene=drill&demo=124', group: '?loc=earth&sim=0&ui=0&map=0&shot=planet&sub=group&scene=drill&demo=124', strike: '?loc=den&sim=0&ui=0&map=0&shot=stars&sub=destroyer' };
+for (const [name, query] of Object.entries(FILMS)) test('preview gif ' + name, async ({ wp }) => {
+  test.setTimeout(600000); const { gif } = require('./gif.js'), W = 320, N = 40, DT = 0.1;
+  await wp.page.setViewportSize({ width: W, height: W }); await wp.boot({ query: query + '&shotlen=600&maps=full' });
+  await wp.run(() => { for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; CAM.force = new URLSearchParams(location.search).get('shot');   // the group in the Sun's light over the day side, as the sheets have it
+    for (let i = 0; i < 80; i++) { const up = SPACE.orbit.up, s = SKY.sun.value, day = up[0] * s.x + up[1] * s.y + up[2] * s.z; if (SPACE.body === 'sun' || SPACE.seen > 0.95 && day > 0.3) break; NAV.ms += 4e5; step(0.05); }
+    CAM.shot = null; }); await wp.sim(name === 'strike' ? 50 : 25); const frames = [];
+  for (let k = 0; k < N; k++) { await wp.sim(DT); const b64 = await wp.run(W => { __t.render(); const c = document.createElement('canvas'); c.width = c.height = W; const x = c.getContext('2d'); x.drawImage(renderer.domElement, 0, 0, W, W); const d = x.getImageData(0, 0, W, W).data; let s = ''; for (let i = 0; i < d.length; i += 8192) s += String.fromCharCode.apply(null, d.subarray(i, i + 8192)); return btoa(s); }, W);
+    frames.push(new Uint8Array(Buffer.from(b64, 'base64'))); if (k === N >> 1) await wp.shot(`test-results/preview-${name}.jpg`, 0.92); }
+  const out = gif(frames, W, W, Math.round(DT * 100)); fs.writeFileSync(`test-results/preview-${name}.gif`, out); console.log(`preview-${name}.gif`, out.length, 'bytes');
+});
+
+// the README's pictures (stage 9: -g readme → test-results/readme-*.jpg, copied to docs/screens/): the group in the light, the interface where it says something
+const README = { '1-earth': ['?loc=earth&sim=1&shot=planet&sub=group', () => { SIM.accept(SIM.S.offers[0].id); UI.tab = 'missions'; }, true], '2-flight': ['?loc=earth&sim=0&ui=0&drive=1&shot=planet&sub=group', () => {}],
+  '3-strike': ['?loc=earth&sim=0&ui=0&shot=planet&sub=group&scene=battle', GAME['battle group'][1]], '4-mining': ['?loc=belt&sim=0&ui=0&shot=stars&sub=miner', GAME['work miner'][1]], '5-upgrade': [GAME['group upgrade'][0], GAME['group upgrade'][1], true],
+  '6-paint': [GAME['paint olive'][0], GAME['paint olive'][1]], '7-saturn': ['?loc=saturn&ui=0&shot=planet', () => {}] };
+for (const [name, [query, fn, ui]] of Object.entries(README)) test('readme ' + name, async ({ wp }) => {
+  await wp.boot({ query: query + '&shotlen=600&maps=full&map=1' });
+  await wp.run(() => { CAM.force = new URLSearchParams(location.search).get('shot');
+    for (let i = 0; i < 80; i++) { const up = SPACE.orbit.up, s = SKY.sun.value, day = up[0] * s.x + up[1] * s.y + up[2] * s.z; if (SPACE.body === 'sun' || SPACE.seen > 0.95 && day > 0.3) break; NAV.ms += 4e5; step(0.05); }
+    CAM.shot = null; });
+  await wp.run(fn); await wp.sim(3); await wp.run(() => { UI.key = ''; UI.draw(); CHART.draw(); __t.render(); }); fs.mkdirSync('test-results', { recursive: true });
+  if (ui) await wp.page.screenshot({ path: `test-results/readme-${name}.jpg`, quality: 86 }); else await wp.shot(`test-results/readme-${name}.jpg`, 0.88);
+});
+
+/* the app's icons from favicon.svg (stage 10, -g icons): 32 px for the tab as it is, 192 and 512 with square corners (an installed app's icon
+   is cut to the platform's own shape; everything that matters lies inside the middle 80 %) */
+test('icons', async ({ page }) => {
+  const svg = fs.readFileSync('favicon.svg', 'utf8'); fs.mkdirSync('icons', { recursive: true });
+  for (const [n, square] of [[32, false], [192, true], [512, true]]) {
+    await page.setViewportSize({ width: n, height: n }); const s = square ? svg.replace('rx="14"', 'rx="0"') : svg;
+    await page.setContent(`<html><body style="margin:0;background:transparent"><img style="display:block;width:${n}px;height:${n}px" src="data:image/svg+xml;base64,${Buffer.from(s).toString('base64')}"></body></html>`);
+    await page.waitForFunction(() => document.images[0].complete); await page.screenshot({ path: `icons/icon-${n}.png`, omitBackground: true, clip: { x: 0, y: 0, width: n, height: n } });
+  }
+});
+
+/* the interface (stage 11 and the review of the desktop's, -g "ui "): every tab on a desktop at two sizes, a telephone upright and sideways,
+   the settings of a browser (?cfg) — the page itself photographed */
+const UIS = { 'ui desk missions': [1920, 1080, () => { SIM.accept(SIM.S.offers[0].id); }], 'ui desk places': [1920, 1080, () => { UI.tab = 'places'; }], 'ui desk group': [1920, 1080, () => { UI.tab = 'group'; UI.sub = 'up'; UI.pick = 1; }],
+  'ui desk menu': [1920, 1080, () => { UI.tab = 'menu'; }], 'ui desk closed': [1920, 1080, () => { UI.tab = null; }], 'ui small missions': [1280, 720, () => { SIM.accept(SIM.S.offers[0].id); }], 'ui small paint': [1280, 720, () => { UI.tab = 'group'; UI.sub = 'paint'; UI.pp = 'all'; }],
+  'ui small menu': [1280, 720, () => { UI.tab = 'menu'; }], 'ui phone closed': [390, 844, () => {}], 'ui phone missions': [390, 844, () => { UI.tab = 'missions'; }], 'ui phone group': [390, 844, () => { UI.tab = 'group'; UI.sub = 'up'; UI.pick = 2; }],
+  'ui phone menu': [390, 844, () => { UI.tab = 'menu'; }], 'ui phone away': [390, 844, () => { SIM.summary = SIM.away(3.2 * 86400); }], 'ui flat places': [844, 390, () => { UI.tab = 'places'; }], 'ui phone settings': [390, 844, () => { document.getElementById('cfg').classList.add('open'); }, '&cfg=1'],
+  'ui desk settings': [1920, 1080, () => { document.getElementById('cfg').classList.add('open'); }, '&cfg=1'] };
+for (const [name, [w, h, fn, extra]] of Object.entries(UIS)) test(name, async ({ wp }) => {
+  await wp.page.setViewportSize({ width: w, height: h }); await wp.boot({ query: '?loc=earth&sim=1&shot=planet&sub=group&shotlen=600&maps=full&map=1' + (extra || ''), we: !extra });
+  await wp.run(() => { CAM.force = 'planet'; for (let i = 0; i < 80; i++) { const up = SPACE.orbit.up, s = SKY.sun.value, day = up[0] * s.x + up[1] * s.y + up[2] * s.z; if (SPACE.seen > 0.95 && day > 0.3) break; NAV.ms += 4e5; step(0.05); } CAM.shot = null; });
+  await wp.run(fn); await wp.sim(3); await wp.run(() => { UI.key = ''; UI.draw(); CHART.draw(); __t.render(); }); await wp.page.waitForTimeout(350);
+  fs.mkdirSync('test-results', { recursive: true }); await wp.page.screenshot({ path: `test-results/${name.replace(/ /g, '-')}.png` });
+});

@@ -32,6 +32,7 @@ const CAM = {
     Object.assign(this.ortho, { left: -H * a / 2, right: H * a / 2, top: H / 2, bottom: -H / 2 }); this.ortho.updateProjectionMatrix();
     SPACE.cam.aspect = a; SPACE.cam.updateProjectionMatrix();
   },
+  up() { return typeof document !== 'undefined' && document.body.classList.contains('phone') && document.body.classList.contains('sheet'); },   // the interface's sheet covers the lower half (js/ui.js)
   isoH() { return this.all().R * 2.1 * 100 / CFG.zoom; },   // the isometric frame holds the whole group
   setMode(m) { CFG.cam = m === 'iso' ? 'iso' : 'cine'; this.view = CFG.cam === 'iso' ? this.ortho : this.persp; this.shot = null; },
   /* the local frame from the group's own (js/nav.js NAV.at) */
@@ -120,7 +121,7 @@ const CAM = {
       /* one ship asked for: a cue's (`W.ship`: she who joins), or the one held (`CAM.hold`: picked in the interface, the user — "the camera flies to her, so the turrets are seen to change") */
       const one = W.ship || !W.kind && this.hold; if (one) sub = subs.find(k => k.ship === one) || sub;
       s = { kind, sub, t: 0, dur: W.dur || CFG.shot * rand(0.7, 1.3), fov: W.fov || fov, fill: sub.group ? rand(0.85, 1.15) : one ? rand(0.75, 1.0) : rand(1.35, 2.5), roll: rand(-6, 6) * DEG, droll: rand(-3, 3) * DEG,
-        az: rand(0, TAU), rate: rand(0.25, 0.9) * (Math.random() < 0.5 ? -1 : 1), th: 0, dth: 0, ox: one && this.hold ? rand(-0.34, -0.2) : rand(-0.3, 0.3), oy: rand(-0.22, 0.22) * (one ? 0.4 : 1), limb };
+        az: rand(0, TAU), rate: rand(0.25, 0.9) * (Math.random() < 0.5 ? -1 : 1), th: 0, dth: 0, ox: one && this.hold ? (this.up() ? rand(-0.05, 0.05) : rand(-0.34, -0.2)) : rand(-0.3, 0.3), oy: one && this.hold && this.up() ? rand(0.26, 0.32) : rand(-0.22, 0.22) * (one ? 0.4 : 1), limb };   // held: beside the board — on a telephone held upright, above its sheet
       if (kind === 'planet') {
         if (rho > 22) { s.th = clamp(rho + rand(-0.15, 0.42) * fov, 20, 120) * DEG; s.dth = rand(-2, 2) * DEG; }   // close: the limb across the frame
         else { s.fov = clamp(rho * rand(3.2, 4.6), 18, 45); s.th = rand(0.08, 0.3) * s.fov * DEG; s.dth = rand(-0.03, 0.03) * s.fov * DEG; s.rate *= 0.5; s.pole = SPACE.body; }   // far: the whole disc, off centre

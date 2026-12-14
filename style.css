@@ -1,5 +1,5 @@
-html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; touch-action: none; }
-#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; overscroll-behavior: none; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }   /* no gestures on the picture itself; the page's own was none too, and a browser may count that against a list inside it (the user: the telephone's board would not scroll) */
 
 /* start-up splash (hidden by main.js once the shaders are warm; the 20 s fallback hides it even if scripts fail) */
 #splash {
@@ -30,11 +30,11 @@ body.show #info { position: fixed; left: 14px; top: 12px; color: #9ec8f0; font: 
 
 /* the interface (js/ui.js): the books along the top, the board down the right, the word on the time away in the middle */
 #ui { position: fixed; inset: 0; z-index: 6; pointer-events: none; color: #cfe2f4; font: 12px/1.45 Consolas, 'Lucida Console', 'Courier New', monospace; letter-spacing: .06em; transition: opacity 1.2s; }
-#ui.dim { opacity: .28; }
+#ui.dim { opacity: .3; } #ui.gone { opacity: 0; } #ui.gone #side, #ui.gone #away { pointer-events: none; }
 #ui i { font-style: normal; color: #fff; } #ui i.low { color: #ffb454; }
-#hud { position: absolute; left: 26px; top: 20px; display: flex; gap: 22px; padding: 7px 14px; background: rgba(3,9,15,.5); border: 1px solid rgba(150,200,230,.28); }
-#side { position: absolute; right: 26px; top: 20px; width: 300px; display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
-#job, .card, #boardhead, #log, #away { background: rgba(3,9,15,.55); border: 1px solid rgba(150,200,230,.28); padding: 8px 12px; }
+#hud { position: absolute; left: 26px; top: 20px; display: flex; gap: 22px; padding: 7px 14px; background: rgba(3,9,15,.66); border: 1px solid rgba(150,200,230,.28); }
+#side { position: absolute; right: 26px; top: 20px; width: 344px; display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
+#job, .card, #boardhead, #log, #away { background: rgba(3,9,15,.72); border: 1px solid rgba(150,200,230,.28); padding: 8px 12px; }
 #job b, .card b, #away b { display: block; color: #e8f4fb; letter-spacing: .14em; } #job span, .card span { display: block; color: #9fd0e8; } #job em { display: block; font-style: normal; color: #ffb454; margin-top: 2px; }
 .bar { height: 3px; margin-top: 6px; background: rgba(150,200,230,.18); } .bar u { display: block; height: 100%; background: #ffb454; }
 #boardhead { display: flex; justify-content: space-between; align-items: center; letter-spacing: .14em; }
@@ -44,15 +44,68 @@ body.show #info { position: fixed; left: 14px; top: 12px; color: #9ec8f0; font: 
 #log p { margin: 0; color: rgba(190,220,240,.62); font-size: 11px; } #log:empty { display: none; }
 #away { position: absolute; left: 50%; top: 34%; transform: translateX(-50%); width: 380px; pointer-events: auto; text-align: center; padding: 16px 20px; } #away p { margin: 6px 0; } #away button { margin-top: 8px; }
 @media (max-height: 900px) { .card small:first-of-type { display: none; } #side { gap: 5px; } .card, #job, #boardhead { padding: 5px 10px; } #log { display: none; } }
-#board h4 { margin: 6px 0 3px; font: inherit; letter-spacing: .16em; color: #ffb454; } #board h4 em { font-style: normal; color: rgba(190,220,240,.55); letter-spacing: .06em; margin-left: 8px; } #board .card + .card { margin-top: 4px; }
+#board h4 { margin: 6px 0 3px; font: inherit; letter-spacing: .16em; color: #ffb454; text-shadow: 0 0 3px #000, 0 0 6px #000, 0 1px 2px #000; } #board h4 em { font-style: normal; color: rgba(190,220,240,.55); letter-spacing: .06em; margin-left: 8px; } #board .card + .card { margin-top: 4px; }
 @media (max-height: 1000px) { .card small:first-of-type { display: none; } .card, #job, #boardhead { padding: 4px 10px; } .card div { margin-top: 2px; } #log { display: none; } .card b { display: inline; } .card span { display: inline; margin-left: 8px; } }
-#tabs { display: flex; gap: 4px; } #tabs button { flex: 1; padding: .45em 0; }
-#board .row { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; align-items: center; background: rgba(3,9,15,.55); border: 1px solid rgba(150,200,230,.28); padding: 4px 10px; margin-top: 3px; } #board .row b { color: #9fd0e8; font-weight: normal; } #board .row small { grid-column: 1; color: rgba(190,220,240,.66); } #board .row button { grid-row: 1 / span 2; grid-column: 2; }
-#board p.none { margin: 3px 0; padding: 6px 10px; color: rgba(190,220,240,.6); background: rgba(3,9,15,.55); border: 1px solid rgba(150,200,230,.2); } #board s { color: rgba(255,180,84,.7); } #job span { color: rgba(190,220,240,.6); }
-#board { max-height: calc(100vh - 190px); overflow: hidden; }
-#tabs .pg { flex: 0 0 30px; padding: .45em 0; }
+#tabs { display: flex; gap: 4px; } #tabs button { flex: 1 1 auto; padding: .5em .7em; white-space: nowrap; }
+#board .row { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; align-items: center; background: rgba(3,9,15,.72); border: 1px solid rgba(150,200,230,.28); padding: 4px 10px; margin-top: 3px; } #board .row b { color: #9fd0e8; font-weight: normal; } #board .row small { grid-column: 1; color: rgba(190,220,240,.66); } #board .row button { grid-row: 1 / span 2; grid-column: 2; }
+#board p.none { margin: 3px 0; padding: 6px 10px; color: rgba(190,220,240,.66); background: rgba(3,9,15,.72); border: 1px solid rgba(150,200,230,.2); } #board s { color: rgba(255,180,84,.7); } #job span { color: rgba(190,220,240,.6); }
+#board { max-height: calc(100vh - 190px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; } #board::-webkit-scrollbar { display: none; }   /* a wheel or a finger scrolls it where there is one; ▲ ▼ page it in Wallpaper Engine */
+#tabs .pg { flex: 0 0 32px; padding: .5em 0; }
 #board .rates { display: flex; gap: 4px; } #board .rates button { flex: 1; }
 #board .row .two { grid-row: 1 / span 2; grid-column: 2; display: flex; gap: 3px; } #board .row .two button { grid-row: auto; grid-column: auto; padding: .3em .5em; } #log p b { color: #ffb454; font-weight: normal; }
 #board .row.wide b, #board .row.wide small { grid-column: 1 / -1; } #board .row.wide .two { grid-column: 1 / -1; grid-row: 3; margin: 3px 0 2px; } #board .row.wide .two button { flex: 1; }
-#board .subs { display: flex; gap: 4px; margin: 0 0 5px; } #board .subs button { flex: 1; padding: .35em 0; } #board .row b i { font-style: normal; color: #ffb454; letter-spacing: .12em; margin-left: 6px; }
+#board .subs { display: flex; gap: 4px; margin: 0 0 5px; } #board .subs button { flex: 1; padding: .4em .6em; } #board .row b i { font-style: normal; color: #ffb454; letter-spacing: .12em; margin-left: 6px; }
 #board .row .two.many { flex-wrap: wrap; } #board .row.wide .two.many button { flex: 1 0 30%; }
+
+#board .row .two button { white-space: nowrap; } #job em, #job span { overflow-wrap: anywhere; }
+
+/* ---- the settings of a browser (js/settings.js; never in Wallpaper Engine): a gear and a drawer, Pit Wall's in this interface's colours ---- */
+.cfg-gear { position: fixed; right: 26px; bottom: 20px; z-index: 39; width: 34px; height: 34px; padding: 0; border: 1px solid rgba(158,200,240,.5); background: rgba(6,10,16,.85); color: #9ec8f0; font: 18px/1 'Segoe UI Symbol', system-ui, sans-serif; cursor: pointer; }
+.cfg-gear:hover { background: #9ec8f0; color: #05080c; }
+.cfg { --ink: #cfe2f4; --dim: #7f9ab3; position: fixed; top: 0; right: 0; bottom: 0; width: 380px; max-width: 94vw; z-index: 41; display: flex; flex-direction: column; transform: translateX(105%); transition: transform .25s ease; color: var(--ink);
+  background: rgba(3,9,15,.94); border-left: 1px solid rgba(150,200,230,.28); font: 12px/1.45 Consolas, 'Lucida Console', 'Courier New', monospace; letter-spacing: .04em; }
+.cfg.open { transform: none; }
+.cfg, .cfg * { box-sizing: border-box; }
+.cfg-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; padding-top: max(12px, env(safe-area-inset-top)); border-bottom: 1px solid rgba(150,200,230,.2); }
+.cfg-title { font-size: 15px; font-weight: bold; letter-spacing: .2em; color: #e8f4fb; } .cfg-sub { flex: 1; color: var(--dim); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+.cfg button { font: inherit; letter-spacing: .1em; color: #9ec8f0; background: rgba(6,10,16,.85); border: 1px solid rgba(158,200,240,.45); cursor: pointer; }
+.cfg button:hover:not([disabled]) { background: #9ec8f0; color: #05080c; } .cfg button[disabled] { opacity: .45; cursor: default; }
+.cfg-x { width: 32px; height: 32px; }
+.cfg-body { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 4px 14px 18px; padding-bottom: max(18px, env(safe-area-inset-bottom)); scrollbar-width: thin; scrollbar-color: rgba(158,200,240,.3) transparent; }
+.cfg-sec { margin: 16px 0 6px; padding-bottom: 4px; border-bottom: 1px solid rgba(150,200,230,.18); color: #ffb454; letter-spacing: .16em; text-transform: uppercase; font-size: 11px; }
+.cfg-row { display: grid; grid-template-columns: 1fr 130px 42px; align-items: center; gap: 8px; padding: 5px 0; min-height: 34px; }
+.cfg-row.cfg-bool { grid-template-columns: 1fr auto; }
+.cfg-ctl { width: 100%; margin: 0; accent-color: #9ec8f0; }
+.cfg-row.cfg-bool .cfg-ctl { width: 20px; height: 20px; }
+.cfg select.cfg-ctl { grid-column: span 2; height: 30px; font: inherit; color: var(--ink); background: #0a141f; border: 1px solid rgba(158,200,240,.35); padding: 0 6px; }
+.cfg select.cfg-ctl option { background: #0a141f; }
+.cfg-val { text-align: right; font-variant-numeric: tabular-nums; }
+.cfg-btn { display: block; width: 100%; height: 34px; margin-top: 5px; padding: 0 10px; text-align: left; }
+.cfg-reset { color: #ff9a7a !important; }
+.cfg-note { margin-top: 6px; color: var(--dim); font-size: 11px; }
+.cfg-file { margin-top: 6px; color: var(--ink); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cfg-prog { height: 6px; margin-top: 6px; background: rgba(158,200,240,.15); cursor: pointer; } .cfg-prog i { display: block; height: 100%; width: 0; background: #9ec8f0; }
+.cfg-player { display: flex; gap: 6px; margin-top: 6px; } .cfg-player button { flex: 1; height: 32px; }
+
+/* ---- a small screen (stage 11; body.small, set by UI.layout): the safe edges of a telephone, larger targets, a board that scrolls under a finger ---- */
+body.small { --sx: max(8px, env(safe-area-inset-left)); --sr: max(8px, env(safe-area-inset-right)); --st: max(8px, env(safe-area-inset-top)); --sb: max(8px, env(safe-area-inset-bottom)); }
+body.small #ui { font-size: 11px; letter-spacing: .04em; }
+body.small #hud { left: var(--sx); top: var(--st); flex-wrap: wrap; gap: 1px 12px; padding: 5px 9px; }
+body.small #board { overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: none; } body.small #board::-webkit-scrollbar { display: none; }
+body.small #tabs .pg { display: none !important; }
+body.small #ui button { min-height: 32px; } body.small #board .row .two button { padding: .3em .45em; }
+body.small #log { display: none; }
+body.small #away { width: auto; left: var(--sx); right: var(--sr); transform: none; top: 20%; }
+body.small .cfg-gear { right: var(--sr); bottom: auto; top: var(--st); width: 32px; height: 32px; }
+/* held upright: the books across the top, the board a sheet along the bottom (the tabs last, under the thumb), the map at the top right */
+body.phone #hud { right: var(--sr); } body.phone.web #hud { right: calc(var(--sr) + 40px); }
+body.phone #side { left: var(--sx); right: var(--sr); top: auto; bottom: var(--sb); width: auto; gap: 5px; }
+body.phone #board { order: 1; max-height: 52vh; } body.phone #job { order: 2; } body.phone #tabs { order: 3; }
+body.phone #tabs button { padding: .75em .3em; } body.phone #job { padding: 6px 10px; }
+body.phone #chart { left: auto; bottom: auto; right: var(--sr); top: calc(var(--st) + 62px); }
+body.phone.sheet #chart { visibility: hidden; }
+/* held sideways: a narrow column on the right, the books beside it */
+body.flat #side { top: var(--st); right: var(--sr); width: 300px; gap: 4px; } body.flat.web #side { right: calc(var(--sr) + 40px); }
+body.flat #hud { right: calc(var(--sr) + 320px); }
+body.flat #board { max-height: calc(100vh - 130px); }
+body.flat #chart { left: var(--sx); bottom: var(--sb); } body.flat.sheet #chart { visibility: hidden; }

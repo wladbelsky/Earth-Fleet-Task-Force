@@ -18,7 +18,7 @@ are game objects drawn for the look.
 set the mood — no names, ships, factions, logos, slang or recognisable silhouettes. **Real planets and moons, yes**;
 every station, ship, faction and company is our own.
 
-Status: **stages 1–8 done, committed and pushed (2026-12-15). Stage 9 (finish) under way.**
+Status: **stages 1–11 done, committed and pushed (2026-12-16; the frame times moved to stage 12 — the user: "the measurements wait for the optimisation stage"). Next: stage 12 on the user's word.**
 
 ## Plan (stages) — keep this list, it is the source of truth
 **Stop rule: after each stage show the screenshots and STOP. Move to the next stage only when the user says so.**
@@ -48,15 +48,18 @@ is finished.
    radio** (the user, 2026-12-14: "we will not do the delay"). **When the radio is made: if the player comes back after
    a long break (24 h or more), a message from Earth says so** — the group has been out of touch a long time, and so on.
 8. **Looks**: paint schemes, camouflage, hull numbers and ship names, rewards. — **done** (the user: "push and the next stage").
-9. **Finish**: WE properties, README, preview, soak test for leaks, frame times on both PCs.
+9. **Finish**: WE properties, README, preview, soak test for leaks, frame times on both PCs. — **done** (see "The finish"); the frame times go to stage 12.
 10. **The app** (the user, 2026-12-14): the wallpaper installed and run as an application of its own (Pit Wall's way:
-    a manifest and `sw.js`), outside Wallpaper Engine.
-11. **An interface for a telephone**: the same game on a small upright screen under a finger.
+    a manifest and `sw.js`), outside Wallpaper Engine. — **done** (see "The app and the telephone"; the user: "yes, push").
+11. **An interface for a telephone**: the same game on a small upright screen under a finger. — **done** (see "The app and the telephone").
 12. **Optimisation**: frame times and memory on both PCs and on a telephone, after everything is in.
 13. **SKIP THE FLIGHT and the TIME switch hidden by default** (the user, 2026-12-15), with a setting to show them — in the
     page's own settings and as a Wallpaper Engine property.
 14. **A review of the interface's descriptions** (the user, 2026-12-15: "some seem too long and too detailed"): every
     card's and row's text read again and cut to what is needed.
+15. **The TIME setting made over** (the user, 2026-12-16): no more multipliers (×1 … ×1000) but words — Realistic, Fast and so on — and
+    it no longer speeds what happens on the screen: it only shortens the flights and the missions (the hours of a flight and of the work
+    at a place are fewer; the picture's own pace stays as it is). In the menu, the page's settings and the Wallpaper Engine property.
 
 ## Design (agreed with the user, 2026-12-13)
 
@@ -708,6 +711,53 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - Not done: text only on the two flanks (in shadow it is not read); no free typing of a name; the showroom has no paint
   buttons; station and faction hulls are never repainted.
 
+## The finish — stage 9
+- **The soak** (`tests/soak.spec.js`): three hours of the screen's time with the XO at the helm, the time-lapse (`pace=0.1`) and a
+  synthetic beat (drills, fights), the paint changed every minute — some twenty places and missions. The group is put back at the
+  Earth before and after, and the two counts held to each other: geometries, textures, objects in both scenes; the save, the log
+  (30) and the places found stay small. First run: 148 / 35 / 380 before, 146 / 35 / 380 after.
+- **The preview** (`preview.gif`, project.json `preview`): `-g "preview gif"` films three (`drill` — a destroyer over the Earth,
+  `group` — the group over the Earth, `strike`) into `test-results/preview-*.gif` with `tools/gif.js` (Pit Wall's writer); the
+  one chosen is copied to `preview.gif` (under 1 MB: the group's, 0.74 MB).
+- **The README** shows the game and its properties; its pictures are `docs/screens/*.jpg`, made by `-g readme` (each sheet waits for
+  the group to be in sunlight over the day side; the interface's ones are the page photographed).
+- **The property `location`** ("Start at") was a jump of the group behind the game's back (with a save, every start in Wallpaper
+  Engine put the group where the property said and the game did not know). Now with the game it is where a new game begins
+  (`SIM.startAt`: a game begun this session with nothing done begins again there, the XO and the clock kept); a game going on keeps
+  its place. Without the game (`?sim=0`) it is a jump, as before.
+- **Frame times — not measured here**: the Browser pane counts as a hidden page (no frames at all; `perfReport` gave 0 frames).
+  To be measured by the user in Wallpaper Engine on both PCs (`perfReport(60)`, `perfFlags({ gputime: true })` + reload).
+
+## The app and the telephone — stages 10 and 11, and the desktop interface looked over (the user, 2026-12-16)
+- **The app** (Pit Wall's way): `manifest.webmanifest`, `sw.js` (the network first, a kept copy without a connection; a `?v=N` file never
+  changes under its name, so it is served from the copy; the planets' maps are kept as they are asked for), `favicon.svg` (our own mark: a
+  planet's limb, an orbit, a ship on her burn) → `icons/icon-32|192|512.png` (`-g icons`). `appInit` (js/main.js) puts them in only in a
+  browser over http(s) — never in Wallpaper Engine, never from a file, never under the tests unless `?app` (`?app=0`: never).
+- **The settings of a browser** (`js/settings.js`, Pit Wall's drawer; `js/properties.js` made from project.json by
+  `tools/gen_properties.py` — **run it after changing a property**): a gear (bottom right on a desktop, top right on a small screen), every
+  property but 'Start at' (the user, 2026-12-16: a new game's place is no setting of a browser's); **the music, as the other wallpapers have
+  it** (Danger Close's `FILE_AUDIO`): a demo beat with its tempo (`AUD.demo`), or an audio file played in the drawer — play, pause, stop,
+  seek, volume — and heard through Web Audio as Wallpaper Engine's 128 bands (`AUD.feed`); the guns follow it as they follow Wallpaper
+  Engine's; only what differs from the default is kept (`eftf.settings`) and given at the start, so the XO and the clock
+  chosen in the game are not undone at every start. They go through `applyUserProperties(p, 'web')`, which does not set `CFG.we`. Install
+  and reset at its foot. `tests/app.spec.js`.
+- **The board scrolls** under a wheel or a finger wherever there is one (▲ ▼ stay for Wallpaper Engine); the picture alone takes no
+  gestures (`#c { touch-action: none }` — it was the whole page's, and the user's telephone would not scroll the board). The tests swipe
+  with the touch screen's own events (`Input.dispatchTouchEvent`): a synthesized scroll gesture scrolls nothing in their Chromium.
+- **The page starts once every script has run** (`init` on `DOMContentLoaded`): the settings are in before the game starts.
+- **The interface** (the user: "the buttons so narrow MISSIONS almost spills out; the menu on the right cannot be closed and hides the
+  view; in Wallpaper Engine let it hide by itself"): the column is 344 px, the tabs padded; **the open tab pressed again puts the board
+  away**; in Wallpaper Engine it dims after `UI.DIM` 20 s still and is gone after `UI.HIDE` 60 s (no click lands on it then), back at a
+  move or a touch — the route map stays (a property of its own). Panels are darker (0.72) and the section heads carry a shadow: over the
+  Earth's clouds they could not be read.
+- **A small screen** (`UI.layout`: `body.small`; `phone` — narrower than 700 px and held upright; `flat` — lower than 480 px): larger
+  targets, the board scrolls under a finger (no ▲ ▼), the safe edges of a telephone. Upright the books wrap across the top, the board is a
+  sheet along the bottom with the tabs under it (the thumb), closed at the start, the route map at the top right and hidden while the sheet
+  is open; a ship held for an upgrade or paint is framed above the sheet (`CAM.up`). Sideways: a narrow column on the right. The route map
+  is smaller on a narrow screen (`CHART.size`). Sheets `-g "ui "` (a desktop at two sizes, a telephone upright and sideways, the settings).
+- Not done: the welcome / help; the save's import and export (the settings have no SAVE section yet); the camera does not keep a
+  subject clear of the board on a desktop except when one is held.
+
 ## The route map (`js/chart.js`) — stage 3
 - A 2-D canvas in a corner (`#chart`; the property `routemap`, `?map=0`), drawn four times a second: looking down on
   the ecliptic, the orbits, the bodies on the game's date, **the trajectory as it will be flown** (each point on the
@@ -757,7 +807,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   output transform (ACES, sRGB) after it. **The canvas has no multisampling and no depth** — each pass multisamples
   itself (`CFG.samples`). **Shaders are warmed one pass after the other** (two `compileAsync` at once break three's state and,
   on WebGPU, left the pipeline invalid).
-- Load order: `core → sol → maps → planets → space → hull → ships → sets → stations → bases → nav → sim → fleet → work → audio → battle → group → camera → chart → ui → main` (the showroom: `core → sol → maps → planets → hull → ships → sets → stations → bases → showroom`).
+- Load order: `core → sol → maps → planets → space → hull → ships → sets → stations → bases → nav → sim → fleet → work → audio → battle → group → camera → chart → ui → main → properties → settings` (the showroom: `core → sol → maps → planets → hull → ships → sets → stations → bases → showroom`).
 
 | File | Contents |
 |---|---|
@@ -782,9 +832,12 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 | `js/chart.js` | `CHART`: the route map (`init`, `show`, `size`, `tick`, `orbit`, `line`, `draw`) |
 | `js/showroom.js`, `showroom.html` | `SHOW`: one ship — or a station — in the light of space, buttons and URL parameters |
 | `js/camera.js` | `LOCAL`, `CAM` (`init`, `resize`, `setMode`, `frame`, `subjects`, `all`, `update`, `cine` / `watch` / `cue` / `next` / `look` / `aim` / `free` / `clip` / `dist`, `iso` / `isoTilt`, `place`, `local`, `focus`) |
-| `js/main.js` | URL parameters, `GROUP`, WE properties, `init`, `jumpTo`, `buildProbe` (`?probe=1`: a grey test hull in place of the group), `warm` / `settle`, `PIPE` (`initPipeline`, `updatePipeline`, `renderFrame`), `updateLights`, `frame`, `step`, `VSYNC`, `RES`, `AUTOQ`, `PERF` / `GPU` / `perfFlags` / `perfReport`, `PERFUI` |
+| `js/properties.js` | `WE_PROPERTIES`: project.json's properties, made by `tools/gen_properties.py` — never edit by hand |
+| `js/settings.js` | the settings of a browser (a gear and a drawer); never in Wallpaper Engine |
+| `sw.js`, `manifest.webmanifest`, `favicon.svg`, `icons/` | the installed app (stage 10) |
+| `js/main.js` | URL parameters, `GROUP`, WE properties, `init`, `jumpTo`, `buildProbe` (`?probe=1`: a grey test hull in place of the group), `warm` / `settle`, `PIPE` (`initPipeline`, `updatePipeline`, `renderFrame`), `updateLights`, `frame`, `step`, `VSYNC`, `RES`, `AUTOQ`, `PERF` / `GPU` / `perfFlags` / `perfReport`, `PERFUI`, `APP` / `appInit` / `appInstall` |
 | `project.json` | Wallpaper Engine: title, properties (`applyUserProperties` in main.js reads each) |
-| `tests/`, `tools/test.ps1` | Playwright in Docker (SwiftShader, WebGL 2 backend); `tools/preview.spec.js` renders the review sheets |
+| `tests/`, `tools/test.ps1` | Playwright in Docker (SwiftShader, WebGL 2 backend); `tools/preview.spec.js` renders the review sheets, the README's pictures and the preview films (`tools/gif.js`) |
 
 ### What comes from Pit Wall (`../pit-wall/js/main.js`, `core.js`; keep it in step when it is improved there)
 - **Quality** (`CFG.quality`: `auto` / `low` / `high`; `js/core.js`): `low` = no multisampling (in Pit Wall it was more
@@ -805,7 +858,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - Not taken (yet): the lens's blur (`LENS`: far background out of focus — to try with the ships, stage 2), cascaded
   shadows (`CSMShadowNode`: the ships will want a shadow map of their own instead), the television wipe between places
   (`WIPE`: a candidate for the cut into a transfer, stage 3), the save's transfer by file / QR (`SAVEIO`, stage 4),
-  the app install (`sw.js`), the tests in six shards in CI (when the suite grows).
+  the tests in six shards in CI (when the suite grows). (The app install and the settings drawer came in stage 10.)
 
 ## Running & testing
 - Browser preview: `python -m http.server 8773` in this folder (the launch config `eftf` in
@@ -835,7 +888,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=69`.
+  (WE's CEF caches aggressively). Current: `v=74`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

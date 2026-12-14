@@ -1,0 +1,106 @@
+'use strict';
+/* ===== The settings in a browser (stage 10; in Wallpaper Engine the wallpaper's properties are the settings) =====
+   Pit Wall's drawer (../pit-wall/js/settings.js): every property of project.json (js/properties.js, made by tools/gen_properties.py), fed
+   through the same wallpaperPropertyListener (with 'web': it is not Wallpaper Engine) and kept in localStorage — but not 'Start at' (the
+   user, 2026-12-16). A browser hands the page no sound, so the music is the drawer's own (Danger Close's): a demo beat, or an audio file
+   played here and heard through Web Audio as the same 128 bands Wallpaper Engine gives (`AUD.feed`). Only what differs from the default is kept and given at the start, so a choice made in the game
+   (the XO, the clock) is not undone at every start. What the address names wins (?cam= ?loc= ?q= ?map= ?ui= ?zoom=). A gear opens it;
+   below the settings the app (APP, js/main.js) and a reset. Left out under automated tests unless the address asks for it with ?cfg. */
+const FILE_AUDIO = { playing: false };   // the browser's music from a file (below)
+(function () {
+  if (CFG.we || window.wallpaperRegisterAudioListener || (navigator.webdriver && !QS.has('cfg'))) return;
+  const KEY = 'eftf.settings', SKIP = ['schemecolor', 'location'], URLK = { camera: 'cam', location: 'loc', quality: 'q', routemap: 'map', interface: 'ui', zoom: 'zoom' };
+  const store = {
+    load() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } },
+    save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* storage unavailable */ } },
+    clear() { try { localStorage.removeItem(KEY); localStorage.removeItem('eftf.quality'); } catch (e) { /* ignore */ } }
+  };
+  const saved = store.load(), vals = {};
+  for (const [k, p] of Object.entries(WE_PROPERTIES)) if (!SKIP.includes(k)) vals[k] = saved.props && k in saved.props ? saved.props[k] : p.value;
+  try { vals.quality = localStorage.getItem('eftf.quality') || vals.quality; } catch (e) { /* the default */ }
+  const DEMO = Object.assign({ on: false, bpm: 124 }, saved.demo || {}); AUD.demo = DEMO.on ? DEMO.bpm : 0;
+  const persist = () => { const o = {}; for (const k in vals) if (vals[k] !== WE_PROPERTIES[k].value) o[k] = vals[k]; store.save({ props: o, demo: DEMO }); }, apply = obj => window.wallpaperPropertyListener.applyUserProperties(obj, 'web');
+  const initial = {}; for (const k in vals) if (vals[k] !== WE_PROPERTIES[k].value && !QS.has(URLK[k])) initial[k] = { value: vals[k] }; if (Object.keys(initial).length) apply(initial);
+
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const condFn = c => { try { return new Function('v', 'return (' + c.replace(/(\w+)\.value/g, 'v["$1"]') + ');'); } catch (e) { return () => true; } };
+  const GROUPS = [[0, 9, 'Camera'], [10, 14, 'The game'], [15, 19, 'Music'], [20, 29, 'Picture']];
+
+  document.body.classList.add('web');
+  const gear = el('button', 'cfg-gear', '⚙'); gear.id = 'cfgGear'; gear.title = 'Settings';
+  const drawer = el('div', 'cfg'); drawer.id = 'cfg';
+  const head = el('div', 'cfg-head'); head.append(el('span', 'cfg-title', 'SETTINGS'), el('span', 'cfg-sub', 'this browser'));
+  const close = el('button', 'cfg-x', '✕'); head.append(close);
+  const body = el('div', 'cfg-body'); drawer.append(head, body); document.body.append(gear, drawer);
+  gear.onclick = () => { drawer.classList.toggle('open'); app(); }; close.onclick = () => drawer.classList.remove('open');
+
+  const rows = [], entries = Object.entries(WE_PROPERTIES).filter(([k]) => !SKIP.includes(k)).sort((a, b) => a[1].order - b[1].order);
+  for (const [g0, g1, gname] of GROUPS) {
+    const items = entries.filter(([, p]) => p.order >= g0 && p.order <= g1); if (!items.length) continue;
+    body.append(el('div', 'cfg-sec', gname));
+    for (const [k, p] of items) {
+      const row = el('div', 'cfg-row'), lab = el('label', 'cfg-lab', p.text); let ctrl, out = null;
+      const set = v => { vals[k] = v; persist(); apply({ [k]: { value: v } }); refresh(); };
+      if (p.type === 'slider') {
+        const step = p.fraction ? Math.pow(10, -(p.precision || 1)) : p.step || 1;
+        ctrl = el('input'); Object.assign(ctrl, { type: 'range', min: p.min, max: p.max, step, value: vals[k] }); out = el('span', 'cfg-val', String(vals[k]));
+        ctrl.oninput = () => { out.textContent = ctrl.value; }; ctrl.onchange = () => set(parseFloat(ctrl.value));
+      } else if (p.type === 'bool') { ctrl = el('input'); ctrl.type = 'checkbox'; ctrl.checked = !!vals[k]; ctrl.onchange = () => set(ctrl.checked); row.classList.add('cfg-bool'); }
+      else { ctrl = el('select'); for (const o of p.options) { const op = el('option', null, o.label); op.value = o.value; ctrl.append(op); } ctrl.value = vals[k]; ctrl.onchange = () => set(ctrl.value); }
+      ctrl.classList.add('cfg-ctl'); ctrl.dataset.k = k; row.append(lab, ctrl); if (out) row.append(out); body.append(row);
+      rows.push({ row, cond: p.condition ? condFn(p.condition) : null });
+    }
+  }
+
+  /* ---- music for the browser (Danger Close's): a demo beat, or an audio file — placed under the music's two properties ---- */
+  const musicAt = body.querySelector('.cfg-ctl[data-k="audiosensitivity"]'), after = musicAt ? musicAt.closest('.cfg-row') : null, box = el('div'); if (after) after.after(box); else body.append(box);
+  const line = (label, make, bool) => { const r = el('div', 'cfg-row' + (bool ? ' cfg-bool' : '')); r.append(el('label', 'cfg-lab', label)); make(r); box.append(r); return r; };
+  line('Demo beat', r => { const c = el('input', 'cfg-ctl'); c.type = 'checkbox'; c.checked = DEMO.on; c.onchange = () => { DEMO.on = c.checked; AUD.demo = DEMO.on ? DEMO.bpm : 0; persist(); }; r.append(c); }, true);
+  line('Tempo, BPM', r => { const c = el('input', 'cfg-ctl'), o = el('span', 'cfg-val', String(DEMO.bpm)); Object.assign(c, { type: 'range', min: 70, max: 180, step: 1, value: DEMO.bpm }); c.oninput = () => { DEMO.bpm = +c.value; o.textContent = c.value; if (DEMO.on) AUD.demo = DEMO.bpm; persist(); }; r.append(c, o); });
+  /* an audio file, analysed with Web Audio into the 128 bins Wallpaper Engine gives (64 log-spaced bands a channel, 0..1, ~30 a second) */
+  const FA = FILE_AUDIO, pickIn = el('input'); pickIn.type = 'file'; pickIn.accept = 'audio/*'; pickIn.style.display = 'none';
+  const pickBtn = el('button', 'cfg-btn', 'PLAY AN AUDIO FILE…'), nameEl = el('div', 'cfg-file', 'No file loaded');
+  const prog = el('div', 'cfg-prog'), progBar = el('i'); prog.append(progBar);
+  const ctl = el('div', 'cfg-player'), playBtn = el('button', null, '▶ PLAY'), stopBtn = el('button', null, '■ STOP'); ctl.append(playBtn, stopBtn);
+  box.append(pickIn, pickBtn, nameEl, prog, ctl);
+  line('Volume', r => { const c = el('input', 'cfg-ctl'), o = el('span', 'cfg-val', '80'); Object.assign(c, { type: 'range', min: 0, max: 100, step: 1, value: 80 }); c.oninput = () => { o.textContent = c.value; if (FA.el) FA.el.volume = c.value / 100; }; r.append(c, o); FA.volCtl = c; });
+  box.append(el('div', 'cfg-note', 'With music a fight\'s guns fire on the beat, and with no enemy about the group holds a live-fire drill to it. The file stays on this device; it is played only while the page is open.'));
+  pickBtn.onclick = () => pickIn.click();
+  pickIn.onchange = () => {
+    const f = pickIn.files && pickIn.files[0]; if (!f) return;
+    if (FA.el) { FA.el.pause(); URL.revokeObjectURL(FA.el.src); }
+    if (!FA.ctx) FA.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const a = new Audio(URL.createObjectURL(f)); a.loop = true; a.volume = FA.volCtl.value / 100;
+    const src = FA.ctx.createMediaElementSource(a);
+    FA.an = FA.ctx.createAnalyser(); FA.an.fftSize = 2048; FA.an.smoothingTimeConstant = 0.3; FA.an.minDecibels = -90; FA.an.maxDecibels = -10;
+    src.connect(FA.an); FA.an.connect(FA.ctx.destination);
+    FA.bins = new Uint8Array(FA.an.frequencyBinCount); FA.el = a;
+    a.onplay = () => { FA.playing = true; playBtn.textContent = '❚❚ PAUSE'; };
+    a.onpause = a.onended = () => { FA.playing = false; playBtn.textContent = '▶ PLAY'; };
+    nameEl.textContent = f.name; FA.ctx.resume(); a.play();
+  };
+  playBtn.onclick = () => { if (!FA.el) return pickIn.click(); FA.ctx.resume(); FA.el.paused ? FA.el.play() : FA.el.pause(); };
+  stopBtn.onclick = () => { if (FA.el) { FA.el.pause(); FA.el.currentTime = 0; } };
+  prog.onclick = e => { if (FA.el && FA.el.duration) { const r = prog.getBoundingClientRect(); FA.el.currentTime = (e.clientX - r.left) / r.width * FA.el.duration; } };
+  setInterval(() => {
+    if (FA.el && FA.el.duration) progBar.style.width = (FA.el.currentTime / FA.el.duration * 100).toFixed(1) + '%';
+    if (!FA.playing || !FA.an) return;
+    FA.an.getByteFrequencyData(FA.bins);
+    const bw = FA.ctx.sampleRate / FA.an.fftSize, arr = new Array(128);
+    for (let i = 0; i < 64; i++) {
+      const f0 = 40 * Math.pow(14000 / 40, i / 64), f1 = 40 * Math.pow(14000 / 40, (i + 1) / 64), b0 = Math.floor(f0 / bw), b1 = Math.max(b0 + 1, Math.ceil(f1 / bw));
+      let m = 0; for (let b = b0; b < b1 && b < FA.bins.length; b++) m = Math.max(m, FA.bins[b]);
+      arr[i] = arr[64 + i] = Math.pow(m / 255, 2.2);
+    }
+    AUD.feed(arr);
+  }, 33);
+
+  /* the app: installed from here where the browser hands the question over, else from its own menu */
+  const appSec = el('div', 'cfg-sec', 'App'), appBtn = el('button', 'cfg-btn'), appNote = el('div', 'cfg-note', 'Installed, it opens full screen with its own icon, and without a connection once it has run.');
+  appBtn.onclick = () => { appInstall(); setTimeout(app, 500); }; body.append(appSec, appBtn, appNote);
+  function app() { const show = APP.on && !APP.installed; for (const e of [appSec, appBtn, appNote]) e.style.display = show ? '' : 'none'; appBtn.disabled = !APP.ask; appBtn.textContent = APP.ask ? 'INSTALL AS AN APP' : 'INSTALL: IN THE BROWSER’S MENU'; }
+  app();
+  const reset = el('button', 'cfg-btn cfg-reset', 'RESET THE SETTINGS'); reset.onclick = () => { store.clear(); location.reload(); }; body.append(el('div', 'cfg-sec', 'Reset'), reset, el('div', 'cfg-note', 'The settings only: the game stays.'));
+  function refresh() { for (const r of rows) r.row.style.display = !r.cond || r.cond(vals) ? '' : 'none'; }
+  refresh();
+})();

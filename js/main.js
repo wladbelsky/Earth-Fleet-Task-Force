@@ -31,8 +31,8 @@ FLEET.force = QS.get('drive') === '1';
 
 /* ---- Wallpaper Engine properties ---- */
 window.wallpaperPropertyListener = {
-  applyUserProperties(p) {
-    CFG.we = true;
+  applyUserProperties(p, src) {
+    if (src !== 'web') CFG.we = true;   // 'web': js/settings.js, the settings of a browser
     const has = k => p[k] !== undefined && p[k] !== null;
     if (has('camera')) CFG.cam = p.camera.value;
     if (has('shotlength')) CFG.shot = p.shotlength.value;
@@ -59,7 +59,7 @@ window.wallpaperPropertyListener = {
 };
 function applySettings() {
   if (!ready) return;
-  if (CFG.locNew) { CFG.locNew = false; jumpTo(CFG.loc); }
+  if (CFG.locNew) { CFG.locNew = false; if (SIM.on && SIM.S) SIM.startAt(CFG.loc); else jumpTo(CFG.loc); }   // with the game: only where a new one begins
   CAM.setMode(CFG.cam); updatePipeline(); resize(); CHART.show(); UI.show();
 }
 /* the group put at a place at once (the property `location`; the tests): no transfer */
@@ -251,4 +251,22 @@ const PERFUI = { WARM: 5, el: null,
   }
 };
 
-init();
+/* Installed as an app, in a browser only (stage 10, Pit Wall's way): the manifest, the touch icon, the theme colour and the service worker
+   (sw.js: the network first, a copy kept for no connection) are put in from here, so the page inside Wallpaper Engine carries none of
+   them; never from a file, nor under automation (the tests) unless ?app is given (?app=0: never). The browser offers the install itself
+   (its menu, the address bar); where it hands the question over (Chromium's beforeinstallprompt) the settings have a button (APP.ask). */
+const APP = { on: false, ask: null, installed: false };
+function appInit() {
+  if (CFG.we || window.wallpaperRegisterAudioListener || !/^https?:$/.test(location.protocol) || (navigator.webdriver && !QS.has('app')) || QS.get('app') === '0') return;
+  const add = (tag, o) => { const e = document.createElement(tag); for (const k in o) e.setAttribute(k, o[k]); document.head.appendChild(e); };
+  add('link', { rel: 'manifest', href: 'manifest.webmanifest' }); add('link', { rel: 'apple-touch-icon', href: 'icons/icon-192.png' }); add('meta', { name: 'theme-color', content: '#02050a' }); add('meta', { name: 'mobile-web-app-capable', content: 'yes' });
+  APP.on = true; APP.installed = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); APP.ask = e; });
+  addEventListener('appinstalled', () => { APP.ask = null; APP.installed = true; });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('service worker: not registered', e));
+}
+/* the browser's install question, asked when the player presses the button */
+function appInstall() { const a = APP.ask; if (!a) return; APP.ask = null; a.prompt(); a.userChoice.then(c => { if (c && c.outcome === 'accepted') APP.installed = true; }).catch(() => {}); }
+appInit();
+/* once every script has run: a browser's settings (js/settings.js, after this file) are the page's before the game starts */
+if (document.readyState === 'loading') addEventListener('DOMContentLoaded', init, { once: true }); else init();
