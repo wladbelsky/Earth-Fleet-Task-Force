@@ -509,3 +509,41 @@ test('at a station with a pier: DOCKING while the flagship comes in, RESUPPLYING
     'and resupplying after'
   ).toBeGreaterThan(dk);
 });
+
+test('boats: no two to one place (two shuttles to a hull adrift lie apart); one coming home lies as she is parked before she touches down', async ({
+  wp
+}) => {
+  test.setTimeout(6 * 60 * 1000);
+  await wp.boot({ query: '?loc=earth&scene=rescue' });
+  const r = await wp.run(() => {
+    WORK.nextDock = 1e9;
+    const out = { minApart: 1e9, pairs: 0, landed: 0, worst: 0 };
+    const ab = WORK.aboard.bind(WORK);
+    WORK.aboard = c => {
+      if (!c.guest && c.out) {
+        out.landed++;
+        out.worst = Math.max(out.worst, c.q.angleTo(WORK.flag.S.group.quaternion));
+      }
+      return ab(c);
+    };
+    for (let i = 0; i < 20 * 400; i++) {
+      step(0.05);
+      const S = WORK.craft.filter(
+        c => c.out && c.key === 'shuttle' && ((c.leg && c.leg.to.wreck) || (!c.leg && c.atW))
+      );
+      if (S.length === 2) {
+        const a = S[0].leg ? S[0].leg.to.p : S[0].pos,
+          b = S[1].leg ? S[1].leg.to.p : S[1].pos;
+        out.minApart = Math.min(out.minApart, a.distanceTo(b));
+        out.pairs++;
+      }
+    }
+    WORK.aboard = ab;
+    return out;
+  });
+  console.log('boats', JSON.stringify(r));
+  expect(r.pairs, 'both shuttles went to the hull adrift at once').toBeGreaterThan(0);
+  expect(r.minApart).toBeGreaterThan(40);
+  expect(r.landed).toBeGreaterThan(2);
+  expect(r.worst, 'lying as parked as she touches down').toBeLessThan(0.15);
+});

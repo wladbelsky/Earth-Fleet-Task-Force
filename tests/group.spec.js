@@ -384,7 +384,7 @@ test('paint by scheme, camouflage and stripe for the group or one ship; hull num
     /* on the hulls */
     __t.sim(0.2);
     out.decals = FLEET.ships.map(sh => sh.decals.length);
-    out.flat = FLEET.ships.every(sh => sh.decals.every(d => Math.abs(d.matrix.elements[10]) > 0.7));
+    out.flat = FLEET.ships.every(sh => sh.decals.every(d => Math.abs(d.userData.at.n.z) > 0.7));
     const px = DECAL.g.getImageData(0, 0, 1024, 96).data;
     let ink = 0;
     for (let i = 3; i < px.length; i += 4) if (px[i] > 128) ink++;

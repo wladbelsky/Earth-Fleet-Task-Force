@@ -470,6 +470,17 @@ const WORK = {
     return L;
   },
   fly(c, to, a, n0) {
+    /* no two boats to one place (the user, 2026-12-17: two shuttles to the same spot by a hull adrift went through each other): a place
+       another of them is bound for or lies at is moved aside, across the way in, and again the other way if that too is taken */
+    if (!to.home && !c.guest) {
+      const p0 = to.p;
+      for (let k = 0; k < 4; k++) {
+        const o = this.craft.find(o => o !== c && o.out && (o.leg ? o.leg.to.p : o.pos).distanceTo(to.p) < 45);
+        if (!o) break;
+        _wa.crossVectors(to.n, Math.abs(to.n.y) < 0.9 ? _wY : _wX).normalize();
+        to.p = p0.clone().addScaledVector(_wa, (k % 2 ? -1 : 1) * 60 * (1 + (k >> 1)));
+      }
+    }
     const L = this.path(c.pos.clone(), n0, to.p, to.n, a, c.coast);
     L.to = to;
     c.leg = L;
@@ -1348,11 +1359,18 @@ const WORK = {
           first = L.t < L.tm + L.c * 0.15,
           fw = L.c ? 0 : Math.min(1.8, L.T * 0.14);
         this.bez(L, u, c.pos);
-        this.tan(L, u, _wa);
-        if (!first) _wa.negate();
-        _wq.setFromUnitVectors(_wX, _wa);
-        c.q.rotateTowards(_wq, c.TURN * (c.rush ? 2.5 : 1) * dt);
+        /* coming down onto her pad (the user, 2026-12-17: she stood on her drive and fell over a quarter turn as she touched): over the
+           last seconds she turns on her jets to lie as she is parked — the flagship's own way — and comes down on them, her drive out */
+        const land = L.to.home && !c.guest && L.T - L.t < Math.PI / 2 / (c.TURN * 0.5) + 1.5;
+        if (land) _wq.copy(this.flag.S.group.quaternion);
+        else {
+          this.tan(L, u, _wa);
+          if (!first) _wa.negate();
+          _wq.setFromUnitVectors(_wX, _wa);
+        }
+        c.q.rotateTowards(_wq, c.TURN * (land ? 0.5 : c.rush ? 2.5 : 1) * dt);
         lit =
+          !land &&
           (L.c ? L.t < L.tm || L.t > L.tm + L.c : Math.abs(L.t - L.T / 2) > fw) &&
           L.t < L.T - 0.3 &&
           c.q.angleTo(_wq) < 0.4

@@ -226,6 +226,7 @@ const GROW = {
   }
 };
 const _ga = new V3(),
+  _gp = new V3(),
   _gx = new V3(1, 0, 0),
   _gq = new THREE.Quaternion();
 /* ===== Hull numbers, names and ribbons (stage 8) =====
@@ -264,7 +265,8 @@ const DECAL = {
     m.blendDstAlpha = THREE.OneFactor;
   },
   /* the nearest face under a ray along z (dz ±1) from (ox, oy, oz), over the hull's triangles P: { z, n } */
-  ray(P, ox, oy, oz, dz) {
+  ray(B, ox, oy, oz, dz) {
+    const P = B.cells ? B.cells[clamp(Math.floor((ox - B.x0) / B.cw), 0, B.cells.length - 1)] : B; // (binned along her length: `bin`)
     let best = 1e9,
       n = null;
     for (let i = 0; i < P.length; i += 9) {
@@ -305,6 +307,91 @@ const DECAL = {
       s = n[2] * dz > 0 ? -1 / l : 1 / l;
     return { z: oz + dz * best, n: [n[0] * s, n[1] * s, n[2] * s] };
   },
+  /* **the quad laid on the hull itself** (the user, 2026-12-17: on the mining ship the name stood off her plating as a flat card): the hull's
+     own triangles under the rectangle (w × h about O, across X and up Y, seen along −N) — those facing out and near its face — cut to it,
+     lifted a little off the plating, the row's picture spread over them by where each point lies in the rectangle */
+  wrap(P, O, X, Y, N, w, h, v0, v1) {
+    const pos = [],
+      uv = [],
+      a = new V3(),
+      b = new V3(),
+      c = new V3(),
+      e1 = new V3(),
+      e2 = new V3(),
+      n = new V3(),
+      deep = Math.max(1.5, h * 0.8);
+    const loc = p => {
+      const d = _gp.subVectors(p, O);
+      return [d.dot(X), d.dot(Y), d.dot(N)];
+    };
+    const clip = (poly, k, lim, sgn) => {
+      const out = [];
+      for (let i = 0; i < poly.length; i++) {
+        const A = poly[i],
+          B = poly[(i + 1) % poly.length],
+          da = sgn * (A.l[k] - lim),
+          db = sgn * (B.l[k] - lim);
+        if (da <= 0) out.push(A);
+        if (da <= 0 !== db <= 0) {
+          const t = da / (da - db);
+          out.push({ p: A.p.clone().lerp(B.p, t), l: A.l.map((x, j) => x + (B.l[j] - x) * t) });
+        }
+      }
+      return out;
+    };
+    for (let i = 0; i < P.length; i += 9) {
+      a.set(P[i], P[i + 1], P[i + 2]);
+      b.set(P[i + 3], P[i + 4], P[i + 5]);
+      c.set(P[i + 6], P[i + 7], P[i + 8]);
+      n.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a));
+      const L = n.length();
+      if (L < 1e-9) continue;
+      n.multiplyScalar(1 / L);
+      if (n.dot(N) < 0.25) continue; // facing out, towards the side the name is read from
+      let poly = [a, b, c].map(p => ({ p: p.clone(), l: loc(p) }));
+      if (poly.every(v => Math.abs(v.l[2]) > deep) || poly.every(v => v.l[2] < -deep)) continue; // the plating there, not what lies deep inside
+      poly = clip(poly, 0, w / 2, 1);
+      poly = clip(poly, 0, -w / 2, -1);
+      poly = clip(poly, 1, h / 2, 1);
+      poly = clip(poly, 1, -h / 2, -1);
+      if (poly.length < 3) continue;
+      for (let k = 1; k + 1 < poly.length; k++)
+        for (const v of [poly[0], poly[k], poly[k + 1]]) {
+          pos.push(v.p.x + n.x * 0.08, v.p.y + n.y * 0.08, v.p.z + n.z * 0.08);
+          uv.push(v.l[0] / w + 0.5, v0 + (v.l[1] / h + 0.5) * (v1 - v0));
+        }
+    }
+    if (pos.length < 9) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.computeVertexNormals();
+    return g;
+  },
+  // where the flank is felt under a name: a grid over it, so a gap between two pods or a step is found (the user, 2026-12-17: the mining
+  // ship's name ran over two pods and fell into the gap)
+  PROBE: Array.from({ length: 17 }, (_, i) => -0.5 + i / 16).flatMap(dx => [-0.45, 0, 0.45].map(dy => [dx, dy])),
+  /* her triangles sorted into bins along x, so a ray looks only at those it may meet (many places are felt: `PROBE`) */
+  bin(P) {
+    let x0 = 1e9,
+      x1 = -1e9;
+    for (let i = 0; i < P.length; i += 3) {
+      x0 = Math.min(x0, P[i]);
+      x1 = Math.max(x1, P[i]);
+    }
+    const n = 96,
+      cw = (x1 - x0) / n + 1e-6,
+      cells = Array.from({ length: n }, () => []);
+    for (let i = 0; i < P.length; i += 9) {
+      const a = Math.min(P[i], P[i + 3], P[i + 6]),
+        b = Math.max(P[i], P[i + 3], P[i + 6]);
+      for (let k = Math.floor((a - x0) / cw); k <= Math.min(n - 1, Math.floor((b - x0) / cw)); k++)
+        for (let j = 0; j < 9; j++) cells[k].push(P[i + j]);
+    }
+    return { x0, cw, cells };
+  },
+  // the places along her flank tried for a name, the likeliest first (forward of her middle)
+  ALONG: Array.from({ length: 25 }, (_, i) => -0.3 + i * 0.03).sort((a, b) => Math.abs(a - 0.3) - Math.abs(b - 0.3)),
   place(sh) {
     if (!this.mat || sh.decals || sh.i >= this.ROWS) return;
     sh.decals = []; /* (a row is the ship's place in the list) */
@@ -312,52 +399,65 @@ const DECAL = {
       hull = H.group.children.find(o => o.name === 'hull');
     if (!hull) return;
     const P = hull.geometry.attributes.position.array,
-      far = H.R + 50;
-    /* as large as her flank has a flat place for: three sizes tried */
+      Bn = this.bin(P),
+      far = H.R + 50,
+      MT = (H.mounts || []).map(t => ({
+        p: new V3().setFromMatrixPosition(t.m),
+        r: { S: 4, M: 7, L: 12 }[t.size] * (t.k || 1)
+      })); // her turrets (not of the hull: the rays do not see them) — none may stand over a name
+    /* as large as her flank has a flat place for: four sizes tried (the smallest: the mining ship, one pod) */
     for (const side of [1, -1])
-      for (const k of [1, 0.72, 0.5]) {
+      for (let t = 0, done = false; t < 8 && !done; t++) {
+        const k = [1, 0.72, 0.5, 0.36][t % 4],
+          deep = t > 3; // her outer plating first; deep between what stands out of it only if nothing else will take it
         let best = null;
         const h = clamp(H.len * 0.026, 2.6, 11) * k,
           w = (h * this.W) / this.RH;
-        for (const u of [0.3, 0.36, 0.24, 0.18, 0.4, 0.1, 0.02, -0.08, -0.2])
+        for (const u of this.ALONG)
           for (const y of [0, h * 1.2, -h * 1.2, h * 2.6, -h * 2.6]) {
             if (best && best.dev < 0.25) break;
             const x = H.cx + u * H.len,
-              c = this.ray(P, x, y, side * far, -side);
+              c = this.ray(Bn, x, y, side * far, -side);
             if (!c || Math.abs(c.n[2]) < 0.75) continue;
+            if (
+              MT.some(t => t.p.z * side > 0 && Math.abs(t.p.x - x) < w / 2 + t.r && Math.abs(t.p.y - y) < h / 2 + t.r)
+            )
+              continue;
+            /* in a trough: something stands well out of her flank just above or below the name (the mining ship's pods over her spine) —
+               it would hide it from any but a square view */
+            let pit = false;
+            if (!deep)
+              for (let i = 0; i <= 8 && !pit; i++)
+                for (const dy of [-1.8, 1.8]) {
+                  const q = this.ray(Bn, x + (i / 8 - 0.5) * w, y + dy * h, side * far, -side);
+                  if (q && (q.z - c.z) * side > Math.max(3, h)) pit = true;
+                }
+            if (pit) continue;
             let dev = 0;
-            for (const [dx, dy] of [
-              [-0.5, -0.5],
-              [0.5, -0.5],
-              [-0.5, 0.5],
-              [0.5, 0.5],
-              [-0.25, 0],
-              [0.25, 0]
-            ]) {
-              const r = this.ray(P, x + dx * w, y + dy * h, side * far, -side),
+            for (const [dx, dy] of this.PROBE) {
+              const r = this.ray(Bn, x + dx * w, y + dy * h, side * far, -side),
                 want = c.z - (c.n[0] * dx * w + c.n[1] * dy * h) / c.n[2];
-              dev = Math.max(dev, r ? Math.abs(r.z - want) : 99);
+              const e = r ? Math.abs(r.z - want) : 99;
+              dev = Math.max(dev, e > Math.max(1.5, h * 0.45) ? 99 : e); // a gap or a step under it: not here (a bump or a curve, laid on the plating, is no matter)
             }
             if (!best || dev < best.dev) best = { x, y, c, dev };
           }
-        if (!best || best.dev > 1.2) continue;
+        if (!best || best.dev > Math.max(1.2, h * 0.4)) continue; // (laid on the plating, a curve is no matter: a gap or a step is)
         const N = new V3(...best.c.n),
           X = new V3(side, 0, 0).addScaledVector(N, -N.x * side).normalize(),
           Y = new V3().crossVectors(N, X),
-          g = new THREE.PlaneGeometry(w, h),
-          uv = g.attributes.uv,
-          v0 = 1 - ((sh.i + 1) * this.RH) / 1024,
-          v1 = 1 - (sh.i * this.RH) / 1024;
-        for (let k = 0; k < uv.count; k++) uv.setY(k, uv.getY(k) > 0.5 ? v1 : v0);
+          O = new V3(best.x, best.y, best.c.z),
+          g = this.wrap(P, O, X, Y, N, w, h, 1 - ((sh.i + 1) * this.RH) / 1024, 1 - (sh.i * this.RH) / 1024);
+        if (!g) continue;
         const m = new THREE.Mesh(g, this.mat);
         m.matrixAutoUpdate = false;
-        m.matrix.makeBasis(X, Y, N).setPosition(best.x + N.x * 0.1, best.y + N.y * 0.1, best.c.z + N.z * 0.1);
+        m.userData.at = { p: O, n: N }; // where it lies, which way it faces (the sheets, the tests)
         m.receiveShadow = true;
         m.renderOrder = 2;
         m.name = 'decal';
         H.group.add(m);
         sh.decals.push(m);
-        break;
+        done = true;
       }
     this.key = '';
   },
@@ -386,23 +486,23 @@ const DECAL = {
       let f = 66;
       g.font = `bold ${f}px Arial, Helvetica, sans-serif`;
       const tw = g.measureText(txt).width,
-        room = this.W - 24 - (R.length ? Math.ceil(R.length / 2) * 34 + 24 : 0);
+        room = this.W - 24 - (R.length ? Math.ceil(R.length / 2) * 24 + 20 : 0);
       if (tw > room) {
         f = Math.floor((f * room) / tw);
         g.font = `bold ${f}px Arial, Helvetica, sans-serif`;
       }
       g.fillStyle = dark ? 'rgba(232,235,238,0.94)' : 'rgba(22,26,32,0.94)';
       g.fillText(txt, 12, y + this.RH / 2 + 2);
-      const x0 = 12 + Math.min(tw, room) + 24;
+      const x0 = 12 + Math.min(tw, room) + 20;
       R.forEach((k, j) => {
         const A = SIM.AWARDS[k];
         if (!A) return;
-        const x = x0 + Math.floor(j / 2) * 34,
-          yy = y + 22 + (j % 2) * 28;
+        const x = x0 + Math.floor(j / 2) * 24,
+          yy = y + 30 + (j % 2) * 20; // (smaller: the user, 2026-12-17 — they stood as tall as the name)
         g.fillStyle = A.col[0];
-        g.fillRect(x, yy, 28, 22);
+        g.fillRect(x, yy, 20, 15);
         g.fillStyle = A.col[1];
-        g.fillRect(x + 10, yy, 8, 22);
+        g.fillRect(x + 7, yy, 6, 15);
       });
     });
     this.tex.needsUpdate = true;

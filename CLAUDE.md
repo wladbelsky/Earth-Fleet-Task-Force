@@ -1013,6 +1013,20 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   guardships out to lie off the group (`role: 'shadow'`) until it is over. Sheets `-g "life "`. `WORK.contraNext` asks for a runner (sheets).
 - **An offer's time says what it is** (the user): "expires in 16 h 00 min", not a bare clock.
 
+### Boats and names put right (the user, 2026-12-17)
+- **No two boats to one place** (two shuttles went to the same spot by a hull adrift and through each other): `WORK.fly` moves a place
+  another boat is bound for or lies at 60 m aside, across the way in (then the other way, then twice as far); so the tugs at a hauler
+  to be towed lie at her two sides too.
+- **A boat comes down level** (she stood on her drive and fell a quarter turn as she touched): over the last seconds of the way home she
+  turns on her jets, at half her rate, to lie as she is parked (the flagship's own way), her drive out. `tests/work.spec.js`.
+- **A name is laid on the plating** (on the mining ship it stood off her as a flat card): `DECAL.wrap` — the hull's own triangles under
+  the rectangle, facing out, cut to it, lifted 8 cm, the row's picture spread by where each point lies. Where it goes (`place`): felt
+  on a grid of 17 × 3 rays (`PROBE`; her triangles binned along x, `bin`), **a gap or a step under it rules a place out, a curve or a
+  bump does not**; not in a trough (something standing out just above or below it — the mining ship's pods over her spine), nor where
+  a turret stands (`H.mounts`: the rays do not see them); four sizes, the outer plating first. `m.userData.at` keeps where it lies.
+  Sheets `-g "paint (number|miner)"` (a camera on the hull square to the sunlit name).
+- **The ribbons smaller** (they stood as tall as the name): 20 × 15 of a 96-pixel row.
+
 ### The guns at twice the pace (the user, 2026-12-17)
 - Cannon and the great turrets reload in 1.2–2 s / 3–4.5 s (it was 2.4–4 / 6–9); under music on every kick / every other. Only the pace:
   no broadside turned to a base, the frigates' fit as it was (the user's choice).
@@ -1170,7 +1184,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=125`.
+  (WE's CEF caches aggressively). Current: `v=127`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

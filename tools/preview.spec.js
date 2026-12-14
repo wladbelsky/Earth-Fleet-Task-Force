@@ -822,18 +822,73 @@ const GAME = {
       WORK.nextDock = 1e9;
       __t.sim(2);
       const sh = FLEET.ships[1],
-        d = sh.decals[0],
-        g = sh.S.group,
-        p = new V3().setFromMatrixPosition(d.matrix).applyQuaternion(g.quaternion).add(g.position),
-        N = new V3(d.matrix.elements[8], d.matrix.elements[9], d.matrix.elements[10]).applyQuaternion(g.quaternion);
-      CAM.subjects = () => [{ p, R: 34, w: 1 }];
-      CAM.forceSub = null;
-      for (let i = 0; i < 300; i++) {
-        CAM.shot = null;
-        __t.sim(0.1);
-        const c = CAM.persp.position.clone().applyQuaternion(LOCAL.quaternion.clone().invert()).sub(p);
-        if (c.normalize().dot(N) > 0.75) break;
-      }
+        sun = CAM.local(SPACE.dirTo('sun', new V3()), new V3()).applyQuaternion(sh.S.group.quaternion.clone().invert()),
+        d = sh.decals.reduce((a, b) => (b.userData.at.n.dot(sun) > a.userData.at.n.dot(sun) ? b : a)),
+        at = d.userData.at,
+        w = d.geometry.boundingSphere || (d.geometry.computeBoundingSphere(), d.geometry.boundingSphere),
+        cam = at.p
+          .clone()
+          .addScaledVector(at.n, w.radius * 2.1)
+          .add(new V3(-w.radius * 0.3, w.radius * 0.35, 0)),
+        dir = at.p.clone().sub(cam),
+        B = CAM.basis([dir.x, dir.y, dir.z]);
+      /* a camera fixed to her hull, square to the name (the name is laid on her plating: the user, 2026-12-17) */
+      CAM.cue({
+        make: () => ({
+          kind: 'board',
+          board: {
+            sh,
+            p: cam,
+            q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(B[0], B[1], B[2])),
+            pan: 0
+          },
+          sub: { p: sh.slot, R: sh.S.R, ship: sh },
+          t: 0,
+          dur: 60,
+          fov: 40
+        })
+      });
+      CAM.shot = null;
+      __t.sim(2);
+    }
+  ],
+  'paint miner': [
+    '?loc=earth&sim=1&ui=0&shot=planet',
+    () => {
+      const S = SIM.S;
+      S.awards = { first: 1, ten: 1, base: 1, ambush: 1, rating: 1 };
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      __t.sim(2);
+      const sh = FLEET.ships.find(s => s.key === 'miner'),
+        sun = CAM.local(SPACE.dirTo('sun', new V3()), new V3()).applyQuaternion(sh.S.group.quaternion.clone().invert()),
+        d = sh.decals.reduce((a, b) => (b.userData.at.n.dot(sun) > a.userData.at.n.dot(sun) ? b : a)),
+        at = d.userData.at,
+        w = d.geometry.boundingSphere || (d.geometry.computeBoundingSphere(), d.geometry.boundingSphere),
+        cam = at.p
+          .clone()
+          .addScaledVector(at.n, w.radius * 2.1)
+          .add(new V3(-w.radius * 0.3, w.radius * 0.35, 0)),
+        dir = at.p.clone().sub(cam),
+        B = CAM.basis([dir.x, dir.y, dir.z]);
+      /* a camera fixed to her hull, square to the name (the name is laid on her plating: the user, 2026-12-17) */
+      CAM.cue({
+        make: () => ({
+          kind: 'board',
+          board: {
+            sh,
+            p: cam,
+            q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(B[0], B[1], B[2])),
+            pan: 0
+          },
+          sub: { p: sh.slot, R: sh.S.R, ship: sh },
+          t: 0,
+          dur: 60,
+          fov: 40
+        })
+      });
+      CAM.shot = null;
+      __t.sim(2);
     }
   ],
   'group modules': [
