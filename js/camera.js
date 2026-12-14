@@ -73,7 +73,11 @@ const CAM = {
     const out =
       typeof FLEET !== 'undefined' && FLEET.ships.length ? FLEET.subjects() : [{ p: _c0, R: 150, w: 1, group: true }];
     if (typeof SETS !== 'undefined' && NAV.phase === 'orbit') for (const s of SETS.subjects()) out.push(s);
-    if (typeof WORK !== 'undefined' && NAV.phase === 'orbit') for (const s of WORK.subjects()) out.push(s); // a boat on its way
+    if (typeof WORK !== 'undefined') for (const s of WORK.subjects(NAV.phase !== 'orbit')) out.push(s); // a boat on its way; under way, the haulers with the group
+    if (typeof BATTLE !== 'undefined' && BATTLE.on && BATTLE.kind === 'sweep' && BATTLE.targets.length) {
+      const t = BATTLE.targets.reduce((a, b) => (b.under > a.under ? b : a));
+      out.push({ p: t.p, R: 60, w: 2, mine: true });
+    } // clearing the approaches: the mine most under fire
     /* in a fight (the user, 2026-12-16: "a ship that does nothing in the frame"): what fires is the subject — a ship that fired these four seconds
        three times over, one that did not a quarter; the enemy's ships are subjects of their own */
     if (this.fight()) {
@@ -91,6 +95,7 @@ const CAM = {
   },
   /* what a subject is shooting at (or, for one of theirs, the nearest of ours), a point in the group's frame */
   aimOf(sub) {
+    if (sub.at) return sub.at; // a boat at work: at the hull she is at
     if (sub.ship) {
       const t = sub.ship.tL || sub.ship.tS;
       if (t && t.p === BATTLE.aimP && SETS.list[0]) return SETS.list[0].p;
@@ -611,7 +616,15 @@ const CAM = {
       }
     }
     let kind = W.kind || this.force;
-    if (!kind || !(kinds.some(k => k[0] === kind) || kind === 'ahead' || (kind === 'body' && W.target))) {
+    if (
+      !kind ||
+      !(
+        kinds.some(k => k[0] === kind) ||
+        kind === 'ahead' ||
+        (kind === 'body' && W.target) ||
+        (kind === 'foe' && W.over)
+      )
+    ) {
       let w = Math.random() * kinds.reduce((a, k) => a + k[1], 0);
       kind = kinds.find(k => (w -= k[1]) < 0)[0];
       if (this.shot && kind === this.shot.kind && kind !== 'planet')
@@ -732,7 +745,7 @@ const CAM = {
       if (sun && s.kind !== 'sun' && SPACE.seen > 0.3 && _l.dot(sun) > (this.lit == null ? 0.5 : this.lit))
         return false; // lit: how far towards the Sun a shot may look (next: strict at first — the subject's lit side — then eased)
       for (const o of subs) {
-        if (o === s.sub || o.group) continue;
+        if (o === s.sub || o.group || o.p === s.sub.p) continue; // (the same thing listed twice: a rock being turned aside is a rock of the set too)
         if (_p.distanceTo(o.p) < o.R * 1.25 + 30) return false;
         if (!s.sub.group) {
           _a.subVectors(o.p, _p);

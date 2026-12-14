@@ -238,6 +238,58 @@ const UI = {
               ? `air for ${this.span((m.dl - NAV.ms) / 1000)}`
               : `${this.hrs(Math.max(0, m.need - m.got))} to go`;
   },
+  /* the mission held where the group is, as the status line says it (the user, 2026-12-17: not ON STATION for every one, and how
+     long it has left): [what, how far]. A fight first, then the rest; null with none held here */
+  TASK: {
+    deliver: 'HANDING OVER ORE',
+    patrol: 'ON PATROL',
+    survey: 'SURVEYING',
+    drill: 'LIVE-FIRE DRILL',
+    inspect: 'INSPECTING A SILENT CONTACT',
+    convoy: 'COVERING THE CONVOY',
+    watch: 'BORDER WATCH',
+    guard: 'GUARDING THE MINERS',
+    blockade: 'BLOCKADE',
+    defend: 'DEFENDING THE STATION',
+    sweep: 'CLEARING MINES',
+    board: 'INSPECTING HAULERS',
+    lane: 'INSPECTING HAULERS',
+    rescue: 'TAKING THE CREW OFF',
+    evac: 'EVACUATING THE STATION',
+    deflect: 'TURNING A ROCK ASIDE'
+  },
+  FIRST: ['defend', 'sweep', 'evac', 'rescue', 'blockade', 'guard', 'board', 'lane'],
+  task() {
+    const S = SIM.S,
+      here = S.jobs.filter(m => m.to === S.loc && SIM.TYPES[m.type].kind !== 'destroy'),
+      m = this.FIRST.map(t => here.find(o => o.type === t)).find(Boolean) || here[0];
+    if (!m) return null;
+    const T = SIM.TYPES[m.type],
+      left = this.hrs(Math.max(0, m.need - m.got)) + ' to go';
+    if (T.kind === 'two') {
+      const h = this.hrs(Math.max(0, (m.leg === 1 ? T.drop || 0 : T.join) - m.got));
+      return m.leg === 1
+        ? ['PASSENGERS GOING ASHORE', h]
+        : [
+            m.type === 'tow'
+              ? 'THE TUGS TAKE HER IN TOW'
+              : m.type === 'ferry'
+                ? 'PASSENGERS BOARDING'
+                : 'THE HAULERS FORM UP',
+            h
+          ];
+    }
+    if (m.dl && !m.met) return ['DISTRESS', `air for ${this.span((m.dl - NAV.ms) / 1000)}`];
+    if (T.kind === 'clear') return [this.TASK[m.type], `${Math.floor(m.got + 1e-6)} of ${m.need} ${T.unit}`];
+    if (T.kind === 'deliver')
+      return S.ore < 0.5
+        ? ['ORE DELIVERY', 'the holds are empty']
+        : [this.TASK.deliver, `${Math.round(m.got)} of ${m.need} t`];
+    if (T.ammo && S.ammo <= 0) return [this.TASK[m.type] || T.name.toUpperCase(), 'out of munitions'];
+    if (m.type === 'watch' && SIM.hostile(S.loc)) return ['THE COVENANT FIRES ON YOU', left];
+    const see = typeof WORK !== 'undefined' && WORK.say ? WORK.say(m.type) : '';
+    return [this.TASK[m.type] || T.name.toUpperCase(), see ? see + ' · ' + left : left];
+  },
   /* what goes on where the group is */
   doing() {
     const S = SIM.S,
@@ -297,9 +349,23 @@ const UI = {
         return st.out ? ` <i class="low">${st.out} OUT</i>` : '';
       })()}</span><span>ORE <i>${this.n(S.ore)} t</i></span><span class="rank" title="rating ${S.rating}">${this.badge(SIM.rank())}<i>${SIM.RANKS[SIM.rank()].name.toUpperCase()}</i></span>`;
     this.q('job').innerHTML = S.dest
-      ? `<b>UNDER WAY</b><span>${S.trip && S.trip.ret ? 'braking for a new course' : name(S.dest)}${S.next ? ', then ' + name(S.next) : ''}</span><em>${SIM.ambushT > 0 ? 'UNDER ATTACK' : NAV.trip ? CHART.PHASE[NAV.phase] || '' : typeof WORK !== 'undefined' && WORK.busy() ? 'FORMING UP' : 'LEAVING'}</em>${NAV.trip && NAV.rate > 0 ? `<span>arrives in ${this.span((NAV.trip.t1 - NAV.ms) / 1000 / NAV.rate)}</span>` : ''}<div class="bar"><u style="width:${NAV.trip ? Math.round((100 * NAV.x) / NAV.trip.d) : 0}%"></u></div>`
-      : `<b>${name(S.loc).toUpperCase()}</b><em>${this.doing()}</em>` +
-        (S.xo ? '<span>the XO has the group</span>' : '');
+      ? `<b>UNDER WAY</b><span>${S.trip && S.trip.ret ? 'braking for a new course' : name(S.dest)}${S.next ? ', then ' + name(S.next) : ''}${(() => {
+          const w = S.jobs.find(m => SIM.TYPES[m.type].kind === 'two' && m.leg === 1 && m.to === S.dest);
+          return w
+            ? w.type === 'tow'
+              ? ' · a hauler in tow'
+              : w.type === 'escort'
+                ? ' · the haulers with us'
+                : ' · passengers aboard'
+            : '';
+        })()}</span><em>${SIM.ambushT > 0 ? 'UNDER ATTACK' : SIM.interceptT > 0 ? 'INTERCEPTING' : NAV.trip ? CHART.PHASE[NAV.phase] || '' : typeof WORK !== 'undefined' && WORK.busy() ? 'FORMING UP' : 'LEAVING'}</em>${NAV.trip && NAV.rate > 0 ? `<span>arrives in ${this.span((NAV.trip.t1 - NAV.ms) / 1000 / NAV.rate)}</span>` : ''}<div class="bar"><u style="width:${NAV.trip ? Math.round((100 * NAV.x) / NAV.trip.d) : 0}%"></u></div>`
+      : (() => {
+          const t = this.task(),
+            op = SIM.op(S.loc);
+          return t
+            ? `<b>${name(S.loc).toUpperCase()}</b><em>${t[0]}</em><span>${t[1]}${op === 'supply' || op === 'mine' || op === 'strike' ? ' · ' + this.doing().toLowerCase() : ''}</span>`
+            : `<b>${name(S.loc).toUpperCase()}</b><em>${this.doing()}</em>`;
+        })() + (S.xo ? '<span>the XO has the group</span>' : '');
     for (const b of this.el.querySelectorAll('#tabs button[data-tab]'))
       b.className = b.dataset.tab === this.tab ? 'on' : '';
     {
@@ -587,7 +653,8 @@ const UI = {
               `<div class="card"><b>SKIP THE FLIGHT</b><small>The group is put where it is bound, at once. Every mission at that place loses the part of its grant that was for the distance.</small><div><i></i><button data-act="skip"${busy ? '' : ' disabled'}>SKIP</button></div></div>`
             : '');
     }
-    for (const t of this.el.querySelectorAll('time[data-u]')) t.textContent = this.clock((+t.dataset.u - now) / 1000);
+    for (const t of this.el.querySelectorAll('time[data-u]'))
+      t.textContent = 'expires in ' + this.span((+t.dataset.u - now) / 1000); // (the user, 2026-12-17: a bare clock read as nothing)
     for (const t of this.el.querySelectorAll('time[data-m]')) {
       const m = S.jobs.find(o => o.id === +t.dataset.m);
       t.textContent = m ? this.prog(m) : '';

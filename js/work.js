@@ -361,10 +361,10 @@ const WORK = {
     if (bd) {
       bd.boarded = true;
       const n = bd.pos.clone().negate().normalize();
-      stops = [st({ p: bd.pos.clone().addScaledVector(n, bd.S.R * 0.3 + 24), n }, R(40, 60))];
+      stops = [st({ p: bd.pos.clone().addScaledVector(n, bd.S.R * 0.3 + 24), n }, R(40, 60), { board: bd })];
     } // alongside a hauler lying to: the boarding party (stage 16)
     else if (this.drifter && k === 'shuttle' && Math.random() < 0.8)
-      stops = [st(this.wreck(), R(40, 70))]; // across to the hull adrift
+      stops = [st(this.wreck(), R(40, 70), { wreck: true })]; // across to the hull adrift
     else if (k === 'drone' && this.defRock && this.scene('deflect')) {
       // thrusters on the rock to be turned aside: on its near face, spread over it, a long while
       const it = this.defRock,
@@ -389,7 +389,14 @@ const WORK = {
       const c = this.towed,
         n = c.pos.clone().negate().normalize();
       stops = [st({ p: c.pos.clone().addScaledVector(n, c.S.R * 0.3 + 22), n }, R(60, 90))]; // the tugs at the hauler, taking her
-    } else if (k === 'shuttle' && (this.scene('ferry') || this.scene('evac')))
+    } else if (k === 'drone' && this.scene('survey')) {
+      const s = this.picket();
+      s.p.setLength(FLEET.R + 1400 + Math.random() * 1100);
+      s.p.y = -Math.abs(s.p.y) - 300;
+      s.n.copy(s.p).negate().normalize();
+      stops = [st(s, R(60, 120), { survey: true })];
+    } // a survey (the pass over the missions, 2026-12-17): the drones out far and below the group, looking at the ground, a long while
+    else if (k === 'shuttle' && (this.scene('ferry') || this.scene('evac')))
       stops = [st(this.station(), R(25, 45))]; // passengers, or a station's crew, by the shuttles
     else if (op === 'mine')
       stops =
@@ -683,6 +690,21 @@ const WORK = {
             back(sh)
           ]);
       }
+    // a patrol (the pass over the missions, 2026-12-17): now and then an escort goes out on a sweep of the area — two points a couple of
+    // kilometres off, a while at each — and comes back
+    if (this.scene('patrol') && (this.patT = (this.patT == null ? 30 : this.patT) - dt) <= 0) {
+      this.patT = 200 + Math.random() * 160;
+      const sh = FLEET.ships.find(s => ['corvette', 'frigate', 'destroyer'].includes(s.key) && free(s));
+      if (sh) {
+        const far = () => this.picket().p.setLength(FLEET.R + 1800 + Math.random() * 800);
+        this.send(sh, [
+          { to: far(), a: 0.4, hold: 30 + Math.random() * 30, until: () => this.scene('patrol') },
+          { to: far(), a: 0.4, hold: 30 + Math.random() * 30, until: () => this.scene('patrol') },
+          back(sh)
+        ]);
+        this.show(sh, 30);
+      }
+    }
     /* **the flagship herself docks where the station has a pier for her** (js/stations.js `stPier`; the user, 2026-12-14): off the landing first, then sideways in on
        no drive until her two port gangways touch it — turned end for end if the landing is on her starboard hand; her boats go on from where she lies */
     const F = this.flag,
@@ -846,6 +868,7 @@ const WORK = {
     }
     this.rootLoc = null;
     this.defRock = null;
+    this.defShown = false;
     this.defS = 0;
     this.defT = null;
     this.foeN = 0;
@@ -872,6 +895,24 @@ const WORK = {
       if (this.rootLoc && this.rootLoc !== NAV.loc) this.clearGuests();
     }
     if (!quiet) return;
+    // a border watch (the pass over the missions, 2026-12-17): one of the Covenant's guardships comes out and lies off the group, watching
+    // it watch; it goes when the watch is over (a Covenant that fires sends its own: js/battle.js)
+    const wat = this.scene('watch') && !(SIM.on && SIM.S && SIM.hostile(NAV.loc)),
+      shad = this.guests.filter(c => !c.gone && c.role === 'shadow');
+    if (wat && !this.guests.some(c => c.role === 'shadow')) {
+      this.rootLoc = NAV.loc;
+      const at = new V3(-250, 420, FLEET.R + 1300),
+        c = this.guest('guardship', COVENANT_PAL, at.clone().add(_wa.set(-4200, 300, 2600)));
+      Object.assign(c, { role: 'shadow', A: 0.5 });
+      c.stops = [{ p: at, n: new V3(1, 0, 0), hold: 1e9, lane: true }];
+      this.guests.push(c);
+    }
+    if (!wat)
+      for (const c of shad)
+        if (!c.leg && c.hold > 1e8) {
+          c.hold = 2 + Math.random() * 10;
+          c.stops = [{ p: c.pos.clone().add(_wa.set(-4200, 400, 2400)), n: new V3(-1, 0, 0), hold: 0, home: true }];
+        }
     const conv = this.scene('convoy') && this.station(),
       live = this.guests.filter(c => !c.gone && c.role === 'convoy');
     if (conv && !live.length && !this.guests.some(c => c.role === 'convoy')) {
@@ -1185,11 +1226,12 @@ const WORK = {
       } // stopped where she is
       if (c.leg || !(c.hold > 1e8) || c.stops.length || c.rogue === 'fire') continue;
       c.lyT += dt;
-      const con = SIM.on
-        ? SIM.contra
-        : this.force === bq && Math.random() < dt / 120 && (Math.random() < 0.5 ? 'run' : 'fire');
+      const con =
+        this.contraNext ||
+        (SIM.on ? SIM.contra : this.force === bq && Math.random() < dt / 120 && (Math.random() < 0.5 ? 'run' : 'fire')); // (contraNext: the sheets ask for one)
       if (con && !c.rogue && c.lyT > 25) {
         if (SIM.on) SIM.contra = null;
+        this.contraNext = null;
         if (con === 'run') {
           Object.assign(c, { rogue: 'run', runT: 0, hold: 0, A: 1.4, TURN: 0.4, coast: 0 });
           c.stops = [{ p: c.pos.clone().add(_wa.set(9000, -300, 1500)), n: new V3(1, 0, 0), hold: 0, home: true }];
@@ -1204,6 +1246,7 @@ const WORK = {
             coast: 0,
             stops: []
           });
+        this.show(c, 16, true); // she runs, or fires: always shown
         continue;
       }
       if (c.lyT > 110 || !bq) {
@@ -1327,6 +1370,15 @@ const WORK = {
           if (L.to.load != null) c.load = L.to.load;
           c.cut = L.to.cut ? L.to.rock : null;
           c.push = L.to.push ? L.to.rock : null;
+          c.atW = !!L.to.wreck;
+          c.atB = L.to.board || null;
+          c.atS = !!L.to.survey;
+          if (c.role === 'shadow' && L.to.hold > 1e8) this.show(c, 25, true); // the Covenant's guardship has come: shown
+          if (c.push && !this.defShown && this.defRock) {
+            this.defShown = true;
+            this.show(this.defRock, 30, true);
+          } // the first drone on the rock to be turned aside: shown
+          if (c.atW || c.atB) this.show(c, 24, false, true); // alongside the hull adrift, or the hauler boarded: the director shows it, most times — over the boat at the hull
         }
       } else if (c.push) {
         // a drone pushing the rock: her nose on it, her drive lit, carried along as it begins to move
@@ -1434,16 +1486,97 @@ const WORK = {
       if (nj) J.instanceMatrix.needsUpdate = true;
     }
   },
+  /* a mission's moment for the director (the pass over the missions, the user, 2026-12-17: the shuttles at a wreck were seldom seen): the shot
+     cut to it — most times, and not more than once a minute and a half; `must`: always, as a runner breaks away. Never over a ship the player
+     chose, a shot cued already or one fixed by the tests */
+  show(x, dur, must, over) {
+    if (typeof CAM === 'undefined' || !CAM.shot || CAM.hold || CAM.want || CAM.force || CAM.forceSub) return;
+    if (!must && (this.T - (this.showT || -1e9) < 90 || Math.random() > 0.65)) return;
+    this.showT = this.T;
+    CAM.cue(over ? { ship: x, dur, kind: 'foe', over: true } : { ship: x, dur });
+  }, // over: from behind her, at what she is at (the camera's `foe` shot, the subject's `at`)
+  /* what is seen of a mission now, for the status line (js/ui.js `task`): a few words, or '' */
+  say(type) {
+    const out = this.craft.filter(c => c.out && !c.rush);
+    if (type === 'board' || type === 'lane') {
+      const c = this.guests.find(c => c.role === 'insp' && !c.gone && !c.dead && !c.done);
+      return !c
+        ? 'waiting for the next hauler'
+        : c.rogue === 'run'
+          ? 'a hauler runs'
+          : c.rogue === 'fire'
+            ? 'a hauler opened fire'
+            : c.rogue === 'caught'
+              ? 'the runner stopped'
+              : c.boarded
+                ? 'boarding a hauler'
+                : c.hold > 1e8 && !c.leg
+                  ? 'a hauler lying to'
+                  : 'a hauler coming in';
+    }
+    if ((type === 'rescue' || type === 'inspect') && this.drifter)
+      return out.some(c => !c.leg && c.atW)
+        ? type === 'rescue'
+          ? 'a shuttle at the wreck'
+          : 'a party aboard her'
+        : out.some(c => c.leg && c.leg.to.wreck)
+          ? 'a shuttle on its way to her'
+          : '';
+    if (type === 'deflect') {
+      const n = out.filter(c => c.push).length;
+      return this.defV && this.defV.length() > 0.5
+        ? 'the rock moving off'
+        : n
+          ? `${n} drone${n > 1 ? 's' : ''} pushing`
+          : '';
+    }
+    if (type === 'survey') {
+      const n = out.filter(c => c.key === 'drone').length;
+      return n ? `${n} drone${n > 1 ? 's' : ''} out surveying` : '';
+    }
+    if (type === 'patrol') {
+      const sh = FLEET.ships.find(s => s.work && ['corvette', 'frigate', 'destroyer'].includes(s.key));
+      return sh ? `the ${sh.key} on a sweep` : '';
+    }
+    if (type === 'watch')
+      return this.guests.some(c => c.role === 'shadow' && !c.gone && !c.leg) ? 'a Covenant guardship watching' : '';
+    if (type === 'evac') {
+      const n = out.filter(c => c.key === 'shuttle').length;
+      return n ? `${n} shuttle${n > 1 ? 's' : ''} at work` : '';
+    }
+    return '';
+  },
   /* what the cameras may look at: a tug or a shuttle with a good way still to go; the haulers lying off the station; the hull adrift */
-  subjects() {
+  subjects(way) {
     const out = [];
-    for (const c of this.craft)
-      if (c.out && !c.rush && c.key !== 'drone' && c.leg && c.leg.T - c.leg.t > 24)
+    /* under way: the haulers flown with, a hauler in tow (they are in the group's own frame) */
+    if (way) {
+      for (const c of this.guests)
+        if (!c.gone && (c.role === 'escort' || c.role === 'towing'))
+          out.push({ p: c.pos, R: c.S.R, w: c.role === 'towing' ? 2 : 1.2, ship: c, guest: true });
+      return out;
+    }
+    for (const c of this.craft) {
+      const msn = c.out && !c.rush && (c.leg ? c.leg.to.wreck || c.leg.to.board : (c.atW || c.atB) && c.hold > 4),
+        at = c.leg ? c.leg.to.board || (c.leg.to.wreck && this.drifter) : c.atB || (c.atW && this.drifter);
+      if (msn) out.push({ p: c.pos, R: 45, w: 2.5, ship: c, boat: true, at: at && (at.pos || at.p) });
+      // a shuttle across to a hull adrift or alongside a hauler boarded: what the mission is (the camera stands back for both)
+      else if (c.out && !c.rush && c.key !== 'drone' && c.leg && c.leg.T - c.leg.t > 24)
         out.push({ p: c.pos, R: Math.max(16, c.S.R * 1.4), w: c.load ? 1.3 : 0.5, ship: c, boat: true });
+    }
+    for (const c of this.craft)
+      if (c.out && !c.rush && !c.leg && c.atS && c.hold > 10)
+        out.push({ p: c.pos, R: 30, w: 1.2, ship: c, boat: true }); // a survey drone at her station, the ground below
+    if (this.defRock && this.scene('deflect')) {
+      const it = this.defRock;
+      out.push({ p: it.p, R: Math.max(it.s.x, it.s.y, it.s.z) * 1.8, w: 2.2, ship: it });
+    } // the rock being turned aside, its drones on it
     for (const c of this.craft) if (c.cut && c.hold > 20) out.push({ p: c.pos, R: 60, w: 2.2, ship: c, boat: true }); // a drone at its cutting
     for (const c of this.guests)
-      if (!c.gone && (c.hold > 1e8 || c.call || (c.prowler && c.leg && c.leg.T - c.leg.t > 20)))
-        out.push({ p: c.pos, R: c.S.R, w: 0.8, ship: c, guest: true });
+      if (!c.gone && !c.dead && (c.rogue === 'run' || c.rogue === 'fire'))
+        out.push({ p: c.pos, R: c.S.R, w: 2.5, ship: c, guest: true });
+      else if (!c.gone && (c.hold > 1e8 || c.call || (c.prowler && c.leg && c.leg.T - c.leg.t > 20)))
+        out.push({ p: c.pos, R: c.S.R, w: c.boarded || c.role === 'shadow' ? 1.5 : 0.8, ship: c, guest: true });
     if (this.drifter) out.push({ p: this.drifter.p, R: this.drifter.R, w: 1.5, ship: { key: 'drifter' }, guest: true });
     return out;
   }

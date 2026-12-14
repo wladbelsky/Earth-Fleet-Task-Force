@@ -735,3 +735,94 @@ test('part three on the screen: the hauler taken in tow with two tugs at her sid
   expect(c.moved, 'the rock leaves its place').toBeGreaterThan(300);
   expect(c.speed).toBeCloseTo(6, 0);
 });
+
+test('the status line says what the mission held here does and how long it has left; under way, a tow, the haulers, an interception', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?loc=earth&sim=1&tour=0' });
+  const r = await wp.run(() => {
+    const S = SIM.S,
+      out = {},
+      job = () => {
+        UI.draw();
+        return document.getElementById('job').textContent;
+      },
+      mk = (type, o) => Object.assign({ id: 990, type, to: S.loc, need: 4, got: 1, base: 100, far: 0 }, o);
+    S.jobs = [mk('patrol')];
+    out.patrol = job();
+    S.jobs = [mk('defend', { need: 5, got: 2 }), mk('patrol')];
+    out.defend = job();
+    S.jobs = [mk('rescue', { dl: NAV.ms + 7200e3, met: false })];
+    out.rescue = job();
+    S.jobs = [mk('tow', { leg: 0, got: 0.5, dest: 'moon' })];
+    out.tow = job();
+    S.jobs = [];
+    out.none = job();
+    S.jobs = [mk('tow', { leg: 1, got: 0, to: 'moon' })];
+    S.dest = 'moon';
+    out.way = job();
+    S.jobs = [];
+    SIM.interceptT = 30;
+    out.icp = job();
+    SIM.interceptT = 0;
+    S.dest = null;
+    return out;
+  });
+  expect(r.patrol).toContain('ON PATROL');
+  expect(r.patrol).toMatch(/to go/);
+  expect(r.defend, 'a fight first').toContain('DEFENDING THE STATION');
+  expect(r.defend).toContain('2 of 5 raiders');
+  expect(r.rescue).toContain('DISTRESS');
+  expect(r.rescue).toContain('air for');
+  expect(r.tow).toContain('THE TUGS TAKE HER IN TOW');
+  expect(r.none).toContain('ON STATION');
+  expect(r.way).toContain('a hauler in tow');
+  expect(r.icp).toContain('INTERCEPTING');
+});
+
+test('the director is cued to a mission: a shuttle at a wreck seen over her shoulder, a runner always; under way the haulers flown with are subjects; clearing, the mine most under fire', async ({
+  wp
+}) => {
+  test.setTimeout(6 * 60 * 1000);
+  await wp.boot({ query: '?loc=earth&scene=rescue&shotlen=600' });
+  const a = await wp.run(() => {
+    WORK.nextDock = 1e9;
+    let i = 0;
+    const at = () => CAM.shot && CAM.shot.sub && CAM.shot.sub.ship && CAM.shot.sub.ship.atW;
+    for (; i < 20 * 400 && !at(); i++) step(0.05);
+    return { found: !!at(), kind: CAM.shot.kind, toWreck: !!CAM.shot.sub.at, sec: i / 20 };
+  });
+  expect(a.found, 'a shuttle at the wreck was shown').toBe(true);
+  expect(a.kind).toBe('foe');
+  expect(a.toWreck).toBe(true);
+  await wp.boot({ query: '?loc=earth&scene=lane&shotlen=600' });
+  const b = await wp.run(() => {
+    WORK.nextDock = 1e9;
+    WORK.contraNext = 'run';
+    let i = 0;
+    const run = () => WORK.guests.find(c => c.rogue === 'run');
+    for (; i < 20 * 400 && !run(); i++) step(0.05);
+    for (let k = 0; k < 20 * 4; k++) step(0.05);
+    return { ran: !!run(), shown: !!(CAM.shot && CAM.shot.sub.ship && CAM.shot.sub.ship.rogue) };
+  });
+  expect(b.ran).toBe(true);
+  expect(b.shown, 'a runner is always shown').toBe(true);
+  await wp.boot({ query: '?loc=yard&scene=escort' });
+  const c = await wp.run(() => {
+    WORK.flagDock = 1e9;
+    WORK.nextDock = 1e9;
+    const E = () => WORK.guests.filter(c => c.role === 'escort' && !c.leg && c.hold > 1e8).length;
+    for (let i = 0; i < 20 * 400 && E() < 3; i++) step(0.05);
+    NAV.go('moon');
+    for (let i = 0; i < 20 * 400 && NAV.phase !== 'burn1'; i++) step(0.05);
+    __t.sim(10);
+    return CAM.subjects().filter(s => s.ship && s.ship.role === 'escort').length;
+  });
+  expect(c, 'the haulers flown with').toBeGreaterThan(0);
+  await wp.boot({ query: '?loc=yard&scene=sweep' });
+  const d = await wp.run(() => {
+    __t.sim(20);
+    return CAM.subjects().filter(s => s.mine).length;
+  });
+  expect(d).toBe(1);
+});

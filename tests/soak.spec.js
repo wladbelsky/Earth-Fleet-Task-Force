@@ -47,19 +47,20 @@ test('a long game with the XO at the helm leaves nothing behind', async ({ wp })
         budget: Math.round(S.budget)
       };
     });
-  const home = () =>
-    wp.run(() => {
+  const home = end =>
+    wp.run(end => {
       const S = SIM.S;
       S.xo = false;
       S.trip = null;
       S.dest = null;
       S.next = null;
+      if (end) S.jobs = S.jobs.filter(m => m.to !== 'earth'); // (a mission held at the Earth brings its own guests — haulers to inspect, a convoy — a scene, not a leak)
       WORK.recall(true);
       jumpTo('earth');
       S.loc = 'earth';
       __t.sim(30);
       return true;
-    });
+    }, end);
   await wp.run(() => {
     const S = SIM.S;
     S.xo = true;
@@ -89,7 +90,7 @@ test('a long game with the XO at the helm leaves nothing behind', async ({ wp })
     rows.push(c);
     seen.add(c.loc);
   }
-  await home();
+  await home(true);
   const b = await count();
   const S = rows.map(r => `${r.loc}:${r.geo}/${r.tex}/${r.objs}`).join(' ');
   for (const r of rows) delete r.names;
@@ -106,7 +107,7 @@ test('a long game with the XO at the helm leaves nothing behind', async ({ wp })
     `geometries at the Earth, before and after (ships ${a.ships}->${b.ships}; more in the scenes: ${more})`
   ).toBeLessThanOrEqual(4);
   expect(b.tex - a.tex, 'textures').toBeLessThanOrEqual(1);
-  expect(b.objs - a.objs, 'objects in the two scenes').toBeLessThanOrEqual(20);
+  expect(b.objs - a.objs, `objects in the two scenes (more in the scenes: ${more})`).toBeLessThanOrEqual(20);
   expect(Math.max(...rows.map(r => r.geo)), 'geometries anywhere on the way').toBeLessThan(a.geo + 900);
   expect(b.log).toBeLessThanOrEqual(30);
   expect(b.places, 'places found are forgotten again').toBeLessThan(40);

@@ -1434,3 +1434,169 @@ for (const [name, [query, fn]] of Object.entries(FIGHT))
     fs.mkdirSync('test-results', { recursive: true });
     await wp.page.screenshot({ path: `test-results/${name.replace(/ /g, '-')}.png` });
   });
+
+/* the status line of every mission, as the player reads it on station and under way (the user, 2026-12-17: ON STATION said nothing) — -g "status lines" */
+test('ui status lines', async ({ wp }) => {
+  await wp.page.setViewportSize({ width: 1400, height: 1000 });
+  await wp.boot({ query: '?loc=earth&sim=1&tour=0&shot=stars&maps=full' });
+  await wp.sim(2);
+  await wp.run(() => {
+    const S = SIM.S,
+      box = document.createElement('div');
+    box.style.cssText =
+      'position:fixed;left:0;top:0;width:1400px;display:grid;grid-template-columns:repeat(3,440px);gap:8px;padding:10px;background:#02060a;z-index:99';
+    box.style.font = getComputedStyle(document.getElementById('job')).font;
+    document.body.appendChild(box);
+    const add = label => {
+      UI.key = '';
+      UI.draw();
+      const j = document.getElementById('job').cloneNode(true);
+      j.style.cssText = 'position:static;width:auto;margin:0';
+      const t = document.createElement('small');
+      t.textContent = label;
+      t.style.cssText = 'display:block;color:#7a95a8;font-size:11px;margin-bottom:2px';
+      const w = document.createElement('div');
+      w.append(t, j);
+      box.appendChild(w);
+    };
+    const mk = (type, o) =>
+      Object.assign({ id: 900 + Math.random(), type, to: S.loc, need: 6, got: 2.4, base: 100, far: 0 }, o);
+    const set = (type, o) => {
+      S.jobs = [mk(type, o)];
+    };
+    for (const t of ['patrol', 'survey', 'drill', 'inspect', 'convoy', 'guard', 'blockade', 'watch', 'deflect']) {
+      set(t);
+      add(t);
+    }
+    set('defend', { need: 5, got: 2 });
+    add('defend');
+    set('sweep', { need: 30, got: 12 });
+    add('sweep');
+    set('deliver', { need: 120, got: 40 });
+    S.ore = 80;
+    add('deliver');
+    set('board');
+    add('board, nothing near');
+    set('rescue', { dl: NAV.ms + 3 * 3600e3, met: false, need: 2, got: 0 });
+    add('rescue, not yet there');
+    set('rescue', { dl: NAV.ms + 3 * 3600e3, met: true, need: 2, got: 0.5 });
+    add('rescue, there');
+    set('evac', { need: 3, got: 1 });
+    add('evac');
+    set('escort', { leg: 0, got: 0.2, dest: 'moon' });
+    add('escort, forming up');
+    set('ferry', { leg: 0, got: 0.4, dest: 'moon' });
+    add('ferry, boarding');
+    set('ferry', { leg: 1, got: 0.3 });
+    add('ferry, ashore');
+    set('tow', { leg: 0, got: 0.5, dest: 'moon' });
+    add('tow, taken');
+    S.jobs = [];
+    add('nothing held');
+    /* under way, with the haulers, a tow, an interception */
+    S.jobs = [mk('escort', { leg: 1, got: 0, to: 'moon' })];
+    S.dest = 'moon';
+    add('under way, escort');
+    S.jobs = [mk('tow', { leg: 1, got: 0, to: 'moon' })];
+    add('under way, tow');
+    S.jobs = [];
+    SIM.interceptT = 60;
+    add('under way, interception');
+    S.dest = null;
+    SIM.interceptT = 0;
+    UI.draw = () => {};
+  });
+  await wp.page.waitForTimeout(300);
+  fs.mkdirSync('test-results', { recursive: true });
+  await wp.page.screenshot({ path: 'test-results/ui-status-lines.png' });
+});
+
+/* the director cued to a mission's moment (the pass over the missions, the user, 2026-12-17) — -g "cue " */
+const CUES = {
+  'cue rescue': ['?loc=earth&sim=0&tour=0&ui=0&map=1&scene=rescue', 'atW'],
+  'cue board': ['?loc=earth&sim=0&tour=0&ui=0&map=1&scene=lane', 'atB'],
+  'cue runner': ['?loc=earth&sim=0&tour=0&ui=0&map=1&scene=lane', 'rogue'],
+  'cue deflect': ['?loc=belt&sim=0&tour=0&ui=0&map=1&scene=deflect', 'rock']
+};
+for (const [name, [query, what]] of Object.entries(CUES))
+  test(name, async ({ wp }) => {
+    test.setTimeout(8 * 60 * 1000);
+    await wp.boot({ query: query + '&shotlen=600&maps=full' });
+    const r = await wp.run(what => {
+      WORK.nextDock = 1e9;
+      const hit = () => {
+        const s = CAM.shot && CAM.shot.sub && CAM.shot.sub.ship;
+        return (
+          s &&
+          (what === 'rock'
+            ? s === WORK.defRock && WORK.defShown && WORK.craft.some(c => c.push)
+            : what === 'rogue'
+              ? !!s.rogue
+              : s[what]) &&
+          CAM.shot.t > 3
+        );
+      };
+      let i = 0;
+      for (; i < 20 * 900 && !hit(); i++) {
+        if (what === 'rogue' && !WORK.guests.some(c => c.rogue)) WORK.contraNext = 'run';
+        step(0.05);
+      }
+      return { found: hit(), sec: i / 20 };
+    }, what);
+    console.log(name, JSON.stringify(r));
+    await wp.run(() => {
+      CHART.draw();
+      MARKS.update();
+      __t.render();
+    });
+    fs.mkdirSync('test-results', { recursive: true });
+    await wp.page.screenshot({ path: `test-results/${name.replace(/ /g, '-')}.png` });
+  });
+
+/* a little life for the missions with nothing of their own (the pass over the missions, 2026-12-17) — -g "life " */
+const LIFE = {
+  'life patrol': [
+    '?loc=earth&sim=0&tour=0&ui=0&map=1&scene=patrol',
+    () => FLEET.ships.some(s => s.work && s.work.stage === 'hold')
+  ],
+  'life survey': [
+    '?loc=moon&sim=0&tour=0&ui=0&map=1&scene=survey',
+    () => WORK.craft.filter(c => c.out && !c.leg && c.key === 'drone').length >= 2
+  ],
+  'life watch': [
+    '?loc=hold&sim=0&tour=0&ui=0&map=1&scene=watch',
+    () => WORK.guests.some(c => c.role === 'shadow' && !c.leg && c.hold > 1e8)
+  ]
+};
+for (const [name, [query, ready]] of Object.entries(LIFE))
+  test(name, async ({ wp }) => {
+    test.setTimeout(8 * 60 * 1000);
+    await wp.boot({ query: query + '&shotlen=600&maps=full' });
+    const r = await wp.run(
+      ([name, src]) => {
+        WORK.nextDock = 1e9;
+        WORK.flagDock = 1e9;
+        const ok = eval(src);
+        let i = 0;
+        for (; i < 20 * 600 && !ok(); i++) step(0.05);
+        __t.sim(4);
+        /* the subject: what the mission shows */
+        const sub =
+          name === 'life patrol' ? FLEET.ships.find(s => s.work).key : name === 'life watch' ? 'guardship' : 'group';
+        if (name !== 'life survey') {
+          CAM.cue({ ship: CAM.subjects().find(k => k.ship && k.ship.key === sub).ship, dur: 60 });
+        } else CAM.cue({ ship: WORK.craft.find(c => c.atS && c.out && !c.leg), kind: 'planet', dur: 60 });
+        __t.sim(4);
+        return { ok: ok(), sec: i / 20, say: WORK.say(name.split(' ')[1]) };
+      },
+      [name, ready.toString()]
+    );
+    console.log(name, JSON.stringify(r));
+    await wp.run(() => {
+      CHART.draw();
+      MARKS.update();
+      __t.render();
+    });
+    fs.mkdirSync('test-results', { recursive: true });
+    await wp.page.screenshot({ path: `test-results/${name.replace(/ /g, '-')}.png` });
+  });

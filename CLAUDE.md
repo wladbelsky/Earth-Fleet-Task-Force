@@ -67,7 +67,11 @@ is finished.
     `tests/group.spec.js` "the interface, read again". (An INSPECTION is the hull adrift: the user is content with it.) — **done** (the user, 2026-12-17).
 16. **New kinds of mission** (the user, 2026-12-16; the user's three and seven of the list put to the user). In three parts (the user, 2026-12-17),
     a stop after each: **part one** — defend a station, both inspections, clearing a field, a distress call — **done**;
-    **part two** — escort traders, carry people, evacuate — **done**; **part three** — **written** (see "New missions, part three") — a tow, an interception, an asteroid turned aside:
+    **part two** — escort traders, carry people, evacuate — **done**; **part three** — **done** (see "New missions, part three") — a tow, an interception, an asteroid turned aside.
+    **Then a pass over them all** (the user, 2026-12-17) — **written** (see "The missions looked over"): the status line says what the mission does and how long
+    it has left (not ON STATION, RESUPPLYING, MINING for every one); the director is cued to what moves in it (the shuttles at
+    a wreck and at a hauler boarded, a runner, the drones on a rock, mines under fire, the haulers and a tow in flight); a
+    little life for the missions with nothing of their own (patrol, survey, the Covenant's watch). The kinds as written:
     - **Escort traders**: at the meeting place (an orbit or a station) a convoy of large and small haulers; the group flies with them to
       where they are bound (a trade station, a yard…); dangers on the way may come (raiders…) or not. The haulers fly in the formation.
     - **Carry people** (a VIP, marines and so on): at a station, docking, boarding (the shuttles), off to another station.
@@ -84,7 +88,12 @@ is finished.
     - **Clear a field of debris or mines** round a station: the point defense shoots them one by one (a drill, but paid).
     - **Evacuate a station**: an accident aboard; the shuttles — and escorts at the airlocks — take the people off in several runs; a
       hard deadline.
-17. **Music for the browser** (the user, 2026-12-17; the user will generate and fetch tracks on the other PC, in a session of its own): calm
+17. **Drive plumes that bend, and none through a hull** (the user, 2026-12-17): the drones' plumes, as they come in to land,
+    shoot straight through the flagship; and every plume is a straight line that does not bend when a ship turns, which looks
+    wrong. Wanted: a plume that trails and curves behind a turning ship (for everything with a plume: ships, drones, missiles — the user), cheaply — in the plume's own
+    shader if it can be (the vertices bent along the last few headings / the turn rate, no new program after start), and a plume
+    cut short where it would pass through a hull (a drone's within the flagship's bounds, at least).
+18. **Music for the browser (was 17; swapped with the plumes at the user's word)** (the user, 2026-12-17; the user will generate and fetch tracks on the other PC, in a session of its own): calm
     space ambient for the quiet hours, epic orchestral themes in a fight; played in the browser only (Wallpaper Engine has the user's own
     music), packed as scripts like the maps. Sources found (2026-12-17, nothing downloaded; licences marked [idx] only seen in a search
     snapshot — check them on the page first):
@@ -104,11 +113,6 @@ is finished.
     it no longer speeds what happens on the screen: it only shortens the flights and the missions (the hours of a flight and of the work
     at a place are fewer; the picture's own pace stays as it is). In the menu, the page's settings and the Wallpaper Engine property. —
     **done** (see "TIME made over").
-18. **Drive plumes that bend, and none through a hull** (the user, 2026-12-17): the drones' plumes, as they come in to land,
-    shoot straight through the flagship; and every plume is a straight line that does not bend when a ship turns, which looks
-    wrong. Wanted: a plume that trails and curves behind a turning ship (for everything with a plume: ships, drones, missiles — the user), cheaply — in the plume's own
-    shader if it can be (the vertices bent along the last few headings / the turn rate, no new program after start), and a plume
-    cut short where it would pass through a hull (a drone's within the flagship's bounds, at least).
 
 ### To come out before the release (the release: when the user gives the Steam Workshop's address)
 - `?perf=` (Pit Wall's, the user, 2026-12-16: a telephone's browser has no console): `PERFUI` in js/main.js (`WARM` s after the page is up
@@ -991,6 +995,24 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   game's hours go by — up to 6 m/s — and keeps going after.
 - `?scene=tow|deflect` (an interception needs a flight: `SIM.interceptT`). `tests/missions.spec.js` "part three"; sheets `-g "mission (tow|deflect|intercept)"`.
 
+### The missions looked over (stage 16's last pass, the user, 2026-12-17)
+- **The status line says the mission** (`UI.task`, `TASK`; the user: an inspection said ON STATION and no more): what is held where the
+  group lies — a fight first (`FIRST`) — and how far along: "ON PATROL · 3 h 36 min to go", "DEFENDING THE STATION · 2 of 5 raiders",
+  "DISTRESS · air for 3 h", "THE TUGS TAKE HER IN TOW · 30 min"; the place's own work after it (resupplying, mining) when there is
+  some. What is seen of it now (`WORK.say`): a hauler coming in / lying to / boarded / running / firing, a shuttle at the wreck, drones
+  pushing, the rock moving off, drones out surveying, the frigate on a sweep, a Covenant guardship watching. Under way: "a hauler in
+  tow", "the haulers with us", INTERCEPTING. Sheet `-g "status lines"`.
+- **The director is cued to a mission's moments** (`WORK.show`: most times, once in a minute and a half; `must` always; never over a
+  ship the player chose or a cued shot): a shuttle alongside a hull adrift or a hauler boarded — **over her shoulder at the hull**
+  (the `foe` shot with the subject's `at`, `W.over`); a runner or a hauler that fires (always); the first drone on a rock to be
+  turned aside; the Covenant's guardship come to watch. Subjects: those boats (2.5), a survey drone at her station, the rock with its
+  drones, the runner, the mine most under fire in a sweep, and **under way** the escort's haulers and a hauler in tow (`WORK.subjects(way)`).
+  A subject listed twice (the rock: the set's and the mission's) no longer blocks its own view (`CAM.free`). Sheets `-g "cue "`.
+- **A little life where there was none**: a patrol sends an escort out on a sweep now and then (two points 1.8–2.6 km off, a while at
+  each); a survey sends the drones out far and below the group for a minute or two; a border watch brings one of the Covenant's
+  guardships out to lie off the group (`role: 'shadow'`) until it is over. Sheets `-g "life "`. `WORK.contraNext` asks for a runner (sheets).
+- **An offer's time says what it is** (the user): "expires in 16 h 00 min", not a bare clock.
+
 ### The guns at twice the pace (the user, 2026-12-17)
 - Cannon and the great turrets reload in 1.2–2 s / 3–4.5 s (it was 2.4–4 / 6–9); under music on every kick / every other. Only the pace:
   no broadside turned to a base, the frigates' fit as it was (the user's choice).
@@ -1148,7 +1170,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=118`.
+  (WE's CEF caches aggressively). Current: `v=125`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before
