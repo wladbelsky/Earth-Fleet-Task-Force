@@ -1016,6 +1016,11 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **An offer's time says what it is** (the user): "expires in 16 h 00 min", not a bare clock.
 
 ### Boats and names put right (the user, 2026-12-17)
+- **Taken up where it was** (the user, 2026-12-17: after a reload the asteroid's push began again from the hangar, as the docking did): when
+  the page starts anew with the group at work at its place (a save, a pause played through: `WORK.fresh`), `WORK.update` plays what goes on
+  there through for `WARP` 180 s of the screen at once, unseen (`FLEET.update` and its own, a quarter second a step; some 50 ms) — the boats
+  at their work, the guests come in and lying to, the ships on their errands; the game only (`SIM.on`, not the time-lapse: the tests' scenes
+  start from the beginning). `tests/missions.spec.js` "taken up where it was".
 - **No two boats to one place** (two shuttles went to the same spot by a hull adrift and through each other): `WORK.fly` moves a place
   another boat is bound for or lies at 60 m aside, across the way in (then the other way, then twice as far); so the tugs at a hauler
   to be towed lie at her two sides too.
@@ -1046,7 +1051,13 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   Uniforms only: every drive is still the same two programs. (A missile's exhaust bent already: points along her flight.)
 - **No plume through the flagship** (`WORK.plumeCut`): a boat's plume ends where its line meets the flagship's box (her hull's
   bounding box, her own frame), nothing of it from inside the box; faded over the last metres (`U.cut`).
-- Sheets `-g "plume "` (shape: a corvette's at 0.15 rad/s in the showroom; turn: a drone; cut: a tug by the flagship).
+- **A plume that meets a surface spreads over it** (the user, 2026-12-17: a drone braking at a rock, then turning to it as her drive died,
+  bent her plume round the rock): `WORK.plumeCut` ends a boat's plume at any of the group's ships (her hull's box) or a rock of the claim
+  (`rockHit`: marched in the rock's own turning shape, `it.f` = the geometry's `userData.shape`), and `WORK.splash` (one instanced mesh, made
+  at the start) lays a soft glow flat on the face it meets, wider the farther the gas has come. **A plume bends only while her drive is on**
+  (js/ships.js: put out, what is left is not fed and turns with her); a boat at a rock puts her braking burn out before she turns to it, her
+  cutting beam on once she faces it, a pushing drone lit once her nose is on it.
+- Sheets `-g "plume "` (shape: a corvette's at 0.15 rad/s in the showroom; turn: a drone; cut: a tug by the flagship; rock: a drone braking at a rock, frame by frame)..
 
 ### The guns at twice the pace (the user, 2026-12-17)
 - Cannon and the great turrets reload in 1.2–2 s / 3–4.5 s (it was 2.4–4 / 6–9); under music on every kick / every other. Only the pace:
@@ -1205,7 +1216,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=134`.
+  (WE's CEF caches aggressively). Current: `v=136`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

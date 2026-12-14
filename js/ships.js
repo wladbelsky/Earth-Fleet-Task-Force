@@ -718,6 +718,7 @@ function shipEnd(B, o) {
       if (sn > 1e-7 && ang < 0.4) _vw.set(_qd.x, _qd.y, _qd.z).multiplyScalar(((w < 0 ? -1 : 1) * ang) / sn / dt);
       else _vw.set(0, 0, 0);
       qPrev.copy(g.quaternion);
+      if (!(st.drive > 0)) _vw.set(0, 0, 0); // her drive put out: what is left of the plume is no longer fed — it does not bend as she turns (a boat turning at her stop bent it round a rock)
       spin.lerp(_vw, Math.min(1, dt * 5));
       U.spin.value.copy(spin).multiplyScalar(TAIL);
     }
