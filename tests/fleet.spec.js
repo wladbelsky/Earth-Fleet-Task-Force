@@ -6,7 +6,7 @@ test('the formation: every ship at her slot, none in another\'s plume, all in on
   const r = await wp.run(() => {
     const S = FLEET.ships, near = []; let lat = 1e9, gap = 1e9;
     for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) { const a = S[i].slot, b = S[j].slot; lat = Math.min(lat, Math.hypot(a.y - b.y, a.z - b.z)); gap = Math.min(gap, a.distanceTo(b) - S[i].S.len / 2 - S[j].S.len / 2); }
-    __t.sim(1); const mid = S.map(s => new V3(s.S.cx, 0, 0).applyMatrix4(s.S.group.matrixWorld.clone().premultiply(new THREE.Matrix4().copy(LOCAL.matrixWorld).invert())).distanceTo(s.slot));
+    __t.sim(1); LOCAL.updateMatrixWorld(true); const mid = S.map(s => new V3(s.S.cx, 0, 0).applyMatrix4(s.S.group.matrixWorld.clone().premultiply(new THREE.Matrix4().copy(LOCAL.matrixWorld).invert())).distanceTo(s.slot));
     return { n: S.length, keys: S.map(s => s.key), lat, gap, R: FLEET.R, mid: Math.max(...mid), jets: FLEET.cap, each: S.map(s => s.jets.length), sub: CAM.subjects().length };
   });
   expect(r.keys).toEqual(['flagship', 'destroyer', 'frigate', 'frigate', 'corvette', 'tanker', 'miner']);
@@ -142,7 +142,36 @@ test('an on-board camera rides a ship: outside her hull, turning with her; shots
 test('the cameras look at a lit side and at what is doing something', async ({ wp }) => {
   await wp.boot({ query: '?loc=earth&shotlen=20' });
   const r = await wp.run(() => { const out = { lit: 0, n: 0, busy: 0, idle: 0 }, sun = new V3(), fr = FLEET.ships[2]; fr.work = { tgt: null, drive: 0, moves: [], m: { L: { len: 1, T: 1e9, tm: 1, c: 0, a: 1, tab: new Array(33).fill(0), p0: fr.slot.clone(), p1: fr.slot.clone(), p2: fr.slot.clone(), p3: fr.slot.clone() }, to: fr.slot.clone(), hold: 1e9 }, stage: 'hold', t: 0 }; WORK.nextDock = 1e9;
-    for (let k = 0; k < 120; k++) { CAM.shot = null; step(0.05); const s = CAM.shot; if (!s || s.board || s.kind === 'sun') continue; CAM.local(SPACE.dirTo('sun', new V3()), sun); const l = new V3(); CAM.look(s, 0, l); if (SPACE.seen > 0.3) { out.n++; if (l.dot(sun) < 0.16) out.lit++; } if (s.sub.ship === fr) out.busy++; else if (s.sub.ship && s.sub.ship.i && s.sub.ship.S) out.idle++; }
+    for (let k = 0; k < 300; k++) { CAM.shot = null; step(0.05); const s = CAM.shot; if (!s || s.board || s.kind === 'sun') continue; CAM.local(SPACE.dirTo('sun', new V3()), sun); const l = new V3(); CAM.look(s, 0, l); if (SPACE.seen > 0.3) { out.n++; if (l.dot(sun) < 0.16) out.lit++; } if (s.sub.ship === fr) out.busy++; else if (s.sub.ship && s.sub.ship.i && s.sub.ship.S) out.idle++; }
     out.w = [FLEET.busy(fr), FLEET.busy(FLEET.ships[1])]; fr.work = null; return out; });
   expect(r.n).toBeGreaterThan(40); expect(r.lit / r.n, 'most shots stand on the sunlit side').toBeGreaterThan(0.8); expect(r.w).toEqual([3, 1]); expect(r.busy, 'the ship on an errand is looked at more than the other five escorts each').toBeGreaterThan(r.idle / 5 * 1.6);
+});
+
+/* the user, 2026-12-16: an on-board camera inside the tanker's tanks and lattice. Every class of the group, every on-board view it gives:
+   rays through the frame (the hull, as three sees it) find most of the view open and its middle clear */
+test('on-board cameras: clear of the hull, the view open', async ({ wp }) => {
+  test.setTimeout(300000);
+  await wp.boot({ query: '?loc=earth&shotlen=60&group=flagship,destroyer,frigate,corvette,tanker,miner,battleship,tender,cruiser' });
+  const r = await wp.run(() => { const out = {}, rc = new THREE.Raycaster(), P = CAM.persp;
+    for (const sh of FLEET.ships) { const k = sh.S.key; out[k] = { n: 0, bad: 0, none: 0 }; CAM.forceSub = k;
+      for (let t = 0; t < 12; t++) { const s = CAM.boardShot(); if (!s) { out[k].none++; continue; } out[k].n++; CAM.shot = s; s.t = 0.5; __t.sim(0.05); P.updateMatrixWorld();
+        const hull = sh.S.group.children.filter(o => o.isMesh && !o.isInstancedMesh && o.name !== 'decal'), L = sh.S.len; let open = 0, mid = true;
+        for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { rc.setFromCamera({ x: i * 0.4, y: j * 0.4 }, P); const h = rc.intersectObjects(hull, false)[0], far = !h || h.distance > 0.2 * L; if (far) open++; if (!i && !j && !far) mid = false; }
+        if (open < 15 || !mid) out[k].bad++; } }
+    CAM.forceSub = null; return out; });
+  console.log('board views', JSON.stringify(r));
+  for (const k in r) { expect(r[k].n, k + ': an on-board view at all').toBeGreaterThan(0); expect(r[k].bad, k + ': views blocked by her own hull').toBeLessThanOrEqual(1); }
+});
+
+/* the user, 2026-12-16: at the yard, high over the Earth, every shot was against the Sun */
+test('the director looks against the Sun rarely, wherever the group lies (high over the Earth too)', async ({ wp }) => {
+  test.setTimeout(300000);
+  const r = {};
+  for (const loc of ['yard', 'earth', 'moon']) {
+    await wp.boot({ query: `?loc=${loc}&shotlen=8` });
+    r[loc] = await wp.run(() => { const v = new V3(); let n = 0, bad = 0, sun = 0; for (let i = 0; i < 60; i++) { CAM.shot = null; step(0.05); const s = CAM.shot; if (!s || s.board) continue; n++; if (s.kind === 'sun') { sun++; continue; }
+      const up = CAM.local(SPACE.dirTo('sun', new V3()), new V3()); CAM.look(s, 0, v); if (SPACE.seen > 0.3 && v.dot(up) > 0.5) bad++; } return { n, bad, sun }; });
+  }
+  console.log('against the Sun', JSON.stringify(r));
+  for (const k in r) { expect(r[k].bad / r[k].n, k + ': shots against the Sun').toBeLessThan(0.15); expect(r[k].sun / r[k].n, k + ': straight into it').toBeLessThan(0.15); }
 });

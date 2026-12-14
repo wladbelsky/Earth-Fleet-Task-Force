@@ -42,8 +42,19 @@ const CAM = {
     const out = typeof FLEET !== 'undefined' && FLEET.ships.length ? FLEET.subjects() : [{ p: _c0, R: 150, w: 1, group: true }];
     if (typeof SETS !== 'undefined' && NAV.phase === 'orbit') for (const s of SETS.subjects()) out.push(s);
     if (typeof WORK !== 'undefined' && NAV.phase === 'orbit') for (const s of WORK.subjects()) out.push(s);   // a boat on its way
+    /* in a fight (the user, 2026-12-16: "a ship that does nothing in the frame"): what fires is the subject — a ship that fired these four seconds
+       three times over, one that did not a quarter; the enemy's ships are subjects of their own */
+    if (this.fight()) { const T = FLEET.T; for (const o of out) if (o.ship) o.w *= o.ship.busyT != null && T - o.ship.busyT < 4 && o.ship.dmg <= 70 ? 3 : 0.25; else if (o.group) o.w = 1;
+      for (const c of BATTLE.foes()) out.push({ p: c.pos, R: Math.max(30, c.S.R), w: 2.5, foe: c }); }
     return out;
   },
+  /* a fight on where the camera should show it */
+  fight() { return typeof BATTLE !== 'undefined' && BATTLE.on; },
+  /* what a subject is shooting at (or, for one of theirs, the nearest of ours), a point in the group's frame */
+  aimOf(sub) { if (sub.ship) { const t = sub.ship.tL || sub.ship.tS; if (t && t.p === BATTLE.aimP && SETS.list[0]) return SETS.list[0].p; return t ? t.pos || t.p : null; }   // at a base: its middle (where her guns aim wanders over it)
+    if (sub.foe) { let b = null, d = 1e9; for (const sh of FLEET.ships) { const x = sh.slot.distanceTo(sub.p); if (x < d) { d = x; b = sh.slot; } } return b; }
+    const f = BATTLE.foes()[0], it = SETS.list[0]; if (f) return f.pos; if (BATTLE.kind === 'strike' && it && sub.p !== it.p) return it.p;
+    let b = null, d = 1e9; for (const sh of FLEET.ships) { const x = sh.slot.distanceTo(sub.p); if (x < d) { d = x; b = sh.slot; } } return b; },   // the base itself: at the nearest of ours (not at its own middle: no way to look)
   all() { const S = this.subjects(); return S.find(s => s.scene) || S.find(s => s.group) || S[0]; },   // the whole of what is here: the group, and what stands beside it
   update(dt) {
     if (CFG.cam === 'iso') this.iso(dt); else this.cine(dt);
@@ -58,6 +69,11 @@ const CAM = {
     this.watch();
     if (!this.shot || this.shot.t >= this.shot.dur) this.next();
     const s = this.shot; s.t += dt;
+    if (s.chase) { const m = s.chase, P = this.persp, alive = BATTLE.miss.includes(m) && this.rideD(m) > 0; if (!alive && !s.gone) { s.gone = true; s.dur = Math.min(s.dur, s.t + 1.2); }   // riding a missile: behind her, a little above, the way she goes ahead; away before she strikes (the flash would fill the frame) or flies into a station
+      _a.copy(m.v).normalize(); s.vd.lerp(_a, Math.min(1, dt * 3)).normalize(); _b.copy(m.p).addScaledVector(s.vd, -s.back).addScaledVector(_up.set(0, 1, 0), s.up);
+      _c.copy(m.p).addScaledVector(s.vd, 300); P.position.copy(_b).applyQuaternion(LOCAL.quaternion); _c.applyQuaternion(LOCAL.quaternion); P.quaternion.setFromRotationMatrix(_cm.lookAt(P.position, _c, _up.set(0, 1, 0).applyQuaternion(LOCAL.quaternion)));
+      P.fov = s.fov; P.near = 0.5; P.updateProjectionMatrix(); this.focus.p.copy(m.p).applyQuaternion(LOCAL.quaternion); this.focus.R = 60; this.fade = Math.min(1, smoothstep(0, this.F, s.t), smoothstep(0, this.F, s.dur - s.t)); return; }
+    if (s.vls && s.vls.first && !s.cued && s.t > 2.4 && BATTLE.miss.includes(s.vls.first)) { s.cued = true; const m = s.vls.first; if (!this.hold && !this.want && !this.force) this.cue({ make: () => this.chaseShot(m) }); }   // the salvo seen, then one of its missiles ridden (never over a ship the player chose, nor a shot cued meanwhile)
     if (s.board) { const b = s.board, g = b.sh.S.group, P = this.persp;   // a camera on a ship's own hull: it turns and burns with her
       P.position.copy(b.p).applyQuaternion(g.quaternion).add(g.position).applyQuaternion(LOCAL.quaternion); P.quaternion.copy(LOCAL.quaternion).multiply(g.quaternion).multiply(b.q).multiply(_q2.setFromAxisAngle(_p.set(0, 1, 0), b.pan * Math.sin(s.t * 0.09)));
       P.fov = s.fov; P.near = 0.6; P.updateProjectionMatrix(); this.focus.p.copy(b.sh.slot).applyQuaternion(LOCAL.quaternion); this.focus.R = b.sh.S.R;
@@ -79,23 +95,80 @@ const CAM = {
   },
   F: 1.3, boards: QS0.get('board') !== '0',
   cue(w) { this.want = w; if (this.shot) this.shot.dur = Math.min(this.shot.dur, this.shot.t + this.F); },
-  /* **an on-board camera** (the user, 2026-12-15): fixed to a ship's hull — on her back looking aft along her, at her stern looking forward, off her flank; on the flagship also
-     over the flight deck. Where: measured from her hull (js/work.js `span`). One shot in five; `?shot=board` always. */
+  /* **an on-board camera** (the user, 2026-12-15): fixed to a ship's hull — on her back looking aft along her, at her stern looking forward, off either flank; on the flagship also over the flight deck. One shot in five; `?shot=board` always.
+     **Where: clear of everything she carries** (the user, 2026-12-16: a camera inside the tanker's tanks and lattice): heights and offsets from the whole
+     hull's extent (js/work.js `span` over her length, not a slab of it), each place tried twice as far out, and kept only if the hull leaves the
+     view open (`clear`); none open — no on-board shot this time. */
   boardShot() {
     const S = FLEET.ships, pickW = (a, w) => { let r = Math.random() * a.reduce((x, k) => x + w(k), 0); return a.find(k => (r -= w(k)) < 0) || a[0]; };
     const sh = this.forceSub ? S.find(s => s.key === this.forceSub) || S[0] : pickW(S, s => FLEET.busy(s)), H = sh.S,   // a ship that is doing something, sooner
-      L = H.len, at = (u, w) => WORK.span(H, H.cx + u * L - w, H.cx + u * L + w, 1e9);
-    const V = [() => { const a = at(0.28, 6); return [[H.cx + 0.28 * L, a.y1 + 5, 2], [-1, -0.1, -0.03]]; }, () => { const a = at(-0.3, 6); return [[H.cx - 0.3 * L, a.y1 + 6, -2], [1, -0.08, 0.03]]; }, () => { const a = at(0.1, 8); return [[H.cx + 0.1 * L, 3, a.z1 + 7], [-1, -0.02, -0.12]]; }, () => { const a = at(0.05, 8); return [[H.cx + 0.05 * L, -2, a.z0 - 7], [1, 0.03, 0.1]]; }];
-    if (sh.key === 'flagship') V.push(() => [[131, 25, 13], [-1, -0.12, -0.1]], () => [[20, 30, -12], [1, -0.16, 0.1]]);
-    /* (of the views, one with the light behind the camera is the likelier) */
-    const sun = this.local(SPACE.dirTo('sun', _w), _sl), cand = V.map(f => f()), [p, d] = pickW(cand, c => Math.max(0.12, 0.55 - _a.set(c[1][0], c[1][1], c[1][2]).normalize().applyQuaternion(sh.q).dot(sun))), z = _z.set(-d[0], -d[1], -d[2]).normalize(), x = _x.crossVectors(_up.set(0, 1, 0), z).normalize(), y = _y.crossVectors(z, x);
-    return { kind: 'board', board: { sh, p: new V3(p[0], p[1], p[2]), q: new THREE.Quaternion().setFromRotationMatrix(_cm.makeBasis(x, y, z)), pan: rand(0.04, 0.12) }, sub: { p: sh.slot, R: H.R, ship: sh }, t: 0, dur: (this.want && this.want.dur) || CFG.shot * rand(0.6, 1.1), fov: rand(52, 64) };
+      L = H.len, E = WORK.span(H, H.cx - L, H.cx + L, 1e9), R = Math.max(H.R, 8), fov = rand(52, 64), V = [];
+    const look = (p, t) => [p, [t[0] - p[0], t[1] - p[1], t[2] - p[2]]];   // from a place on her, at a point of her further along: she stands in the frame
+    for (const k of [1, 2]) { const up = Math.max(4, 0.1 * R) * k, off = Math.max(6, 0.14 * R) * k;
+      V.push(look([H.cx + 0.42 * L, E.y1 + up, 0], [H.cx - 0.25 * L, E.y1 * 0.3, 0]), look([H.cx - 0.45 * L, E.y1 + up, (k === 1 ? 1 : -1) * 0.25 * R], [H.cx + 0.2 * L, E.y1 * 0.3, 0]),
+        look([H.cx + 0.38 * L, E.y1 * 0.3, E.z1 + off], [H.cx - 0.2 * L, 0, 0]), look([H.cx - 0.3 * L, E.y1 * 0.3, E.z0 - off], [H.cx + 0.25 * L, 0, 0])); }   // (none under her keel: that side is nearly always in her own shadow)
+    if (sh.key === 'flagship') V.push([[131, 25, 13], [-1, -0.12, -0.1]], [[20, 30, -12], [1, -0.16, 0.1]]);
+    const basis = d => this.basis(d);
+    /* (of the views, one with the light behind the camera is the likelier; they are tried one by one in a drawn order till one is open) */
+    const sun = this.local(SPACE.dirTo('sun', _w), _sl), wt = c => Math.max(0.12, 0.55 - _a.set(c[1][0], c[1][1], c[1][2]).normalize().applyQuaternion(sh.q).dot(sun)); let got = null;
+    while (V.length) { const c = pickW(V, wt); V.splice(V.indexOf(c), 1); if (this.clear(H, c[0], basis(c[1]), fov, L)) { got = c; break; } } if (!got) return null;
+    const [p, d] = got, [x, y, z] = basis(d);
+    return { kind: 'board', board: { sh, p: new V3(p[0], p[1], p[2]), q: new THREE.Quaternion().setFromRotationMatrix(_cm.makeBasis(x, y, z)), pan: rand(0.04, 0.12) }, sub: { p: sh.slot, R: H.R, ship: sh }, t: 0, dur: (this.want && this.want.dur) || CFG.shot * rand(0.6, 1.1), fov };
   },
+  /* **a camera on a gun** (the user, 2026-12-16): behind and above a mount that has just fired, looking along its line of fire at the target, fixed to
+     the ship (it turns with her). The great mounts the likelier. Only where the hull leaves the view open */
+  gunShot() {
+    const T = FLEET.T, C = []; for (const sh of FLEET.ships) { if (!(sh.busyT != null && T - sh.busyT < 3) || sh.dmg > 70) continue; const tg = sh.tL || sh.tS; if (!tg) continue; for (const t of sh.S.turrets) if (t.on && t.mount) C.push([sh, t, tg]); }
+    for (let k = 0; k < 6 && C.length; k++) {
+      let w = Math.random() * C.reduce((a, c) => a + (c[1].mount.size === 'L' ? 4 : c[1].mount.size === 'M' ? 2 : 1), 0); const c = C.find(c => (w -= c[1].mount.size === 'L' ? 4 : c[1].mount.size === 'M' ? 2 : 1) < 0) || C[0];
+      const [sh, t, tg] = c, H = sh.S, g = H.group, m = H.muzzle(t, new V3()), up = new V3().setFromMatrixColumn(t.mount.m, 1).normalize(), sz = ({ S: 1, M: 1.8, L: 3.2 }[t.mount.size] || 1) * (t.mount.big ? 1.7 : 1);
+      const d = (tg.pos || tg.p).clone().sub(g.position).applyQuaternion(_q.copy(g.quaternion).invert()).sub(m).normalize(), p = m.clone().addScaledVector(d, -9 * sz).addScaledVector(up, 4.5 * sz), B = this.basis([d.x, d.y, d.z]), fov = rand(38, 50);
+      if (!this.clear(H, [p.x, p.y, p.z], B, fov, Math.min(H.len, 120))) { C.splice(C.indexOf(c), 1); continue; }
+      return { kind: 'board', gun: true, board: { sh, p, q: new THREE.Quaternion().setFromRotationMatrix(_cm.makeBasis(B[0], B[1], B[2])), pan: 0.015 }, sub: { p: sh.slot, R: H.R, ship: sh }, t: 0, dur: rand(8, 11), fov };
+    }
+    return null;
+  },
+  /* a salvo begins (js/battle.js): now and then the director cuts to her cells — from off her side, above them, the lids and the way out in the frame */
+  salvo(sh, V) { if (CFG.cam === 'iso' || this.hold || this.force || !this.shot || this.want || this.shot.vls || this.shot.chase || Math.random() > 0.45) return;   /* never over a salvo or a missile already being shown */ const H = sh.S, c = new V3(), n = new V3(), p = new V3(), q = new V3();
+    const sun = this.local(SPACE.dirTo('sun', _w), new V3()).applyQuaternion(_q.copy(H.group.quaternion).invert()); let m = 0;
+    for (const i of V.pick) { H.cellAt(i, p, q); if (SPACE.seen > 0.3 && q.dot(sun) < 0.05) continue; c.add(p); n.add(q); m++; } if (!m) return;   // only the cells on her lit side are framed; none lit: not this salvo
+    c.multiplyScalar(1 / m); n.normalize(); const side = new V3(0, 0, 1).addScaledVector(n, -n.z).normalize(), L = H.len;
+    const ks = [1, -1].sort((a, b) => side.dot(sun) * b - side.dot(sun) * a);   // the side the Sun is on first: the light behind the camera
+    for (const k of ks) { const cam = c.clone().addScaledVector(n, 22 + L * 0.06).addScaledVector(side, k * (22 + L * 0.05)).add(p.set(L * 0.08, 0, 0)), look = c.clone().addScaledVector(n, 7), d = look.sub(cam), B = this.basis([d.x, d.y, d.z]), fov = 46;
+      if (!this.clear(H, [cam.x, cam.y, cam.z], B, fov, Math.min(L, 90))) continue;
+      this.cue({ make: () => ({ kind: 'board', vls: V, board: { sh, p: cam, q: new THREE.Quaternion().setFromRotationMatrix(_cm.makeBasis(B[0], B[1], B[2])), pan: 0 }, sub: { p: sh.slot, R: H.R, ship: sh }, t: 0, dur: 6, fov }) }); return; } },
+  /* riding a missile (the user, 2026-12-17): not for less than five seconds of her flight — the cuts would come too quick */
+  chaseShot(m) { if (!BATTLE.miss.includes(m)) return null; const left = this.rideT(m); if (left < 5) return null;
+    return { kind: 'chase', chase: m, vd: m.v.clone().normalize(), back: rand(48, 70), up: rand(7, 12), sub: { p: m.p, R: 20 }, t: 0, dur: Math.min(rand(7, 10), left + 1), fov: rand(50, 60) }; },
+  /* how much of her way is left to ride: to 700 m off her target, and to 450 m off the hull of a station or base she flies at
+     (the user, 2026-12-17: the camera went through the raiders' station with her) */
+  rideD(m) { const tp = m.tgt && (m.tgt.slot || m.tgt.pos || m.tgt.p); let d = tp ? m.p.distanceTo(tp) - 700 : 1e9; const it = SETS.loc === NAV.loc && SETS.list[0];
+    if (it && it.R) d = Math.min(d, m.p.distanceTo(it.p) - it.R - 450); return d; },
+  rideT(m) { const D = this.rideD(m); if (D <= 0) return 0; const v = m.v.length(), a = 90, cap = 460, tc = Math.max(0, (cap - v) / a), dc = v * tc + a * tc * tc / 2;   // her drive: +90 m/s² to 460 m/s (js/battle.js)
+    return D <= dc ? (Math.sqrt(v * v + 2 * a * D) - v) / a : tc + (D - dc) / cap; },
+  basis(d) { const z = new V3(-d[0], -d[1], -d[2]).normalize(), x = new V3().crossVectors(_up.set(0, 1, 0), z); if (x.lengthSq() < 1e-6) x.set(1, 0, 0); x.normalize(); return [x, new V3().crossVectors(z, x), z]; },
+  /* the view from p (the ship's frame; basis x, y, z — the camera looks along −z) is open: nothing of the hull within 2 m of it, and of the frame cut in 8 × 6,
+     no cell of the middle and no more than a few of the upper four rows with hull nearer than a quarter of her length (the lowest rows may hold her deck) */
+  /* her hull's points for `clear`, thinned to some 6000 and kept on her (the review, 2026-12-17: every vertex of the flagship's, ten views a cut, cost a frame) */
+  cloud(H) { let m = null; for (const o of H.group.children) if (o.isMesh && !o.isInstancedMesh && o.geometry && o.geometry.attributes.position && (!m || o.geometry.attributes.position.count > m.geometry.attributes.position.count)) m = o; if (!m) return null;
+    if (H._cloud && H._cloud.g === m.geometry) return H._cloud.a; const s = m.geometry.attributes.position.array, n = s.length / 3, k = Math.max(1, Math.floor(n / 6000)), a = new Float32Array(Math.floor(n / k) * 3);
+    for (let i = 0, j = 0; j < a.length; i += k * 3, j += 3) { a[j] = s[i]; a[j + 1] = s[i + 1]; a[j + 2] = s[i + 2]; } H._cloud = { g: m.geometry, a }; return a; },
+  clear(H, p, [x, y, z], fov, L) {
+    const a = this.cloud(H); if (!a) return true; const tv = Math.tan(fov * DEG / 2) * 0.9, th = tv * Math.min(1.6, this.persp.aspect || 1.6), near = Math.max(30, 0.25 * L), cells = new Uint8Array(48);
+    for (let i = 0; i < a.length; i += 3) { const rx = a[i] - p[0], ry = a[i + 1] - p[1], rz = a[i + 2] - p[2];
+      if (rx * rx + ry * ry + rz * rz < 6.25) return false;
+      const f = -(rx * z.x + ry * z.y + rz * z.z); if (f <= 0.5 || f > near) continue;
+      const u = (rx * x.x + ry * x.y + rz * x.z) / f / th, v = (rx * y.x + ry * y.y + rz * y.z) / f / tv; if (u < -1 || u >= 1 || v < -1 || v >= 1) continue;
+      const j = Math.floor((v + 1) * 3), k = Math.floor((u + 1) * 4); if ((j === 2 || j === 3) && (k === 3 || k === 4)) return false; cells[j * 8 + k] = 1; }   // the middle of the frame: no need to look further
+    let top = 0; for (let j = 2; j < 6; j++) for (let k = 0; k < 8; k++) top += cells[j * 8 + k];
+    return !(cells[2 * 8 + 3] || cells[2 * 8 + 4] || cells[3 * 8 + 3] || cells[3 * 8 + 4]) && top <= 4;
+  },
+
   /* how far off its subject a shot stands: the subject fills 1/fill of the frame's smaller half */
   dist(s) { const a = this.persp.aspect, t = Math.tan(s.fov * DEG / 2) * Math.min(1, a); return s.sub.R * s.fill / t * 100 / CFG.zoom; },
   /* the way a shot looks (local, unit) t seconds in */
   look(s, t, out) {
-    if (s.kind === 'sun' || s.kind === 'body' || s.kind === 'ahead') return this.aim(s, t, out);
+    if (s.kind === 'sun' || s.kind === 'body' || s.kind === 'ahead' || s.kind === 'foe') return this.aim(s, t, out);
     // round the direction to the body nearby: th from it, az round it (in orbit the body is straight down and this is the vertical)
     const az = s.az + s.rate * t * DEG, th = s.th + s.dth * t / s.dur;
     if (SPACE.body !== 'sun' && SPACE.rho > 0.004) this.local(SPACE.dirTo(SPACE.body, _w), _a).negate(); else _a.set(0, 1, 0);   // _a: away from the body
@@ -105,22 +178,29 @@ const CAM = {
   /* a new shot: the kind drawn by weight among those that make sense here and now; its subject; a place for the camera clear of every hull */
   next() {
     const fov = 40, rho = SPACE.rho / DEG, way = NAV.phase === 'burn1' || NAV.phase === 'flip' || NAV.phase === 'burn2', W = this.want || {}; this.want = null;
+    if (W.make) { const m = W.make(); if (m) { this.shot = m; this.shotN++; return; } }   // a shot made by whoever cued it (a salvo, a missile)
     const kinds = [['stars', way ? 3 : 1]]; if (rho > 0.5) kinds.push(['planet', 5]);
     const sunUp = this.local(SPACE.dirTo('sun', _w), _sl), sunNadir = Math.acos(clamp(-sunUp.y, -1, 1)) / DEG, limb = !way && rho > 10;
-    if (limb ? SPACE.seen > 0.2 && sunNadir > rho - 4 && sunNadir < rho + 40 : true) kinds.push(['sun', limb ? 3 : 1.2]);
-    const others = BODY_KEYS.filter(k => k !== 'sun' && k !== SPACE.body && SPACE.bodies[k].ang > 0.15 * DEG);
+    if (limb ? SPACE.seen > 0.2 && sunNadir > rho - 4 && sunNadir < rho + 40 : true) kinds.push(['sun', limb ? 0.9 : 0.4]);   // into the Sun, a sunrise over the limb: now and then (its subjects are black shapes)
+    const toSun = k => this.local(SPACE.dirTo(k, _w), _dz).dot(sunUp), others = BODY_KEYS.filter(k => k !== 'sun' && k !== SPACE.body && SPACE.bodies[k].ang > 0.15 * DEG && toSun(k) < 0.45);   // not a neighbour with the Sun behind it
     if (way && !NAV.trip.B.free && NAV.trip.B.body !== SPACE.body && !others.includes(NAV.trip.B.body)) others.push(NAV.trip.B.body);   // where the group is bound, a dot though it be
     if (others.length) kinds.push(['body', 2]);
-    if ((this.force === 'board' || this.boards && !W.kind && !W.ship && !this.hold && !this.force && !this.forceSub && Math.random() < 0.2) && typeof FLEET !== 'undefined' && FLEET.ships.length && typeof WORK !== 'undefined') { this.shot = this.boardShot(); this.shotN++; return; }
+    const fight = this.fight(); if (fight) kinds.push(['foe', 7]);
+    if (fight && !W.kind && !W.ship && !this.hold && !this.force && !this.forceSub && Math.random() < 0.3 || this.force === 'gun') { const g = this.gunShot(); if (g) { this.shot = g; this.shotN++; return; } }
+    if ((this.force === 'board' || this.boards && !W.kind && !W.ship && !this.hold && !this.force && !this.forceSub && Math.random() < (fight ? 0.08 : 0.2)) && typeof FLEET !== 'undefined' && FLEET.ships.length && typeof WORK !== 'undefined') { const b = this.boardShot(); if (b) { this.shot = b; this.shotN++; return; } }
     let kind = W.kind || this.force;
     if (!kind || !(kinds.some(k => k[0] === kind) || kind === 'ahead' || kind === 'body' && W.target)) { let w = Math.random() * kinds.reduce((a, k) => a + k[1], 0); kind = kinds.find(k => (w -= k[1]) < 0)[0]; if (this.shot && kind === this.shot.kind && kind !== 'planet') kind = kinds.some(k => k[0] === 'planet') ? 'planet' : 'stars'; }
+    /* the whole disc of a planet with the Sun behind it is its night side and every subject black against the glare (the user, 2026-12-16: at the
+       yard, high over the Earth, every shot was against the Sun — the lit test failed every try and the last was taken): the stars instead */
+    if (!W.kind && !this.force && (kind === 'planet' && rho <= 22 && SPACE.body !== 'sun' && toSun(SPACE.body) > 0.25 || kind === 'body' && !others.length)) kind = 'stars';
     const subs = this.subjects(), wide = subs.find(s => s.group) || subs[0]; let s = null;
     for (let tries = 0; tries < 12; tries++) {
       let sub = wide; if (!W.wide || tries > 8) { let w = Math.random() * subs.reduce((a, k) => a + k.w, 0); sub = subs.find(k => (w -= k.w) < 0) || wide; }
       if (this.forceSub) { const f = this.forceSub; sub = subs.find(k => f === 'scene' ? k.scene : f === 'set' ? k.S || k.w && !k.ship && !k.group : f === 'group' ? k.group && !k.scene : k.ship && k.ship.key === f) || sub; }
       /* one ship asked for: a cue's (`W.ship`: she who joins), or the one held (`CAM.hold`: picked in the interface, the user — "the camera flies to her, so the turrets are seen to change") */
       const one = W.ship || !W.kind && this.hold; if (one) sub = subs.find(k => k.ship === one) || sub;
-      s = { kind, sub, t: 0, dur: W.dur || CFG.shot * rand(0.7, 1.3), fov: W.fov || fov, fill: sub.group ? rand(0.85, 1.15) : one ? rand(0.75, 1.0) : rand(1.35, 2.5), roll: rand(-6, 6) * DEG, droll: rand(-3, 3) * DEG,
+      s = { kind, sub, t: 0, dur: W.dur || (fight ? Math.max(10, CFG.shot * rand(0.35, 0.6)) : CFG.shot * rand(0.7, 1.3)),   // in a fight the cuts come quicker (not too quick: the user, 2026-12-17)
+        fov: W.fov || fov, fill: sub.group ? rand(0.85, 1.15) : one ? rand(0.75, 1.0) : rand(1.35, 2.5), roll: rand(-6, 6) * DEG, droll: rand(-3, 3) * DEG,
         az: rand(0, TAU), rate: rand(0.25, 0.9) * (Math.random() < 0.5 ? -1 : 1), th: 0, dth: 0, ox: one && this.hold ? (this.up() ? rand(-0.05, 0.05) : rand(-0.34, -0.2)) : rand(-0.3, 0.3), oy: one && this.hold && this.up() ? rand(0.26, 0.32) : rand(-0.22, 0.22) * (one ? 0.4 : 1), limb };   // held: beside the board — on a telephone held upright, above its sheet
       if (kind === 'planet') {
         if (rho > 22) { s.th = clamp(rho + rand(-0.15, 0.42) * fov, 20, 120) * DEG; s.dth = rand(-2, 2) * DEG; }   // close: the limb across the frame
@@ -129,6 +209,7 @@ const CAM = {
       }
       else if (kind === 'stars') { s.th = rand(way ? 40 : 115, 165) * DEG; s.rate *= 0.6; }
       else if (kind === 'sun') { s.th = clamp(rho + 6, 20, 120) * DEG; s.az = Math.atan2(sunUp.z, sunUp.x); s.rate = 0; s.off = rand(0.12, 0.24) * fov * DEG; s.spin = rand(0, TAU); }
+      else if (kind === 'foe') { if (!this.aimOf(sub)) { s.kind = 'stars'; s.th = rand(115, 165) * DEG; } else { s.rate = 0; s.off = rand(0.05, 0.12) * s.fov * DEG; s.spin = rand(0, TAU); s.fill = sub.group ? rand(0.9, 1.2) : rand(1.1, 1.7); s.ox = rand(0.12, 0.26) * (Math.random() < 0.5 ? -1 : 1); s.oy = rand(-0.18, -0.06); } }
       else if (kind === 'ahead') { s.rate = 0; s.off = rand(0.1, 0.2) * fov * DEG; s.spin = rand(0, TAU); }
       else { s.target = W.target || pick(others); s.pole = s.target; s.rate = 0; s.off = rand(0.1, 0.22) * s.fov * DEG; s.spin = rand(0, TAU); if (!W.fov) s.fov = clamp(SPACE.bodies[s.target].ang / DEG * 8, 10, 40); }
       this.lit = tries < 5 ? -0.25 : tries < 8 ? 0.15 : 0.5;   // the camera on the subject's sunlit side if a place can be found there (the user, 2026-12-15: a well-lit ship)
@@ -155,6 +236,8 @@ const CAM = {
       this.local(SPACE.dirTo('sun', _w), _sl); out.copy(_sl);
       if (s.limb) { const r = SPACE.rho; _a.set(Math.cos(s.az) * Math.sin(r), -Math.cos(r), Math.sin(s.az) * Math.sin(r)); out.lerp(_a, 0.35).normalize(); }   // between the Sun and the limb beneath it: the sunrise over the planet
     } else if (s.kind === 'ahead') out.set(1, 0, 0);
+    else if (s.kind === 'foe') { const a = this.aimOf(s.sub); if (a && a.distanceToSquared(s.sub.p) > 1) _fa.subVectors(a, s.sub.p).normalize(); else _fa.set(1, 0, 0);   // over her shoulder at what she fights: turned to a new target smoothly, not at a cut (the review, 2026-12-17)
+      if (!s.fd) s.fd = _fa.clone(); else s.fd.lerp(_fa, Math.min(1, Math.max(0, t - (s.ft || 0)) * 1.2)).normalize(); s.ft = t; out.copy(s.fd); }
     else this.local(SPACE.dirTo(s.target, _w), out);
     _b.set(0, 1, 0); if (Math.abs(out.y) > 0.95) _b.set(1, 0, 0);
     _a.crossVectors(out, _b).normalize(); _b.crossVectors(_a, out).normalize();
@@ -191,5 +274,5 @@ const CAM = {
     _q.setFromAxisAngle(_b, d); F.quaternion.premultiply(_q);
   }
 };
-const _cx = new V3(), _cy = new V3(), _cz = new V3(), _cm = new THREE.Matrix4(), _l = new V3(), _w = new V3(), _sl = new V3(), _a = new V3(), _b = new V3(), _c = new V3(), _c0 = new V3(), _p = new V3();
-const _pw = new V3(), _pl = new V3(), _x = new V3(), _y = new V3(), _z = new V3(), _up = new V3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+const _cx = new V3(), _cy = new V3(), _cz = new V3(), _cm = new THREE.Matrix4(), _l = new V3(), _w = new V3(), _sl = new V3(), _fa = new V3(), _a = new V3(), _b = new V3(), _c = new V3(), _c0 = new V3(), _p = new V3();
+const _dz = new V3(), _pw = new V3(), _pl = new V3(), _x = new V3(), _y = new V3(), _z = new V3(), _up = new V3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();

@@ -37,7 +37,7 @@ function solarWing(P, len, wid, n, back) {   // back: the glass on the frame's â
 function moorKid(S, key, m, pal) { const K = buildShip(key, pal), h = new THREE.Group(); K.group.position.set(-K.cx, 0, 0); h.add(K.group); h.applyMatrix4(m); S.group.add(h); S.kids.push(K); S.tris += K.tris; return K; }
 /* the last of a built thing: its kids ticked and let go with it; `heat` how warm its radiators run (a works' glow, a den's) */
 function setEnd(B, heat) {
-  const S = shipEnd(B, {}), tick = S.tick, dispose = S.dispose; S.kids = [];
+  const S = shipEnd(B, { lids: false }), tick = S.tick, dispose = S.dispose; S.kids = [];
   S.tick = (dt, st) => { tick(dt, { drive: heat || 0, alert: st.alert, T: st.T }); for (const k of S.kids) k.tick(dt, { drive: 0, alert: false, T: st.T }); };
   S.dispose = () => { for (const k of S.kids) k.dispose(); dispose(); };
   return S;

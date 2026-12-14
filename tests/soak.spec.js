@@ -8,7 +8,8 @@ test('a long game with the XO at the helm leaves nothing behind', async ({ wp })
   test.setTimeout(30 * 60 * 1000);
   await wp.boot({ query: '?sim=1&pace=0.1&demo=124' });
   const count = () => wp.run(() => { __t.render(); let objs = 0; for (const sc of [SPACE.scene, nearScene]) sc.traverse(() => objs++); const M = renderer.info.memory, S = SIM.S;
-    return { geo: M.geometries, tex: M.textures, objs, save: JSON.stringify(S).length, log: S.log.length, places: Object.keys(S.places).length, offers: S.offers.length, jobs: S.jobs.length,
+    const names = {}; for (const sc of [SPACE.scene, nearScene]) { const seen = new Set(); sc.traverse(o => { if (o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); let n = o, path = []; while (n && path.length < 3) { if (n.name) path.push(n.name); n = n.parent; } const k = path.join('<') || o.type; names[k] = (names[k] || 0) + 1; } }); }
+    return { names, ships: FLEET.ships.length, geo: M.geometries, tex: M.textures, objs, save: JSON.stringify(S).length, log: S.log.length, places: Object.keys(S.places).length, offers: S.offers.length, jobs: S.jobs.length,
       loc: S.loc, done: S.done, budget: Math.round(S.budget) }; });
   const home = () => wp.run(() => { const S = SIM.S; S.xo = false; S.trip = null; S.dest = null; S.next = null; WORK.recall(true); jumpTo('earth'); S.loc = 'earth'; __t.sim(30); return true; });
   await wp.run(() => { const S = SIM.S; S.xo = true; S.budget = 5000; __t.sim(20); });
@@ -21,10 +22,11 @@ test('a long game with the XO at the helm leaves nothing behind', async ({ wp })
     paints++; const c = await count(); rows.push(c); seen.add(c.loc);
   }
   await home(); const b = await count();
-  const S = rows.map(r => `${r.loc}:${r.geo}/${r.tex}/${r.objs}`).join(' ');
+  const S = rows.map(r => `${r.loc}:${r.geo}/${r.tex}/${r.objs}`).join(' '); for (const r of rows) delete r.names;
   console.log(`soak: ${rows.length} game-minutes, ${seen.size} places (${[...seen].join(', ')}), ${b.done} missions done, ${paints} repaints; at the Earth before ${JSON.stringify(a)} after ${JSON.stringify(b)}\n${S}`);
   expect(seen.size, 'the XO flew the group about').toBeGreaterThan(3);
-  expect(b.geo - a.geo, 'geometries at the Earth, before and after').toBeLessThanOrEqual(4);
+  const more = Object.keys(b.names).filter(k => (b.names[k] || 0) > (a.names[k] || 0)).map(k => `${k} ${a.names[k] || 0}->${b.names[k]}`).join(', ');
+  expect(b.geo - a.geo, `geometries at the Earth, before and after (ships ${a.ships}->${b.ships}; more in the scenes: ${more})`).toBeLessThanOrEqual(4);
   expect(b.tex - a.tex, 'textures').toBeLessThanOrEqual(1);
   expect(b.objs - a.objs, 'objects in the two scenes').toBeLessThanOrEqual(20);
   expect(Math.max(...rows.map(r => r.geo)), 'geometries anywhere on the way').toBeLessThan(a.geo + 900);

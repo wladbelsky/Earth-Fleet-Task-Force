@@ -37,12 +37,36 @@ const CHART = {
   },
   dist(km) { return km < 3e6 ? Math.round(km / 1000).toLocaleString('en-US') + ' 000 km' : (km / AU).toFixed(2) + ' AU'; },
   span(days) { return days < 2 ? (days * 24).toFixed(1) + ' h' : days.toFixed(1) + ' d'; },
+  /* **the tactical plot** (in a fight, in place of the system's chart): looking down on the group's own frame — its way up the plot, starboard to the
+     right — rings at round ranges, ours as arrows by their bows, the enemy as red diamonds, the base a square, missiles as dots, the drill's targets
+     amber crosses (no sweep: the user did not want one); the count of contacts and the scale under it */
+  radar(g, W, H, fs, top, bot, pad, pw, ph) {
+    const B = BATTLE, ships = FLEET.ships, foes = B.foes(), it = B.kind === 'strike' && SETS.loc === NAV.loc && SETS.list[0], hi = '#e8f4fb', lo = 'rgba(190,225,245,0.7)', red = '#ff6a4a', blue = '#8fd0ff';
+    let far = 1200; for (const c of foes) far = Math.max(far, c.pos.length()); if (it) far = Math.max(far, it.p.length() + it.R * 0.5); for (const t of B.targets) far = Math.max(far, t.p.length());
+    const ring = [500, 1000, 2000, 5000, 10000, 20000, 50000].find(r => r * 3 >= far * 1.1) || 50000, R = Math.min(pw, ph) / 2 * 0.94, sc = R / (ring * 3), ox = pad + pw / 2, oy = top + ph / 2;
+    const P = p => [ox + p.z * sc, oy - p.x * sc];
+    g.save(); g.beginPath(); g.rect(pad, top, pw, ph); g.clip();
+    g.strokeStyle = 'rgba(150,200,230,0.22)'; g.lineWidth = 1; for (let k = 1; k <= 3; k++) { g.beginPath(); g.arc(ox, oy, ring * k * sc, 0, TAU); g.stroke(); }
+    g.beginPath(); g.moveTo(ox - R, oy); g.lineTo(ox + R, oy); g.moveTo(ox, oy - R); g.lineTo(ox, oy + R); g.stroke();
+    const dot = (p, r, col) => { const [x, y] = P(p); g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+    if (it) { const [x, y] = P(it.p), s = Math.max(5, it.R * 0.4 * sc); g.strokeStyle = red; g.lineWidth = 1.5; g.strokeRect(x - s, y - s, 2 * s, 2 * s); g.fillStyle = red; g.textAlign = 'left'; g.fillText('BASE', x + s + 4, y); }
+    for (const t of B.targets) { const [x, y] = P(t.p); g.strokeStyle = '#ffb454'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - 4, y - 4); g.lineTo(x + 4, y + 4); g.moveTo(x + 4, y - 4); g.lineTo(x - 4, y + 4); g.stroke(); }
+    for (const m of B.miss) dot(m.p, 1.6, m.side ? red : blue);
+    for (const c of foes) { const [x, y] = P(c.pos); g.fillStyle = red; g.beginPath(); g.moveTo(x, y - 5); g.lineTo(x + 4, y); g.lineTo(x, y + 5); g.lineTo(x - 4, y); g.closePath(); g.fill(); }
+    for (const sh of ships) { const [x, y] = P(sh.slot), f = _rf.set(1, 0, 0).applyQuaternion(sh.q), a = Math.atan2(-f.x, f.z), s = clamp(sh.S.len * sc, 4, 9); g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = sh.dmg > 70 ? 'rgba(143,208,255,0.35)' : blue; g.beginPath(); g.moveTo(s, 0); g.lineTo(-s * 0.7, s * 0.6); g.lineTo(-s * 0.4, 0); g.lineTo(-s * 0.7, -s * 0.6); g.closePath(); g.fill(); g.restore(); }
+    g.restore();
+    const line = (s, y, col, right) => { g.fillStyle = col; g.textAlign = right ? 'right' : 'left'; g.fillText(s, right ? W - pad : pad, y); };
+    line('TACTICAL', fs * 1.1, hi); line({ strike: 'STRIKE', raid: 'RAIDERS', drill: 'LIVE-FIRE DRILL', ambush: 'AMBUSH', watch: 'COVENANT' }[B.cov() ? 'watch' : B.kind] || 'ENGAGED', fs * 1.1, B.kind === 'drill' ? '#ffb454' : red, true);
+    line(`${foes.length + (it ? 1 : 0)} CONTACT${foes.length + (it ? 1 : 0) === 1 ? '' : 'S'} · ${B.miss.filter(m => m.side).length} INBOUND`, fs * 2.35, lo);
+    line(`RINGS ${ring < 1000 ? ring + ' m' : ring / 1000 + ' km'}`, H - fs * 1.2, lo); line(`${ships.filter(s => s.dmg <= 70).length} OF ${ships.length} IN ACTION`, H - fs * 1.2, lo, true);
+  },
   draw() {
     const g = this.g, W = this.W, H = this.H, tr = NAV.trip, ms = NAV.ms, root = E => E.free ? 'sun' : BODIES[E.body].parent || E.body;
     g.setTransform(this.k, 0, 0, this.k, 0, 0); g.clearRect(0, 0, W, H);
     const fs = Math.round(W / 30), top = fs * 3.9, bot = fs * 3.6, pad = fs * 0.9, pw = W - pad * 2, ph = H - top - bot;
     g.fillStyle = 'rgba(3,9,15,0.5)'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(150,200,230,0.28)'; g.lineWidth = 1; g.strokeRect(0.5, 0.5, W - 1, H - 1);
     g.font = `${fs}px ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace`; g.textBaseline = 'middle';
+    if (typeof BATTLE !== 'undefined' && BATTLE.real()) return this.radar(g, W, H, fs, top, bot, pad, pw, ph);   // in a fight: the plot round the group (the user, 2026-12-16)
     /* which chart: a planet's own when both ends are in its family, else the Sun's */
     const F = tr && root(tr.A) === root(tr.B) ? root(tr.A) : 'sun', fp = SOL.posAt(F, ms), me = vsub(NAV.at.pos, fp), L = tr ? this.line(tr, F) : null;
     let x0, x1, z0, z1;
@@ -92,3 +116,5 @@ const CHART = {
     line(game ? `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}  ${p2(now.getHours())}:${p2(now.getMinutes())}` : d.slice(0, 10) + '  ' + d.slice(11, 16) + ' UTC', H - fs * 1.2, lo, true);
   }
 };
+
+const _rf = new V3();

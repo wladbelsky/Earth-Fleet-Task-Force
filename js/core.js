@@ -51,7 +51,9 @@ function weakGPU(n) { return /Intel/i.test(n) && /(UHD|HD Graphics|Iris)/i.test(
 CFG.gpu = CFG.quality === 'auto' ? gpuName() : '';
 CFG.autoq = (() => { try { const a = JSON.parse(localStorage.getItem('eftf.autoq') || 'null'); return a && a.gpu === CFG.gpu ? a : null; } catch (e) { return null; } })();
 CFG.low = CFG.quality === 'low' || CFG.quality === 'auto' && (CFG.autoq ? CFG.autoq.q === 'low' : typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900 || weakGPU(CFG.gpu));
-if (CFG.low) Object.assign(CFG, { samples: 0, dpr: 1.25, stars: 5000 }); if (QS0.has('aa')) CFG.samples = +QS0.get('aa') || 0;
+CFG.phone = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;
+if (CFG.low) Object.assign(CFG, { samples: 0, dpr: CFG.phone ? 2 : 1.25, stars: 5000 });   // a telephone's screen is dense (3.5 on the user's): at 1.25 it was drawn at a third of its pixels with the card 4.5 ms of 33 (2026-12-16) — RES takes it down again where a telephone cannot keep up
+if (QS0.has('aa')) CFG.samples = +QS0.get('aa') || 0;
 // one thing off for a measurement (perfFlags, js/main.js: Wallpaper Engine passes no address)
 CFG.perf = {}; try { const f = CFG.perf = JSON.parse(localStorage.getItem('eftf.perf') || '{}') || {}; if (f.bloom === false) CFG.bloom = false; } catch (e) { /* no storage */ }
 CFG.maps = QS0.get('maps') || (navigator.webdriver ? 'far' : 'full');   // the real maps: 'full' | 'far' (the tests: no fine maps of the body nearby, they take seconds on SwiftShader) | 'off' (all procedural)

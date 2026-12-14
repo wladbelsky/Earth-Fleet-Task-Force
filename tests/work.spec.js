@@ -92,3 +92,14 @@ test('the great stations have a pier for the flagship, and she docks at it: her 
   const d = await wp.run(() => { for (const c of WORK.craft) c.wait = 1e9; WORK.flagDock = 0; __t.sim(20); return { set: SETS.kind, pier: !!SETS.list[0].S.pier, flag: !!FLEET.ships[0].work, tanker: !!FLEET.ships.find(s => s.key === 'tanker').work }; });
   expect(d).toEqual({ set: 'depot', pier: false, flag: false, tanker: true });
 });
+
+/* the user, 2026-12-16: a DOCKING status before RESUPPLYING, and the director shows it now and then */
+test('at a station with a pier: DOCKING while the flagship comes in, RESUPPLYING once she lies there', async ({ wp }) => {
+  test.setTimeout(300000);
+  await wp.boot({ query: '?loc=yard&sim=1&pace=0.12' });
+  const r = await wp.run(() => { const S = SIM.S; jumpTo('yard'); S.loc = 'yard'; S.fuel = 30; for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; WORK.flagDock = 0; const seen = [];
+    for (let i = 0; i < 20 * 400; i++) { step(0.05); const d = UI.doing(); if (seen[seen.length - 1] !== d) seen.push(d); if (FLEET.ships[0].work && FLEET.ships[0].work.docked && d !== 'DOCKING') break; }
+    return { seen, cue: CAM.shot && CAM.shot.sub && CAM.shot.sub.ship === FLEET.ships[0] }; });
+  console.log('statuses', JSON.stringify(r.seen));
+  const dk = r.seen.findIndex(s => /DOCKING/.test(s)); expect(dk, 'DOCKING while she comes in').toBeGreaterThanOrEqual(0); expect(r.seen.findIndex((s, i) => i > dk && /RESUPPL/.test(s)), 'and resupplying after').toBeGreaterThan(dk);
+});

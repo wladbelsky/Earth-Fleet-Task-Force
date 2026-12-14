@@ -11,7 +11,7 @@ test('a ship is asked of the command at a shipyard, built over hours, comes off 
     const it = SETS.list[0]; out.coming = !!(n.work && n.work.join); out.off = n.slot.distanceTo(n.slot0); out.atYard = n.slot.distanceTo(it.p) < it.R + 200; __t.sim(60); out.moved = n.slot.distanceTo(n.slot0) < out.off; for (let k = 0; k < 40 && n.work; k++) __t.sim(30); out.home = !n.work && n.slot.distanceTo(n.slot0) < 1;
     out.gap = Math.min(...FLEET.ships.filter(s => s !== n).map(s => s.slot.distanceTo(n.slot) - s.S.len / 2 - n.S.len / 2)); UI.tab = 'group'; UI.key = ''; UI.draw(); out.rows = document.querySelectorAll('#board .row').length; out.subs = [...document.querySelectorAll('#board .subs button')].map(b => b.textContent).join(); out.tabs = [...document.querySelectorAll('#tabs [data-tab]')].map(b => b.textContent).join(); SAVE.write(); return out; });
   expect(a.ships).toBe('flagship,destroyer,frigate,frigate,corvette,tanker,miner'); expect(a.power).toBe(1); expect(a.fleet).toBe(7); expect(a.hours, 'a corvette in an hour, a battleship in a day (the user)').toEqual([1, 24]);
-  expect(a.far).toBe('at a shipyard only'); expect(a.rating).toBe('rating 20'); expect(a.poor).toBe('the budget'); expect(a.can).toBe(''); expect(a.ok).toBe(true); expect(a.paid).toBe(2600); expect(a.orders).toBe(1);
+  expect(a.far).toBe('at a shipyard only'); expect(a.rating).toBe('captain and up'); expect(a.poor).toBe('the budget'); expect(a.can).toBe(''); expect(a.ok).toBe(true); expect(a.paid).toBe(2600); expect(a.orders).toBe(1);
   expect(a.radio.from).toBe('EARTH COMMAND'); expect(a.radio.s).toContain('frigate'); expect(a.early, 'not before she is built').toBe(7); expect(a.joined.split(',').length).toBe(8); expect(a.said).toBe('FLEET YARD'); expect(a.fleet2, 'she is in the formation').toBe(8); expect(a.key).toBe('frigate'); expect(a.vis).toBe(true); expect(a.slot0).toBe(true);
   expect(a.coming, 'on her way from the yard').toBe(true); expect(a.off).toBeGreaterThan(300); expect(a.atYard).toBe(true); expect(a.moved).toBe(true); expect(a.home, 'and at her place in the end').toBe(true);
   expect(a.gap, 'room to turn').toBeGreaterThan(0); expect(a.power2, 'the group is stronger for her').toBeCloseTo(1.2, 5); expect(a.rows).toBeGreaterThanOrEqual(9); expect(a.subs).toBe('REQUEST,UPGRADE,PAINT'); expect(a.tabs).toBe('MISSIONS,PLACES,GROUP,MENU');
@@ -103,4 +103,38 @@ test('a ship handed back at a shipyard: half her cost returned, she leaves for t
   expect(r.fleet, 'the next ship takes her place in the list and flies to her new slot').toEqual([r.left[1], true, 2, true, true]);
   expect(r.gone, 'let go at the yard').toEqual([0, true]); expect(r.slot, 'closed up').toBeLessThan(2); expect(r.decals).toBe(true); expect(r.geo1, 'her geometry let go').toBeLessThan(r.geo0);
   expect(r.full).toBe('the group is full'); expect(r.again, 'room again').toBe(''); expect(r.away, 'only at a shipyard').toBe(false);
+});
+
+/* the user, 2026-12-16: a ship picked for an upgrade, the menu left — the camera stayed on her */
+test('a ship picked: the camera goes to her; the menu left, the cinema takes over at once', async ({ wp }) => {
+  await wp.boot({ query: '?loc=yard&sim=1&pace=0.12&shotlen=60' });
+  const r = await wp.run(() => { const out = {}; UI.tab = 'group'; UI.sub = 'up'; UI.pick = 2; UI.key = ''; UI.draw(); __t.sim(3); const sh = FLEET.ships[2]; out.held = [CAM.hold === sh, CAM.shot.sub.ship === sh];
+    document.querySelector('#tabs button[data-tab="group"]').click(); __t.sim(3); out.free = [CAM.hold, CAM.shot.sub.ship === sh && CAM.shot.t < 2.5 ? 'new shot of her by chance' : CAM.shot.t < 2.5]; return out; });
+  expect(r.held).toEqual([true, true]); expect(r.free[0]).toBe(null); expect(r.free[1], 'a new shot within the fade').toBeTruthy();
+});
+
+/* the user, 2026-12-16: the rating shown as a rank, each with its insignia, from an officer's */
+test('ranks: the rating shown as a rank with its insignia; a class asks for a rank; a promotion is told on the radio', async ({ wp }) => {
+  await wp.boot({ query: '?sim=1&pace=0.12' });
+  const r = await wp.run(() => { const S = SIM.S, out = {}; out.r0 = SIM.RANKS[SIM.rank()].name; out.hud = document.getElementById('hud').textContent; out.badge = !!document.querySelector('#hud .rank svg');
+    out.ask = Object.keys(SIM.CLASS).filter(k => SIM.CLASS[k].cost).map(k => SIM.rankFor(SIM.CLASS[k].rating).at === SIM.CLASS[k].rating);
+    S.rating = 21; SIM.cite(); out.promo = (S.log.find(l => /commanded by/.test(l.s)) || { s: '' }).s; out.r1 = SIM.RANKS[SIM.rank()].name; SIM.cite(); out.once = S.log.filter(l => /commanded by/.test(l.s)).length;
+    out.order = SIM.rankFor(60).name; out.top = SIM.RANKS[SIM.rank(9999)].name; out.laces = new Set(SIM.RANKS.map(x => x.lace)).size; UI.tab = 'menu'; UI.key = ''; UI.draw(); out.menu = document.getElementById('board').textContent; return out; });
+  expect(r.r0).toBe('Lieutenant'); expect(r.hud).toContain('LIEUTENANT'); expect(r.hud).not.toMatch(/RATING/); expect(r.badge).toBe(true);
+  expect(r.ask.every(Boolean), 'every class asks for a rank exactly').toBe(true); expect(r.r1).toBe('Captain'); expect(r.promo).toContain('captain'); expect(r.once).toBe(1);
+  expect(r.order).toBe('Rear Admiral'); expect(r.top).toBe('Fleet Admiral'); expect(r.laces, 'each rank its own lace').toBe(9); expect(r.menu).toContain('Next: Commodore');
+});
+
+/* the user's list for the interface (2026-12-16): stats in place of sentences, citations plain to see, no "hours away", the flight named, the
+   rich claim's tag, stations with names of their own, a ship let go when the menu is left */
+test('the interface, read again: stats on the buttons and the systems, citations plain, the flight named, station names, a pick let go', async ({ wp }) => {
+  await wp.boot({ query: '?loc=yard&sim=1&pace=0.12' });
+  const r = await wp.run(() => { const S = SIM.S, out = {}, click = q => document.querySelector(q).click(), B = () => document.getElementById('board');
+    S.awards = { first: 1 }; UI.tab = 'group'; UI.sub = 'up'; UI.pick = 1; UI.key = ''; UI.draw(); out.up = B().textContent; out.btn = [...B().querySelectorAll('button[data-fit] small')].map(e => e.textContent).slice(0, 3);
+    click('#tabs button[data-tab="missions"]'); out.pick = [UI.pick, CAM.hold]; out.mis = B().textContent; click('#tabs button[data-tab="places"]'); out.pl = B().textContent;
+    UI.tab = 'group'; UI.sub = 'paint'; UI.pp = null; UI.key = ''; UI.draw(); out.won = B().querySelectorAll('.row.cite.won').length; out.not = B().querySelectorAll('.row.cite.not').length;
+    const k = SIM.spawn('rocks', true, true); out.tag = SIM.tag(k); out.yard = LOCATIONS.yard.name; return out; });
+  expect(r.btn).toEqual(['+2% dmg', '+5% dmg +ammo +wear', '−3% dmg −wear']); expect(r.up).not.toContain('Missiles strike harder'); expect(r.up).toContain('+10% dmg a step'); expect(r.up).toContain('% thrust, whole group');
+  expect(r.pick, 'the ship let go, the camera too').toEqual([null, null]); expect(r.mis).not.toMatch(/hours away|days away/); expect(r.pl).not.toMatch(/hours away|days away/); expect(r.mis + r.pl).toMatch(/flight \d/);
+  expect(r.won).toBe(1); expect(r.not).toBe(10); expect(r.tag).toBe('MINING · RAIDERS'); expect(r.yard).toBe('Aldine Yard, high Earth orbit');
 });

@@ -35,7 +35,7 @@ const SIM = {
      (Venus, Mercury, Neptune, the Trojans). The list of places always names the nearest of each (`nearestOf`). */
   YARDS: ['yard', 'ring', 'anchorage'], DEPOT_AT: ['phobos', 'deimos', 'ceres', 'vesta', 'io', 'ganymede', 'callisto', 'rhea', 'titan', 'enceladus'],
   isYard(loc) { const L = LOCATIONS[loc]; return !!L && this.YARDS.includes(L.set); },
-  tag(loc) { return this.isYard(loc) ? 'SHIPYARD' : LOCATIONS[loc].raid ? 'RICH CLAIM · RAIDERS' : this.OPNAME[this.op(loc)]; },
+  tag(loc) { return this.isYard(loc) ? 'SHIPYARD' : LOCATIONS[loc].raid ? 'MINING · RAIDERS' : this.OPNAME[this.op(loc)]; },
   nearestOf(what) { return this.nearest(k => what === 'yard' ? this.isYard(k) : this.op(k) === 'supply' && !this.isYard(k))[0] || null; },
   /* what a mission may ask. kind: destroy (the base there) · deliver (tons of ore to the station there) · stay (hours on station there). at: the sort of place */
   TYPES: {
@@ -148,14 +148,23 @@ const SIM = {
      modules (`MODS`) are built anywhere, over hours. Crews fall with the hulls and are made up where the group resupplies; they learn in fights and drills. */
   CLASS: { flagship: { fp: 2, crew: 420 }, battleship: { fp: 8, crew: 380, cost: 12000, rating: 60, hours: 24 }, cruiser: { fp: 5, crew: 260, cost: 7000, rating: 35, hours: 12 }, destroyer: { fp: 3, crew: 140, cost: 4200, rating: 20, hours: 6 },
     frigate: { fp: 2, crew: 90, cost: 2600, rating: 10, hours: 3 }, corvette: { fp: 1, crew: 45, cost: 1500, rating: 4, hours: 1 }, scout: { fp: 0.4, crew: 12, cost: 900, rating: 0, hours: 1 },
-    tanker: { fp: 0, crew: 30, cost: 1800, rating: 4, hours: 2 }, miner: { fp: 0, crew: 60, cost: 2200, rating: 6, hours: 3 }, tender: { fp: 0, crew: 80, cost: 2400, rating: 10, hours: 4 } },
-  MODS: { tanks: { name: 'Reaction-mass bunker', text: 'A quarter less reaction mass for every flight.', cost: 1800, hours: 4 }, works: { name: 'Ore works', text: 'A quarter more ore an hour.', cost: 1600, hours: 3 }, quarters: { name: 'Crew quarters', text: 'Replacements come twice as fast; the crews learn a quarter faster.', cost: 1400, hours: 3 } },
+    tanker: { fp: 0, crew: 30, cost: 1800, rating: 4, hours: 2 }, miner: { fp: 0, crew: 60, cost: 2200, rating: 4, hours: 3 }, tender: { fp: 0, crew: 80, cost: 2400, rating: 10, hours: 4 } },
+  MODS: { tanks: { name: 'Reaction-mass bunker', text: '−25% reaction mass', cost: 1800, hours: 4 }, works: { name: 'Ore works', text: '+25% ore', cost: 1600, hours: 3 }, quarters: { name: 'Crew quarters', text: '2× replacements · +25% crew learning', cost: 1400, hours: 3 } },
   MAXSHIPS: 10,
+  /* **ranks** (the user, 2026-12-16: the rating stays a number underneath, the interface shows a rank, each with its insignia — from an
+     officer's: a junior rating does not command a task force). The thresholds are the rating the classes ask for, so a class asks for a rank.
+     The insignia are sleeve lace of our own: stripes, a broad one for flag rank, an orbit above them (js/ui.js `badge`) */
+  RANKS: [{ at: 0, name: 'Lieutenant', lace: 'nn' }, { at: 4, name: 'Lieutenant Commander', lace: 'ntn' }, { at: 10, name: 'Commander', lace: 'nnn' }, { at: 20, name: 'Captain', lace: 'nnnn' },
+    { at: 35, name: 'Commodore', lace: 'b' }, { at: 60, name: 'Rear Admiral', lace: 'bn' }, { at: 100, name: 'Vice Admiral', lace: 'bnn' }, { at: 160, name: 'Admiral', lace: 'bnnn' }, { at: 250, name: 'Fleet Admiral', lace: 'bnnnn' }],
+  rank(r) { r = r == null ? this.S.rating : r; let k = 0; for (let i = 0; i < this.RANKS.length; i++) if (r >= this.RANKS[i].at) k = i; return k; },
+  rankFor(r) { return this.RANKS.find(x => x.at >= r) || this.RANKS[this.RANKS.length - 1]; },
+  /* promoted: Earth says so on the radio (checked where the rating grows, as the citations are) */
+  promote() { const S = this.S, k = this.rank(); if (S.rk == null) S.rk = k; if (k > S.rk) { S.rk = k; this.radio('EARTH COMMAND', `By order of the command: Task Force 7 is now commanded by a ${this.RANKS[k].name.toLowerCase()}. Congratulations.`); this.dirty = 1; } },
   /* **what one ship is given at a yard** (the user, 2026-12-15: no marks — "the general improvement goes to modules of its own"): three steps each. The drive's step is for the
      whole group (a little: the user — felt at once, not only when every ship has it); so is the armour's, the hulls being one number. */
-  UPS: { battery: { name: 'Main battery', text: 'What is built into her hull — the railgun, the missile cells: a tenth more of her firepower a step.' }, drive: { name: 'Drive', text: 'One percent more thrust a step, for the whole group.' },
-    armour: { name: 'Armor', text: 'The hulls of the whole group wear one percent slower a step.' }, gear: { name: 'Working gear', text: '' } },
-  GEAR: { miner: 'A tenth more ore an hour a step.', tanker: 'Three percent less reaction mass for a flight a step.', tender: 'She mends the hulls a third faster a step.' },
+  UPS: { battery: { name: 'Main battery', text: 'her railgun and cells', step: 10, unit: '% dmg' }, drive: { name: 'Drive', step: 1, unit: '% thrust, whole group' },
+    armour: { name: 'Armor', step: -1, unit: '% hull wear, whole group' }, gear: { name: 'Working gear', text: '' } },
+  GEAR: { miner: [10, '% ore'], tanker: [-3, '% reaction mass'], tender: [33, '% repairs'] },
   FITCOST: 150,
   ship(key) { const C = this.CLASS[key] || { crew: 20 }; return { key, crew: C.crew, xp: 0, fit: [null, null, null], up: {} }; },
   /* a ship handed back to the command (the user, 2026-12-16: with no way to part with one, a full group could never take a new ship): at a
@@ -182,7 +191,7 @@ const SIM = {
   upCost(i, k) { const s = this.S.ships[i], C = this.CLASS[s.key] || {}; return Math.round((300 + 250 * (s.up[k] || 0)) * (1 + (C.fp || 1) * 0.5) / 50) * 50; },
   upgrade(i, k) { const S = this.S, s = S.ships[i]; if (!s || !this.atYard() || !this.ups(i).includes(k) || (s.up[k] || 0) >= 3 || S.budget < this.upCost(i, k)) return false; S.budget -= this.upCost(i, k); s.up[k] = (s.up[k] || 0) + 1; NAV.accel = this.ACC * this.thrust(); this.dirty = 1; return true; },
   /* why a class cannot be asked for now ('': it can) */
-  cannot(key) { const S = this.S, C = this.CLASS[key]; return !C || !C.cost ? 'not to be had' : !this.atYard() ? 'at a shipyard only' : S.ships.length + S.orders.length >= this.MAXSHIPS ? 'the group is full' : S.rating < C.rating ? `rating ${C.rating}` : S.budget < C.cost ? 'the budget' : ''; },
+  cannot(key) { const S = this.S, C = this.CLASS[key]; return !C || !C.cost ? 'not to be had' : !this.atYard() ? 'at a shipyard only' : S.ships.length + S.orders.length >= this.MAXSHIPS ? 'the group is full' : S.rating < C.rating ? `${this.rankFor(C.rating).name.toLowerCase()} and up` : S.budget < C.cost ? 'the budget' : ''; },
   order(key) { const S = this.S, C = this.CLASS[key]; if (this.cannot(key)) return false; S.budget -= C.cost; S.orders.push({ key, ready: this.date() + C.hours * 3.6e6 }); this.radio('EARTH COMMAND', `Your request is granted: a ${SHIPS[key].name.toLowerCase()}, ready in ${C.hours} hours. She joins you at a shipyard.`); return true; },
   build(k) { const S = this.S, M = this.MODS[k]; if (!M || S.mods[k] > 0 || S.budget < M.cost || this.count('flagship') < 1) return false; S.budget -= M.cost; S.mods[k] = 1e-4; this.note(`The flagship: work begins on the ${M.name.toLowerCase()}`); this.dirty = 1; return true; },
   /* crews lost with d points of the hulls: the ships hit are taken by chance */
@@ -212,7 +221,7 @@ const SIM = {
   AWARDS: { first: { name: 'First mission', text: 'One mission done.', col: ['#9c2a22', '#e8e8e8'], test: S => S.done >= 1 }, ten: { name: 'Ten missions', text: 'Ten missions done.', col: ['#e8e8e8', '#1d4a8c'], test: S => S.done >= 10 },
     fifty: { name: 'Fifty missions', text: 'Fifty missions done.', col: ['#d6a21e', '#1d4a8c'], test: S => S.done >= 50 }, base: { name: 'Base breaker', text: 'A raiders\' base destroyed.', col: ['#1a1c1f', '#9c2a22'], test: S => (S.tally.destroy || 0) >= 1 },
     bases: { name: 'Scourge of the raiders', text: 'Five bases destroyed.', col: ['#1a1c1f', '#d6a21e'], test: S => (S.tally.destroy || 0) >= 5 }, ambush: { name: 'Came through', text: 'Ambushed on a flight, and came through.', col: ['#9c2a22', '#d6a21e'], test: S => (S.tally.ambush || 0) >= 1 },
-    rating: { name: 'In good standing', text: 'A rating of 20.', col: ['#1d4a8c', '#d6a21e'], test: S => S.rating >= 20 }, ore: { name: 'Ore run', text: 'Five ore deliveries.', col: ['#a8795a', '#e8e8e8'], test: S => (S.tally.deliver || 0) >= 5 },
+    rating: { name: 'In good standing', text: 'Promoted to captain.', col: ['#1d4a8c', '#d6a21e'], test: S => S.rating >= 20 }, ore: { name: 'Ore run', text: 'Five ore deliveries.', col: ['#a8795a', '#e8e8e8'], test: S => (S.tally.deliver || 0) >= 5 },
     guard: { name: 'Claim guard', text: 'The miners guarded three times.', col: ['#7b8068', '#d6a21e'], test: S => (S.tally.guard || 0) >= 3 }, convoy: { name: 'Lane keeper', text: 'Three convoys escorted.', col: ['#2f7d4a', '#e8e8e8'], test: S => (S.tally.convoy || 0) >= 3 },
     full: { name: 'Full strength', text: 'Ten ships in the group.', col: ['#d6a21e', '#1a1c1f'], test: S => S.ships.length >= 10 } },
   NAMES: { flag: ['Meridian', 'Equinox', 'Solstice', 'Zenith', 'Horizon', 'Perihelion'],
@@ -230,7 +239,7 @@ const SIM = {
   christen(s) { const S = this.S, used = new Set(S.ships.map(x => x.name)); if (!s.no) s.no = S.nextNo = (S.nextNo || 100) + 1; if (!s.name) s.name = this.names(s).find(n => !used.has(n)) || 'Hull ' + s.no; return s; },
   /* no keys in Wallpaper Engine: the next name of her kind not taken */
   rename(i) { const S = this.S, s = S.ships[i]; if (!s) return false; const L = this.names(s), used = new Set(S.ships.map(x => x.name)), at = L.indexOf(s.name); for (let k = 1; k <= L.length; k++) { const nm = L[(at + k) % L.length]; if (!used.has(nm)) { s.name = nm; this.dirty = 1; return true; } } return false; },
-  cite() { const S = this.S; for (const k in this.AWARDS) if (!S.awards[k] && this.AWARDS[k].test(S)) { S.awards[k] = Date.now(); const g = this.gives(k); this.radio('EARTH COMMAND', `Task Force 7 is cited: ${this.AWARDS[k].name}.${g ? ' Yours to paint: ' + g + '.' : ''}`); } },
+  cite() { const S = this.S; this.promote(); for (const k in this.AWARDS) if (!S.awards[k] && this.AWARDS[k].test(S)) { S.awards[k] = Date.now(); const g = this.gives(k); this.radio('EARTH COMMAND', `Task Force 7 is cited: ${this.AWARDS[k].name}.${g ? ' Yours to paint: ' + g + '.' : ''}`); } },
   skip() { const S = this.S, tr = NAV.trip, to = S.dest; if (!to) return false; for (const m of S.jobs) if (m.to === to) m.skip = true; if (tr && tr.to === to) NAV.ms = tr.t1; else NAV.ms += this.far(to).days * 864e5 + S.extra; S.extra = 0; jumpTo(to); this.arrive(); this.note('The flight was skipped: no grant for the distance'); return true; },
   /* h hours on station: what the place gives, what the missions here count */
   work(h) {
@@ -274,6 +283,7 @@ const SIM = {
     if (!S.ships) S.ships = (typeof GROUP !== 'undefined' ? GROUP : []).map(k => this.ship(k)); if (!S.orders) S.orders = []; if (!S.mods) S.mods = {};
     /* a save of the first design of stage 7 (guns or missiles for the whole ship, marks): read as the new one */
     for (const s of S.ships) { if (!s.fit) s.fit = s.arm === 'missiles' ? ['missiles', 'missiles', 'missiles'] : [null, null, null]; if (!s.up) s.up = s.lvl ? { battery: s.lvl } : {}; delete s.arm; delete s.lvl; }
+    if (S.rk == null) S.rk = this.rank(S.rating);   // the rank held: a promotion is what goes past it
     if (!S.paint) S.paint = { scheme: 'grey', camo: 'none', stripe: 'blue' }; if (!S.awards) S.awards = {}; for (const s of S.ships) this.christen(s);
     if (!(S.fp0 > 0)) S.fp0 = this.fp() || 1; if (!this.ACC) this.ACC = NAV.accel; NAV.accel = this.ACC * this.thrust();
     if (!(S.hull >= 0)) S.hull = 100; S.rate = this.RATES.includes(S.rate) ? S.rate : 1; if (S.trip === undefined) S.trip = null; NAV.rate = this.cine ? 0 : S.rate;

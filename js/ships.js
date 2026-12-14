@@ -149,6 +149,12 @@ function shipEnd(B, o) {
   const { P, U, mat, g } = B, turrets = [], dishes = [], lamps = [], plumes = [];
   for (const t of B.TUR) HULL.at(t.m, () => barbette(P, t.size));   // the mounts' barbettes are the hull's
   const hull = HULL.mesh(mat); hull.name = 'hull'; g.add(hull); RCS_NOW = null;
+  /* the missile cells' lids (the user, 2026-12-16: a launch from them, the lids opening): one instanced mesh, each lid hinged on its cell's edge */
+  const cells = o.lids === false ? [] : (B.cells || []).map(m => ({ m, a: 0, want: 0 })); let lids = null;   // lids: false — a station's or a platform's cells, which never fire a salvo: no lids of their own (their mouths baked shut)
+  if (cells.length) { HULL.open(12); HULL.box(0, 0.07, 1.3, 3.6, 0.14, 2.6, P.plate); for (const s of [-1, 1]) HULL.box(s * 1.68, 0.16, 1.3, 0.14, 0.04, 2.24, P.warn, HK.mark);
+    lids = new THREE.InstancedMesh(HULL.mesh(mat).geometry, mat, cells.length); lids.castShadow = lids.receiveShadow = true; lids.frustumCulled = false; lids.name = 'lids'; g.add(lids); }
+  const _lm = new THREE.Matrix4(), _lt = new THREE.Matrix4(), lidsAt = () => { if (!lids) return; cells.forEach((c, i) => lids.setMatrixAt(i, _lm.copy(c.m).multiply(_lt.makeTranslation(0, 0.2, -1.3)).multiply(_lt.makeRotationX(-c.a * 1.75)))); lids.instanceMatrix.needsUpdate = true; };
+  lidsAt();
   /* the weapons on the mounts: every weapon of a kind is one instanced mesh for its houses and one for its guns (a flagship
      has over thirty turrets: two draws a kind, not two a turret). `arm()` makes them from what the mounts carry now. */
   const parts = {}, armed = []; B.TUR.forEach((t, k) => turrets.push({ mount: t, a: 0, e: 0.15, ta: 0, te: 0.15, wait: k * 1.7 }));
@@ -181,7 +187,11 @@ function shipEnd(B, o) {
   const S = { key: B.key, name: B.name, group: g, U, len: hi - lo, cx: (hi + lo) / 2, rcs: B.rcs, R: Math.ceil(far * 1.04 + 1), mounts: B.TUR, turrets, dishes, lamps, plumes, plume: plumes[0], tris: Math.round(HULL.tris - B.tris0), meshes: 0, heat: 0.12, drive: 0 };
   g.traverse(n => { if (n.isMesh) S.meshes++; });
   /* dt seconds on; st: { drive 0…1, alert, T } */
+  S.cells = cells;
+  /* a cell's mouth and the way out of it (the ship's frame) */
+  S.cellAt = (i, p, n) => { const e = cells[i].m.elements; p.set(e[12] + e[4] * 1.2, e[13] + e[5] * 1.2, e[14] + e[6] * 1.2); n.set(e[4], e[5], e[6]).normalize(); return p; };
   S.tick = (dt, st) => {
+    if (cells.length) { let moved = false; for (const c of cells) if (c.a !== c.want) { c.a += clamp(c.want - c.a, -dt / 0.7, dt / 0.7); moved = true; } if (moved) lidsAt(); }
     S.drive += clamp((st.drive || 0) - S.drive, -dt / 1.2, dt / 0.5); S.heat += ((0.12 + 0.88 * S.drive) - S.heat) * Math.min(1, dt / (S.drive > S.heat ? 4 : 14));   // the nozzle lights at once, the radiators warm and cool slowly
     U.drive.value = S.drive; U.heat.value = S.heat; for (const p of plumes) p.visible = S.drive > 0.003;
     for (const t of turrets) {   // at rest a slow sweep of the sky now and then; never a jump. A larger weapon turns slower
@@ -211,7 +221,7 @@ function shipEnd(B, o) {
   S.roleOf = gi => { const c = {}; let best = null; for (const i of S.groups[gi] || []) { const r = WEAPONS[B.TUR[i].kind].role; c[r] = (c[r] || 0) + 1; if (!best || c[r] > c[best]) best = r; } return best; };
   /* everything of the ship let go (the weapons' parts not in use too) */
   S.dispose = () => { const mats = new Set(), geos = new Set(); g.traverse(n => { if (n.geometry && !n.isSprite) geos.add(n.geometry); if (n.material) mats.add(n.material); }); for (const k in parts) { geos.add(parts[k].house); geos.add(parts[k].gun); }
-    for (const a of armed) { a.house.dispose(); a.gun.dispose(); } geos.forEach(x => x.dispose()); mats.forEach(x => { if (!x.userData.keep) x.dispose(); }); if (g.parent) g.parent.remove(g); };   // keep: a material shared by more than this (the rocks': js/sets.js)
+    for (const a of armed) { a.house.dispose(); a.gun.dispose(); } if (lids) lids.dispose(); geos.forEach(x => x.dispose()); mats.forEach(x => { if (!x.userData.keep) x.dispose(); }); if (g.parent) g.parent.remove(g); };   // keep: a material shared by more than this (the rocks': js/sets.js)
   return S;
 }
 
@@ -235,7 +245,7 @@ function secRailgun(B, x0, L, y, tip, nCap, up) {
   });
 }
 /* torpedo cells: hatches in rows on the given flats */
-function secCells(B, H, flats, x0, n, rows, step) { for (const i of flats) for (let r = 0; r < rows; r++) for (let k = 0; k < n; k++) H.on(x0 + k * (step || 4.4), i, () => HULL.at(HULL.m4(0, 0, (r - (rows - 1) / 2) * 3.2), () => hatch(B.P, 3.6, 2.6))); }
+function secCells(B, H, flats, x0, n, rows, step) { for (const i of flats) for (let r = 0; r < rows; r++) for (let k = 0; k < n; k++) H.on(x0 + k * (step || 4.4), i, () => HULL.at(HULL.m4(0, 0, (r - (rows - 1) / 2) * 3.2), () => { hatch(B.P, 3.6, 2.6); HULL.box(0, 0.185, 0, 3.2, 0.02, 2.2, B.P.dark, HK.dark); (B.cells || (B.cells = [])).push(HULL.T.clone()); })); }   // the cell's mouth dark under its lid (shipEnd: the lids, which open for a launch)
 /* viewports: lit slits of the decks behind them */
 function secPorts(B, H, flats, x0, n, rows, step) { for (const i of flats) for (let k = 0; k < n; k++) for (let r = 0; r < rows; r++) H.on(x0 + k * (step || 3.3), i, () => HULL.box(0, 0.03, (r - 0.5) * 2.6 + 1.2, 0.9, 0.06, 0.32, B.P.lamp, HK.glow)); }
 /* an airlock with its lamp, a service hatch */
@@ -617,7 +627,7 @@ function buildFlagship(pal) {
   const H = secCitadel(B, [{ x: 186, ry: 15, rz: 19 }, { x: 197, ry: 18, rz: 23 }, { x: 238, ry: 18, rz: 23 }, { x: 254, ry: 12.5, rz: 16.5 }, { x: 265, ry: 6.5, rz: 8.8 }, { x: 272, ry: 3.4, rz: 4.8 }]);
   secBow(B, 272, 1.3); secBands(B, H, [[246, 4.2, P.accent], [240.8, 1, P.accent], [251.2, 1, P.accent], [196, 0.7, P.warn]]);
   secRailgun(B, 190, 56, 18, 272, 9, 1);
-  secCells(B, H, [0, 6], 204, 6, 2); secPorts(B, H, [1, 5], 202, 10, 2); secPorts(B, H, [2, 4], 204, 9, 2); secHatches(B, H, [1, 5], 245, 236);
+  secCells(B, H, [0, 6], 200.5, 4, 2, 4.0); secPorts(B, H, [1, 5], 202, 10, 2); secPorts(B, H, [2, 4], 204, 9, 2); secHatches(B, H, [1, 5], 245, 236);   // (the cells in four columns, clear of the guns at 218: the user saw one stand on a hatch)
   H.on(224, 3, () => HULL.at(HULL.sc(0, 0, 0, 1.6), () => gondola(P))); H.on(206, 3, () => dockCollar(P, 1.2));
   secOddPlates(B, H, 200, 7, 5.6);
   for (const i of [0, 2, 4, 6]) { H.on(259, i, () => rcsBlock(P)); H.on(191.5, i, () => rcsBlock(P)); }

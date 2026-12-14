@@ -28,7 +28,10 @@ test('the demo beat of the browser\'s settings arms the guns as Wallpaper Engine
 });
 
 test.describe('a telephone held upright', () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 });
+  test('the low preset, drawn at twice the pixels of the page: a telephone screen is dense', async ({ wp }) => {
+    await wp.boot({ query: '?sim=1', we: false }); expect(await wp.run(() => [CFG.phone, CFG.low, renderer.getPixelRatio()])).toEqual([true, true, 2]);
+  });
   test('the board scrolls under a finger', async ({ wp }) => {
     await wp.boot({ query: '?sim=1&cfg=1', we: false });
     const box = await wp.run(() => { document.querySelector('#tabs button[data-tab="places"]').click(); UI.draw(); const B = document.getElementById('board'), r = B.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.7, long: B.scrollHeight - B.clientHeight, top: B.scrollTop }; });

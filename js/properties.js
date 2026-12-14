@@ -136,7 +136,7 @@ const WE_PROPERTIES = {
     "value": "neptune"
    },
    {
-    "label": "Fleet yard",
+    "label": "Aldine Yard",
     "value": "yard"
    },
    {
@@ -144,11 +144,11 @@ const WE_PROPERTIES = {
     "value": "belt"
    },
    {
-    "label": "Works at Ceres",
+    "label": "Occator Works",
     "value": "works"
    },
    {
-    "label": "Covenant hold",
+    "label": "Ninth Hold",
     "value": "hold"
    },
    {
@@ -156,23 +156,23 @@ const WE_PROPERTIES = {
     "value": "den"
    },
    {
-    "label": "Free port, Moon",
+    "label": "Grimaldi Port",
     "value": "port"
    },
    {
-    "label": "Concord ring",
+    "label": "Concord Ring",
     "value": "ring"
    },
    {
-    "label": "Fleet anchorage",
+    "label": "Caldera Anchorage",
     "value": "anchorage"
    },
    {
-    "label": "Covenant vigil",
+    "label": "Dawn Vigil",
     "value": "vigil"
    },
    {
-    "label": "Depot at Europa",
+    "label": "Thera Depot",
     "value": "depot"
    },
    {
@@ -180,11 +180,11 @@ const WE_PROPERTIES = {
     "value": "watch"
    },
    {
-    "label": "Outpost, Uranus",
+    "label": "Halcyon Outpost",
     "value": "outpost"
    },
    {
-    "label": "Relay, Neptune",
+    "label": "Proteus Relay",
     "value": "relay"
    },
    {
@@ -275,5 +275,11 @@ const WE_PROPERTIES = {
   "min": 30,
   "max": 300,
   "step": 10
+ },
+ "markers": {
+  "order": 9,
+  "text": "Enemy markers",
+  "type": "bool",
+  "value": true
  }
 };

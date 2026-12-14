@@ -155,7 +155,7 @@ test('a rich claim: raiders about — twice the ore an hour, munitions spent whi
     jumpTo(m.to); S.loc = m.to; const L = LOCATIONS[m.to]; L.rich = 1000; S.ammo = 100; S.ore = 0; SIM.work(5); out.ore = S.ore; out.ammo = S.ammo; out.got = m.got; UI.draw(); out.doing = UI.doing();
     S.ammo = 0; S.ore = 0; SIM.work(5); out.dry = S.ore; out.gotDry = m.got; out.doingDry = UI.doing(); out.opDry = WORK.opAt(m.to); S.ammo = 50; const b0 = S.budget, st = S.standing.consortium; SIM.work(6); out.done = !S.jobs.includes(m); out.paid = S.budget - b0 > 0; out.st = S.standing.consortium - st;
     out.plain = Object.values(S.places).filter(p => p.set === 'rocks' && !p.raid).length; return out; });
-  expect(r.known.length, 'one is always to be had').toBeGreaterThanOrEqual(1); expect(r.known[0]).toEqual([true, true, 'rocks']); expect(r.type).toBe('Guard the miners'); expect(r.sort).toBe('contested'); expect(r.tag).toBe('RICH CLAIM · RAIDERS');
+  expect(r.known.length, 'one is always to be had').toBeGreaterThanOrEqual(1); expect(r.known[0]).toEqual([true, true, 'rocks']); expect(r.type).toBe('Guard the miners'); expect(r.sort).toBe('contested'); expect(r.tag).toBe('MINING · RAIDERS');
   expect(r.ore, 'forty tons an hour: the holds are full').toBeCloseTo(200, 5); expect(r.ammo).toBeCloseTo(100 - 5 * 1.5 - 5 * 1.5, 5); expect(r.got).toBe(5); expect(r.doing).toContain('UNDER GUARD');
   expect(r.dry, 'no munitions, no mining').toBe(0); expect(r.gotDry).toBe(5); expect(r.doingDry).toContain('OUT OF MUNITIONS'); expect(r.opDry).toBe('idle'); expect(r.done).toBe(true); expect(r.paid).toBe(true); expect(r.st).toBe(3); expect(r.plain, 'plain claims are still found').toBeGreaterThanOrEqual(2);
 });
@@ -224,4 +224,11 @@ test('a flight taken up after a reload: every ship already on her course and bur
   await wp.sim(0.5); const a = await look(); await wp.sim(5); const b = await look();
   expect(a.ph).toBe('burn1'); expect(a.err, 'on her course from the first frame').toBeLessThan(0.05); expect(a.spin).toBeLessThan(0.01); expect(a.work).toBe(0);
   expect(b.err).toBeLessThan(0.05); expect(b.drive, 'every drive lit').toBeGreaterThan(0.9);
+});
+
+/* the user, 2026-12-16: back while flying to Mars, the card said "Now at" the place left behind */
+test('the card of the time away says where the group is bound when it is on its way', async ({ wp }) => {
+  await wp.boot({ query: '?sim=1' });
+  const t = await wp.run(() => { const S = SIM.S; SIM.go('moon'); for (let i = 0; i < 20 * 600 && !NAV.trip; i++) step(0.05); SIM.summary = { hours: 2, at: S.loc, budget: 10, trips: 0, missions: 0, ore: 0 }; UI.draw(); return document.getElementById('away').textContent; });
+  expect(t).toContain('Now on the way to'); expect(t).not.toContain('Now at');
 });

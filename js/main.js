@@ -25,7 +25,7 @@ const TIME_SCALE = Math.max(1, Math.round(parseFloat(QS.get('ts') || '1')));
 const SAVED0 = !QS.has('group') && !QS.has('ship') && QS.get('sim') !== '0' && QS.get('probe') !== '1' && !QS.has('to') ? SAVE.read() : null;
 const GROUP = QS.get('probe') === '1' ? [] : SAVED0 && SAVED0.ships && SAVED0.ships.length && SAVED0.ships.every(s => SHIPS[s.key]) ? SAVED0.ships.map(s => s.key) : (QS.get('group') || QS.get('ship') || 'flagship,destroyer,frigate,frigate,corvette,tanker,miner').split(',').filter(k => SHIPS[k]);
 if (QS.has('tour')) NAV.tour = QS.get('tour') !== '0'; if (QS.has('stay')) NAV.stay = parseFloat(QS.get('stay')) || 150; if (QS.has('pace')) { NAV.pace = clamp(parseFloat(QS.get('pace')) || 1, 0.05, 4); SIM.cine = true; }
-if (QS.has('map')) CFG.map = QS.get('map') !== '0'; if (QS.has('ui')) CFG.ui = QS.get('ui') !== '0';
+if (QS.has('map')) CFG.map = QS.get('map') !== '0'; if (QS.has('marks')) CFG.marks = QS.get('marks') !== '0'; if (QS.has('ui')) CFG.ui = QS.get('ui') !== '0';
 SIM.on = QS.get('sim') !== '0' && QS.get('probe') !== '1' && !QS.has('to');   // the game (?sim=0: none — the group tours, or stays with ?tour=0)
 FLEET.force = QS.get('drive') === '1';
 
@@ -46,6 +46,7 @@ window.wallpaperPropertyListener = {
     if (has('xo') && SIM.S) { SIM.S.xo = !!p.xo.value; SIM.dirty = 1; } else if (has('xo')) CFG.xo = !!p.xo.value;
     if (has('interface')) CFG.ui = !!p.interface.value;
     if (has('routemap')) CFG.map = !!p.routemap.value;
+    if (has('markers')) CFG.marks = !!p.markers.value;
     if (has('bloom')) CFG.bloom = p.bloom.value && CFG.perf.bloom !== false;
     if (has('quality')) {   // the presets build the sky and the spheres: a change starts the page again (kept, since WE gives its properties once)
       const q = ['auto', 'low', 'high'].includes(p.quality.value) ? p.quality.value : 'auto'; let was = null;
@@ -79,7 +80,7 @@ function init() {
   if (QS.get('probe') === '1') { probe = buildProbe(); LOCAL.add(probe); }
   if (GROUP.length) {   // the Sun's shadow map: one for the scene, fitted every frame to what the camera's shot is of (updateLights)
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; sunLight.castShadow = true; sunLight.shadow.mapSize.set(CFG.low ? 2048 : 4096, CFG.low ? 2048 : 4096); sunLight.shadow.bias = -0.0004;
-    FLEET.init(GROUP); if (QS.get('boats') !== '0') { WORK.force = QS.get('scene'); WORK.init(); } BATTLE.force = QS.get('scene'); BATTLE.init(); GROW.init(); if (QS.has('demo')) AUD.demo = parseFloat(QS.get('demo')) || 124;
+    FLEET.init(GROUP); if (QS.get('boats') !== '0') { WORK.force = QS.get('scene'); WORK.init(); } BATTLE.force = QS.get('scene'); BATTLE.init(); MARKS.init(); GROW.init(); if (QS.has('demo')) AUD.demo = parseFloat(QS.get('demo')) || 124;
   }
   SETS.init(); NAV.init(CFG.loc, EPOCH0);
   SPACE.loadMaps().then(() => {
@@ -161,7 +162,7 @@ function frame(ms) {
   VSYNC.tick(ms); if (VSYNC.skip(ms)) return;
   const raw = (ms - lastMs) / 1000, el = clamp(raw, 0, 0.25), n = Math.max(1, Math.ceil(el / 0.05)), t0 = performance.now(); lastMs = ms;
   for (let i = 0; i < n * TIME_SCALE; i++) step(el / n);
-  const t1 = performance.now(); RES.tick(el); AUTOQ.tick(raw); renderFrame(); if (PERF.recs.length) PERF.sample(ms, t1 - t0, performance.now() - t1); GPU.read(ms);
+  const t1 = performance.now(); RES.tick(el); AUTOQ.tick(raw); MARKS.update(); renderFrame(); if (PERF.recs.length) PERF.sample(ms, t1 - t0, performance.now() - t1); GPU.read(ms);
 }
 function step(dt) {
   T += dt;

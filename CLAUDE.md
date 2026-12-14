@@ -18,7 +18,7 @@ are game objects drawn for the look.
 set the mood — no names, ships, factions, logos, slang or recognisable silhouettes. **Real planets and moons, yes**;
 every station, ship, faction and company is our own.
 
-Status: **stages 1–11 done, committed and pushed (2026-12-16). Stage 12 begun (see "Optimisation"): the UHD 770 measured, bugs fixed, a ship can be handed back — committed and pushed; the RTX 5080 and a telephone wait for the user's numbers.**
+Status: **stages 1–12 and 14 done, committed and pushed (2026-12-17; stage 12 closed by the user after a code review's fixes — the RTX 5080 was not measured). Next: 13 and 15.**
 
 ## Plan (stages) — keep this list, it is the source of truth
 **Stop rule: after each stage show the screenshots and STOP. Move to the next stage only when the user says so.**
@@ -52,11 +52,36 @@ is finished.
 10. **The app** (the user, 2026-12-14): the wallpaper installed and run as an application of its own (Pit Wall's way:
     a manifest and `sw.js`), outside Wallpaper Engine. — **done** (see "The app and the telephone"; the user: "yes, push").
 11. **An interface for a telephone**: the same game on a small upright screen under a finger. — **done** (see "The app and the telephone").
-12. **Optimisation**: frame times and memory on both PCs and on a telephone, after everything is in.
+12. **Optimisation**: frame times and memory on both PCs and on a telephone, after everything is in. — **done** (the user, 2026-12-17: the review's
+    fixes close it; see "Optimisation" and "A code review").
 13. **SKIP THE FLIGHT and the TIME switch hidden by default** (the user, 2026-12-15), with a setting to show them — in the
     page's own settings and as a Wallpaper Engine property.
 14. **A review of the interface's descriptions** (the user, 2026-12-15: "some seem too long and too detailed"): every
-    card's and row's text read again and cut to what is needed.
+    card's and row's text read again and cut to what is needed. — **the user's list done (2026-12-16), to close if the user is content**: the weapons'
+    roles on their buttons as stats (`+2% dmg`, `+5% dmg +ammo +wear`, `−3% dmg −wear`), the sentence under them gone; the systems and the
+    flagship's modules as a step's worth and what she has (`UPS.step / unit`, `GEAR` [step, unit]); CITATIONS: those awarded bright with
+    AWARDED, the rest dimmed; no "hours away" / "days away"; a flight's time says so ("flight 8 days" beside "8 h on station"); a rich
+    claim's tag MINING · RAIDERS; **the stations have names of their own** (the kind stays the tag): Aldine Yard, Caldera Anchorage, Concord
+    Ring, Grimaldi Port, Thera Depot, Occator Works, Ninth Hold, Dawn Vigil, Halcyon Outpost, Proteus Relay — the property "Start at" too;
+    no British spelling was found in what is shown; leaving UPGRADE / PAINT lets the picked ship go and the camera with her.
+    `tests/group.spec.js` "the interface, read again". (An INSPECTION is the hull adrift: the user is content with it.) — **done** (the user, 2026-12-17).
+16. **New kinds of mission** (the user, 2026-12-16; the user's three and seven of the list put to the user):
+    - **Escort traders**: at the meeting place (an orbit or a station) a convoy of large and small haulers; the group flies with them to
+      where they are bound (a trade station, a yard…); dangers on the way may come (raiders…) or not. The haulers fly in the formation.
+    - **Carry people** (a VIP, marines and so on): at a station, docking, boarding (the shuttles), off to another station.
+    - **Defend a friendly or our own station**: come, shoot down every enemy, done — not many of them (no ten-hour siege: it would look odd).
+    - **A distress call**: a ship in trouble, her crew's air for so many hours — a hard deadline; the shuttles take them off, then a station.
+    - **A tow**: a disabled hauler taken to a yard — the tugs' grapples on her, the group on a slow burn (little thrust).
+    - **An interception**: a raider ship on her way between two places, caught halfway, in open space — a fight under the burn.
+    - **Inspection on a lane**: stand on a trade lane and board the haulers that pass (a shuttle alongside); now and then contraband — she
+      runs or fires.
+    - **Inspection at a station** (the user, 2026-12-16): the same, but the haulers come in to a station and are boarded off its
+      approach before they dock (the group lies off the station); now and then contraband — she breaks away and runs, or fires.
+    - **Turn an asteroid aside**: a rock on its way to a station; drones fit thrusters to it, the mining ship cuts, and in the end it is
+      seen to leave its course.
+    - **Clear a field of debris or mines** round a station: the point defense shoots them one by one (a drill, but paid).
+    - **Evacuate a station**: an accident aboard; the shuttles — and escorts at the airlocks — take the people off in several runs; a
+      hard deadline.
 15. **The TIME setting made over** (the user, 2026-12-16): no more multipliers (×1 … ×1000) but words — Realistic, Fast and so on — and
     it no longer speeds what happens on the screen: it only shortens the flights and the missions (the hours of a flight and of the work
     at a place are fewer; the picture's own pace stays as it is). In the menu, the page's settings and the Wallpaper Engine property.
@@ -772,7 +797,63 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   the processor 0.5 ms of steps and 3.1 of drawing, 184 draw calls, 0.56 M triangles; **the anchorage, the heaviest place** — 30.0 fps, no
   hitches, **the card 8.0 ms a frame (p95 10) of 33**, 310 draw calls, 0.99 M triangles. The high preset at the anchorage: 45 fps, the card
   18 ms (p95 19), hitches — the high preset is not for this card, as `auto` decides.
-- Still to measure: the RTX 5080 (high, a steady 60) and a telephone (`?perf=60`, its numbers on the screen), in Wallpaper Engine itself.
+- **Measured on the user's telephone** (2026-12-16, `?perf=120&gputime=1` on the hosted page: Adreno 750, Chrome 158 for Android, WebGPU, the
+  low preset by `auto`, 360 × 702 css, device pixel ratio 3.5, on a burn from the yard): 30.1 fps steady, p95 33.3 ms, max 49.8, no hitches
+  of 3598; the processor 0.8 ms of steps and 9.8 of drawing; **the card 4.5 ms** (p95 5.7); 128 draw calls, 0.26 M triangles — drawn at
+  1.25, a third of the screen's pixels. So **on a telephone the low preset is drawn at 2** (`CFG.phone`: a coarse pointer and a small
+  screen); `RES` takes it down where one cannot keep up. To measure again at 2.
+- **A ship let go from the interface** (the user: after a ship picked for an upgrade the camera stayed on her once the menu was left — the
+  held shot ran its 40 s): letting go cues a new shot at once (js/ui.js). `tests/group.spec.js`.
+- Still to measure: the RTX 5080 (high, a steady 60), in Wallpaper Engine itself.
+
+### The fight seen better, and other fixes (the user, 2026-12-16)
+- **On-board cameras clear of the hull** (the user's screenshot: a camera inside the tanker's tanks): heights and offsets from her whole
+  extent, each view aimed at a point of her further along (she stands in the frame), tried twice as far out, kept only if the hull leaves
+  the view open (`CAM.clear`: no hull within 2 m, the middle of the frame and most of its upper rows free nearer than a quarter of her
+  length); none under her keel (her shadow side). Rays through the frame in `tests/fleet.spec.js` hold every class to it.
+- **A ship let go from the interface** cues a new shot at once (the held close shot ran on for its 40 s).
+- **The tactical plot** (`CHART.radar`): in a fight the route map is the group's own plot — its way up, rings at round ranges, ours as
+  arrows by their bows, the enemy red, the base a square, missiles, the drill's targets (no sweep line: the user).
+- **Markers on the enemy** (`MARKS`, js/battle.js; the property `markers`, on by default, `?marks=0`): brackets, the name and the range.
+- **The director in a fight** (`CAM.fight`): cuts in 14–24 s (the user, 2026-12-17: less quick, yet quicker than the 28–52 outside one; it was 7–17); a ship that fired these four seconds weighs three times, one that did not a
+  quarter; the enemy's ships are subjects; the kind `foe` — over a subject's shoulder at what she fights (`aimOf`); **gun cameras**
+  (`gunShot`, three cuts in ten): behind and above a mount that has just fired, along its line of fire, the great mounts likelier; on-board
+  shots rarer (8 %).
+- **Tracers with a body**: bright at the head, dying along the tail (the bolt material), never thinner than ~2 px nor shorter than a dash
+  however far the camera (`put(..., grow)`), a hot head on every shell and tracer; 900 instances.
+- **DOCKING** (`WORK.docking`): while the flagship comes in to a pier or the tanker alongside, before RESUPPLYING; the director shows the
+  flagship coming in six times in ten.
+- **Music on a flight** (the user: "I liked the ambush on a flight"): a drill or raiders shadowing the burn, even odds, **in bouts** of two or three
+  minutes with lulls of two to five between (`BATTLE.fl`, `flightDraw`; a bout of the eye's ambush ends with its skiffs; the game's own ambush is followed by a lull), for the eye only — nothing spent (the game's own ambushes stay as they were). Railgun ships never turn from a burn.
+- **The card of the time away** says "Now on the way to …" when the group is under way (it named the place left).
+- **The markers are a thin diamond** with a tick at its top and bottom points and a leader down to the name and the range (the user: the
+  corner brackets were another wallpaper's).
+- **Shots against the Sun** (the user's screenshot at the yard: every shot backlit): a far planet's disc with the Sun behind it (its night
+  side) is taken for the stars, a neighbour with the Sun behind it is no background, and straight into the Sun (a sunrise over the limb too)
+  is rarer (`sun` 0.9 / 0.4) — the lit test used to fail every try of such a kind and take the last. `tests/fleet.spec.js`: under 15 %
+  against the Sun and under 15 % into it, at the yard, over the Earth, at the Moon.
+- A base gets no diamond (plain enough to see): its name and range only.
+- **Ranks** (`SIM.RANKS`, `rank`, `rankFor`, `promote`; the user: the rating a number underneath, a rank in the interface, each with its
+  insignia, from an officer's): Lieutenant 0, Lieutenant Commander 4, Commander 10, Captain 20, Commodore 35, Rear Admiral 60, Vice Admiral
+  100, Admiral 160, Fleet Admiral 250 — the thresholds are the ratings the classes ask for (the miner's 6 became 4), so REQUEST says
+  "commander and up". The insignia (`UI.badge`): sleeve lace of our own — stripes, a thin one for a lieutenant commander, a broad one for
+  flag rank — and an orbit above them, inline SVG; on the books and on the MENU's RANK card (what the next asks). A promotion is told on the
+  radio (`S.rk`, the rank held). The citation for a rating of 20 reads "Promoted to captain".
+- **Missile cells that open** (the user: a turret stood on the flagship's cells; "a launch from the VLS with the hatches opening and the
+  missiles leaving, and a shot following a missile"): the flagship's cells are four columns now, clear of the guns at 218 (a test holds every
+  class: no mount within its barbette and 2 m of a cell). Each cell's place is kept (`B.cells`), its mouth dark, and **its lid an instance of
+  one mesh a ship** (`lids`, hinged on the cell's edge; `S.cells[i].want` opens it over 0.7 s; `S.cellAt`). **A salvo** (js/battle.js `sh.vls`):
+  two to four cells open, a missile leaves each in turn along the cell and turns on the target, the lids close; at a base, at a skiff of a
+  raid or an ambush (a ship without cells fires from her side as before). **The director**: now and then (`CAM.salvo`, 45 %) a shot from off
+  her side over her lit cells, the Sun behind the camera, never over a salvo or a missile already shown; 2.4 s in it cuts to **riding one of
+  the missiles** (`chase`: behind and above her, the way she goes ahead), away before she strikes (700 m: the flash would fill the frame).
+  `CAM.cue({ make })` is a shot made by whoever cued it.
+- **No code behind a line comment**: a guard in `tests/repo.spec.js` (the trap caught us five times) — it reads every line of js/.
+- The tactical plot has no sweep line (the user).
+- **A missile has a body** (the user: "just a beam"): 6.4 m, a nose, four fins, a band of her side's colour, in a hull material of its own
+  (`BATTLE.bodies`: ours and theirs, 20 each, the Sun lights them); the glow is her exhaust behind her — **a cold launch** from a cell (lit
+  0.45 s out), and never longer than the way she has come (it showed through small hulls).
+- Sheets `-g "fight "` (wide, foe, gun, raid, flight, salvo, chase), `-g board`, `-g "flagship cells"`.
 - **A flight taken up mid-burn** (a save, the page started anew; the user, 2026-12-16): `FLEET.snap` puts every ship on her course with her
   drive lit — she was turning from her orbit's pose, the small ones done in seconds and burning while the flagship still turned; and
   `WORK` calls everybody in at once on any move but a departure. `tests/sim.spec.js`.
@@ -783,6 +864,32 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   is let go there; those after her take the next places in the list and fly to their new slots (an errand that ends away from a slot that
   moved meanwhile flies on to it, no jump). `DECAL.mat` is kept (`userData.keep`): it is every ship's. `tests/group.spec.js`.
 - **The splash on a telephone** (the user: crooked): two lines, EARTH FLEET / TASK FORCE, the spacing balanced; `-g splash`.
+
+### A code review (2026-12-17; the user: "fix what you think right — it closes stage 12"), and the user's fight requests
+- Code that had gone behind line comments put back: the flagship's ports on faces 2 / 4 and her hatches at 245 / 236, `?aa=`. The guard in
+  `tests/repo.spec.js` now also sees a bare call and a guarded assignment after a `//`.
+- **The chart is the route map in a fight that is not a real one** (`BATTLE.real`: not a drill, not a bout for the eye on a flight).
+- **The bolts' order**: missiles' trails and the vents are drawn before the shots, so at the cap (900) it is the farthest tracers that go; a
+  tracer's hot head is drawn only near enough for it to show; a missile's body has her own direction (`_bv`).
+- **`CAM.clear`** reads a thinned cloud of her hull (some 6000 points, kept on the ship: `CAM.cloud`) and stops once the answer is known; an
+  on-board shot tries its views one by one, the likelier first, till one is open (it tested all ten every cut: a frame lost).
+- **The markers** are placed once a frame, just before it is drawn (`MARKS.update` in `frame`, the camera's matrices brought up to date), and a
+  style is written only when it changed. Tests call `MARKS.update()` themselves (no frames in them).
+- **The `foe` shot** aims at a base's middle (not where the guns wander over it), turns to a new target smoothly (`s.fd`), and a base as the
+  subject looks at the nearest of ours (it looked at its own middle: the camera stood inside it).
+- A ship knocked out mid-salvo shuts her lids; over a Covenant settlement fought for the marker and the plot name it, not "raider base"
+  (`BATTLE.cov`); the insignia's lace is squeezed under its orbit for flag ranks; lids only on ships (`shipEnd({ lids: false })` for stations
+  and platforms), let go with her.
+- **A missile's blast** (the user: "an explosion on a hit"): `BATTLE.boom` — a white core, an orange ball gone in a second, glowing
+  fragments; smaller where one is shot down. 40 flashes in the pool.
+- **Riding a missile** (the user: the camera went through the raiders' station with her; and none under five seconds): `CAM.rideD` — to
+  700 m off her target and 450 m off a station's or base's hull; `rideT` from her drive (+90 m/s² to 460); under five seconds of riding, no
+  chase. Never over a ship the player chose or a shot cued meanwhile.
+- **Her exhaust bends with her** (the user: it did not curve in a hard turn): a point every 8 m of her flight, streaks from one to the next
+  back to 110 m, dimmer and thinner to the tail.
+- The skiffs at a rich claim pick their next place on their own side of the group (`WORK.offPath`): a way to the far side cut through it.
+  Boats on supply go on to an escort in turn, not by chance.
+- Sheets `-g "fight boom"`, `-g "ui desk rank"`.
 
 ## The route map (`js/chart.js`) — stage 3
 - A 2-D canvas in a corner (`#chart`; the property `routemap`, `?map=0`), drawn four times a second: looking down on
@@ -914,7 +1021,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=77`.
+  (WE's CEF caches aggressively). Current: `v=95`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

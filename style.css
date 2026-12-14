@@ -27,6 +27,19 @@ body.show #info { position: fixed; left: 14px; top: 12px; color: #9ec8f0; font: 
 @keyframes splashBlink { 50% { opacity: .35; } }
 @keyframes splashFailsafe { to { opacity: 0; visibility: hidden; } }
 
+/* the markers on what fights the group (js/battle.js MARKS): a thin diamond round it — its points just inside the box the ship fills — a tick at
+   each point, a leader down from the lowest to the name and the range (the user, 2026-12-16: not the corner brackets of another wallpaper) */
+#marks { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+#marks .mk { position: absolute; left: 0; top: 0; --c: #ff6a4a; }
+#marks .mk.tgt { --c: #ffb454; }
+#marks .mk i { position: absolute; inset: 14.6%; border: 1.5px solid var(--c); transform: rotate(45deg); opacity: .85; filter: drop-shadow(0 0 2px rgba(0,0,0,.9)); }
+#marks .mk i::before, #marks .mk i::after { content: ''; position: absolute; width: 5px; height: 5px; background: var(--c); }
+#marks .mk i::before { left: -3px; top: -3px; } #marks .mk i::after { right: -3px; bottom: -3px; }
+#marks .mk u { position: absolute; left: 50%; top: 100%; width: 1px; height: 10px; background: var(--c); opacity: .7; }
+#marks .mk b { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 12px; white-space: nowrap; color: var(--c); font: 10px/1.2 Consolas, 'Lucida Console', monospace; letter-spacing: .12em; font-weight: normal; text-shadow: 0 0 3px #000, 0 0 6px #000; }
+body.small #marks .mk b { font-size: 9px; }
+#marks .mk.base i, #marks .mk.base u { display: none; } #marks .mk.base b { top: 50%; margin-top: 0; }   /* a base is plain enough to see: its name and range only (the user) */
+
 /* the route map (js/chart.js): a corner of the screen, never in the way of a click */
 #chart { position: fixed; left: 26px; bottom: 26px; z-index: 5; pointer-events: none; }
 
@@ -34,6 +47,7 @@ body.show #info { position: fixed; left: 14px; top: 12px; color: #9ec8f0; font: 
 #ui { position: fixed; inset: 0; z-index: 6; pointer-events: none; color: #cfe2f4; font: 12px/1.45 Consolas, 'Lucida Console', 'Courier New', monospace; letter-spacing: .06em; transition: opacity 1.2s; }
 #ui.dim { opacity: .3; } #ui.gone { opacity: 0; } #ui.gone #side, #ui.gone #away { pointer-events: none; }
 #ui i { font-style: normal; color: #fff; } #ui i.low { color: #ffb454; }
+#ui .rank { display: inline-flex; align-items: center; gap: 7px; } #ui .rank .badge { display: block; height: 15px; width: auto; } .card .rank { margin: 3px 0 2px; } .card .rank .badge { height: 22px; }
 #hud { position: absolute; left: 26px; top: 20px; display: flex; gap: 22px; padding: 7px 14px; background: rgba(3,9,15,.66); border: 1px solid rgba(150,200,230,.28); }
 #side { position: absolute; right: 26px; top: 20px; width: 344px; display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
 #job, .card, #boardhead, #log, #away { background: rgba(3,9,15,.72); border: 1px solid rgba(150,200,230,.28); padding: 8px 12px; }
@@ -57,7 +71,9 @@ body.show #info { position: fixed; left: 14px; top: 12px; color: #9ec8f0; font: 
 #board .row .two { grid-row: 1 / span 2; grid-column: 2; display: flex; gap: 3px; } #board .row .two button { grid-row: auto; grid-column: auto; padding: .3em .5em; } #log p b { color: #ffb454; font-weight: normal; }
 #board .row.wide b, #board .row.wide small { grid-column: 1 / -1; } #board .row.wide .two { grid-column: 1 / -1; grid-row: 3; margin: 3px 0 2px; } #board .row.wide .two button { flex: 1; }
 #board .subs { display: flex; gap: 4px; margin: 0 0 5px; } #board .subs button { flex: 1; padding: .4em .6em; } #board .row b i { font-style: normal; color: #ffb454; letter-spacing: .12em; margin-left: 6px; }
-#board .row .two.many { flex-wrap: wrap; } #board .row.wide .two.many button { flex: 1 0 30%; }
+#board .row .two.many { flex-wrap: wrap; }
+#board .row .two button small { display: block; font-size: 9px; letter-spacing: .02em; opacity: .75; margin-top: 1px; white-space: nowrap; }
+#board .row.cite.not { opacity: .5; } #board .row.cite.won b i { color: #ffb454; letter-spacing: .14em; margin-left: 8px; font-size: 10px; } #board .row.wide .two.many button { flex: 1 0 30%; }
 
 #board .row .two button { white-space: nowrap; } #job em, #job span { overflow-wrap: anywhere; }
 

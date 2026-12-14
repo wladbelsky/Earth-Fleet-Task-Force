@@ -33,6 +33,8 @@ const WORK = {
   craft: [], guests: [], drifter: null, root: null, rootLoc: null, seq: -1, A: 2.0, T: 0, launches: 0, errands: 0, force: null, jets: null, cap: 0, nextDock: 50, flagDock: 35, flag: null, minerRock: null, op: null,
   NOZ: [[1.45, 0.5, 0, 1, 0, 0], [-1.45, 0.5, 0, -1, 0, 0], [0, 0.5, 1.45, 0, 0, 1], [0, 0.5, -1.45, 0, 0, -1], [0, 1.6, 0, 0, 1, 0]],
   /* the hull's mesh of a built ship, and how far it reaches where: z and y of every vertex with x in [x0, x1] and |y| under ymax */
+  /* the flagship coming in to the station's pier, or the tanker coming alongside, not there yet: the interface says DOCKING (the user, 2026-12-16) */
+  docking() { for (const sh of FLEET.ships) { const W = sh.work; if (W && !W.docked && !W.called && W.moves.concat(W.m || []).some(m => m.dockAt)) return true; } return false; },
   span(S, x0, x1, ymax) {
     let m = null; for (const o of S.group.children) if (o.isMesh && !o.isInstancedMesh && o.geometry && o.geometry.attributes.position && (!m || o.geometry.attributes.position.count > m.geometry.attributes.position.count)) m = o;
     const out = { z0: 0, z1: 0, y0: 0, y1: 0, n: 0 }; if (!m) return out; const a = m.geometry.attributes.position.array;
@@ -85,6 +87,8 @@ const WORK = {
   rocks() { const f = SETS.loc === NAV.loc && SETS.fields && SETS.fields[0]; return f && f.list.length ? f.list : null; },
   rock(it, off) { const L = this.rocks(); if (!L) return null; it = it || L[Math.floor(Math.random() * L.length)]; const d = it.p.clone().negate().normalize(); return { p: it.p.clone().addScaledVector(d, Math.max(it.s.x, it.s.y, it.s.z) + (off || 22)), n: d, rock: it }; },
   picket() { const z = Math.random() * 2 - 1, a = Math.random() * TAU, s = Math.sqrt(1 - z * z), d = new V3(s * Math.cos(a), z * 0.6, s * Math.sin(a)).normalize(); return { p: d.clone().multiplyScalar(FLEET.R + 500 + Math.random() * 700), n: d.clone().negate() }; },
+  /* how near the group's middle the straight way from a to b comes */
+  offPath(a, b) { const d = _wo.subVectors(b, a), L2 = d.lengthSq(), t = L2 > 0 ? clamp(-a.dot(d) / L2, 0, 1) : 0; return _wo.multiplyScalar(t).add(a).length(); },
   prowl() { const p = this.picket(), pass = typeof BATTLE !== 'undefined' && BATTLE.on && Math.random() < 0.5; p.p.setLength(pass ? FLEET.R * 0.5 + 250 + Math.random() * 350 : FLEET.R + 1100 + Math.random() * 1100); return p; },   // in a fight: a pass close by, every other time   // where a raider hangs about: well off the group
   /* above the mining ship where she lies at her rock; beside the hull adrift */
   miner() { const sh = FLEET.ships.find(s => s.key === 'miner' && s.work && s.work.stage === 'hold'); return sh ? { p: sh.slot.clone().add(_wa.set(0, 46, 0)), n: new V3(0, 1, 0) } : null; },
@@ -102,7 +106,7 @@ const WORK = {
     const k = c.key, st = (s, hold, o) => s && Object.assign(s, { hold }, o), R = (a, b) => a + Math.random() * (b - a); let stops = null;
     if (this.drifter && k === 'shuttle' && Math.random() < 0.8) stops = [st(this.wreck(), R(40, 70))];   // across to the hull adrift
     else if (op === 'mine') stops = k === 'drone' ? [st(this.rock(Math.random() < 0.6 ? this.minerRock : null), R(40, 85), { cut: true }), Math.random() < 0.6 && (st(this.miner(), R(8, 14)) || st(this.rock(), R(30, 60), { cut: true }))] : k === 'tug' ? [st(this.station(), R(12, 20), { load: true })] : Math.random() < 0.35 ? [st(this.station(), R(25, 40))] : null;
-    else if (op === 'supply') stops = k === 'tug' ? [st(this.station(), R(12, 20), { load: true }), Math.random() < 0.5 && st(this.anyShip(), R(10, 16), { load: false })] : k === 'shuttle' ? [st(this.station(), R(20, 35)), Math.random() < 0.6 && st(this.anyShip(), R(12, 20))] : null;
+    else if (op === 'supply') stops = k === 'tug' ? [st(this.station(), R(12, 20), { load: true }), (this.alt = (this.alt || 0) + 1) % 2 === 0 && st(this.anyShip(), R(10, 16), { load: false })] : k === 'shuttle' ? [st(this.station(), R(20, 35)), (this.alt = (this.alt || 0) + 1) % 5 < 3 && st(this.anyShip(), R(12, 20))] : null;   // every other tug and three shuttles in five on to an escort (in turn, not by chance: a round could send none)
     else if (op !== 'strike') stops = k === 'shuttle' && Math.random() < 0.5 ? [st(this.anyShip(), R(12, 20)), st(this.anyShip(), R(12, 20))] : k === 'drone' && Math.random() < 0.5 ? [st(this.picket(), R(10, 25))] : null;
     stops = stops && stops.filter(Boolean); if (!stops || !stops.length) { c.wait = R(25, 70); return null; }
     stops.push(this.home(c)); return stops;
@@ -147,13 +151,13 @@ const WORK = {
     if (op === 'mine' && miner && free(miner) && L) { const it = L.reduce((b, r) => r.p.distanceTo(miner.slot) < b.p.distanceTo(miner.slot) ? r : b), at = this.rock(it, miner.S.len / 2 + 70); this.minerRock = it;
       this.send(miner, [{ to: at.p, a: 0.4, face: at.n.clone().negate(), hold: 60, until: () => this.op === 'mine' }, back(miner)]); }
     const tanker = FLEET.ships.find(sh => sh.key === 'tanker'), sit = SETS.loc === NAV.loc && SETS.list[0], pr = sit && sit.S && sit.S.pier, st = op === 'supply' && this.station(90, pr && sit.box && pr.x < (sit.box.min.x + sit.box.max.x) / 2 ? 0.85 : 0.15);   // at the end of the station the pier is not at
-    if (st && tanker && free(tanker)) { const t0 = this.T; this.send(tanker, [{ to: st.p, a: 0.4, hold: 150 + Math.random() * 120, until: () => this.op === 'supply' && this.T - t0 < 900 }, back(tanker)]); }
+    if (st && tanker && free(tanker)) { const t0 = this.T; this.send(tanker, [{ to: st.p, a: 0.4, dockAt: true, hold: 150 + Math.random() * 120, until: () => this.op === 'supply' && this.T - t0 < 900 }, back(tanker)]); }
     /* **the flagship herself docks where the station has a pier for her** (js/stations.js `stPier`; the user, 2026-12-14): off the landing first, then sideways in on
        no drive until her two port gangways touch it — turned end for end if the landing is on her starboard hand; her boats go on from where she lies */
     const F = this.flag, it = SETS.loc === NAV.loc && SETS.list[0], pier = it && it.S && it.S.pier;
     if (op === 'supply' && pier && !F.work && F.slot.distanceToSquared(F.slot0) < 1 && !FLEET.ships.some(o => o.work && o.work.dock) && (this.flagDock -= dt) <= 0) { this.flagDock = 300 + Math.random() * 300;
       const s = it.p.z > 0 ? -1 : 1, h = s, at = new V3(it.p.x + pier.x - h * (73 - F.S.cx), it.p.y, it.p.z + s * (pier.reach + this.gangZ + 0.5)), off = at.clone().add(_wa.set(0, 0, s * 170)), face = h < 0 ? new V3(-1, 0, 0) : null, t0 = this.T;
-      this.send(F, [{ to: off, a: 0.3, hold: 3, face }, { to: at, a: 0.06, lateral: true, face, hold: 120, until: () => this.op === 'supply' && this.T - t0 < 1200 }, { to: off.clone(), a: 0.06, lateral: true, face, hold: 2, ret: true }, { to: F.slot0.clone(), a: 0.3, hold: 0, ret: true }]); F.work.berth = true; }
+      this.send(F, [{ to: off, a: 0.3, hold: 3, face }, { to: at, a: 0.06, lateral: true, face, hold: 120, dockAt: true, until: () => this.op === 'supply' && this.T - t0 < 1200 }, { to: off.clone(), a: 0.06, lateral: true, face, hold: 2, ret: true }, { to: F.slot0.clone(), a: 0.3, hold: 0, ret: true }]); F.work.berth = true; if (typeof CAM !== 'undefined' && CAM.shot && !CAM.hold && Math.random() < 0.6) CAM.cue({ ship: F, dur: 45 }); }   // the director shows her coming in, most times (the user, 2026-12-16)
     if (op && !F.work && (this.nextDock -= dt) <= 0) { this.nextDock = 240 + Math.random() * 300;   // an escort alongside the flagship's port gangways: off her beam, sideways in, a while there, out and back
       const C = FLEET.ships.filter(sh => free(sh) && ['corvette', 'frigate', 'destroyer'].includes(sh.key) && !FLEET.ships.some(o => o.work && o.work.dock)), sh = C[Math.floor(Math.random() * C.length)];
       if (sh) { const len = sh.S.len, mx = 100 - 0.3 * len, wd = x => { const s = this.span(sh.S, sh.S.cx + x - 5, sh.S.cx + x + 5, 7); return Math.max(s.z1, -s.z0); }, w = Math.max(wd(0.3 * len), wd(clamp(46 - mx, -len / 2, len / 2))), g = this.flag.S.group.position;
@@ -169,7 +173,7 @@ const WORK = {
     if (W.stage === 'turn') { W.tgt = this.tan(L, 0, W.tgt || new V3()); if (W.t > 1 && sh.err < 0.06 && sh.w.lengthSq() < 1e-4 || W.t > 90) { W.stage = 'go'; W.t = 0; } }
     else if (W.stage === 'go') { L.t = W.t; const u = this.uAt(L, this.dist(L)); this.bez(L, u, sh.slot);
       if (M.lateral) W.tgt = M.face || null; else { this.tan(L, u, W.tgt || (W.tgt = new V3())); if (W.t >= L.tm) W.tgt.negate(); W.drive = (W.t < L.tm || W.t > L.tm + L.c) && W.t < L.T - 0.5 ? 1 : 0; }
-      if (W.t >= L.T) { sh.slot.copy(M.to); W.stage = 'hold'; W.t = 0; W.tgt = M.face || null; } }
+      if (W.t >= L.T) { sh.slot.copy(M.to); W.stage = 'hold'; W.t = 0; W.tgt = M.face || null; if (M.dockAt) W.docked = true; } }
     else if (W.called || W.t > M.hold && !(M.until && M.until())) W.m = null;
   },
   /* ---- who else is there: the convoy's haulers, the hull adrift. In the place's own frame: they stay behind ---- */
@@ -227,7 +231,8 @@ const WORK = {
         if (L.t >= L.T) { c.pos.copy(L.p3); c.leg = null; c.from = L.to.n; if (L.to.home) { this.aboard(c); continue; } c.hold = L.to.hold; if (L.to.load != null) c.load = L.to.load; c.cut = L.to.cut ? L.to.rock : null; }
       } else if (c.cut) { _wq.setFromUnitVectors(_wX, _wa.subVectors(c.cut.p, c.pos).normalize()); c.q.rotateTowards(_wq, c.TURN * dt); if ((c.hold -= dt) <= 0) c.cut = null; }
       else if (c.guest && c.hold > 1e8) { if (c.face) _wq.copy(c.face); else _wq.identity(); c.q.rotateTowards(_wq, c.TURN * dt); }   // lying off the station, bows as the group's
-      else if (c.prowler && !c.stops.length && c.hold <= 0) { const p = this.prowl(); if (c.ally) p.p.setLength(FLEET.R + 250 + Math.random() * 450); c.stops.push(Object.assign(p, { hold: 4 + Math.random() * 22 })); }
+      else if (c.prowler && !c.stops.length && c.hold <= 0) { let p = null, best = -1; for (let k = 0; k < 8; k++) { const q = this.prowl(); if (c.ally) q.p.setLength(FLEET.R + 250 + Math.random() * 450); const off = this.offPath(c.pos, q.p); if (off > best) { best = off; p = q; } if (off > FLEET.R + 300 || typeof BATTLE !== 'undefined' && BATTLE.on) break; }   /* the next place to hang about on this side of the group: a way to the far side would cut through it (out of a fight; in one a pass close by is meant) */
+        c.stops.push(Object.assign(p, { hold: 4 + Math.random() * 22 })); }
       else if ((c.hold -= dt) <= 0 && c.stops.length) { c.cut = null; this.fly(c, c.stops.shift(), c.A, c.from); }
       const g = c.S.group; g.quaternion.copy(c.q); g.position.set(-c.S.cx, 0, 0).applyQuaternion(c.q).add(c.pos);
       c.drive = lit; c.S.tick(dt, { drive: lit, alert: !!c.prowler && typeof BATTLE !== 'undefined' && BATTLE.on, T }); if (c.pod) c.pod.visible = c.load;
@@ -252,4 +257,4 @@ const WORK = {
     return out;
   }
 };
-const _wa = new V3(), _wb = new V3(), _wq = new THREE.Quaternion(), _wX = new V3(1, 0, 0), _wY = new V3(0, 1, 0), _w0 = new V3(), _wm = new THREE.Matrix4();
+const _wa = new V3(), _wb = new V3(), _wo = new V3(), _wq = new THREE.Quaternion(), _wX = new V3(1, 0, 0), _wY = new V3(0, 1, 0), _w0 = new V3(), _wm = new THREE.Matrix4();

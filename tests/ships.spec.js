@@ -107,3 +107,12 @@ test('mounts S, M and L take the weapons of their size; a refit changes what is 
   expect(r.inst[0]).toBe(6); expect(r.inst2[0]).toBe(6); expect(r.inst[1]).toBe(r.inst2[1]); expect(r.wrong).toBe(false); expect(r.heavy).toBe(true); expect(r.turrets).toBe(true);
   expect(r.grew, 'geometries after eight refits (the parts of a weapon are made once)').toBeLessThanOrEqual(6);
 });
+
+/* the user, 2026-12-16: a turret stood on a missile cell of the flagship */
+test('no mount stands on a missile cell, on any class', async ({ wp }) => {
+  await wp.boot({ page: 'showroom.html', query: '?s=frigate' });
+  const r = await wp.run(() => { const out = {}, p = new V3(); for (const k of Object.keys(SHIPS)) { const S = buildShip(k); out[k] = { cells: S.cells.length, bad: 0 };
+      for (const c of S.cells) { p.setFromMatrixPosition(c.m); for (const t of S.mounts) { const q = new V3().setFromMatrixPosition(t.m); if (q.distanceTo(p) < MOUNTS[t.size].r * t.k + 2.2) out[k].bad++; } } S.dispose(); } return out; });
+  expect(r.flagship.cells).toBeGreaterThan(0);
+  for (const k in r) expect(r[k].bad, k + ': mounts on cells').toBe(0);
+});
