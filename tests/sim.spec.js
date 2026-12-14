@@ -96,6 +96,7 @@ test('the interface: tabs; ACCEPT and GO; the skip is in the menu and only under
   expect(to.rows).toBeGreaterThan(6); expect(to.heads).toEqual(['NEAREST', 'LOCAL', 'DISTANT']);
   await wp.page.click(`#board .row button[data-go="${to.to}"]`); expect(await wp.run(() => SIM.S.dest)).toBe(to.to);
   await wp.page.click('#tabs button[data-tab="menu"]'); await wp.page.click('#board button[data-act="xo"]'); expect(await wp.run(() => SIM.S.xo)).toBe(true);
+  expect(await wp.run(() => !!document.querySelector('#board [data-act="skip"]')), 'SKIP hidden by default').toBe(false); await wp.run(() => { wallpaperPropertyListener.applyUserProperties({ timecontrols: { value: true } }); UI.key = ''; UI.draw(); });
   await wp.page.click('#board button[data-act="skip"]'); expect(await wp.run(() => ({ loc: SIM.S.loc, dest: SIM.S.dest, head: document.getElementById('job').textContent }))).toMatchObject({ loc: to.to, dest: null });
   expect(await wp.run(() => { wallpaperPropertyListener.applyUserProperties({ interface: { value: false }, xo: { value: false } }); return { shown: document.getElementById('ui').style.display, xo: SIM.S.xo }; })).toEqual({ shown: 'none', xo: false });
 });
@@ -121,28 +122,33 @@ test('shipyards only where the fleet holds the ground, supply commoner but not e
   expect(r.neptune.sup).toBe('outpost'); expect(r.earth.yardFar).toBe(true);
 });
 
-test('the clock is one to one by default: a flight is flown as the physics has it, the work on station takes its hours; the switch speeds both', async ({ wp }) => {
+test('the clock is one to one: a flight is flown as the physics has it, the work on station takes its hours; TIME shortens both (from the next flight), the date still runs with the clock; TIME and SKIP hidden unless asked for', async ({ wp }) => {
   await wp.boot({ query: '?sim=1&group=corvette' });
   const r = await wp.run(() => { const S = SIM.S, out = { rate: S.rate, nav: NAV.rate, cine: SIM.cine }; const k = SIM.spawn('rocks', true); jumpTo(k); S.loc = k; __t.sim(60); out.ore = S.ore; out.extra = S.extra; jumpTo('earth'); S.loc = 'earth';
-    const J = () => ({ id: 900 + S.jobs.length, type: 'patrol', to: 'moon', need: 500, got: 0, base: 100, far: 200, skip: false }); S.jobs.push(J()); SIM.go('moon'); SIM.away(30 * 3600); out.slow = [S.loc, S.jobs[0].k, SIM.pay(S.jobs[0])]; S.jobs = [J()]; jumpTo('earth'); S.loc = 'earth'; S.fuel = 100;
+    const J = to => ({ id: 900 + S.jobs.length, type: 'patrol', to, need: 500, got: 0, base: 100, far: 200, skip: false }); S.jobs.push(J('moon')); SIM.go('moon'); SIM.away(30 * 3600); out.slow = [S.loc, S.jobs[0].k, SIM.pay(S.jobs[0])]; S.jobs = [J('moon')]; jumpTo('earth'); S.loc = 'earth'; S.fuel = 100;
     out.go = SIM.go('moon'); for (let i = 0; i < 4000 && NAV.phase !== 'burn1'; i++) step(0.05); const t0 = NAV.trip.t0; __t.sim(200); out.t = (NAV.ms - t0) / 1000; out.x = NAV.x; out.want = 0.5 * NAV.accel * out.t * out.t / 1000; out.Tg = NAV.trip.Tg; out.trip = S.trip && S.trip.to;
-    UI.draw(); out.eta = document.getElementById('job').textContent; out.set = SIM.setRate(1000); out.bad = SIM.setRate(7); const x1 = NAV.x; step(0.05); out.jump = NAV.x - x1; __t.sim(5); out.t2 = (NAV.ms - t0) / 1000;
-    for (let i = 0; i < 20 * 200 && S.dest; i++) step(0.05); out.loc = S.loc; out.total = (NAV.ms - t0) / 3600000; out.tripEnd = S.trip; out.k = S.jobs[0].k; out.pay = SIM.pay(S.jobs[0]); UI.tab = 'menu'; UI.key = ''; UI.draw(); out.btn = [...document.querySelectorAll('#board [data-rate]')].map(b => b.textContent + (b.className === 'on' ? '*' : '')); return out; });
+    UI.draw(); out.eta = document.getElementById('job').textContent; out.set = SIM.setRate(1000); out.bad = SIM.setRate(7); const x1 = NAV.x, a1 = NAV.accel; step(0.05); out.jump = NAV.x - x1; out.kept = NAV.accel === a1; __t.sim(5); out.t2 = (NAV.ms - t0) / 1000;
+    SIM.skip(); step(0.05); out.boost = NAV.accel / a1; S.jobs = [J('earth')]; S.fuel = 100; out.go2 = SIM.go('earth'); const m0 = NAV.ms; let n = 0; for (; n < 20 * 600 && S.dest; n++) step(0.05);
+    out.real = n * 0.05; out.dated = (NAV.ms - m0) / 1000; out.loc = S.loc; out.k = S.jobs[0].k; out.pay = SIM.pay(S.jobs[0]);
+    UI.tab = 'menu'; UI.key = ''; UI.draw(); out.hidden = !document.querySelector('#board [data-rate]') && !document.querySelector('#board [data-act="skip"]');
+    CFG.timectl = true; UI.key = ''; UI.draw(); out.btn = [...document.querySelectorAll('#board [data-rate]')].map(b => b.textContent + (b.className === 'on' ? '*' : '')); CFG.timectl = false; out.work = SIM.RATES.map(r => { S.rate = r; return SIM.rate(); }); S.rate = 1000; return out; });
   expect(r.rate).toBe(1); expect(r.nav).toBe(1); expect(r.cine).toBe(false); expect(r.ore, 'a minute at rocks: a third of a ton').toBeCloseTo(1 / 3, 2); expect(r.extra).toBe(0);
   expect(r.go).toBe(true); expect(r.t, 'the date runs with the clock').toBeCloseTo(200, 0); expect(r.x).toBeCloseTo(r.want, 1); expect(r.Tg / 3600).toBeGreaterThan(4); expect(r.trip).toBe('moon'); expect(r.eta).toMatch(/arrives in \d+ h \d\d min/);
-  expect(r.set).toBe(true); expect(r.bad).toBe(false); expect(Math.abs(r.jump), 'no leap when the rate changes (a step at ×1000 is 50 s of flight: some 50 km at this speed)').toBeLessThan(80); expect(r.t2).toBeGreaterThan(200 + 4500); expect(r.t2).toBeLessThan(200 + 5600);
-  expect(r.loc).toBe('moon'); expect(r.total).toBeGreaterThan(4); expect(r.total).toBeLessThan(6.5); expect(r.tripEnd).toBe(null); expect(r.btn).toEqual(['×1', '×10', '×100', '×1000*']);
-  expect(r.slow, 'flown in real time: the whole grant').toEqual(['moon', 1, 300]); expect(r.k, 'sped up: that much less for the distance').toBeGreaterThan(0.003); expect(r.k).toBeLessThan(0.02); expect(r.pay).toBeGreaterThanOrEqual(101); expect(r.pay).toBeLessThan(105);
-  expect(await wp.run(() => { wallpaperPropertyListener.applyUserProperties({ timescale: { value: '10' } }); return [SIM.S.rate, NAV.rate]; })).toEqual([10, 10]);
+  expect(r.set).toBe(true); expect(r.bad).toBe(false); expect(r.kept, 'a flight under way keeps her TIME').toBe(true); expect(Math.abs(r.jump)).toBeLessThan(1); expect(r.t2).toBeGreaterThan(204); expect(r.t2).toBeLessThan(207);
+  expect(r.boost, 'the next flight a thousand times shorter: her drive as if a million times harder').toBeCloseTo(1e6, -2);
+  expect(r.go2).toBe(true); expect(r.loc).toBe('earth'); expect(r.real, 'the Moon to the Earth in minutes').toBeLessThan(240); expect(Math.abs(r.dated - r.real), 'and the date with the clock').toBeLessThan(2);
+  expect(r.slow, 'flown in real time: the whole grant').toEqual(['moon', 1, 300]); expect(r.k, 'shortened: that much less for the distance').toBeCloseTo(0.001, 4); expect(r.pay).toBe(100);
+  expect(r.hidden, 'TIME and SKIP hidden by default').toBe(true); expect(r.btn).toEqual(['REALISTIC', 'BRISK', 'FAST', 'VERY FAST*']); expect(r.work, 'the work at a place shortened less than a flight').toEqual([1, 3, 10, 30]);
+  expect(await wp.run(() => { wallpaperPropertyListener.applyUserProperties({ timescale: { value: '10' } }); return [SIM.S.rate, NAV.rate, NAV.boost]; })).toEqual([10, 1, 10]);
 });
 
 test('a flight saved on the way goes on: an hour away is an hour flown, a long time away ends it at its place', async ({ wp }) => {
   await wp.boot({ query: '?sim=1&group=corvette' });
-  const a = await wp.run(() => { const S = SIM.S; SIM.setRate(100); SIM.go('moon'); for (let i = 0; i < 4000 && NAV.phase !== 'burn1'; i++) step(0.05); __t.sim(30); SAVE.write(); const s = JSON.parse(localStorage.getItem('eftf.save')); s.rate = 1; s.seen = Date.now() - 3600e3; localStorage.setItem('eftf.save', JSON.stringify(s)); SAVE.off = true; return { x: NAV.x, t: (NAV.ms - NAV.trip.t0) / 1000, budget: S.budget }; });
+  const a = await wp.run(() => { const S = SIM.S; SIM.go('moon'); for (let i = 0; i < 4000 && NAV.phase !== 'burn1'; i++) step(0.05); __t.sim(30); SAVE.write(); const s = JSON.parse(localStorage.getItem('eftf.save')); s.rate = 1; s.seen = Date.now() - 3600e3; localStorage.setItem('eftf.save', JSON.stringify(s)); SAVE.off = true; return { x: NAV.x, t: (NAV.ms - NAV.trip.t0) / 1000, budget: S.budget }; });
   await wp.boot({ query: '?sim=1&group=corvette' });
   const b = await wp.run(() => { const S = SIM.S, out = { dest: S.dest, loc: S.loc, phase: NAV.phase, x: NAV.x, t: (NAV.ms - NAV.trip.t0) / 1000, sum: SIM.summary && { trips: SIM.summary.trips, h: SIM.summary.hours }, budget: S.budget, drive: FLEET.phase }; __t.sim(5); out.x2 = NAV.x; out.ok = Number.isFinite(NAV.at.pos[0]);
     SAVE.write(); const s = JSON.parse(localStorage.getItem('eftf.save')); s.seen = Date.now() - 40 * 3600e3; localStorage.setItem('eftf.save', JSON.stringify(s)); SAVE.off = true; return out; });
-  expect(a.t).toBeGreaterThan(2500); expect(b.dest).toBe('moon'); expect(b.loc).toBe('earth'); expect(b.phase).toBe('burn1'); expect(b.t, 'an hour more').toBeCloseTo(a.t + 3600, -2); expect(b.x).toBeGreaterThan(a.x * 3); expect(b.x2).toBeGreaterThan(b.x); expect(b.ok).toBe(true);
+  expect(a.t, 'the date with the clock').toBeCloseTo(30, 0); expect(b.dest).toBe('moon'); expect(b.loc).toBe('earth'); expect(b.phase).toBe('burn1'); expect(b.t, 'an hour more').toBeCloseTo(a.t + 3600, -2); expect(b.x).toBeGreaterThan(a.x * 3); expect(b.x2).toBeGreaterThan(b.x); expect(b.ok).toBe(true);
   expect(b.sum.trips).toBe(0); expect(b.sum.h).toBeCloseTo(1, 1); expect(b.budget - a.budget).toBeCloseTo(60, 0);
   await wp.boot({ query: '?sim=1&group=corvette' });
   const c = await wp.run(() => ({ dest: SIM.S.dest, loc: SIM.S.loc, nav: NAV.loc, phase: NAV.phase, trips: SIM.summary.trips, set: SETS.loc || NAV.loc }));

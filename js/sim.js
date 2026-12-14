@@ -55,16 +55,21 @@ const SIM = {
   fresh(seed) { return { v: this.V, seed: seed || (Date.now() >>> 0), n: 0, budget: 400, fuel: 100, ammo: 100, spares: 100, ore: 0, rating: 0, done: 0, standing: { consortium: 0, covenant: 0 }, xo: false, loc: null, dest: null, ms: 0, extra: 0, rate: 1, trip: null, next: null, hull: 100, seen: Date.now(), places: {}, offers: [], jobs: [], log: [], tally: {} }; },
   rnd() { const S = this.S; S.n = (S.n + 1) >>> 0; let s = (S.seed + Math.imul(S.n, 0x9E3779B1)) >>> 0; s = Math.imul(s ^ (s >>> 15), 1 | s); s = (s + Math.imul(s ^ (s >>> 7), 61 | s)) ^ s; return ((s ^ (s >>> 14)) >>> 0) / 4294967296; },   // the game's own stream: a save carries it on
   ri(a, b) { return a + Math.floor(this.rnd() * (b - a + 1)); }, pk(a) { return a[Math.floor(this.rnd() * a.length)]; },
-  /* **The game's time is real time by default** (the user, 2026-12-14: "one to one, perhaps with a multiplier switch"): `S.rate` game seconds
-     a real second, on a flight and on station alike (`RATES`, the MENU). `cine` (?pace=: the tests, the sheets): the first design's time-lapse —
-     a flight in minutes, `RATE` on station. */
-  RATES: [1, 10, 100, 1000], cine: false,
-  rate() { return this.cine ? this.RATE : this.S.rate || 1; },
-  setRate(r) { const S = this.S; if (!this.RATES.includes(r)) return false; S.rate = r; if (!this.cine) NAV.setRate(r); this.dirty = 1; return true; },
+  /* **The game's time is real time** (the user, 2026-12-14: "one to one"), and **TIME shortens, it does not speed** (the user, 2026-12-16: words, not
+     multipliers; what happens on the screen keeps its pace): `S.rate` is how many times shorter a flight and the work at a place are — the date
+     runs with the clock always; a flight is shorter as if her drive pushed `rate²` times harder (`drive`: fixed for a flight once begun — a change
+     counts from the next), the hours at a place go quicker, but less so (`WORKR`: 3, 10, 30). The map still tells her real drive (js/chart.js). `cine` (?pace=: the
+     tests, the sheets): the first design's time-lapse — a flight in minutes, `RATE` on station. */
+  RATES: [1, 10, 100, 1000], TIMES: { 1: 'Realistic', 10: 'Brisk', 100: 'Fast', 1000: 'Very fast' }, cine: false,
+  WORKR: { 1: 1, 10: 3, 100: 10, 1000: 30 },   // the work at a place is shortened less than a flight (the user, 2026-12-17)
+  rate() { return this.cine ? this.RATE : this.WORKR[this.S.rate] || 1; },   // how much quicker the hours at a place go (a flight's: `drive`)
+  setRate(r) { const S = this.S; if (!this.RATES.includes(r)) return false; S.rate = r; this.drive(); this.dirty = 1; return true; },
+  /* the group's drive as the navigator flies it: her own (the drives' upgrades), and TIME's shortening — that of the flight under way while there is one */
+  drive() { const S = this.S, b = this.cine ? 1 : S.dest && S.trip && S.trip.b || S.rate || 1; NAV.boost = b; NAV.accel = this.ACC * this.thrust() * b * b; },
   date() { return NAV.ms + (this.S ? this.S.extra : 0); },   // the game's date: the sky's, and the hours worked on station since the group came
   /* how far a place is from where the group is, AU, and the days the flight takes */
   far(to, from) { const ms = NAV.ms, d = vlen(vsub(SOL.orbit(to, ms).pos, SOL.orbit(from || this.S.loc || NAV.loc, ms).pos)); return { au: d / AU, days: 2 * Math.sqrt(d * 1000 / NAV.accel) / 86400 }; },
-  isLocal(to) { return to === this.S.loc || this.far(to).days < this.LOCAL_DAYS; },
+  isLocal(to) { return to === this.S.loc || this.far(to).days * (NAV.boost || 1) < this.LOCAL_DAYS; },   // by the flight as the physics has it, whatever TIME shortens it to (local offers, an ambush's odds)
   burn(au) { const S = this.S, k = S && S.mods ? (S.mods.tanks >= 1 ? 0.75 : 1) * (1 - 0.1 * Math.max(0, this.count('tanker') - 1)) * (1 - 0.03 * this.sum('gear', 'tanker')) : 1; return au <= 0 ? 0 : Math.round((3 + 5.5 * Math.log10(1 + au * 12)) * k); },   // reaction mass a transfer takes, % of the tanks
   can(to) { return this.S.fuel >= this.burn(this.far(to).au); },
   op(loc) { const L = LOCATIONS[loc]; return L && this.OPS[L.set] || 'idle'; },
@@ -119,8 +124,8 @@ const SIM = {
   accept(id) { const S = this.S, m = S.offers.find(o => o.id === id); if (!m || S.jobs.length >= this.JOBS) return false; S.offers = S.offers.filter(o => o !== m); delete m.until; S.jobs.push(m); this.note(`Accepted: ${this.TYPES[m.type].name}, ${LOCATIONS[m.to].name}`); this.fill(); this.dirty = 1; return true; },
   drop(id) { const S = this.S, n = S.jobs.length; S.jobs = S.jobs.filter(m => m.id !== id); this.dirty = 1; return S.jobs.length < n; },
   /* set out for a place (any place: no mission is needed) */
-  go(to) { const S = this.S; if (S.dest || !LOCATIONS[to] || to === S.loc || !this.can(to)) return false; S.fuel = Math.max(0, S.fuel - this.burn(this.far(to).au)); S.dest = to; S.trip = { from: S.loc, to, t0: NAV.ms + S.extra, T: this.far(to).days * 86400, w: 0, amb: this.rnd() < (this.isLocal(to) ? 0.1 : 0.35) ? 0.15 + 0.7 * this.rnd() : 0 }; this.leaving = { to, t: 0 }; this.note(`Under way for ${LOCATIONS[to].name}`); this.dirty = 1; if (typeof CAM !== 'undefined' && CAM.shot) CAM.cue(null); return true; },
-  arrive() { const S = this.S, tr = S.trip; if (tr && !this.cine && !tr.ret) { const k = clamp(tr.w / tr.T, 0, 1) > 0.97 ? 1 : clamp(tr.w / tr.T, 0, 1); for (const m of S.jobs) if (m.to === S.dest) m.k = Math.min(m.k == null ? 1 : m.k, k); }
+  go(to) { const S = this.S; if (S.dest || !LOCATIONS[to] || to === S.loc || !this.can(to)) return false; S.fuel = Math.max(0, S.fuel - this.burn(this.far(to).au)); S.dest = to; S.trip = { b: S.rate, from: S.loc, to, t0: NAV.ms + S.extra, T: this.far(to).days * 86400, w: 0, amb: this.rnd() < (this.isLocal(to) ? 0.1 : 0.35) ? 0.15 + 0.7 * this.rnd() : 0 }; this.leaving = { to, t: 0 }; this.note(`Under way for ${LOCATIONS[to].name}`); this.dirty = 1; if (typeof CAM !== 'undefined' && CAM.shot) CAM.cue(null); return true; },
+  arrive() { const S = this.S, tr = S.trip; if (tr && !this.cine && !tr.ret) { const k = (clamp(tr.w / tr.T, 0, 1) > 0.97 ? 1 : clamp(tr.w / tr.T, 0, 1)) / (tr.b || 1); for (const m of S.jobs) if (m.to === S.dest) m.k = Math.min(m.k == null ? 1 : m.k, k); }
     S.loc = S.dest; S.dest = null; S.trip = null; this.leaving = null; this.note(`On station: ${LOCATIONS[S.loc].name}`); this.fill(); this.dirty = 1;
     if (S.next) { const n = S.next; S.next = null; if (n !== S.loc && LOCATIONS[n]) this.go(n); } },   // a new course was given on the way: on from here
   /* skip the flight: the group is there — and every mission at that place loses the part of its grant that was for the distance */
@@ -171,7 +176,7 @@ const SIM = {
      shipyard, never the flagship; half her class's cost comes back to the budget, her crew goes with her */
   backOf(i) { const s = this.S.ships[i], C = s && this.CLASS[s.key]; return C && C.cost ? Math.round(C.cost * 0.5 / 5) * 5 : 0; },
   canRetire(i) { const s = this.S.ships[i]; return !!s && i > 0 && s.key !== 'flagship' && this.atYard(); },
-  retire(i) { const S = this.S, s = S.ships[i]; if (!this.canRetire(i)) return false; const back = this.backOf(i); S.ships.splice(i, 1); S.budget += back; NAV.accel = this.ACC * this.thrust();
+  retire(i) { const S = this.S, s = S.ships[i]; if (!this.canRetire(i)) return false; const back = this.backOf(i); S.ships.splice(i, 1); S.budget += back; this.drive();
     this.radio('FLEET YARD', `The ${SHIPS[s.key].name.toLowerCase()} ${s.name || ''} is handed back to the command, her crew with her. ${back} is returned to your budget.`.replace('  ', ' ')); this.dirty = 1; return back; },
   ups(i) { const s = this.S.ships[i], C = s && this.CLASS[s.key]; return !s ? [] : [C && C.fp ? 'battery' : null, 'drive', 'armour', this.GEAR[s.key] ? 'gear' : null].filter(Boolean); },
   /* the steps of an improvement over the whole group (or over the ships of one class) */
@@ -189,7 +194,7 @@ const SIM = {
   /* a group of her mounts (0 bow, 1 midships, 2 stern) to a role: guns, missiles, pd */
   refit(i, g, role) { const S = this.S, s = S.ships[i]; if (!s || !this.atYard() || S.budget < this.FITCOST || !(this.CLASS[s.key] || {}).fp || !['guns', 'missiles', 'pd'].includes(role) || !(g >= 0 && g < 3) || s.fit[g] === role) return false; S.budget -= this.FITCOST; s.fit[g] = role; this.dirty = 1; return true; },
   upCost(i, k) { const s = this.S.ships[i], C = this.CLASS[s.key] || {}; return Math.round((300 + 250 * (s.up[k] || 0)) * (1 + (C.fp || 1) * 0.5) / 50) * 50; },
-  upgrade(i, k) { const S = this.S, s = S.ships[i]; if (!s || !this.atYard() || !this.ups(i).includes(k) || (s.up[k] || 0) >= 3 || S.budget < this.upCost(i, k)) return false; S.budget -= this.upCost(i, k); s.up[k] = (s.up[k] || 0) + 1; NAV.accel = this.ACC * this.thrust(); this.dirty = 1; return true; },
+  upgrade(i, k) { const S = this.S, s = S.ships[i]; if (!s || !this.atYard() || !this.ups(i).includes(k) || (s.up[k] || 0) >= 3 || S.budget < this.upCost(i, k)) return false; S.budget -= this.upCost(i, k); s.up[k] = (s.up[k] || 0) + 1; this.drive(); this.dirty = 1; return true; },
   /* why a class cannot be asked for now ('': it can) */
   cannot(key) { const S = this.S, C = this.CLASS[key]; return !C || !C.cost ? 'not to be had' : !this.atYard() ? 'at a shipyard only' : S.ships.length + S.orders.length >= this.MAXSHIPS ? 'the group is full' : S.rating < C.rating ? `${this.rankFor(C.rating).name.toLowerCase()} and up` : S.budget < C.cost ? 'the budget' : ''; },
   order(key) { const S = this.S, C = this.CLASS[key]; if (this.cannot(key)) return false; S.budget -= C.cost; S.orders.push({ key, ready: this.date() + C.hours * 3.6e6 }); this.radio('EARTH COMMAND', `Your request is granted: a ${SHIPS[key].name.toLowerCase()}, ready in ${C.hours} hours. She joins you at a shipyard.`); return true; },
@@ -285,8 +290,8 @@ const SIM = {
     for (const s of S.ships) { if (!s.fit) s.fit = s.arm === 'missiles' ? ['missiles', 'missiles', 'missiles'] : [null, null, null]; if (!s.up) s.up = s.lvl ? { battery: s.lvl } : {}; delete s.arm; delete s.lvl; }
     if (S.rk == null) S.rk = this.rank(S.rating);   // the rank held: a promotion is what goes past it
     if (!S.paint) S.paint = { scheme: 'grey', camo: 'none', stripe: 'blue' }; if (!S.awards) S.awards = {}; for (const s of S.ships) this.christen(s);
-    if (!(S.fp0 > 0)) S.fp0 = this.fp() || 1; if (!this.ACC) this.ACC = NAV.accel; NAV.accel = this.ACC * this.thrust();
-    if (!(S.hull >= 0)) S.hull = 100; S.rate = this.RATES.includes(S.rate) ? S.rate : 1; if (S.trip === undefined) S.trip = null; NAV.rate = this.cine ? 0 : S.rate;
+    if (!(S.fp0 > 0)) S.fp0 = this.fp() || 1; if (!this.ACC) this.ACC = NAV.accel;
+    if (!(S.hull >= 0)) S.hull = 100; S.rate = this.RATES.includes(S.rate) ? S.rate : 1; if (S.trip === undefined) S.trip = null; NAV.rate = this.cine ? 0 : 1; this.drive();
     if (!LOCATIONS[S.loc]) S.loc = NAV.loc; if (S.ms > 0) NAV.ms = S.ms + S.extra; else S.ms = NAV.ms; S.extra = 0;
     const fly = !this.cine && S.dest && S.trip && LOCATIONS[S.dest] && LOCATIONS[S.trip.from];   // saved on the way: the flight goes on (the time-lapse: found at the place)
     if (fly) S.loc = S.trip.from; else { if (S.dest && LOCATIONS[S.dest]) S.loc = S.dest; S.dest = null; S.trip = null; }
@@ -307,10 +312,10 @@ const SIM = {
     for (let i = 0; i < 20000 && left > 0; i++) {
       if (S.dest) { const tr = S.trip;
         if (this.cine || !tr) { left -= Math.min(left, 200); NAV.ms += this.far(S.dest).days * 864e5; }
-        else { const rem = Math.max(0, tr.t0 + tr.T * 1000 - NAV.ms) / 1000, hit = () => { if (tr.amb && !tr.ret && (NAV.ms - tr.t0) / 1000 >= tr.amb * tr.T) { tr.amb = 0; this.ambush(false); } }; if (rem / R > left) { NAV.ms += left * R * 1000; tr.w += left; left = 0; hit(); break; } left -= rem / R; tr.w += rem / R; NAV.ms = Math.max(NAV.ms, tr.t0 + tr.T * 1000); hit(); }   // still on the way when the player is back: the flight goes on
+        else { const rem = Math.max(0, tr.t0 + tr.T * 1000 - NAV.ms) / 1000, hit = () => { if (tr.amb && !tr.ret && (NAV.ms - tr.t0) / 1000 >= tr.amb * tr.T) { tr.amb = 0; this.ambush(false); } }; if (rem > left) { NAV.ms += left * 1000; tr.w += left; left = 0; hit(); break; } left -= rem; tr.w += rem; NAV.ms = Math.max(NAV.ms, tr.t0 + tr.T * 1000); hit(); }   // still on the way when the player is back: the flight goes on
         this.arrive(); trips++; continue; }
       if (S.xo) { const a = this.act(); if (a === 'go' || a === 'accept') continue; if (!a) this.fill(now); }
-      const c = S.xo ? Math.min(left, 600) : left; this.work(c * R / 3600); NAV.ms += c * R * 1000; left -= c;
+      const c = S.xo ? Math.min(left, 600) : left; this.work(c * R / 3600); NAV.ms += c * (this.cine ? R : 1) * 1000; left -= c;
     }
     S.ms = NAV.ms; if (S.loc !== NAV.loc || NAV.phase !== 'orbit') jumpTo(S.loc); this.fill();
     return { hours: sec / 3600, capped: sec > this.AWAY_CAP, missions: S.done - d0, trips, budget: S.budget - b0, ore: S.ore - o0, at: S.loc };
@@ -322,8 +327,10 @@ const SIM = {
     /* leaving: first every ship that is away on an errand flies back to her place (js/work.js `callIn` — the user: not at once, not by magic; seven minutes at most); then, in the dark between two shots, the hours worked go onto the sky's date and the burn is planned */
     if (this.leaving && !this.leaving.gone && typeof WORK !== 'undefined' && WORK.busy() && (this.leaving.t += dt) < 420) { WORK.callIn(); this.leaving.form = true; }
     else if (this.leaving) { const g = this.leaving; if (g.form) { g.form = false; if (typeof CAM !== 'undefined' && CAM.shot) CAM.cue(null); } g.w = (g.w || 0) + dt; if (!g.gone && (g.w > 1.6 || typeof CAM !== 'undefined' && CAM.fade < 0.1)) { g.gone = true; NAV.ms += S.extra; S.extra = 0; if (typeof WORK !== 'undefined') WORK.recall(true, true); if (NAV.go(g.to)) S.trip = { from: S.loc, to: g.to, t0: NAV.trip.t0, T: (NAV.trip.t1 - NAV.trip.t0) / 1000, w: S.trip ? S.trip.w || 0 : 0, amb: S.trip ? S.trip.amb || 0 : 0 }; else jumpTo(g.to); } }   // the hours worked go onto the sky's date in the dark between two shots
+    if (!S.dest && !this.cine && NAV.boost !== (S.rate || 1)) this.drive();   // arrived: the TIME chosen meanwhile is the drive's now
+    if (S.dest && S.trip && S.trip.b == null) S.trip.b = NAV.boost || 1;   // (the trip as the burn was planned keeps the TIME it was planned at)
     if (S.dest) { if (S.trip && NAV.trip) S.trip.w = (S.trip.w || 0) + dt; if (this.leaving && this.leaving.gone && NAV.loc === S.dest && NAV.phase === 'orbit') this.arrive(); }
-    else { const R = this.rate(); this.work(dt * R / 3600); S.extra += dt * (R - 1) * 1000; if ((this.wait += dt) > 5) { this.wait = 0; this.fill(); } if (S.xo && (this.xoT += dt) > this.XO_WAIT) { this.xoT = 0; this.act(); } }
+    else { const R = this.rate(); this.work(dt * R / 3600); if (this.cine) S.extra += dt * (R - 1) * 1000; if ((this.wait += dt) > 5) { this.wait = 0; this.fill(); } if (S.xo && (this.xoT += dt) > this.XO_WAIT) { this.xoT = 0; this.act(); } }
     if (this.ambushT > 0) this.ambushT -= dt; { const tr = S.trip; if (S.dest && tr && tr.amb && !tr.ret && NAV.trip && (NAV.phase === 'burn1' || NAV.phase === 'burn2') && (NAV.ms - tr.t0) / 1000 >= tr.amb * tr.T) { tr.amb = 0; this.ambush(true); } }
     SAVE.tick(dt);
   }

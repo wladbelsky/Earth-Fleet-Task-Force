@@ -47,6 +47,7 @@ window.wallpaperPropertyListener = {
     if (has('interface')) CFG.ui = !!p.interface.value;
     if (has('routemap')) CFG.map = !!p.routemap.value;
     if (has('markers')) CFG.marks = !!p.markers.value;
+    if (has('timecontrols')) CFG.timectl = !!p.timecontrols.value;   // TIME and SKIP in the menu: hidden unless asked for (the user, 2026-12-15)
     if (has('bloom')) CFG.bloom = p.bloom.value && CFG.perf.bloom !== false;
     if (has('quality')) {   // the presets build the sky and the spheres: a change starts the page again (kept, since WE gives its properties once)
       const q = ['auto', 'low', 'high'].includes(p.quality.value) ? p.quality.value : 'auto'; let was = null;

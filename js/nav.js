@@ -28,6 +28,7 @@ const NAV = {
   ms: 0, loc: 'earth', phase: 'orbit', tp: 0, trip: null, at: null, x: 0, speed: 0,
   accel: 4.9,              // m/s²: half a g, held all the way (the user, 2026-12-15: "a little faster, still within reason — Saturn should not be 49 days"; it was 0.3). Saturn: twelve days, at most 1 % of light
   pace: 1,                 // the screen time of a transfer, × (?pace=0.3: the tests)
+  boost: 1,               // how many times shorter TIME makes a flight (js/sim.js `drive`: accel holds it squared); the map shows the drive without it
   rate: 0,                 // the game's seconds a real second on a flight (the game: 1 by default — the user, 2026-12-14: "one to one, perhaps with a switch"); 0: the tour's time-lapse, minutes on the screen
   tour: true, stay: 150, stayT: 0, next: null, seq: 0,   // stage 3: with no game yet the group goes from place to place by itself
   FLIP: 54,                // s on the screen the flip is given in the plan (the flagship turns end for end in about 45)

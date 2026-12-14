@@ -18,7 +18,7 @@ are game objects drawn for the look.
 set the mood — no names, ships, factions, logos, slang or recognisable silhouettes. **Real planets and moons, yes**;
 every station, ship, faction and company is our own.
 
-Status: **stages 1–12 and 14 done, committed and pushed (2026-12-17; stage 12 closed by the user after a code review's fixes — the RTX 5080 was not measured). Next: 13 and 15.**
+Status: **stages 1–12 and 14 done, committed and pushed (2026-12-17; stage 12 closed by the user after a code review's fixes — the RTX 5080 was not measured). Stages 13 and 15 done the same day (see "TIME made over"). Next: 16, on the user's word.**
 
 ## Plan (stages) — keep this list, it is the source of truth
 **Stop rule: after each stage show the screenshots and STOP. Move to the next stage only when the user says so.**
@@ -55,7 +55,7 @@ is finished.
 12. **Optimisation**: frame times and memory on both PCs and on a telephone, after everything is in. — **done** (the user, 2026-12-17: the review's
     fixes close it; see "Optimisation" and "A code review").
 13. **SKIP THE FLIGHT and the TIME switch hidden by default** (the user, 2026-12-15), with a setting to show them — in the
-    page's own settings and as a Wallpaper Engine property.
+    page's own settings and as a Wallpaper Engine property. — **done** (see "TIME made over").
 14. **A review of the interface's descriptions** (the user, 2026-12-15: "some seem too long and too detailed"): every
     card's and row's text read again and cut to what is needed. — **the user's list done (2026-12-16), to close if the user is content**: the weapons'
     roles on their buttons as stats (`+2% dmg`, `+5% dmg +ammo +wear`, `−3% dmg −wear`), the sentence under them gone; the systems and the
@@ -84,7 +84,8 @@ is finished.
       hard deadline.
 15. **The TIME setting made over** (the user, 2026-12-16): no more multipliers (×1 … ×1000) but words — Realistic, Fast and so on — and
     it no longer speeds what happens on the screen: it only shortens the flights and the missions (the hours of a flight and of the work
-    at a place are fewer; the picture's own pace stays as it is). In the menu, the page's settings and the Wallpaper Engine property.
+    at a place are fewer; the picture's own pace stays as it is). In the menu, the page's settings and the Wallpaper Engine property. —
+    **done** (see "TIME made over").
 
 ### To come out before the release (the release: when the user gives the Steam Workshop's address)
 - `?perf=` (Pit Wall's, the user, 2026-12-16: a telephone's browser has no console): `PERFUI` in js/main.js (`WARM` s after the page is up
@@ -533,7 +534,7 @@ asked for this one (2026-12-14), which replaces it:
   group lies there (0.6 % an hour) and **without munitions nothing is mined**. Its sort is `contested`; the mission
   `guard` ("Guard the miners", the Consortium's) asks for hours there. On the screen (js/work.js): the Consortium's
   mining ship at a rock of her own, two raider skiffs prowling well off the group; the fight itself is stage 6.
-- **The game's clock is real time by default** (the user, 2026-12-14, after playing it: "why are flights so fast? I meant
+- (Superseded by "TIME made over", 2026-12-17: the date no longer runs fast.) **The game's clock is real time by default** (the user, 2026-12-14, after playing it: "why are flights so fast? I meant
   one to one, perhaps with a multiplier switch, one to one by default"). `S.rate` (`RATES` 1, 10, 100, 1000; the MENU's
   TIME card) is the game's seconds a real second **on a flight and on station alike**: at ×1 the Moon is 20 hours away
   and Mars weeks. `NAV.rate` > 0 makes the flight's plan even (x = a·t²/2 as flown, `H` = Tg/2/rate, n = 2, `tr.k` 0);
@@ -891,6 +892,18 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   Boats on supply go on to an escort in turn, not by chance.
 - Sheets `-g "fight boom"`, `-g "ui desk rank"`.
 
+### TIME made over, and hidden with SKIP (stages 13 and 15, 2026-12-17)
+- **TIME shortens, it does not speed** (the user, 2026-12-16): the date always runs with the clock now (`S.extra` only in the time-lapse);
+  `S.rate` (`RATES` 1 / 10 / 100 / 1000, named `TIMES`: Realistic, Brisk, Fast, Very fast) is how many times shorter a flight and the work at a
+  place are — **a flight more, the work less** (the user, 2026-12-17: `WORKR` 1 / 3 / 10 / 30 for the work). A flight is shorter as if her drive pushed `rate²` times harder (`SIM.drive`: `NAV.accel` = `ACC` × `thrust()` × b², `NAV.boost`
+  = b; the date then follows the flight's own physics at `NAV.rate` 1); **a flight under way keeps the TIME it began with** (`S.trip.b`), the
+  new one counts from the next — so a save taken up mid-flight plans the same flight again. On station the hours go `WORKR` times quicker
+  (`SIM.rate()`, `work(dt · R)`), the picture at its own pace. The map shows her real drive and speed (÷ b², ÷ b). A shortened flight earns that many times
+  less for the distance (`m.k` ÷ `tr.b`). The property `timescale` has the words.
+- **TIME and SKIP THE FLIGHT are hidden** unless asked for (the user, 2026-12-15): `CFG.timectl`, the property `timecontrols` ("Time controls
+  (TIME, SKIP)", off) — in Wallpaper Engine and the browser's drawer alike; `timescale` is shown under it only when it is on.
+- `tests/sim.spec.js` "the clock is one to one …".
+
 ## The route map (`js/chart.js`) — stage 3
 - A 2-D canvas in a corner (`#chart`; the property `routemap`, `?map=0`), drawn four times a second: looking down on
   the ecliptic, the orbits, the bodies on the game's date, **the trajectory as it will be flown** (each point on the
@@ -1021,7 +1034,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=95`.
+  (WE's CEF caches aggressively). Current: `v=97`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

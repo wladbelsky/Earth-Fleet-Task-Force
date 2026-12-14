@@ -237,26 +237,33 @@ const WE_PROPERTIES = {
   "type": "bool",
   "value": true
  },
+ "timecontrols": {
+  "order": 14,
+  "text": "Time controls (TIME, SKIP)",
+  "type": "bool",
+  "value": false
+ },
  "timescale": {
   "order": 14,
   "text": "Time",
   "type": "combo",
   "value": "1",
+  "condition": "timecontrols.value == true",
   "options": [
    {
-    "label": "Real time (x1)",
+    "label": "Realistic",
     "value": "1"
    },
    {
-    "label": "x10",
+    "label": "Brisk",
     "value": "10"
    },
    {
-    "label": "x100",
+    "label": "Fast",
     "value": "100"
    },
    {
-    "label": "x1000",
+    "label": "Very fast",
     "value": "1000"
    }
   ]

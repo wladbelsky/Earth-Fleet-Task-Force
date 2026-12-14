@@ -107,7 +107,7 @@ const CHART = {
       const day = Math.max(0, (ms - tr.t0) / 864e5), all = (tr.t1 - tr.t0) / 864e5;
       line(name(tr.from) + '  →', fs * 2.35, lo); line(name(tr.to), fs * 3.5, hi);
       line(`${this.span(day)} OF ${this.span(all)}`, H - fs * 2.5, hi); line(`${this.dist(Math.max(0, tr.d - NAV.x))} TO GO`, H - fs * 2.5, hi, true);
-      line(`${NAV.speed < 10 ? NAV.speed.toFixed(1) : Math.round(NAV.speed)} km/s  ·  ${(NAV.accel / 9.81).toFixed(2)} g`, H - fs * 1.2, lo);
+      const bo = NAV.boost || 1, sp = NAV.speed / bo; line(`${sp < 10 ? sp.toFixed(1) : Math.round(sp)} km/s  ·  ${(NAV.accel / bo / bo / 9.81).toFixed(2)} g`, H - fs * 1.2, lo);
     } else {
       line(name(NAV.loc), fs * 2.35, hi);
       if (NAV.next) { const s = Math.max(0, NAV.stay - NAV.stayT); line('NEXT  ' + name(NAV.next), fs * 3.5, lo); line(`DEPARTING IN ${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, H - fs * 2.5, lo); }
