@@ -232,6 +232,41 @@ const SIM = {
       air: true,
       w: 0.7,
       text: 'A ship adrift, her air running out. Get there in time and take her crew off.'
+    },
+    // **stage 16, part two** (the user, 2026-12-17). kind `two`: met at a station (`to`), then on to another (`dest`) — `join` hours at the
+    // first (the haulers form up; the passengers board), the flight, `drop` hours at the second (ashore); `to` becomes `dest` once joined
+    escort: {
+      kind: 'two',
+      name: 'Escort traders',
+      at: 'station',
+      base: [140, 220],
+      join: 0.5,
+      w: 1.0,
+      who: 'consortium',
+      under: 'The haulers have formed up',
+      text: 'Haulers bound elsewhere, and raiders on the lanes. Meet them and fly them there.'
+    },
+    ferry: {
+      kind: 'two',
+      name: 'Carry passengers',
+      at: 'station',
+      base: [110, 180],
+      join: 1,
+      drop: 1,
+      w: 0.9,
+      under: 'The passengers are aboard',
+      pax: ['a survey team', 'marines', 'a Consortium delegation', 'relief crews', 'engineers', 'a medical team'],
+      text: 'Passengers to carry: aboard by the shuttles, ashore the same way.'
+    },
+    evac: {
+      kind: 'stay',
+      name: 'Evacuate the station',
+      at: 'station',
+      hours: [2, 3],
+      per: 50,
+      air: true,
+      w: 0.6,
+      text: 'An accident aboard. Take the crew off before it is too late.'
     }
   },
   fresh(seed) {
@@ -502,6 +537,19 @@ const SIM = {
       skip: false,
       until: (now == null ? Date.now() : now) + Math.max(5, (this.ri(8, 24) * this.RATE) / this.rate()) * 60000
     }; // an offer stands 16–48 hours of the game (five minutes at least)
+    if (T.kind === 'two') {
+      // on to another station, near or far; the grant for the distance is for both legs
+      let d = null;
+      for (let i = 0; i < 6 && (!d || d === to); i++) d = this.find('station', this.rnd() < 0.55);
+      if (!d || d === to) return null;
+      Object.assign(m, {
+        dest: d,
+        leg: 0,
+        need: 1,
+        far: m.far + Math.round((55 * Math.log10(1 + this.far(d, to).au * 12)) / 5) * 5
+      });
+      if (T.pax) m.pax = this.pk(T.pax);
+    }
     if (T.air) {
       m.air = Math.ceil(f.days * 24 * 1.5 + this.ri(2, 4));
       m.until = Math.min(m.until, (now == null ? Date.now() : now) + Math.max(5, m.air * 20) * 60000);
@@ -597,7 +645,12 @@ const SIM = {
       t0: NAV.ms + S.extra,
       T: this.far(to).days * 86400,
       w: 0,
-      amb: this.rnd() < (this.isLocal(to) ? 0.1 : 0.35) ? 0.15 + 0.7 * this.rnd() : 0
+      amb:
+        this.rnd() <
+        (this.isLocal(to) ? 0.1 : 0.35) +
+          (S.jobs.some(m => m.type === 'escort' && m.leg === 1 && m.to === to) ? 0.2 : 0)
+          ? 0.15 + 0.7 * this.rnd()
+          : 0
     };
     this.leaving = { to, t: 0 };
     this.note(`Under way for ${LOCATIONS[to].name}`);
@@ -1325,6 +1378,18 @@ const SIM = {
           S.ammo = Math.max(0, S.ammo - T.ammo * h);
           if (T.wear) S.hull = Math.max(0, S.hull - T.wear * this.wear() * h);
         }
+      } else if (T.kind === 'two') {
+        m.got += h;
+        if (m.leg !== 1) {
+          if (m.got >= T.join) {
+            m.leg = 1;
+            m.got = 0;
+            m.to = m.dest;
+            this.note(`${T.under}: on to ${LOCATIONS[m.to] ? LOCATIONS[m.to].name : 'their station'}`);
+            this.dirty = 1;
+          }
+        } else if (m.got >= (T.drop || 0)) this.finish(m);
+        continue;
       } else if (m.dl && !m.met) continue;
       else if (!T.ammo || S.ammo > 0) {
         m.got = Math.min(m.need, m.got + h);

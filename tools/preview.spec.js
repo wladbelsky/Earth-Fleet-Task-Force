@@ -1285,6 +1285,24 @@ const FIGHT = {
 };
 /* stage 16, part one: the new missions (the scene alone) */
 const MISSIONS = {
+  'mission escort': [
+    '?loc=yard&sim=0&tour=0&ui=0&map=1&scene=escort&shot=stars&sub=group',
+    () => {
+      WORK.flagDock = 1e9;
+      __t.sim(75);
+      NAV.go('moon');
+      for (let i = 0; i < 20 * 400 && NAV.phase !== 'burn1'; i++) step(0.05);
+      __t.sim(12);
+      CAM.shot = null;
+      __t.sim(3);
+    }
+  ],
+  'mission evac': [
+    '?loc=yard&sim=0&tour=0&ui=0&map=1&scene=evac&sub=set',
+    () => {
+      __t.sim(90);
+    }
+  ],
   'mission defend': [
     '?loc=yard&sim=0&tour=0&ui=0&map=1&scene=defend',
     () => {

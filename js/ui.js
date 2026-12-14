@@ -224,9 +224,19 @@ const UI = {
         ? `${Math.round(m.got)} of ${m.need} t`
         : T.kind === 'clear'
           ? `${Math.floor(m.got + 1e-6)} of ${m.need} ${T.unit}`
-          : m.dl && !m.met
-            ? `air for ${this.span((m.dl - NAV.ms) / 1000)}`
-            : `${this.hrs(Math.max(0, m.need - m.got))} to go`;
+          : T.kind === 'two'
+            ? m.leg === 1
+              ? SIM.S.loc === m.to && T.drop
+                ? 'going ashore'
+                : 'under way'
+              : SIM.S.loc === m.to
+                ? T.join > 0.6
+                  ? 'boarding'
+                  : 'forming up'
+                : 'waiting'
+            : m.dl && !m.met
+              ? `air for ${this.span((m.dl - NAV.ms) / 1000)}`
+              : `${this.hrs(Math.max(0, m.need - m.got))} to go`;
   },
   /* what goes on where the group is */
   doing() {
@@ -358,7 +368,7 @@ const UI = {
         const card = (m, mine) => {
           const T = SIM.TYPES[m.type];
           return (
-            `<div class="card"><b>${T.name.toUpperCase()}</b><span>${name(m.to)}</span><small>${T.text}</small><small>${this.far(m.to)} · ${T.kind === 'destroy' ? 'until it is gone' : T.kind === 'deliver' ? m.need + ' t of ore' : T.kind === 'clear' ? m.need + ' ' + T.unit : this.hrs(m.need) + ' on station'}${m.air && !m.dl ? ' · air for ' + m.air + ' h' : ''}</small><div><i>+${this.n(SIM.pay(m))}${m.skip ? ' <s>+' + m.far + '</s>' : m.k < 1 ? ' <s>+' + (m.far - Math.round(m.far * m.k)) + '</s>' : ''}</i>` +
+            `<div class="card"><b>${T.name.toUpperCase()}</b><span>${name(m.to)}${m.dest && m.leg !== 1 ? ' → ' + name(m.dest) : ''}${m.pax ? ' · ' + m.pax : ''}</span><small>${T.text}</small><small>${this.far(m.to)} · ${T.kind === 'destroy' ? 'until it is gone' : T.kind === 'deliver' ? m.need + ' t of ore' : T.kind === 'clear' ? m.need + ' ' + T.unit : T.kind === 'two' ? (m.leg === 1 ? 'bound there' : 'then on, ' + this.far(m.dest).split(' · ')[1]) : this.hrs(m.need) + ' on station'}${m.air && !m.dl ? ' · air for ' + m.air + ' h' : ''}</small><div><i>+${this.n(SIM.pay(m))}${m.skip ? ' <s>+' + m.far + '</s>' : m.k < 1 ? ' <s>+' + (m.far - Math.round(m.far * m.k)) + '</s>' : ''}</i>` +
             (mine
               ? `<time data-m="${m.id}"></time><button data-drop="${m.id}" class="drop${this.sure === 'd' + m.id ? ' sure' : ''}">${this.sure === 'd' + m.id ? 'SURE?' : 'DROP'}</button>${goBtn(m.to)}`
               : `<time data-u="${m.until}"></time><button data-accept="${m.id}"${S.jobs.length < SIM.JOBS ? '' : ' disabled'}>ACCEPT</button>`) +

@@ -1014,6 +1014,44 @@ const BATTLE = {
           if (sh.dmg > 70 && Math.random() < dt * 0.6) this.flash(_ba, 8, [3, 1.6, 0.6], 0.15);
         }
       }
+    // a station being evacuated (stage 16, part two): its lights failing, air streaming from three places, now and then a fire's blast
+    {
+      const E = typeof WORK !== 'undefined' && WORK.scene('evac') && SETS.loc === NAV.loc && SETS.list[0];
+      if (E && E.S && E.S.U) {
+        this.evacS = E.S;
+        E.S.U.lights.value = Math.sin(T * 17) * Math.sin(T * 2.3) > 0.25 ? 0.45 : 0.08;
+        const sz = E.box ? E.box.getSize(_bh) : _bh.setScalar(E.R),
+          D = [
+            [0.3, 1, 0.2],
+            [-0.5, -0.8, 0.4],
+            [0.9, 0.1, -0.5]
+          ];
+        D.forEach((d, v) => {
+          _bb.set(d[0], d[1], d[2]).normalize();
+          _ba
+            .set(_bb.x * sz.x * 0.35, _bb.y * sz.y * 0.35, _bb.z * sz.z * 0.35)
+            .add(E.p)
+            .add(E.box ? E.box.getCenter(_bt) : _bt.set(0, 0, 0)); // (the box is in the station's own frame, about its place)
+          for (let k = 0; k < 4; k++) {
+            const u = (T * 0.7 + k / 4 + v * 0.33) % 1,
+              c = 0.6 * (1 - u);
+            put(
+              _bp2.copy(_ba).addScaledVector(_bb, 8 + u * 80),
+              _bb,
+              14 * (1 - u * 0.5),
+              1 + u * 3,
+              [c, c * 1.05, c * 1.15],
+              0,
+              true
+            );
+          }
+          if (Math.random() < dt * 0.25) this.boom(_ba, 45, [3, 1.6, 0.6], 3);
+        });
+      } else if (this.evacS) {
+        this.evacS.U.lights.value = 1;
+        this.evacS = null;
+      }
+    }
     /* a ship in distress (stage 16): air streaming from two places, her beacon blinking amber */
     {
       const D = typeof WORK !== 'undefined' && WORK.drifter;

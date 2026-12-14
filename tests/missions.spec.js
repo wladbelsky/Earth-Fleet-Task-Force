@@ -451,3 +451,153 @@ test('found at the berth: the page started (or the group put) at a station resup
   expect(r.docking).toBe(false);
   expect(r.job).not.toContain('DOCKING');
 });
+
+// stage 16, part two (the user, 2026-12-17): escort traders, carry passengers — two legs, two stations; evacuate a station against the clock
+test('the game, part two: an escort and a passage are met at one station and done at another; an evacuation has a deadline', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?sim=1' });
+  const r = await wp.run(() => {
+    const S = SIM.S,
+      out = {};
+    const get = t => {
+      let m = null;
+      for (let i = 0; i < 80 && !m; i++) m = SIM.offer(true, null, t);
+      return m;
+    };
+    for (const t of ['escort', 'ferry']) {
+      const m = get(t),
+        A = m.to,
+        B = m.dest;
+      out[t] = { A: SIM.sort(A), B: B && SIM.sort(B), apart: A !== B, pax: m.pax || null };
+      S.jobs = [m];
+      jumpTo(A);
+      S.loc = A;
+      for (let i = 0; i < 20 && m.leg !== 1; i++) SIM.work(0.1);
+      out[t].leg = m.leg;
+      out[t].to = m.to === B;
+      out[t].log = S.log[0].s;
+      jumpTo(B);
+      S.loc = B;
+      for (let i = 0; i < 20 && S.jobs.length; i++) SIM.work(0.1);
+      out[t].done = !S.jobs.length;
+    }
+    const e = get('evac');
+    out.evac = { air: e.air || 0, sort: SIM.sort(e.to), near: !SIM.offer(false, null, 'evac') };
+    return out;
+  });
+  console.log('part two', JSON.stringify(r));
+  for (const t of ['escort', 'ferry']) {
+    expect(r[t].A).toBe('station');
+    expect(r[t].B).toBe('station');
+    expect(r[t].apart, t + ': another station').toBe(true);
+    expect(r[t].leg, t + ': on to the second leg').toBe(1);
+    expect(r[t].to).toBe(true);
+    expect(r[t].log).toContain('on to');
+    expect(r[t].done, t + ': done at the second').toBe(true);
+  }
+  expect(r.ferry.pax).toBeTruthy();
+  expect(r.evac.air).toBeGreaterThan(2);
+  expect(r.evac.sort).toBe('station');
+  expect(r.evac.near).toBe(true);
+});
+
+test('escort traders on the screen: the haulers come in, form up in the group and burn with it, and go in to the station at the far end', async ({
+  wp
+}) => {
+  test.setTimeout(6 * 60 * 1000);
+  await wp.boot({ query: '?sim=1' });
+  const r = await wp.run(() => {
+    const S = SIM.S,
+      out = { lay: 0, inGroup: 0, lit: 0, left: false };
+    jumpTo('yard');
+    S.loc = 'yard';
+    S.fuel = 100;
+    for (const c of WORK.craft) c.wait = 1e9;
+    WORK.nextDock = 1e9;
+    WORK.flagDock = 1e9;
+    const m = {
+      id: 995,
+      type: 'escort',
+      to: 'yard',
+      dest: 'port',
+      leg: 0,
+      need: 1,
+      got: 0,
+      base: 100,
+      far: 50,
+      skip: false
+    };
+    S.jobs = [m];
+    const T = () => WORK.guests.filter(c => (c.role === 'trader' || c.role === 'escort') && !c.gone);
+    for (let i = 0; i < 20 * 300 && T().filter(c => !c.leg && c.hold > 1e8).length < 3; i++) step(0.05);
+    out.lay = T().filter(c => !c.leg && c.hold > 1e8).length;
+    m.got = 1;
+    SIM.work(0.001);
+    out.leg = m.leg;
+    for (let i = 0; i < 20 * 5; i++) step(0.05);
+    out.formed = T().filter(c => c.role === 'escort' && c.S.group.parent === LOCAL).length;
+    SIM.setRate(1000);
+    SIM.go('port');
+    for (let i = 0; i < 20 * 600 && S.dest; i++) {
+      step(0.05);
+      if (NAV.phase === 'burn1' || NAV.phase === 'burn2') {
+        out.inGroup = Math.max(out.inGroup, T().filter(c => c.role === 'escort').length);
+        if (T().some(c => c.drive)) out.lit++;
+      }
+    }
+    out.at = S.loc;
+    for (let i = 0; i < 20 * 20; i++) step(0.05);
+    out.done = !S.jobs.length;
+    out.left = WORK.guests.some(c => c.role === 'trader-done');
+    SIM.setRate(1);
+    return out;
+  });
+  console.log('escort', JSON.stringify(r));
+  expect(r.lay, 'three haulers lie off the station').toBe(3);
+  expect(r.leg).toBe(1);
+  expect(r.formed, 'formed up in the group').toBe(3);
+  expect(r.inGroup, 'with the group on the flight').toBe(3);
+  expect(r.lit, 'burning with it').toBeGreaterThan(50);
+  expect(r.at).toBe('port');
+  expect(r.done).toBe(true);
+  expect(r.left, 'in to the station at the far end').toBe(true);
+});
+
+test('passengers and an evacuation on the screen: the shuttles go to the station and back; evacuated, its lights fail, air streams out, escorts lie at its airlocks', async ({
+  wp
+}) => {
+  test.setTimeout(4 * 60 * 1000);
+  await wp.boot({ query: '?loc=yard&scene=ferry' });
+  const a = await wp.run(() => {
+    let st = 0;
+    const it = SETS.list[0];
+    for (let i = 0; i < 20 * 150; i++) {
+      step(0.05);
+      if (WORK.craft.some(c => c.key === 'shuttle' && c.out && c.pos.distanceTo(it.p) < it.R)) st++;
+    }
+    return { st, docked: !!(FLEET.ships[0].work && FLEET.ships[0].work.berth) };
+  });
+  await wp.boot({ query: '?loc=yard&scene=evac' });
+  const b = await wp.run(() => {
+    let trails = 0,
+      alongside = 0,
+      lights = 1;
+    for (let i = 0; i < 20 * 150; i++) {
+      step(0.05);
+      trails = Math.max(trails, BATTLE.trails.count);
+      alongside = Math.max(
+        alongside,
+        FLEET.ships.filter(s => ['corvette', 'frigate'].includes(s.key) && s.work && s.work.docked).length
+      );
+      lights = Math.min(lights, SETS.list[0].S.U.lights.value);
+    }
+    return { trails, alongside, lights };
+  });
+  console.log('ferry/evac', JSON.stringify({ a, b }));
+  expect(a.st, 'shuttles at the station').toBeGreaterThan(100);
+  expect(a.docked, 'the flagship at the pier').toBe(true);
+  expect(b.trails, 'air streaming').toBeGreaterThan(6);
+  expect(b.alongside, 'escorts at its airlocks').toBeGreaterThanOrEqual(1);
+  expect(b.lights, 'its lights failing').toBeLessThan(0.2);
+});

@@ -309,6 +309,11 @@ const WORK = {
   insp() {
     return this.scene('board') ? 'board' : this.scene('lane') ? 'lane' : null;
   }, // an inspection held here (the plot shows the haulers)
+  job(type) {
+    return SIM.on && SIM.S ? SIM.S.jobs.find(m => m.type === type) || null : null;
+  },
+  // the escort's haulers: their places in the group's own frame, clear of the formation and of the plumes astern
+  ESCORT: [new V3(150, 320, 980), new V3(-250, -300, -980), new V3(-700, 380, 120)],
   rogue() {
     return this.guests.find(c => c.rogue === 'fire' && !c.dead && !c.gone) || null;
   }, // a hauler that fired when boarded (stage 16)
@@ -360,6 +365,8 @@ const WORK = {
     } // alongside a hauler lying to: the boarding party (stage 16)
     else if (this.drifter && k === 'shuttle' && Math.random() < 0.8)
       stops = [st(this.wreck(), R(40, 70))]; // across to the hull adrift
+    else if (k === 'shuttle' && (this.scene('ferry') || this.scene('evac')))
+      stops = [st(this.station(), R(25, 45))]; // passengers, or a station's crew, by the shuttles
     else if (op === 'mine')
       stops =
         k === 'drone'
@@ -612,13 +619,24 @@ const WORK = {
       ]);
       if (this.fresh) this.snapTo(tanker, 0);
     }
+    // an evacuation (stage 16, part two): two escorts alongside the station, at its airlocks, for as long as it goes on
+    if (this.scene('evac') && sit)
+      for (const sh of FLEET.ships.filter(s => ['corvette', 'frigate'].includes(s.key) && free(s)).slice(0, 2)) {
+        const at = this.station(70 + sh.S.R * 0.6, Math.random());
+        if (at)
+          this.send(sh, [
+            { to: at.p, a: 0.4, dockAt: true, hold: 200 + Math.random() * 200, until: () => this.scene('evac') },
+            back(sh)
+          ]);
+      }
     /* **the flagship herself docks where the station has a pier for her** (js/stations.js `stPier`; the user, 2026-12-14): off the landing first, then sideways in on
        no drive until her two port gangways touch it — turned end for end if the landing is on her starboard hand; her boats go on from where she lies */
     const F = this.flag,
       it = SETS.loc === NAV.loc && SETS.list[0],
       pier = it && it.S && it.S.pier;
+    const ferry = this.scene('ferry');
     if (
-      op === 'supply' &&
+      (op === 'supply' || ferry) &&
       pier &&
       !F.work &&
       F.slot.distanceToSquared(F.slot0) < 1 &&
@@ -641,7 +659,7 @@ const WORK = {
           face,
           hold: 120,
           dockAt: true,
-          until: () => this.op === 'supply' && this.T - t0 < 1200
+          until: () => (this.op === 'supply' || this.scene('ferry')) && this.T - t0 < 1200
         },
         { to: off.clone(), a: 0.06, lateral: true, face, hold: 2, ret: true },
         { to: F.slot0.clone(), a: 0.3, hold: 0, ret: true }
@@ -761,7 +779,7 @@ const WORK = {
   clearGuests(all) {
     const keep = [];
     for (const c of this.guests) {
-      if (!all && c.role === 'ambush' && !c.gone) {
+      if (!all && (c.role === 'ambush' || c.role === 'escort') && !c.gone) {
         keep.push(c);
         continue;
       }
@@ -823,6 +841,47 @@ const WORK = {
           c.hold = 2 + Math.random() * 20;
           c.stops = [{ p: c.pos.clone().add(_wa.set(-3200, 200, 0)), n: new V3(1, 0, 0), hold: 0, home: true }];
         } // done: they leave
+    // **escort traders** (stage 16, part two): at the meeting place the haulers come in and lie off the station; once the game says they
+    // have formed up (the mission's second leg) they take places in the group's own frame — they fly with it, as an ambush's skiffs do —
+    // and burn with it; at the far end, the mission done, they go in to the station and away
+    const ej = this.job('escort'),
+      traders = this.guests.filter(c => (c.role === 'trader' || c.role === 'escort') && !c.gone);
+    if (((ej && ej.leg !== 1 && ej.to === NAV.loc) || this.force === 'escort') && !traders.length && this.station()) {
+      this.rootLoc = NAV.loc;
+      this.escT = this.T + 60;
+      [
+        ['freighter', 0.2, 0],
+        ['lighter', 0.55, 10],
+        ['freighter', 0.85, 20]
+      ].forEach(([key, u, late]) => {
+        const at = this.station(110, u, true),
+          c = this.guest(
+            key,
+            Math.random() < 0.5 ? CIVIL_PAL : CONSORTIUM_PAL,
+            at.p.clone().add(_wa.set(2400 + late * 40, 260 - late * 15, 0))
+          );
+        Object.assign(c, { role: 'trader', hold: late, A: 0.8 });
+        c.stops = [{ p: at.p, n: new V3(1, 0.08, 0).normalize(), hold: 1e9, lane: true }];
+        this.guests.push(c);
+      });
+    }
+    if ((ej && ej.leg === 1) || (this.force === 'escort' && this.T > (this.escT || 1e9)))
+      traders.forEach((c, k) => {
+        if (c.role !== 'trader' || c.leg || !(c.hold > 1e8)) return;
+        Object.assign(c, { role: 'escort', hold: 0, TURN: 0.25, coast: Math.PI / 0.25 + 2 });
+        LOCAL.add(c.S.group);
+        c.stops = [{ p: this.ESCORT[k % 3].clone(), n: new V3(1, 0, 0), hold: 1e9 }];
+      });
+    if (SIM.on && !ej)
+      for (const c of traders)
+        if (c.role === 'escort' && !c.leg && c.hold > 1e8) {
+          const st = this.station(110, Math.random(), true);
+          c.role = 'trader-done';
+          c.hold = 2 + Math.random() * 12;
+          c.stops = (st ? [{ p: st.p, n: new V3(1, 0, 0), hold: 30 }] : []).concat([
+            { p: c.pos.clone().add(_wa.set(6000, 300, 0)), n: new V3(1, 0, 0), hold: 0, home: true }
+          ]);
+        }
     this.guests = this.guests.filter(c => !c.gone);
     /* a rich claim: the Consortium's mining ship lies at a rock of her own, and two of the raiders' skiffs prowl a couple of kilometres off (the fight is stage 6) */
     const L0 = LOCATIONS[NAV.loc],
@@ -1145,7 +1204,13 @@ const WORK = {
         _wq.setFromUnitVectors(_wX, _wa.subVectors(c.cut.p, c.pos).normalize());
         c.q.rotateTowards(_wq, c.TURN * dt);
         if ((c.hold -= dt) <= 0) c.cut = null;
-      } else if (c.guest && c.hold > 1e8) {
+      } else if (c.guest && c.hold > 1e8 && c.role === 'escort' && FLEET.ships[0]) {
+        const F0 = FLEET.ships[0];
+        _wq.copy(F0.q);
+        c.q.rotateTowards(_wq, c.TURN * dt);
+        lit = F0.S.drive > 0.5 && c.q.angleTo(_wq) < 0.3 ? 1 : 0;
+      } // an escort's hauler in the formation: her bow as the flagship's, her drive lit with hers
+      else if (c.guest && c.hold > 1e8) {
         if (c.face) _wq.copy(c.face);
         else _wq.identity();
         c.q.rotateTowards(_wq, c.TURN * dt);

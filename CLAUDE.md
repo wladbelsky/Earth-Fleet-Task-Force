@@ -66,8 +66,8 @@ is finished.
     no British spelling was found in what is shown; leaving UPGRADE / PAINT lets the picked ship go and the camera with her.
     `tests/group.spec.js` "the interface, read again". (An INSPECTION is the hull adrift: the user is content with it.) — **done** (the user, 2026-12-17).
 16. **New kinds of mission** (the user, 2026-12-16; the user's three and seven of the list put to the user). In three parts (the user, 2026-12-17),
-    a stop after each: **part one** — defend a station, both inspections, clearing a field, a distress call — **written** (see "New missions, part one");
-    part two — escort traders, carry people, evacuate; part three — a tow, an interception, an asteroid turned aside:
+    a stop after each: **part one** — defend a station, both inspections, clearing a field, a distress call — **done**;
+    **part two** — escort traders, carry people, evacuate — **written** (see "New missions, part two"); part three — a tow, an interception, an asteroid turned aside:
     - **Escort traders**: at the meeting place (an orbit or a station) a convoy of large and small haulers; the group flies with them to
       where they are bound (a trade station, a yard…); dangers on the way may come (raiders…) or not. The haulers fly in the formation.
     - **Carry people** (a VIP, marines and so on): at a station, docking, boarding (the shuttles), off to another station.
@@ -969,6 +969,20 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   - **The plot's colours**: friends (the Consortium's miners and cutter, a convoy's haulers) green squares; a hauler not yet inspected a yellow
     square (UNKNOWN) — the plot stands in for the route map while an inspection is held (`WORK.insp`, the head INSPECTION in yellow).
 
+### New missions, part two (stage 16, 2026-12-17)
+- **Two legs** (`kind: 'two'`): met at a station (`to`), then on to another (`dest`, near or far; the grant for the distance is for both legs).
+  `join` hours at the first — the haulers form up (`escort`, the Consortium's, 0.5 h) or the passengers board (`ferry`, 1 h; who they are:
+  `m.pax`) — and `to` becomes `dest`, told in the log; at the second the escort is done on arrival, the passengers go ashore (`drop` 1 h).
+  An escort's flight draws an ambush more often (+0.2). The card: A → B, the passengers, "then on, flight …"; under way: waiting /
+  forming up / boarding / under way / going ashore.
+- **Evacuate the station** (`evac`): hours on station against a deadline, as a distress call (offered near only, `air`).
+- **On the screen**: the escort's three haulers (`CIVIL_PAL` / the Consortium's) come in and lie off the station; on the second leg they
+  take places in the group's own frame (`WORK.ESCORT`, clear of the formation and the plumes; parented to `LOCAL` as an ambush's skiffs,
+  kept through a move — `clearGuests`), their bows as the flagship's and their drives lit with hers; at the far end they go in to the
+  station and away. Passengers: the shuttles between the station and the flagship, the flagship at the pier where there is one. An
+  evacuation: the station's lights failing, air streaming from three places, now and then a fire's blast; two escorts at its airlocks; the
+  shuttles across. `?scene=escort|ferry|evac`. `tests/missions.spec.js`; sheets `-g "mission (escort|evac)"`.
+
 ### The enemy farther off (the user, 2026-12-17: "within a kilometre is too near for space")
 - The skiffs lie 3.5–5.5 km off the group (`WORK.prowl`), a pass in a fight 1.6–2.4 km — one in four still right through the formation (the user: now and then close in); an ambush comes in
   from 6–7.5 km and leaves to 10; they manoeuvre at 2 m/s² (an ambush's 2.4). The guns reach as far: a ship's point defence 2.6 km, her
@@ -1108,7 +1122,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=110`.
+  (WE's CEF caches aggressively). Current: `v=111`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before
