@@ -1708,3 +1708,64 @@ test('drill drone', async ({ wp }) => {
   fs.mkdirSync('test-results', { recursive: true });
   await wp.page.screenshot({ path: 'test-results/drill-drone.png' });
 });
+
+/* plan item 17: a boat's plume bending as she turns under her drive, and one cut at the flagship's hull as she comes in — -g "plume " */
+for (const [name, want] of [
+  ['plume turn', 'turn'],
+  ['plume cut', 'cut']
+])
+  test(name, async ({ wp }) => {
+    test.setTimeout(6 * 60 * 1000);
+    await wp.boot({ query: '?loc=belt&sim=0&tour=0&ui=0&map=0&shot=stars&shotlen=600&maps=full' });
+    const r = await wp.run(want => {
+      const ok = c =>
+        c.out &&
+        c.drive &&
+        (want === 'turn'
+          ? c.S.U.spin.value.length() > 0.02
+          : c.S.U.cut.value > 3 && c.S.U.cut.value < 25 && c.pos.distanceTo(WORK.flag.slot) < 400);
+      let c = null,
+        i = 0;
+      for (; i < 20 * 400 && !c; i++) {
+        step(0.05);
+        c = WORK.craft.find(ok);
+      }
+      if (c) {
+        const p = c.pos;
+        CAM.subjects = () => [{ p, R: want === 'cut' ? 70 : 30, w: 1 }];
+        CAM.forceSub = null;
+        CAM.force = 'stars';
+        CAM.F = 0.01; // (no fade: the moment is short)
+        CAM.shot = null;
+        step(0.05);
+        step(0.05);
+        __t.render();
+      }
+      return {
+        found: !!c,
+        sec: i / 20,
+        key: c && c.key,
+        spin: c && c.S.U.spin.value.length(),
+        cut: c && c.S.U.cut.value
+      };
+    }, want);
+    console.log(name, JSON.stringify(r));
+    fs.mkdirSync('test-results', { recursive: true });
+    await wp.page.screenshot({ path: `test-results/${name.replace(/ /g, '-')}.png` });
+  });
+
+/* plan item 17, the shape: a corvette's plume as she turns at 0.15 rad/s (seen from above; the turn set by hand) — -g "plume shape" */
+test('plume shape', async ({ wp }) => {
+  await wp.boot({ page: 'showroom.html', query: '?s=corvette&drive=1&el=82&az=90&d=7&look=-230,0,0&fill=1&t=5' });
+  await wp.run(() => {
+    const L = Math.max(...ship.plumes.map(p => p.children[0].geometry.parameters.height)),
+      tick = ship.tick;
+    ship.tick = (dt, st) => {
+      tick(dt, st);
+      ship.U.spin.value.set(0, (0.15 * 2.2) / L, 0);
+    };
+  });
+  await wp.sim(0.5);
+  fs.mkdirSync('test-results', { recursive: true });
+  await wp.shot('test-results/plume-shape.jpg');
+});

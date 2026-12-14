@@ -1449,6 +1449,7 @@ const WORK = {
       g.quaternion.copy(c.q);
       g.position.set(-c.S.cx, 0, 0).applyQuaternion(c.q).add(c.pos);
       c.drive = lit;
+      c.S.U.cut.value = !c.guest && (lit || c.S.drive > 0.003) ? this.plumeCut(c) : 1e6;
       c.S.tick(dt, { drive: lit, alert: !!c.prowler && typeof BATTLE !== 'undefined' && BATTLE.on, T });
       if (c.pod) c.pod.visible = c.load;
       if (c.spark) {
@@ -1503,6 +1504,30 @@ const WORK = {
       J.count = nj;
       if (nj) J.instanceMatrix.needsUpdate = true;
     }
+  },
+  /* **no plume through the flagship** (plan item 17, the user: the drones' plumes, coming in to land, shot straight through her): how far a
+     boat's plume may reach before it meets the flagship's box (her own frame), 0 from inside it */
+  plumeCut(c) {
+    const F = this.flag && this.flag.S,
+      P = c.S.plumes && c.S.plumes[0];
+    if (!F || !P) return 1e6;
+    if (!F.hbox) {
+      const h = F.group.children.find(o => o.name === 'hull');
+      if (!h) return 1e6;
+      h.geometry.computeBoundingBox();
+      F.hbox = h.geometry.boundingBox.clone();
+    }
+    const g = c.S.group,
+      fq = _wq.copy(F.group.quaternion).invert();
+    _wray.origin
+      .copy(P.position)
+      .applyQuaternion(g.quaternion)
+      .add(g.position)
+      .sub(F.group.position)
+      .applyQuaternion(fq);
+    _wray.direction.set(-1, 0, 0).applyQuaternion(g.quaternion).applyQuaternion(fq);
+    if (F.hbox.containsPoint(_wray.origin)) return 0;
+    return _wray.intersectBox(F.hbox, _wo) ? _wo.distanceTo(_wray.origin) : 1e6;
   },
   /* a mission's moment for the director (the pass over the missions, the user, 2026-12-17: the shuttles at a wreck were seldom seen): the shot
      cut to it — most times, and not more than once a minute and a half; `must`: always, as a runner breaks away. Never over a ship the player
@@ -1604,6 +1629,7 @@ const _wa = new V3(),
   _wb = new V3(),
   _wo = new V3(),
   _wq = new THREE.Quaternion(),
+  _wray = new THREE.Ray(),
   _wX = new V3(1, 0, 0),
   _wY = new V3(0, 1, 0),
   _w0 = new V3(),

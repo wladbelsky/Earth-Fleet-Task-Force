@@ -93,6 +93,7 @@ is finished.
     wrong. Wanted: a plume that trails and curves behind a turning ship (for everything with a plume: ships, drones, missiles — the user), cheaply — in the plume's own
     shader if it can be (the vertices bent along the last few headings / the turn rate, no new program after start), and a plume
     cut short where it would pass through a hull (a drone's within the flagship's bounds, at least).
+    **done** (see "Plumes that bend").
 18. **Music for the browser (was 17; swapped with the plumes at the user's word)** (the user, 2026-12-17; the user will generate and fetch tracks on the other PC, in a session of its own): calm
     space ambient for the quiet hours, epic orchestral themes in a fight; played in the browser only (Wallpaper Engine has the user's own
     music), packed as scripts like the maps. Sources found (2026-12-17, nothing downloaded; licences marked [idx] only seen in a search
@@ -1035,6 +1036,17 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **No log panel under the board** (the user: its lines — "the flight was skipped", "on station" — said nothing): `S.log` is kept for
   the game (the radio, the time away), nothing of it is shown; MISSIONS with none accepted says "None yet." and no more.
 
+### Plumes that bend (plan item 17, 2026-12-17)
+- **A plume bends as she turns under her drive** (`plumeMesh`, js/hull.js): the gas at a plume's tail left her nozzle a while ago, when
+  she pointed elsewhere; in her own frame it lies turned back by her turn since and swung by how far her nozzle moved. Per vertex
+  d = −(s · spin) × (at + p): s the way along the plume, `at` the nozzle (a uniform of its own), `U.spin` her turn rate × 2.2 s ÷ her
+  longest plume (the tail's gas 2.2 s old, whatever her size); capped so it never folds. Her turn is felt in her `tick` from her pose
+  frame to frame (eased; a leap over 0.4 rad — put somewhere, taken aboard — is no turn): ships, boats, skiffs, haulers alike.
+  Uniforms only: every drive is still the same two programs. (A missile's exhaust bent already: points along her flight.)
+- **No plume through the flagship** (`WORK.plumeCut`): a boat's plume ends where its line meets the flagship's box (her hull's
+  bounding box, her own frame), nothing of it from inside the box; faded over the last metres (`U.cut`).
+- Sheets `-g "plume "` (shape: a corvette's at 0.15 rad/s in the showroom; turn: a drone; cut: a tug by the flagship).
+
 ### The guns at twice the pace (the user, 2026-12-17)
 - Cannon and the great turrets reload in 1.2–2 s / 3–4.5 s (it was 2.4–4 / 6–9); under music on every kick / every other. Only the pace:
   no broadside turned to a base, the frigates' fit as it was (the user's choice).
@@ -1192,7 +1204,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=129`.
+  (WE's CEF caches aggressively). Current: `v=130`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before
