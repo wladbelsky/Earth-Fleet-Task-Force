@@ -734,8 +734,8 @@ const BATTLE = {
           } else {
             const L = t.mount.size === 'L';
             t.cool = (t.cool == null ? R(0, 4) : t.cool) - dt;
-            if (music ? !bt.low || (this.lowN + t.i + sh.i) % (L ? 4 : 2) : t.cool > 0) continue;
-            t.cool = L ? R(6, 9) : R(2.4, 4);
+            if (music ? !bt.low || (this.lowN + t.i + sh.i) % (L ? 2 : 1) : t.cool > 0) continue;
+            t.cool = L ? R(3, 4.5) : R(1.2, 2); // twice the pace it was (the user, 2026-12-17: the guns were seldom seen against the tracers)
             sh.S.muzzle(t, _ba).applyQuaternion(g.quaternion).add(g.position);
             _bb.subVectors(tp, _ba);
             const d = _bb.length();

@@ -969,6 +969,10 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   - **The plot's colours**: friends (the Consortium's miners and cutter, a convoy's haulers) green squares; a hauler not yet inspected a yellow
     square (UNKNOWN) — the plot stands in for the route map while an inspection is held (`WORK.insp`, the head INSPECTION in yellow).
 
+### The guns at twice the pace (the user, 2026-12-17)
+- Cannon and the great turrets reload in 1.2–2 s / 3–4.5 s (it was 2.4–4 / 6–9); under music on every kick / every other. Only the pace:
+  no broadside turned to a base, the frigates' fit as it was (the user's choice).
+
 ### New missions, part two (stage 16, 2026-12-17)
 - **Two legs** (`kind: 'two'`): met at a station (`to`), then on to another (`dest`, near or far; the grant for the distance is for both legs).
   `join` hours at the first — the haulers form up (`escort`, the Consortium's, 0.5 h) or the passengers board (`ferry`, 1 h; who they are:
@@ -1122,7 +1126,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=111`.
+  (WE's CEF caches aggressively). Current: `v=112`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before
