@@ -947,6 +947,13 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
     are thin, short and die as they fly (`frag`); the least width far off 1.2 mrad.
   - **City lights near by are points**: the night map read a little askew by noise (no texel's straight edge), its light gathered into small
     round points (cellular noise) where a point is bigger than a pixel, the map as it is farther off (`fwidth`).
+  - **A base's end** (the user: a reward for the wait — some 8 game hours at Realistic): `BATTLE.over` = `END` 12 s — blasts all over
+    it for eight seconds, quicker and quicker, its lights failing, the director on the whole of it; then `finale`: a white core brought out
+    in front of the rock and a fireball of eighteen billows flung out every way (a flash may drift, `flash(…, v)`; the first was a flat disc
+    behind the station — the user), a few blasts more for three seconds,
+    sparks, fourteen pieces of wreckage tumbling away for a minute (the mines' wreckage mesh, made large), everything built on it gone, and
+    **the rock split** (the user's idea): seven shards of the same stone (`shard`, made one a second during the chain, hidden till then) pushed
+    apart from its middle, drifting slowly away and turning. `tests/battle.spec.js` "a base's end".
   - The auxiliaries' names: rivers, winds, lakes, mountains and seas in turn; no Limpopo (a ship of that name is named anew).
   - **The interface's times follow TIME**: a flight's (`SIM.flightH`: with the TIME chosen now, whatever the flight under way keeps), the
     hours on station, what is left of a mission, a ship's and a module's building (`UI.hrs`); a ship ordered is ready that much sooner.
@@ -1101,7 +1108,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=108`.
+  (WE's CEF caches aggressively). Current: `v=110`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

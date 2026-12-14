@@ -1197,6 +1197,41 @@ for (const [name, w, h] of [
 
 /* a fight as the director now shows it (the user, 2026-12-16; -g "fight "): the plot in place of the chart, markers, tracers, a gun camera */
 const FIGHT = {
+  'base end chain': [
+    '?loc=den&sim=0&tour=0&ui=0&map=1&shot=stars&sub=scene',
+    () => {
+      BATTLE.over = BATTLE.END;
+      for (let i = 0; i < 20 * 6; i++) step(0.05);
+    }
+  ],
+  'base end flash': [
+    '?loc=den&sim=0&tour=0&ui=0&map=1&shot=stars&sub=scene',
+    () => {
+      BATTLE.over = BATTLE.END;
+      for (let i = 0; i < 20 * 8.1; i++) step(0.05);
+    }
+  ],
+  'base end fire': [
+    '?loc=den&sim=0&tour=0&ui=0&map=1&shot=stars&sub=scene',
+    () => {
+      BATTLE.over = BATTLE.END;
+      for (let i = 0; i < 20 * 9.2; i++) step(0.05);
+    }
+  ],
+  'base end blast': [
+    '?loc=den&sim=0&tour=0&ui=0&map=1&shot=stars&sub=scene',
+    () => {
+      BATTLE.over = BATTLE.END;
+      for (let i = 0; i < 20 * 8.4; i++) step(0.05);
+    }
+  ],
+  'base end shards': [
+    '?loc=den&sim=0&tour=0&ui=0&map=1&shot=stars&sub=scene',
+    () => {
+      BATTLE.over = BATTLE.END;
+      for (let i = 0; i < 20 * 30; i++) step(0.05);
+    }
+  ],
   'fight wide': ['?loc=den&sim=0&tour=0&ui=0&map=1&shot=stars&sub=group', () => {}],
   'fight foe': [
     '?loc=den&sim=0&tour=0&ui=0&map=1',

@@ -179,7 +179,7 @@ const BATTLE = {
     tr.renderOrder = 11;
     tr.name = 'trails';
     LOCAL.add(tr);
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 56; i++) {
       const s = new THREE.Sprite(
         glowBlend(new THREE.SpriteMaterial({ map: TEX.glow, color: 0xffffff, depthWrite: false, transparent: true }))
       );
@@ -189,8 +189,10 @@ const BATTLE = {
       this.flashes.push({ s, t: 0, life: 0, size: 0 });
     }
   },
-  flash(p, size, col, life) {
+  // v: m/s it drifts as it burns (a base's fireball, billow by billow)
+  flash(p, size, col, life, v) {
     const f = this.flashes[(this.fi = (this.fi + 1) % this.flashes.length)];
+    f.v = v || null;
     f.s.position.copy(p);
     f.size = size;
     f.life = f.t = life || 0.35;
@@ -276,6 +278,92 @@ const BATTLE = {
       ax: new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(),
       w: R(0.1, 0.5)
     };
+  },
+  END: 12,
+  // **the rock split** (the user, 2026-12-17): under the great blast the base's rock gives way to its shards — the same stone
+  // (`rockMaterial`, no new shader), lying where the rock was, pushed apart from its middle and drifting slowly away, turning
+  shard(it, k) {
+    const R = (a, b) => a + Math.random() * (b - a),
+      { f, RR } = it.S.rock,
+      n = 7,
+      y = 1 - (2 * (k + 0.5)) / n,
+      a = k * 2.39996,
+      d = new V3(Math.sqrt(1 - y * y) * Math.cos(a), y, Math.sqrt(1 - y * y) * Math.sin(a)),
+      m = new THREE.Mesh(
+        rockGeo(rockShape(7000 + k * 13 + (it.S.plan ? it.S.plan.seed || 0 : 0), { craters: 3, lump: 1.4 }), 48, 24),
+        rockMaterial(0, true)
+      ),
+      s = RR * R(0.38, 0.55);
+    m.scale.set(s * R(0.7, 1.2), s * R(0.6, 1), s * R(0.7, 1.3));
+    m.position.copy(d).multiplyScalar(RR * 0.42);
+    m.castShadow = m.receiveShadow = true;
+    m.visible = false;
+    m.name = 'shard';
+    it.S.group.add(m);
+    this.shards.push({
+      m,
+      v: d.clone().multiplyScalar(R(2, 6)),
+      ax: new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(),
+      w: R(0.01, 0.05)
+    });
+  },
+  // the great blast at a base's end: a white flash, a fireball half a kilometre across, sparks flying far, wreckage tumbling
+  // away for a minute (`wreck`: the wreckage mesh of the mines, made large); everything built on the rock gone
+  finale(it) {
+    const R = (a, b) => a + Math.random() * (b - a);
+    // (the user, 2026-12-17, of the first: a flat disc, and behind the station) — a white core brought out in front of the rock, and a
+    // fireball of billows flung out from its middle every way, swelling and dying over two or three seconds: some in front of the
+    // rock, some behind it — a blast with depth, not a disc
+    const cam = CAM.persp.getWorldPosition(new V3());
+    LOCAL.worldToLocal(cam);
+    const toCam = cam.sub(it.p).normalize();
+    this.flash(it.p.clone().addScaledVector(toCam, it.R * 0.8), it.R * 1.3, [9, 8.4, 7.4], 0.45);
+    const cols = [
+      [4.2, 2.1, 0.7],
+      [3.6, 1.4, 0.4],
+      [4.6, 3.4, 1.6],
+      [2.6, 0.9, 0.3]
+    ];
+    for (let k = 0; k < 18; k++) {
+      const d = new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize();
+      this.flash(
+        it.p.clone().addScaledVector(d, it.R * R(0.05, 0.3)),
+        it.R * R(0.35, 0.7),
+        cols[k % 4],
+        R(1.6, 3.2),
+        d.multiplyScalar(R(60, 200))
+      );
+    }
+    for (let k = 0; k < 40 && this.shots.length < 380; k++) {
+      const v = new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize().multiplyScalar(R(60, 260)),
+        life = R(1.5, 4);
+      this.shots.push({
+        p: it.p.clone().addScaledVector(v.clone().normalize(), it.R * 0.3),
+        v,
+        life,
+        life0: life,
+        len: R(8, 20),
+        w: 0.8,
+        col: k % 3 ? [3.4, 1.6, 0.5] : [4.5, 3.8, 3],
+        hit: null,
+        frag: true
+      });
+    }
+    this.wreck = [];
+    for (let k = 0; k < 14; k++)
+      this.wreck.push({
+        p: it.p.clone().add(new V3(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(it.R * 0.25)),
+        v: new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize().multiplyScalar(R(15, 60)),
+        ax: new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(),
+        w: R(0.2, 1.2),
+        s: R(3, 9),
+        t: 0
+      });
+    if (it.S && it.S.group) for (const o of it.S.group.children) o.visible = o.name === 'shard';
+    if (it.S && it.S.rock && !(this.shards && this.shards.length)) for (let k = 0; k < 7; k++) this.shard(it, k);
+    for (const s of this.shards || []) s.m.visible = true;
+    it.bare = true;
+    this.finales = (this.finales || 0) + 1;
   },
   /* a skiff knocked out: dark, tumbling away, a blast */
   down(c) {
@@ -430,6 +518,8 @@ const BATTLE = {
       this.shots = [];
       this.miss = [];
       this.over = 0;
+      this.wreck = null;
+      this.shards = null;
     } // the group was put elsewhere: nothing flies on
     for (const sh of FLEET.ships) {
       const d = (sh.dmg = this.dmg(sh));
@@ -441,8 +531,11 @@ const BATTLE = {
       bt = this.b,
       glow = 1 + (music ? AUD.pulse * 0.8 : 0);
     if (kind !== this.kind) {
-      if (this.kind === 'strike' && !kind && SIM.on && SIM.S && LOCATIONS[NAV.loc] && LOCATIONS[NAV.loc].hp <= 0)
-        this.over = 3.2;
+      if (this.kind === 'strike' && !kind && SIM.on && SIM.S && LOCATIONS[NAV.loc] && LOCATIONS[NAV.loc].hp <= 0) {
+        this.over = this.END;
+        // the director to the base, the whole of it, for its end
+        if (typeof CAM !== 'undefined' && CAM.shot && !CAM.hold) CAM.cue({ kind: 'stars', dur: 22, wide: true });
+      }
       if (typeof WORK !== 'undefined' && WORK.craft.length) {
         if (kind === 'ambush') {
           WORK.ambush(3);
@@ -464,18 +557,41 @@ const BATTLE = {
     const it = SETS.loc === NAV.loc && SETS.list[0],
       ships = FLEET.ships,
       R = (a, b) => a + Math.random() * (b - a);
+    // **a base's end** (the user, 2026-12-17: "a juicy blast at the end, a reward for the wait"): blasts all over it for eight
+    // seconds, quicker and quicker, its lights failing; then the great one (`finale`); the rock is left bare
     if (this.over > 0 && it) {
+      const t0 = this.END - this.over;
       this.over -= dt;
-      if (Math.random() < dt * 5)
-        this.flash(
-          _ba
-            .set(R(-1, 1), R(-1, 1), R(-1, 1))
-            .multiplyScalar(it.R * 0.3)
+      const t = this.END - this.over;
+      if (t < 8) {
+        if (Math.random() < dt * (1.5 + t * 1.2)) {
+          const p = new V3(R(-1, 1), R(-0.6, 0.6), R(-1, 1))
+            .normalize()
+            .multiplyScalar(it.R * R(0.2, 0.45))
+            .add(it.p);
+          this.boom(p, R(60, 160), this.COL.theirs, 6);
+        }
+        if (it.S && it.S.U) it.S.U.lights.value = Math.max(0.05, 1 - t / 8) * (Math.random() < 0.3 ? 0.4 : 1);
+        // the rock's shards made one a second, hidden till the great blast (a rock's shape is some milliseconds of work each)
+        if (it.S && it.S.rock && Math.floor(t) !== Math.floor(t0) && (this.shards || (this.shards = [])).length < 7)
+          this.shard(it, this.shards.length);
+      }
+      if (t0 < 8 && t >= 8) this.finale(it);
+      else if (t > 8.6 && t < 11.5 && Math.random() < dt * 2.5)
+        this.boom(
+          new V3(R(-1, 1), R(-1, 1), R(-1, 1))
+            .normalize()
+            .multiplyScalar(it.R * R(0.3, 0.7))
             .add(it.p),
-          R(60, 200),
+          R(50, 120),
           this.COL.theirs,
-          R(0.4, 0.9)
+          4
         );
+    }
+    // a base gone stays gone: nothing built shows again (the station's own blinking lamps would), no light aboard
+    if (it && it.bare) {
+      for (const o of it.S.group.children) if (o.name !== 'shard') o.visible = false;
+      if (it.S.U) it.S.U.lights.value = 0;
     }
     if (this.on) {
       const foes = this.foes(),
@@ -951,6 +1067,23 @@ const BATTLE = {
             im.setMatrixAt(im.count++, _bm.compose(t.p, _bq, _bs.set(1, 1, 1)));
           }
         }
+    // a base's wreckage tumbling away for a minute, its rock's shards drifting apart
+    if (this.wreck)
+      for (const d of this.wreck) {
+        d.p.addScaledVector(d.v, dt);
+        d.t += dt;
+        const im = this.mines[1];
+        if (d.t < 60 && im.count < 16) {
+          _bq.setFromAxisAngle(d.ax, d.w * d.t);
+          im.setMatrixAt(im.count++, _bm.compose(d.p, _bq, _bs.setScalar(d.s)));
+        }
+      }
+    if (this.shards)
+      for (const s of this.shards)
+        if (s.m.visible) {
+          s.m.position.addScaledVector(s.v, dt);
+          s.m.rotateOnAxis(s.ax, s.w * dt);
+        }
     for (const im of this.mines) if (im.count) im.instanceMatrix.needsUpdate = true;
     /* the shots last (the review, 2026-12-17): at the cap it is the farthest tracers that go, not the missiles' trails or the vents */
     this.shots = this.shots.filter(s => {
@@ -991,6 +1124,7 @@ const BATTLE = {
     for (const f of this.flashes)
       if (f.t > 0) {
         f.t -= dt;
+        if (f.v) f.s.position.addScaledVector(f.v, dt);
         const k = Math.max(0, f.t / f.life);
         f.s.scale.setScalar(f.size * (1.25 - 0.5 * k));
         f.s.material.opacity = k;

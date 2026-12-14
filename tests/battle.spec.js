@@ -728,3 +728,53 @@ test('a salvo from the cells: lids open, missiles leave along the cells and turn
   expect(r.vls + r.chase, 'the director showed a salvo or rode a missile').toBeGreaterThan(0);
   expect(r.firstT, 'the launch is seen: the first leaves after the shot has faded in').toBeGreaterThan(1.2);
 });
+
+// the user, 2026-12-17: a base's end — blasts all over it, the great one, the rock split into shards drifting apart, wreckage tumbling
+test("a base's end: blasts all over it, then the great one; its rock gives way to shards that drift apart, wreckage tumbles away", async ({
+  wp
+}) => {
+  test.setTimeout(3 * 60 * 1000);
+  await wp.boot({ query: '?loc=den' });
+  const r = await wp.run(() => {
+    const it = SETS.list[0],
+      out = {},
+      b0 = BATTLE.boom.bind(BATTLE);
+    let booms = 0;
+    BATTLE.boom = (...a) => {
+      booms++;
+      return b0(...a);
+    };
+    for (const c of WORK.craft) c.wait = 1e9;
+    WORK.nextDock = 1e9;
+    BATTLE.over = BATTLE.END;
+    for (let i = 0; i < 20 * 7.5; i++) step(0.05);
+    out.chain = booms;
+    out.made = BATTLE.shards ? BATTLE.shards.length : 0;
+    out.hiddenBefore = BATTLE.shards ? BATTLE.shards.every(s => !s.m.visible) : false;
+    for (let i = 0; i < 20 * 1; i++) step(0.05);
+    out.finales = BATTLE.finales;
+    const mid = () => BATTLE.shards.reduce((a, s) => a + s.m.position.length(), 0) / BATTLE.shards.length;
+    out.d0 = mid();
+    for (let i = 0; i < 20 * 20; i++) step(0.05);
+    out.d1 = mid();
+    out.rock = it.S.group.getObjectByName('rock').visible;
+    out.built = it.S.group.children.filter(o => o.visible && o.name !== 'shard').length;
+    out.shown = BATTLE.shards.filter(s => s.m.visible).length;
+    out.wreck = BATTLE.mines[1].count;
+    out.bare = !!it.bare;
+    BATTLE.boom = b0;
+    return out;
+  });
+  console.log('finale', JSON.stringify(r));
+  expect(r.chain, 'blasts all over it').toBeGreaterThan(10);
+  expect(r.made, 'the shards made beforehand').toBeGreaterThan(4);
+  expect(r.hiddenBefore).toBe(true);
+  expect(r.finales).toBe(1);
+  expect(r.rock, 'the rock gone').toBe(false);
+  expect(r.built, 'nothing built left').toBe(0);
+  expect(r.shown).toBe(7);
+  expect(r.d1 - r.d0, 'they drift apart slowly').toBeGreaterThan(20);
+  expect(r.d1 - r.d0).toBeLessThan(200);
+  expect(r.wreck, 'wreckage tumbling').toBeGreaterThan(10);
+  expect(r.bare).toBe(true);
+});
