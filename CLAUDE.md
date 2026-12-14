@@ -1089,6 +1089,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   location, the isometric view, the other shot kinds, the probe in the light, the low quality, the Earth's night), with
   the fine maps. Stage 3: `-g trip` (a transfer frame by frame, three of them), `-g set` (what stands at the places),
   `-g group` (the formation), `-g station` (the built things in the showroom). **A plain test run empties `test-results/`**: render the sheets after it.
+- `tools/format.ps1`: Prettier over the project's own JavaScript (in Docker, as the tests).
 - `tools/filecheck.ps1`: the wallpaper opened from the disk (`file://`) under a browser's strict rules — what maps came,
   whether their pictures may go into textures, what the console said. Run it after touching how anything is loaded.
 - `repo.spec.js` checks the cache-buster, the load order line above, the three.js version and the dropdown labels.
@@ -1100,12 +1101,15 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=107`.
+  (WE's CEF caches aggressively). Current: `v=108`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before
   that push (the user's choice: the unpacked JPG maps never went up) — **never rewrite pushed history**.
-- Match the siblings' style: dense one-liners, short comments, `const` scratch vectors at module level.
+- **Formatted code, not the siblings' dense one-liners** (the user, 2026-12-17: "you keep slipping on comments" — a `//` added mid-line swallowed
+  the code after it some eight times): Prettier (`.prettierrc.json`: width 120, single quotes; `.prettierignore`: three.min.js, properties.js,
+  the packed maps) — `powershell -ExecutionPolicy Bypass -File tools/format.ps1` after editing (`--check` to look only). A comment on a line of
+  its own or at a line's end; `const` scratch vectors at module level still. No minified copy for a release (files from disk; size no matter).
 - No scrolling UI and no keyboard input in Wallpaper Engine (it passes neither); buttons for anything drag-based.
 - In this repo do not rewrite files with PowerShell `Get-Content` / `Set-Content` (UTF-8 and BOM trouble in Motherbase):
   use Python or the editor.

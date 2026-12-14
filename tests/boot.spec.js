@@ -3,14 +3,23 @@ const { test, expect } = require('./support/harness');
 
 test('boots with a renderer backend, every body built, the task force in orbit', async ({ wp }) => {
   await wp.boot();
-  const r = await wp.run(() => ({ gl: !!(renderer.backend.gl || renderer.backend.device), bodies: Object.keys(SPACE.bodies).length, loc: SPACE.loc,
-    alt: Math.round(SPACE.orbit.r - BODIES.earth.R), near: SPACE.nearKm > 0 && SPACE.nearKm < 1000, keys: BODY_KEYS.length }));
+  const r = await wp.run(() => ({
+    gl: !!(renderer.backend.gl || renderer.backend.device),
+    bodies: Object.keys(SPACE.bodies).length,
+    loc: SPACE.loc,
+    alt: Math.round(SPACE.orbit.r - BODIES.earth.R),
+    near: SPACE.nearKm > 0 && SPACE.nearKm < 1000,
+    keys: BODY_KEYS.length
+  }));
   expect(r).toEqual({ gl: true, bodies: r.keys, keys: r.keys, loc: 'earth', alt: 520, near: true });
 });
 
 test('low Earth orbit: the planet fills part of the frame, the sky is dark', async ({ wp }) => {
   await wp.boot({ query: '?loc=earth&shotlen=600' });
-  await wp.run(() => { CAM.force = 'planet'; CAM.shot = null; });
+  await wp.run(() => {
+    CAM.force = 'planet';
+    CAM.shot = null;
+  });
   await wp.sim(2);
   const s = await wp.run(() => __t.stats());
   expect(s.spread, 'not a blank frame').toBeGreaterThan(60);
@@ -21,25 +30,58 @@ test('low Earth orbit: the planet fills part of the frame, the sky is dark', asy
 test('every location boots and shows its body', async ({ wp }) => {
   await wp.boot();
   for (const loc of await wp.run(() => Object.keys(LOCATIONS))) {
-    const s = await wp.run(l => { jumpTo(l); CAM.force = LOCATIONS[l].body ? 'planet' : 'stars'; CAM.shot = null; __t.sim(1); return { loc: SPACE.loc, body: !!LOCATIONS[l].body, day: SPACE.orbit.up[0] * SKY.sun.value.x + SPACE.orbit.up[1] * SKY.sun.value.y + SPACE.orbit.up[2] * SKY.sun.value.z, st: __t.stats(12), nan: !Number.isFinite(SPACE.cam.quaternion.x) }; }, loc);
-    expect(s.loc).toBe(loc); expect(s.nan).toBe(false);
+    const s = await wp.run(l => {
+      jumpTo(l);
+      CAM.force = LOCATIONS[l].body ? 'planet' : 'stars';
+      CAM.shot = null;
+      __t.sim(1);
+      return {
+        loc: SPACE.loc,
+        body: !!LOCATIONS[l].body,
+        day:
+          SPACE.orbit.up[0] * SKY.sun.value.x +
+          SPACE.orbit.up[1] * SKY.sun.value.y +
+          SPACE.orbit.up[2] * SKY.sun.value.z,
+        st: __t.stats(12),
+        nan: !Number.isFinite(SPACE.cam.quaternion.x)
+      };
+    }, loc);
+    expect(s.loc).toBe(loc);
+    expect(s.nan).toBe(false);
     expect(s.st.spread, loc + ': stars at least').toBeGreaterThan(30);
-    if (s.day > 0.35 && s.body) expect(s.st.lit, loc + ': over the day side, the lit ground in the frame').toBeGreaterThan(0.01);   // over the night side and the terminator a dark planet is right (the Sun may still be seen there)
+    if (s.day > 0.35 && s.body)
+      expect(s.st.lit, loc + ': over the day side, the lit ground in the frame').toBeGreaterThan(0.01); // over the night side and the terminator a dark planet is right (the Sun may still be seen there)
   }
 });
 
 test('the splash hides once the scene runs', async ({ wp }) => {
   await wp.boot({ splash: true });
   await wp.sim(2);
-  expect(await wp.run(() => { const s = document.getElementById('splash'); return !s || s.classList.contains('off'); })).toBe(true);
+  expect(
+    await wp.run(() => {
+      const s = document.getElementById('splash');
+      return !s || s.classList.contains('off');
+    })
+  ).toBe(true);
 });
 
 test('ten minutes of cuts in one orbit: nothing piles up, the camera stays sane', async ({ wp }) => {
   await wp.boot({ query: '?loc=earth&shotlen=20' });
   await wp.sim(5);
-  const a = await wp.run(() => { __t.render(); return { geo: renderer.info.memory.geometries, n: CAM.shotN }; });
+  const a = await wp.run(() => {
+    __t.render();
+    return { geo: renderer.info.memory.geometries, n: CAM.shotN };
+  });
   await wp.sim(600);
-  const b = await wp.run(() => { __t.render(); return { geo: renderer.info.memory.geometries, calls: renderer.info.render.drawCalls, n: CAM.shotN, nan: [CAM.persp.position.x, SPACE.cam.quaternion.w, SKY.expo.value].some(v => !Number.isFinite(v)) }; });
+  const b = await wp.run(() => {
+    __t.render();
+    return {
+      geo: renderer.info.memory.geometries,
+      calls: renderer.info.render.drawCalls,
+      n: CAM.shotN,
+      nan: [CAM.persp.position.x, SPACE.cam.quaternion.w, SKY.expo.value].some(v => !Number.isFinite(v))
+    };
+  });
   expect(b.nan).toBe(false);
   expect(b.geo).toBe(a.geo);
   expect(b.n - a.n, 'the director cut between shots').toBeGreaterThan(15);
@@ -51,39 +93,100 @@ test('ten minutes of cuts in one orbit: nothing piles up, the camera stays sane'
 test('no shader is made after the start: cuts, a transfer, a set at the other end', async ({ wp }) => {
   test.setTimeout(8 * 60 * 1000);
   await wp.boot({ query: '?loc=saturn&shotlen=6&pace=0.12&group=flagship,frigate,corvette' });
-  await wp.run(() => { const P = renderer._pipelines, f = P.getForRender.bind(P); window.__late = []; P.getForRender = (e, t) => { const n0 = P.programs.vertex.size + P.programs.fragment.size, r = f(e, t); if (P.programs.vertex.size + P.programs.fragment.size > n0) __late.push(`${e.material && e.material.type} ${e.object.name || e.object.type} t ${T.toFixed(0)}`); return r; }; });
-  for (let i = 0; i < 8; i++) { await wp.sim(2); await wp.run(() => __t.render()); }
+  await wp.run(() => {
+    const P = renderer._pipelines,
+      f = P.getForRender.bind(P);
+    window.__late = [];
+    P.getForRender = (e, t) => {
+      const n0 = P.programs.vertex.size + P.programs.fragment.size,
+        r = f(e, t);
+      if (P.programs.vertex.size + P.programs.fragment.size > n0)
+        __late.push(`${e.material && e.material.type} ${e.object.name || e.object.type} t ${T.toFixed(0)}`);
+      return r;
+    };
+  });
+  for (let i = 0; i < 8; i++) {
+    await wp.sim(2);
+    await wp.run(() => __t.render());
+  }
   await wp.run(() => NAV.go('den'));
-  for (let i = 0; i < 120 && await wp.run(() => NAV.phase !== 'orbit'); i++) { await wp.sim(3); await wp.run(() => __t.render()); }
-  expect(await wp.run(() => ({ loc: NAV.loc, phase: NAV.phase, set: SETS.kind }))).toEqual({ loc: 'den', phase: 'orbit', set: 'den' });
-  for (let i = 0; i < 5; i++) { await wp.sim(2); await wp.run(() => __t.render()); }
+  for (let i = 0; i < 120 && (await wp.run(() => NAV.phase !== 'orbit')); i++) {
+    await wp.sim(3);
+    await wp.run(() => __t.render());
+  }
+  expect(await wp.run(() => ({ loc: NAV.loc, phase: NAV.phase, set: SETS.kind }))).toEqual({
+    loc: 'den',
+    phase: 'orbit',
+    set: 'den'
+  });
+  for (let i = 0; i < 5; i++) {
+    await wp.sim(2);
+    await wp.run(() => __t.render());
+  }
   expect(await wp.run(() => __late)).toEqual([]);
 });
 
 test('quality: ?q=low is the low preset; weak cards are known by name', async ({ wp }) => {
   await wp.boot({ query: '?q=low' });
-  expect(await wp.run(() => ({ low: CFG.low, samples: CFG.samples, stars: CFG.stars }))).toEqual({ low: true, samples: 0, stars: 5000 });
-  expect(await wp.run(() => [weakGPU('ANGLE (Intel, Intel(R) UHD Graphics 770 (0x00004680) Direct3D11 vs_5_0 ps_5_0, D3D11)'), weakGPU('ANGLE (NVIDIA, NVIDIA GeForce RTX 5080 Direct3D11 vs_5_0 ps_5_0, D3D11)'), weakGPU('ANGLE (Intel, Intel(R) Arc(TM) A770 Graphics Direct3D11)'), weakGPU('ANGLE (AMD, AMD Radeon(TM) Graphics Direct3D11)'), weakGPU('ANGLE (AMD, AMD Radeon RX 7800 XT Direct3D11)')])).toEqual([true, false, false, true, false]);
+  expect(await wp.run(() => ({ low: CFG.low, samples: CFG.samples, stars: CFG.stars }))).toEqual({
+    low: true,
+    samples: 0,
+    stars: 5000
+  });
+  expect(
+    await wp.run(() => [
+      weakGPU('ANGLE (Intel, Intel(R) UHD Graphics 770 (0x00004680) Direct3D11 vs_5_0 ps_5_0, D3D11)'),
+      weakGPU('ANGLE (NVIDIA, NVIDIA GeForce RTX 5080 Direct3D11 vs_5_0 ps_5_0, D3D11)'),
+      weakGPU('ANGLE (Intel, Intel(R) Arc(TM) A770 Graphics Direct3D11)'),
+      weakGPU('ANGLE (AMD, AMD Radeon(TM) Graphics Direct3D11)'),
+      weakGPU('ANGLE (AMD, AMD Radeon RX 7800 XT Direct3D11)')
+    ])
+  ).toEqual([true, false, false, true, false]);
 });
 
 test('isometric view boots and turns', async ({ wp }) => {
   await wp.boot({ query: '?cam=iso&iso=orbit&probe=1' });
-  await wp.sim(1); const a = await wp.run(() => CAM.isoAz);
-  await wp.sim(10); const b = await wp.run(() => ({ az: CAM.isoAz, st: __t.stats(), ortho: CAM.view.isOrthographicCamera }));
-  expect(b.ortho).toBe(true); expect(b.az - a).toBeGreaterThan(0.1); expect(b.st.spread).toBeGreaterThan(60);
+  await wp.sim(1);
+  const a = await wp.run(() => CAM.isoAz);
+  await wp.sim(10);
+  const b = await wp.run(() => ({ az: CAM.isoAz, st: __t.stats(), ortho: CAM.view.isOrthographicCamera }));
+  expect(b.ortho).toBe(true);
+  expect(b.az - a).toBeGreaterThan(0.1);
+  expect(b.st.spread).toBeGreaterThan(60);
 });
 
 /* ?perf= (a telephone's browser has no console; Pit Wall's): the measurement by itself, its numbers on the screen, a tap closes them —
    TO COME OUT BEFORE THE RELEASE, with PERFUI and its style */
 test('?perf= measures by itself and shows the numbers', async ({ wp }) => {
   await wp.boot({ query: '?perf=1' });
-  await wp.run(() => new Promise(ok => { const t = setInterval(() => { __t.sim(0.05); const e = document.getElementById('perfui'); if (e && e.dataset.done) { clearInterval(t); ok(); } }, 30); }));
+  await wp.run(
+    () =>
+      new Promise(ok => {
+        const t = setInterval(() => {
+          __t.sim(0.05);
+          const e = document.getElementById('perfui');
+          if (e && e.dataset.done) {
+            clearInterval(t);
+            ok();
+          }
+        }, 30);
+      })
+  );
   const t = await wp.run(() => document.getElementById('perfui').textContent);
-  expect(t).toContain('EARTH FLEET TASK FORCE perf'); expect(t).toContain('draw calls'); expect(t).toContain('device pixel ratio');
-  expect(await wp.run(() => { document.getElementById('perfui').click(); return !!document.getElementById('perfui'); })).toBe(false);
+  expect(t).toContain('EARTH FLEET TASK FORCE perf');
+  expect(t).toContain('draw calls');
+  expect(t).toContain('device pixel ratio');
+  expect(
+    await wp.run(() => {
+      document.getElementById('perfui').click();
+      return !!document.getElementById('perfui');
+    })
+  ).toBe(false);
 });
 
-test('the low preset holds 30 frames a second, the high one 60 (Wallpaper Engine\'s own limit wins)', async ({ wp }) => {
-  await wp.boot({ query: '?q=low' }); expect(await wp.run(() => [CFG.low, fpsLimit])).toEqual([true, 30]);
-  await wp.run(() => window.wallpaperPropertyListener.applyGeneralProperties({ fps: 45 })); expect(await wp.run(() => fpsLimit)).toBe(45);
+test("the low preset holds 30 frames a second, the high one 60 (Wallpaper Engine's own limit wins)", async ({ wp }) => {
+  await wp.boot({ query: '?q=low' });
+  expect(await wp.run(() => [CFG.low, fpsLimit])).toEqual([true, 30]);
+  await wp.run(() => window.wallpaperPropertyListener.applyGeneralProperties({ fps: 45 }));
+  expect(await wp.run(() => fpsLimit)).toBe(45);
 });

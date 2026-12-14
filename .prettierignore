@@ -1,0 +1,12 @@
+# vendored, generated or packed: never formatted
+node_modules
+test-results
+assets
+js/three.min.js
+js/properties.js
+tools/three-clustered.js
+tools/three-entry.js
+*.html
+*.css
+*.json
+*.md

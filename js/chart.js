@@ -10,112 +10,492 @@
    In orbit: the Sun's chart with the group's place marked, and where it goes next once that is known.
    `CFG.map` (the property `routemap`, ?map=0) hides it. Words: American English, plain. */
 const CHART = {
-  el: null, g: null, t: 1, W: 0, H: 0, k: 1, orbits: {}, route: null, key: '',
-  PHASE: { orbit: 'IN ORBIT', align: 'TURNING TO DEPART', burn1: 'BURN', flip: 'FLIP', burn2: 'BRAKING BURN', arrive: 'ARRIVED' },
+  el: null,
+  g: null,
+  t: 1,
+  W: 0,
+  H: 0,
+  k: 1,
+  orbits: {},
+  route: null,
+  key: '',
+  PHASE: {
+    orbit: 'IN ORBIT',
+    align: 'TURNING TO DEPART',
+    burn1: 'BURN',
+    flip: 'FLIP',
+    burn2: 'BRAKING BURN',
+    arrive: 'ARRIVED'
+  },
   init() {
-    const c = this.el = document.createElement('canvas'); c.id = 'chart'; document.body.appendChild(c); this.g = c.getContext('2d');
-    addEventListener('resize', () => this.size()); this.size(); this.show();
+    const c = (this.el = document.createElement('canvas'));
+    c.id = 'chart';
+    document.body.appendChild(c);
+    this.g = c.getContext('2d');
+    addEventListener('resize', () => this.size());
+    this.size();
+    this.show();
   },
-  show() { if (this.el) this.el.style.display = CFG.map === false ? 'none' : 'block'; },
+  show() {
+    if (this.el) this.el.style.display = CFG.map === false ? 'none' : 'block';
+  },
   size() {
-    const W = Math.round(clamp(Math.min(innerHeight * 0.36, innerWidth * 0.46), innerWidth < 700 || innerHeight < 480 ? 150 : 250, 470)), H = Math.round(W * 0.84), k = Math.min(2, devicePixelRatio || 1);
-    this.W = W; this.H = H; this.k = k; this.el.width = W * k; this.el.height = H * k; this.el.style.width = W + 'px'; this.el.style.height = H + 'px'; this.t = 1;
+    const W = Math.round(
+        clamp(Math.min(innerHeight * 0.36, innerWidth * 0.46), innerWidth < 700 || innerHeight < 480 ? 150 : 250, 470)
+      ),
+      H = Math.round(W * 0.84),
+      k = Math.min(2, devicePixelRatio || 1);
+    this.W = W;
+    this.H = H;
+    this.k = k;
+    this.el.width = W * k;
+    this.el.height = H * k;
+    this.el.style.width = W + 'px';
+    this.el.style.height = H + 'px';
+    this.t = 1;
   },
-  tick(dt) { if (!this.el || CFG.map === false) return; if ((this.t += dt) < 0.25) return; this.t = 0; this.draw(); },
+  tick(dt) {
+    if (!this.el || CFG.map === false) return;
+    if ((this.t += dt) < 0.25) return;
+    this.t = 0;
+    this.draw();
+  },
   /* a body's path round its centre, once: [x, z] km from it (the Sun's planets; a planet's moons) */
   orbit(k) {
     if (this.orbits[k]) return this.orbits[k];
-    const b = BODIES[k], par = b.parent || 'sun', P = b.moon ? Math.abs(b.moon.P) * 86400 : k === 'moon' ? 27.32 * 86400 : TAU * Math.sqrt((KEPLER[k === 'earth' ? 'emb' : k][0] * AU) ** 3 / BODIES.sun.GM), out = [];
-    for (let i = 0; i <= 96; i++) { const t = NAV.ms + P * 1000 * i / 96, p = vsub(SOL.posAt(k, t), SOL.posAt(par, t)); out.push([p[0], p[2]]); }
-    return this.orbits[k] = out;
+    const b = BODIES[k],
+      par = b.parent || 'sun',
+      P = b.moon
+        ? Math.abs(b.moon.P) * 86400
+        : k === 'moon'
+          ? 27.32 * 86400
+          : TAU * Math.sqrt((KEPLER[k === 'earth' ? 'emb' : k][0] * AU) ** 3 / BODIES.sun.GM),
+      out = [];
+    for (let i = 0; i <= 96; i++) {
+      const t = NAV.ms + (P * 1000 * i) / 96,
+        p = vsub(SOL.posAt(k, t), SOL.posAt(par, t));
+      out.push([p[0], p[2]]);
+    }
+    return (this.orbits[k] = out);
   },
   /* the trip's line: where the group is on its way, each point on its own date, seen from the chart's centre body */
   line(tr, F) {
-    const key = tr.t0 + tr.to + F; if (this.key === key) return this.route; this.key = key; const out = [];
-    for (let i = 0; i <= 72; i++) { const x = tr.d * (0.5 - 0.5 * Math.cos(Math.PI * i / 72)), t = NAV.when(tr, x), p = vsub(NAV.pathAt(tr, x, t), SOL.posAt(F, t)); out.push([p[0], p[2], x]); }
-    return this.route = out;
+    const key = tr.t0 + tr.to + F;
+    if (this.key === key) return this.route;
+    this.key = key;
+    const out = [];
+    for (let i = 0; i <= 72; i++) {
+      const x = tr.d * (0.5 - 0.5 * Math.cos((Math.PI * i) / 72)),
+        t = NAV.when(tr, x),
+        p = vsub(NAV.pathAt(tr, x, t), SOL.posAt(F, t));
+      out.push([p[0], p[2], x]);
+    }
+    return (this.route = out);
   },
-  dist(km) { return km < 3e6 ? Math.round(km / 1000).toLocaleString('en-US') + ' 000 km' : (km / AU).toFixed(2) + ' AU'; },
-  span(days) { return days < 2 ? (days * 24).toFixed(1) + ' h' : days.toFixed(1) + ' d'; },
+  dist(km) {
+    return km < 3e6 ? Math.round(km / 1000).toLocaleString('en-US') + ' 000 km' : (km / AU).toFixed(2) + ' AU';
+  },
+  span(days) {
+    return days < 2 ? (days * 24).toFixed(1) + ' h' : days.toFixed(1) + ' d';
+  },
   /* **the tactical plot** (in a fight, in place of the system's chart): looking down on the group's own frame — its way up the plot, starboard to the
      right — rings at round ranges, ours as arrows by their bows, the enemy as red diamonds, the base a square, missiles as dots, the drill's targets
      amber crosses (no sweep: the user did not want one); the count of contacts and the scale under it */
   radar(g, W, H, fs, top, bot, pad, pw, ph) {
-    const B = BATTLE, ships = FLEET.ships, foes = B.foes(), it = B.kind === 'strike' && SETS.loc === NAV.loc && SETS.list[0], hi = '#e8f4fb', lo = 'rgba(190,225,245,0.7)', red = '#ff6a4a', blue = '#8fd0ff';
-    const others = typeof WORK !== 'undefined' ? WORK.guests.filter(c => !c.gone && !c.dead && !foes.includes(c) && c.pos.length() < 15000) : [];   // who else is there: friends green, a hauler not yet inspected yellow (the user, 2026-12-17)
-    let far = 1200; for (const c of foes.concat(others)) far = Math.max(far, c.pos.length()); if (it) far = Math.max(far, it.p.length() + it.R * 0.5); for (const t of B.targets) far = Math.max(far, t.p.length());
-    const ring = [500, 1000, 2000, 5000, 10000, 20000, 50000].find(r => r * 3 >= far * 1.1) || 50000, R = Math.min(pw, ph) / 2 * 0.94, sc = R / (ring * 3), ox = pad + pw / 2, oy = top + ph / 2;
+    const B = BATTLE,
+      ships = FLEET.ships,
+      foes = B.foes(),
+      it = B.kind === 'strike' && SETS.loc === NAV.loc && SETS.list[0],
+      hi = '#e8f4fb',
+      lo = 'rgba(190,225,245,0.7)',
+      red = '#ff6a4a',
+      blue = '#8fd0ff';
+    const others =
+      typeof WORK !== 'undefined'
+        ? WORK.guests.filter(c => !c.gone && !c.dead && !foes.includes(c) && c.pos.length() < 15000)
+        : []; // who else is there: friends green, a hauler not yet inspected yellow (the user, 2026-12-17)
+    let far = 1200;
+    for (const c of foes.concat(others)) far = Math.max(far, c.pos.length());
+    if (it) far = Math.max(far, it.p.length() + it.R * 0.5);
+    for (const t of B.targets) far = Math.max(far, t.p.length());
+    const ring = [500, 1000, 2000, 5000, 10000, 20000, 50000].find(r => r * 3 >= far * 1.1) || 50000,
+      R = (Math.min(pw, ph) / 2) * 0.94,
+      sc = R / (ring * 3),
+      ox = pad + pw / 2,
+      oy = top + ph / 2;
     const P = p => [ox + p.z * sc, oy - p.x * sc];
-    g.save(); g.beginPath(); g.rect(pad, top, pw, ph); g.clip();
-    g.strokeStyle = 'rgba(150,200,230,0.22)'; g.lineWidth = 1; for (let k = 1; k <= 3; k++) { g.beginPath(); g.arc(ox, oy, ring * k * sc, 0, TAU); g.stroke(); }
-    g.beginPath(); g.moveTo(ox - R, oy); g.lineTo(ox + R, oy); g.moveTo(ox, oy - R); g.lineTo(ox, oy + R); g.stroke();
-    const dot = (p, r, col) => { const [x, y] = P(p); g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
-    if (it) { const [x, y] = P(it.p), s = Math.max(5, it.R * 0.4 * sc); g.strokeStyle = red; g.lineWidth = 1.5; g.strokeRect(x - s, y - s, 2 * s, 2 * s); g.fillStyle = red; g.textAlign = 'left'; g.fillText('BASE', x + s + 4, y); }
-    for (const t of B.targets) { const [x, y] = P(t.p); g.strokeStyle = '#ffb454'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - 4, y - 4); g.lineTo(x + 4, y + 4); g.moveTo(x + 4, y - 4); g.lineTo(x - 4, y + 4); g.stroke(); }
+    g.save();
+    g.beginPath();
+    g.rect(pad, top, pw, ph);
+    g.clip();
+    g.strokeStyle = 'rgba(150,200,230,0.22)';
+    g.lineWidth = 1;
+    for (let k = 1; k <= 3; k++) {
+      g.beginPath();
+      g.arc(ox, oy, ring * k * sc, 0, TAU);
+      g.stroke();
+    }
+    g.beginPath();
+    g.moveTo(ox - R, oy);
+    g.lineTo(ox + R, oy);
+    g.moveTo(ox, oy - R);
+    g.lineTo(ox, oy + R);
+    g.stroke();
+    const dot = (p, r, col) => {
+      const [x, y] = P(p);
+      g.fillStyle = col;
+      g.beginPath();
+      g.arc(x, y, r, 0, TAU);
+      g.fill();
+    };
+    if (it) {
+      const [x, y] = P(it.p),
+        s = Math.max(5, it.R * 0.4 * sc);
+      g.strokeStyle = red;
+      g.lineWidth = 1.5;
+      g.strokeRect(x - s, y - s, 2 * s, 2 * s);
+      g.fillStyle = red;
+      g.textAlign = 'left';
+      g.fillText('BASE', x + s + 4, y);
+    }
+    for (const t of B.targets) {
+      const [x, y] = P(t.p);
+      g.strokeStyle = '#ffb454';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.moveTo(x - 4, y - 4);
+      g.lineTo(x + 4, y + 4);
+      g.moveTo(x + 4, y - 4);
+      g.lineTo(x - 4, y + 4);
+      g.stroke();
+    }
     for (const m of B.miss) dot(m.p, 1.6, m.side ? red : blue);
-    for (const c of foes) { const [x, y] = P(c.pos); g.fillStyle = red; g.beginPath(); g.moveTo(x, y - 5); g.lineTo(x + 4, y); g.lineTo(x, y + 5); g.lineTo(x - 4, y); g.closePath(); g.fill(); }
-    for (const c of others) { const [x, y] = P(c.pos), unk = c.role === 'insp' && !c.done, s = 4; g.lineWidth = 1.5; if (unk) { g.strokeStyle = '#ffd24a'; g.beginPath(); g.rect(x - s, y - s, 2 * s, 2 * s); g.stroke(); } else { g.fillStyle = '#6fe08a'; g.beginPath(); g.rect(x - s * 0.8, y - s * 0.8, s * 1.6, s * 1.6); g.fill(); } }
-    for (const sh of ships) { const [x, y] = P(sh.slot), f = _rf.set(1, 0, 0).applyQuaternion(sh.q), a = Math.atan2(-f.x, f.z), s = clamp(sh.S.len * sc, 4, 9); g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = sh.dmg > 70 ? 'rgba(143,208,255,0.35)' : blue; g.beginPath(); g.moveTo(s, 0); g.lineTo(-s * 0.7, s * 0.6); g.lineTo(-s * 0.4, 0); g.lineTo(-s * 0.7, -s * 0.6); g.closePath(); g.fill(); g.restore(); }
+    for (const c of foes) {
+      const [x, y] = P(c.pos);
+      g.fillStyle = red;
+      g.beginPath();
+      g.moveTo(x, y - 5);
+      g.lineTo(x + 4, y);
+      g.lineTo(x, y + 5);
+      g.lineTo(x - 4, y);
+      g.closePath();
+      g.fill();
+    }
+    for (const c of others) {
+      const [x, y] = P(c.pos),
+        unk = c.role === 'insp' && !c.done,
+        s = 4;
+      g.lineWidth = 1.5;
+      if (unk) {
+        g.strokeStyle = '#ffd24a';
+        g.beginPath();
+        g.rect(x - s, y - s, 2 * s, 2 * s);
+        g.stroke();
+      } else {
+        g.fillStyle = '#6fe08a';
+        g.beginPath();
+        g.rect(x - s * 0.8, y - s * 0.8, s * 1.6, s * 1.6);
+        g.fill();
+      }
+    }
+    for (const sh of ships) {
+      const [x, y] = P(sh.slot),
+        f = _rf.set(1, 0, 0).applyQuaternion(sh.q),
+        a = Math.atan2(-f.x, f.z),
+        s = clamp(sh.S.len * sc, 4, 9);
+      g.save();
+      g.translate(x, y);
+      g.rotate(a);
+      g.fillStyle = sh.dmg > 70 ? 'rgba(143,208,255,0.35)' : blue;
+      g.beginPath();
+      g.moveTo(s, 0);
+      g.lineTo(-s * 0.7, s * 0.6);
+      g.lineTo(-s * 0.4, 0);
+      g.lineTo(-s * 0.7, -s * 0.6);
+      g.closePath();
+      g.fill();
+      g.restore();
+    }
     g.restore();
-    const line = (s, y, col, right) => { g.fillStyle = col; g.textAlign = right ? 'right' : 'left'; g.fillText(s, right ? W - pad : pad, y); };
-    line('TACTICAL', fs * 1.1, hi); line({ strike: 'STRIKE', raid: 'RAIDERS', drill: 'LIVE-FIRE DRILL', ambush: 'AMBUSH', watch: 'COVENANT', defend: 'DEFENSE', sweep: 'CLEARING', rogue: 'CONTRABAND' }[B.cov() ? 'watch' : B.kind] || (B.on ? 'ENGAGED' : 'INSPECTION'), fs * 1.1, B.kind === 'drill' ? '#ffb454' : B.on ? red : '#ffd24a', true);
-    { const unk = others.filter(c => c.role === 'insp' && !c.done).length, fr = others.length - unk; line(`${foes.length + (it ? 1 : 0)} CONTACT${foes.length + (it ? 1 : 0) === 1 ? '' : 'S'} · ${B.miss.filter(m => m.side).length} INBOUND` + (fr ? ` · ${fr} FRIENDLY` : '') + (unk ? ` · ${unk} UNKNOWN` : ''), fs * 2.35, lo); }
-    line(`RINGS ${ring < 1000 ? ring + ' m' : ring / 1000 + ' km'}`, H - fs * 1.2, lo); line(`${ships.filter(s => s.dmg <= 70).length} OF ${ships.length} IN ACTION`, H - fs * 1.2, lo, true);
+    const line = (s, y, col, right) => {
+      g.fillStyle = col;
+      g.textAlign = right ? 'right' : 'left';
+      g.fillText(s, right ? W - pad : pad, y);
+    };
+    line('TACTICAL', fs * 1.1, hi);
+    line(
+      {
+        strike: 'STRIKE',
+        raid: 'RAIDERS',
+        drill: 'LIVE-FIRE DRILL',
+        ambush: 'AMBUSH',
+        watch: 'COVENANT',
+        defend: 'DEFENSE',
+        sweep: 'CLEARING',
+        rogue: 'CONTRABAND'
+      }[B.cov() ? 'watch' : B.kind] || (B.on ? 'ENGAGED' : 'INSPECTION'),
+      fs * 1.1,
+      B.kind === 'drill' ? '#ffb454' : B.on ? red : '#ffd24a',
+      true
+    );
+    {
+      const unk = others.filter(c => c.role === 'insp' && !c.done).length,
+        fr = others.length - unk;
+      line(
+        `${foes.length + (it ? 1 : 0)} CONTACT${foes.length + (it ? 1 : 0) === 1 ? '' : 'S'} · ${B.miss.filter(m => m.side).length} INBOUND` +
+          (fr ? ` · ${fr} FRIENDLY` : '') +
+          (unk ? ` · ${unk} UNKNOWN` : ''),
+        fs * 2.35,
+        lo
+      );
+    }
+    line(`RINGS ${ring < 1000 ? ring + ' m' : ring / 1000 + ' km'}`, H - fs * 1.2, lo);
+    line(`${ships.filter(s => s.dmg <= 70).length} OF ${ships.length} IN ACTION`, H - fs * 1.2, lo, true);
   },
   draw() {
-    const g = this.g, W = this.W, H = this.H, tr = NAV.trip, ms = NAV.ms, root = E => E.free ? 'sun' : BODIES[E.body].parent || E.body;
-    g.setTransform(this.k, 0, 0, this.k, 0, 0); g.clearRect(0, 0, W, H);
-    const fs = Math.round(W / 30), top = fs * 3.9, bot = fs * 3.6, pad = fs * 0.9, pw = W - pad * 2, ph = H - top - bot;
-    g.fillStyle = 'rgba(3,9,15,0.5)'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(150,200,230,0.28)'; g.lineWidth = 1; g.strokeRect(0.5, 0.5, W - 1, H - 1);
-    g.font = `${fs}px ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace`; g.textBaseline = 'middle';
-    if (typeof BATTLE !== 'undefined' && (BATTLE.real() || typeof WORK !== 'undefined' && WORK.insp() && NAV.phase === 'orbit')) return this.radar(g, W, H, fs, top, bot, pad, pw, ph);   // in a fight: the plot round the group (the user, 2026-12-16)
-    /* which chart: a planet's own when both ends are in its family, else the Sun's */
-    const F = tr && root(tr.A) === root(tr.B) ? root(tr.A) : 'sun', fp = SOL.posAt(F, ms), me = vsub(NAV.at.pos, fp), L = tr ? this.line(tr, F) : null;
-    let x0, x1, z0, z1;
-    if (L) { x0 = x1 = 0; z0 = z1 = 0; for (const p of L) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); } }
-    else { const r = Math.max(1.5 * AU, Math.hypot(me[0], me[2]) * 1.25); x0 = z0 = -r; x1 = z1 = r; }
-    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, sc = Math.min(pw / Math.max(1, x1 - x0), ph / Math.max(1, z1 - z0)) * 0.8, ox = pad + pw / 2, oy = top + ph / 2;
-    const X = x => ox + (x - cx) * sc, Y = z => oy + (z - cz) * sc, at = (k, t) => { const p = vsub(SOL.posAt(k, t), SOL.posAt(F, t)); return [X(p[0]), Y(p[2])]; };
-    g.save(); g.beginPath(); g.rect(pad, top, pw, ph); g.clip();
-    /* the orbits and the bodies */
-    const kids = BODY_KEYS.filter(k => k !== 'sun' && (BODIES[k].parent || 'sun') === F && k !== 'vesta' && k !== 'phobos' && k !== 'deimos'), ends = tr ? [tr.A, tr.B].filter(E => !E.free).map(E => E.body) : NAV.at.body !== 'sun' ? [NAV.at.body] : [];
+    const g = this.g,
+      W = this.W,
+      H = this.H,
+      tr = NAV.trip,
+      ms = NAV.ms,
+      root = E => (E.free ? 'sun' : BODIES[E.body].parent || E.body);
+    g.setTransform(this.k, 0, 0, this.k, 0, 0);
+    g.clearRect(0, 0, W, H);
+    const fs = Math.round(W / 30),
+      top = fs * 3.9,
+      bot = fs * 3.6,
+      pad = fs * 0.9,
+      pw = W - pad * 2,
+      ph = H - top - bot;
+    g.fillStyle = 'rgba(3,9,15,0.5)';
+    g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(150,200,230,0.28)';
     g.lineWidth = 1;
-    for (const k of kids) { const O = this.orbit(k); g.strokeStyle = ends.includes(k) ? 'rgba(150,200,230,0.5)' : 'rgba(150,200,230,0.22)'; g.beginPath(); O.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke(); }
-    const R = Math.max(2.5, BODIES[F].R * sc); g.fillStyle = F === 'sun' ? '#ffd27a' : '#9fd0e8'; g.beginPath(); g.arc(X(0), Y(0), Math.min(R, fs * 2), 0, TAU); g.fill(); const centre = F === 'sun' ? null : BODIES[F].name.toUpperCase();
-    const label = (x, y, s, col) => { g.fillStyle = col || 'rgba(190,225,245,0.85)'; const w = g.measureText(s).width, lx = clamp(x + 6 + w > pad + pw ? x - 6 - w : x + 6, pad + 2, pad + pw - w - 2); g.textAlign = 'left'; g.fillText(s, lx, clamp(y - fs * 0.7, top + fs * 0.6, top + ph - fs * 0.6)); };   // a name stays inside the chart
-    for (const k of kids) { const [x, y] = at(k, ms), end = ends.includes(k); g.fillStyle = end ? '#e8f4fb' : 'rgba(170,210,235,0.75)'; g.beginPath(); g.arc(x, y, end ? 2.6 : 1.7, 0, TAU); g.fill(); if (end || !tr && sc * vlen(vsub(SOL.posAt(k, ms), fp)) > fs * 2.2 && x > pad + 4 && x < pad + pw - 4 && y > top + 4 && y < top + ph - 4) label(x, y, BODIES[k].name.toUpperCase(), end ? null : 'rgba(170,210,235,0.5)'); }
+    g.strokeRect(0.5, 0.5, W - 1, H - 1);
+    g.font = `${fs}px ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace`;
+    g.textBaseline = 'middle';
+    if (
+      typeof BATTLE !== 'undefined' &&
+      (BATTLE.real() || (typeof WORK !== 'undefined' && WORK.insp() && NAV.phase === 'orbit'))
+    )
+      return this.radar(g, W, H, fs, top, bot, pad, pw, ph); // in a fight: the plot round the group (the user, 2026-12-16)
+    /* which chart: a planet's own when both ends are in its family, else the Sun's */
+    const F = tr && root(tr.A) === root(tr.B) ? root(tr.A) : 'sun',
+      fp = SOL.posAt(F, ms),
+      me = vsub(NAV.at.pos, fp),
+      L = tr ? this.line(tr, F) : null;
+    let x0, x1, z0, z1;
+    if (L) {
+      x0 = x1 = 0;
+      z0 = z1 = 0;
+      for (const p of L) {
+        x0 = Math.min(x0, p[0]);
+        x1 = Math.max(x1, p[0]);
+        z0 = Math.min(z0, p[1]);
+        z1 = Math.max(z1, p[1]);
+      }
+    } else {
+      const r = Math.max(1.5 * AU, Math.hypot(me[0], me[2]) * 1.25);
+      x0 = z0 = -r;
+      x1 = z1 = r;
+    }
+    const cx = (x0 + x1) / 2,
+      cz = (z0 + z1) / 2,
+      sc = Math.min(pw / Math.max(1, x1 - x0), ph / Math.max(1, z1 - z0)) * 0.8,
+      ox = pad + pw / 2,
+      oy = top + ph / 2;
+    const X = x => ox + (x - cx) * sc,
+      Y = z => oy + (z - cz) * sc,
+      at = (k, t) => {
+        const p = vsub(SOL.posAt(k, t), SOL.posAt(F, t));
+        return [X(p[0]), Y(p[2])];
+      };
+    g.save();
+    g.beginPath();
+    g.rect(pad, top, pw, ph);
+    g.clip();
+    /* the orbits and the bodies */
+    const kids = BODY_KEYS.filter(
+        k => k !== 'sun' && (BODIES[k].parent || 'sun') === F && k !== 'vesta' && k !== 'phobos' && k !== 'deimos'
+      ),
+      ends = tr ? [tr.A, tr.B].filter(E => !E.free).map(E => E.body) : NAV.at.body !== 'sun' ? [NAV.at.body] : [];
+    g.lineWidth = 1;
+    for (const k of kids) {
+      const O = this.orbit(k);
+      g.strokeStyle = ends.includes(k) ? 'rgba(150,200,230,0.5)' : 'rgba(150,200,230,0.22)';
+      g.beginPath();
+      O.forEach((p, i) => (i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))));
+      g.stroke();
+    }
+    const R = Math.max(2.5, BODIES[F].R * sc);
+    g.fillStyle = F === 'sun' ? '#ffd27a' : '#9fd0e8';
+    g.beginPath();
+    g.arc(X(0), Y(0), Math.min(R, fs * 2), 0, TAU);
+    g.fill();
+    const centre = F === 'sun' ? null : BODIES[F].name.toUpperCase();
+    const label = (x, y, s, col) => {
+      g.fillStyle = col || 'rgba(190,225,245,0.85)';
+      const w = g.measureText(s).width,
+        lx = clamp(x + 6 + w > pad + pw ? x - 6 - w : x + 6, pad + 2, pad + pw - w - 2);
+      g.textAlign = 'left';
+      g.fillText(s, lx, clamp(y - fs * 0.7, top + fs * 0.6, top + ph - fs * 0.6));
+    }; // a name stays inside the chart
+    for (const k of kids) {
+      const [x, y] = at(k, ms),
+        end = ends.includes(k);
+      g.fillStyle = end ? '#e8f4fb' : 'rgba(170,210,235,0.75)';
+      g.beginPath();
+      g.arc(x, y, end ? 2.6 : 1.7, 0, TAU);
+      g.fill();
+      if (
+        end ||
+        (!tr &&
+          sc * vlen(vsub(SOL.posAt(k, ms), fp)) > fs * 2.2 &&
+          x > pad + 4 &&
+          x < pad + pw - 4 &&
+          y > top + 4 &&
+          y < top + ph - 4)
+      )
+        label(x, y, BODIES[k].name.toUpperCase(), end ? null : 'rgba(170,210,235,0.5)');
+    }
     if (centre) label(X(0), Y(0) + fs * 1.9, centre);
-    for (const E of tr ? [tr.A, tr.B] : []) {   // an end that is a body's moon on the Sun's chart, or a place of its own: a mark and its name
-      if (E.free) { const p = vsub(SOL.orbit(E.loc, ms).pos, fp), x = X(p[0]), y = Y(p[2]); g.strokeStyle = '#e8f4fb'; g.strokeRect(x - 2.5, y - 2.5, 5, 5); label(x, y, LOCATIONS[E.loc].name.split(',')[0].toUpperCase()); }
-      else if (!kids.includes(E.body) && E.body !== F) { const [x, y] = at(E.body, ms); g.fillStyle = '#e8f4fb'; g.beginPath(); g.arc(x, y, 2.6, 0, TAU); g.fill(); label(x, y, BODIES[E.body].name.toUpperCase()); }
+    for (const E of tr ? [tr.A, tr.B] : []) {
+      // an end that is a body's moon on the Sun's chart, or a place of its own: a mark and its name
+      if (E.free) {
+        const p = vsub(SOL.orbit(E.loc, ms).pos, fp),
+          x = X(p[0]),
+          y = Y(p[2]);
+        g.strokeStyle = '#e8f4fb';
+        g.strokeRect(x - 2.5, y - 2.5, 5, 5);
+        label(x, y, LOCATIONS[E.loc].name.split(',')[0].toUpperCase());
+      } else if (!kids.includes(E.body) && E.body !== F) {
+        const [x, y] = at(E.body, ms);
+        g.fillStyle = '#e8f4fb';
+        g.beginPath();
+        g.arc(x, y, 2.6, 0, TAU);
+        g.fill();
+        label(x, y, BODIES[E.body].name.toUpperCase());
+      }
     }
     /* the trajectory: flown, and to fly; where the target will be */
     if (L) {
-      const run = (a, b) => { g.beginPath(); let on = false; for (const p of L) { if (p[2] < a || p[2] > b) continue; if (on) g.lineTo(X(p[0]), Y(p[1])); else { g.moveTo(X(p[0]), Y(p[1])); on = true; } } return on; };
-      g.strokeStyle = 'rgba(255,180,84,0.55)'; g.setLineDash([4, 4]); if (run(NAV.x, tr.d)) { g.moveTo(X(me[0]), Y(me[2])); const n = L.find(p => p[2] >= NAV.x); if (n) g.lineTo(X(n[0]), Y(n[1])); g.stroke(); }
-      g.setLineDash([]); g.strokeStyle = '#ffb454'; g.lineWidth = 1.6; if (run(0, NAV.x)) { g.lineTo(X(me[0]), Y(me[2])); g.stroke(); }
-      const e = L[L.length - 1]; g.lineWidth = 1; g.strokeStyle = '#ffb454'; g.beginPath(); g.arc(X(e[0]), Y(e[1]), 4.5, 0, TAU); g.stroke();
+      const run = (a, b) => {
+        g.beginPath();
+        let on = false;
+        for (const p of L) {
+          if (p[2] < a || p[2] > b) continue;
+          if (on) g.lineTo(X(p[0]), Y(p[1]));
+          else {
+            g.moveTo(X(p[0]), Y(p[1]));
+            on = true;
+          }
+        }
+        return on;
+      };
+      g.strokeStyle = 'rgba(255,180,84,0.55)';
+      g.setLineDash([4, 4]);
+      if (run(NAV.x, tr.d)) {
+        g.moveTo(X(me[0]), Y(me[2]));
+        const n = L.find(p => p[2] >= NAV.x);
+        if (n) g.lineTo(X(n[0]), Y(n[1]));
+        g.stroke();
+      }
+      g.setLineDash([]);
+      g.strokeStyle = '#ffb454';
+      g.lineWidth = 1.6;
+      if (run(0, NAV.x)) {
+        g.lineTo(X(me[0]), Y(me[2]));
+        g.stroke();
+      }
+      const e = L[L.length - 1];
+      g.lineWidth = 1;
+      g.strokeStyle = '#ffb454';
+      g.beginPath();
+      g.arc(X(e[0]), Y(e[1]), 4.5, 0, TAU);
+      g.stroke();
     }
     /* the group: an arrow along its way (in orbit: a ring) */
-    { const x = X(me[0]), y = Y(me[2]); g.fillStyle = '#ffffff'; g.strokeStyle = '#ffffff';
-      if (L && NAV.phase !== 'align' && NAV.phase !== 'arrive') { const i = Math.max(1, L.findIndex(p => p[2] >= NAV.x)), a = L[i - 1], b = L[i] || a, an = Math.atan2(b[1] - a[1], b[0] - a[0]); g.save(); g.translate(x, y); g.rotate(an); g.beginPath(); g.moveTo(6, 0); g.lineTo(-4, 3.6); g.lineTo(-2, 0); g.lineTo(-4, -3.6); g.closePath(); g.fill(); g.restore(); }
-      else { g.lineWidth = 1.4; g.beginPath(); g.arc(x, y, 4.2, 0, TAU); g.stroke(); g.beginPath(); g.arc(x, y, 1.2, 0, TAU); g.fill(); } }
+    {
+      const x = X(me[0]),
+        y = Y(me[2]);
+      g.fillStyle = '#ffffff';
+      g.strokeStyle = '#ffffff';
+      if (L && NAV.phase !== 'align' && NAV.phase !== 'arrive') {
+        const i = Math.max(
+            1,
+            L.findIndex(p => p[2] >= NAV.x)
+          ),
+          a = L[i - 1],
+          b = L[i] || a,
+          an = Math.atan2(b[1] - a[1], b[0] - a[0]);
+        g.save();
+        g.translate(x, y);
+        g.rotate(an);
+        g.beginPath();
+        g.moveTo(6, 0);
+        g.lineTo(-4, 3.6);
+        g.lineTo(-2, 0);
+        g.lineTo(-4, -3.6);
+        g.closePath();
+        g.fill();
+        g.restore();
+      } else {
+        g.lineWidth = 1.4;
+        g.beginPath();
+        g.arc(x, y, 4.2, 0, TAU);
+        g.stroke();
+        g.beginPath();
+        g.arc(x, y, 1.2, 0, TAU);
+        g.fill();
+      }
+    }
     g.restore();
     /* the words */
-    const hi = '#e8f4fb', lo = 'rgba(160,205,230,0.78)', line = (s, y, col, right) => { g.fillStyle = col; g.textAlign = right ? 'right' : 'left'; g.fillText(s, right ? W - pad : pad, y); };
-    const name = k => LOCATIONS[k] ? LOCATIONS[k].name.toUpperCase() : '', game = typeof SIM !== 'undefined' && SIM.on && SIM.S, d = new Date(ms).toISOString(), p2 = n => String(n).padStart(2, '0'), now = new Date();   // with the game: the system's own clock (the user, 2026-12-15: not the simulation's); without it: the sky's date
-    line('TASK FORCE 7', fs * 1.1, hi); line(this.PHASE[NAV.phase] || '', fs * 1.1, NAV.phase === 'orbit' ? lo : '#ffb454', true);
+    const hi = '#e8f4fb',
+      lo = 'rgba(160,205,230,0.78)',
+      line = (s, y, col, right) => {
+        g.fillStyle = col;
+        g.textAlign = right ? 'right' : 'left';
+        g.fillText(s, right ? W - pad : pad, y);
+      };
+    const name = k => (LOCATIONS[k] ? LOCATIONS[k].name.toUpperCase() : ''),
+      game = typeof SIM !== 'undefined' && SIM.on && SIM.S,
+      d = new Date(ms).toISOString(),
+      p2 = n => String(n).padStart(2, '0'),
+      now = new Date(); // with the game: the system's own clock (the user, 2026-12-15: not the simulation's); without it: the sky's date
+    line('TASK FORCE 7', fs * 1.1, hi);
+    line(this.PHASE[NAV.phase] || '', fs * 1.1, NAV.phase === 'orbit' ? lo : '#ffb454', true);
     if (tr) {
-      const day = Math.max(0, (ms - tr.t0) / 864e5), all = (tr.t1 - tr.t0) / 864e5;
-      line(name(tr.from) + '  →', fs * 2.35, lo); line(name(tr.to), fs * 3.5, hi);
-      line(`${this.span(day)} OF ${this.span(all)}`, H - fs * 2.5, hi); line(`${this.dist(Math.max(0, tr.d - NAV.x))} TO GO`, H - fs * 2.5, hi, true);
-      const bo = NAV.boost || 1, sp = NAV.speed / bo; line(`${sp < 10 ? sp.toFixed(1) : Math.round(sp)} km/s  ·  ${(NAV.accel / bo / bo / 9.81).toFixed(2)} g`, H - fs * 1.2, lo);
+      const day = Math.max(0, (ms - tr.t0) / 864e5),
+        all = (tr.t1 - tr.t0) / 864e5;
+      line(name(tr.from) + '  →', fs * 2.35, lo);
+      line(name(tr.to), fs * 3.5, hi);
+      line(`${this.span(day)} OF ${this.span(all)}`, H - fs * 2.5, hi);
+      line(`${this.dist(Math.max(0, tr.d - NAV.x))} TO GO`, H - fs * 2.5, hi, true);
+      const bo = NAV.boost || 1,
+        sp = NAV.speed / bo;
+      line(
+        `${sp < 10 ? sp.toFixed(1) : Math.round(sp)} km/s  ·  ${(NAV.accel / bo / bo / 9.81).toFixed(2)} g`,
+        H - fs * 1.2,
+        lo
+      );
     } else {
       line(name(NAV.loc), fs * 2.35, hi);
-      if (NAV.next) { const s = Math.max(0, NAV.stay - NAV.stayT); line('NEXT  ' + name(NAV.next), fs * 3.5, lo); line(`DEPARTING IN ${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, H - fs * 2.5, lo); }
+      if (NAV.next) {
+        const s = Math.max(0, NAV.stay - NAV.stayT);
+        line('NEXT  ' + name(NAV.next), fs * 3.5, lo);
+        line(`DEPARTING IN ${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, H - fs * 2.5, lo);
+      }
       line(`${(vlen(NAV.at.pos) / AU).toFixed(2)} AU FROM THE SUN`, H - fs * 1.2, lo);
     }
-    line(game ? `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}  ${p2(now.getHours())}:${p2(now.getMinutes())}` : d.slice(0, 10) + '  ' + d.slice(11, 16) + ' UTC', H - fs * 1.2, lo, true);
+    line(
+      game
+        ? `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}  ${p2(now.getHours())}:${p2(now.getMinutes())}`
+        : d.slice(0, 10) + '  ' + d.slice(11, 16) + ' UTC',
+      H - fs * 1.2,
+      lo,
+      true
+    );
   }
 };
 

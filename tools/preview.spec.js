@@ -6,207 +6,1348 @@ const fs = require('fs');
 const { test } = require('../tests/support/harness');
 
 test.setTimeout(5 * 60 * 1000);
-const LOCS = ['earth', 'moon', 'venus', 'mercury', 'mars', 'ceres', 'jupiter', 'europa', 'saturn', 'titan', 'uranus', 'neptune'];
+const LOCS = [
+  'earth',
+  'moon',
+  'venus',
+  'mercury',
+  'mars',
+  'ceres',
+  'jupiter',
+  'europa',
+  'saturn',
+  'titan',
+  'uranus',
+  'neptune'
+];
 const SHOTS = {};
 for (const l of LOCS) SHOTS['loc ' + l] = `?loc=${l}&shot=planet`;
 Object.assign(SHOTS, {
-  'iso earth': '?loc=earth&cam=iso&probe=1', 'iso saturn': '?loc=saturn&cam=iso&az=60&probe=1', 'iso jupiter': '?loc=jupiter&cam=iso&az=200',
-  'shot earth sun': '?loc=earth&shot=sun', 'shot earth stars': '?loc=earth&shot=stars', 'shot moon body': '?loc=moon&shot=body',
-  'shot titan body': '?loc=titan&shot=body', 'shot europa body': '?loc=europa&shot=body', 'shot earth night': '?loc=earth&shot=planet&probe=1&date=2026-06-21T12:35:00Z',
-  'shot earth probe': '?loc=earth&shot=planet&probe=1', 'shot saturn sun': '?loc=saturn&shot=sun', 'low earth': '?loc=earth&shot=planet&q=low&probe=1', 'low saturn': '?loc=saturn&shot=planet&q=low', 'nomaps earth': '?loc=earth&shot=planet&maps=off',
-  'earth europe': '?loc=earth&shot=planet&date=2026-06-21T10:20:00Z', 'earth night lights': '?loc=earth&shot=planet&date=2026-06-21T03:01:00Z', 'earth night yard': '?loc=yard&shot=planet&fov=14&date=2026-06-21T03:01:00Z', 'earth night asia': '?loc=earth&cam=iso&date=2026-06-21T14:08:00Z&probe=1',
-  'ship earth': '?loc=earth&shot=planet&ship=frigate&zoom=260', 'ship earth iso': '?loc=earth&cam=iso&ship=frigate&zoom=300', 'ship saturn burn': '?loc=saturn&shot=planet&ship=frigate&zoom=200&drive=1', 'ship moon': '?loc=moon&shot=planet&ship=frigate&zoom=260&date=2026-06-21T13:05:00Z', 'mars day': '?loc=mars&shot=planet&date=2026-06-21T12:50:00Z', 'moon day': '?loc=moon&shot=planet&date=2026-06-21T13:05:00Z'
+  'iso earth': '?loc=earth&cam=iso&probe=1',
+  'iso saturn': '?loc=saturn&cam=iso&az=60&probe=1',
+  'iso jupiter': '?loc=jupiter&cam=iso&az=200',
+  'shot earth sun': '?loc=earth&shot=sun',
+  'shot earth stars': '?loc=earth&shot=stars',
+  'shot moon body': '?loc=moon&shot=body',
+  'shot titan body': '?loc=titan&shot=body',
+  'shot europa body': '?loc=europa&shot=body',
+  'shot earth night': '?loc=earth&shot=planet&probe=1&date=2026-06-21T12:35:00Z',
+  'shot earth probe': '?loc=earth&shot=planet&probe=1',
+  'shot saturn sun': '?loc=saturn&shot=sun',
+  'low earth': '?loc=earth&shot=planet&q=low&probe=1',
+  'low saturn': '?loc=saturn&shot=planet&q=low',
+  'nomaps earth': '?loc=earth&shot=planet&maps=off',
+  'earth europe': '?loc=earth&shot=planet&date=2026-06-21T10:20:00Z',
+  'earth night lights': '?loc=earth&shot=planet&date=2026-06-21T03:01:00Z',
+  'earth night yard': '?loc=yard&shot=planet&fov=14&date=2026-06-21T03:01:00Z',
+  'earth night asia': '?loc=earth&cam=iso&date=2026-06-21T14:08:00Z&probe=1',
+  'ship earth': '?loc=earth&shot=planet&ship=frigate&zoom=260',
+  'ship earth iso': '?loc=earth&cam=iso&ship=frigate&zoom=300',
+  'ship saturn burn': '?loc=saturn&shot=planet&ship=frigate&zoom=200&drive=1',
+  'ship moon': '?loc=moon&shot=planet&ship=frigate&zoom=260&date=2026-06-21T13:05:00Z',
+  'mars day': '?loc=mars&shot=planet&date=2026-06-21T12:50:00Z',
+  'moon day': '?loc=moon&shot=planet&date=2026-06-21T13:05:00Z'
 });
 // the models, in the showroom (showroom.html): -g model
-const MODELS = { 'model frigate bow': '?s=frigate&az=35&el=18&d=2.3&fill=1', 'model frigate side': '?s=frigate&az=90&el=3&d=2.15&fill=1', 'model frigate stern': '?s=frigate&az=150&el=14&d=2.3&fill=1', 'model frigate top': '?s=frigate&az=90&el=82&d=2.3&fill=1',
-  'model frigate below': '?s=frigate&az=60&el=-35&d=2.3&fill=1', 'model frigate hard': '?s=frigate&az=40&el=12&d=2.3&sun=120,25', 'model frigate burn': '?s=frigate&az=140&el=10&d=3.4&drive=1&t=30&sun=40,30',
-  'model frigate close bow': '?s=frigate&az=40&el=20&d=0.75&look=48,4,2&fill=1', 'model frigate close mid': '?s=frigate&az=110&el=22&d=0.8&look=-12,2,4&fill=1&t=8', 'model frigate close drive': '?s=frigate&az=155&el=12&d=0.7&look=-58,0,0&drive=1&t=30' };
-MODELS['lineup all'] = '?lineup=1&az=14&el=56&d=2.0&fill=1&sun=60,50'; MODELS['lineup earth'] = '?lineup=earth&az=16&el=52&d=2.0&fill=1&sun=60,50'; MODELS['lineup consortium'] = '?lineup=consortium&az=30&el=30&d=2.2&fill=1'; MODELS['lineup covenant'] = '?lineup=covenant&az=30&el=34&d=2.2&fill=1'; MODELS['lineup raiders'] = '?lineup=raiders&az=30&el=30&d=2.2&fill=1'; MODELS['lineup civil'] = '?lineup=civil&az=30&el=30&d=2.2&fill=1';
-Object.assign(MODELS, { 'miner side': '?s=miner&az=92&el=6&d=2.1&fill=1', 'miner top': '?s=miner&az=90&el=74&d=2.2&fill=1', 'miner cage': '?s=miner&az=28&el=14&d=0.85&look=86,0,0&fill=1&t=6', 'miner works': '?s=miner&az=118&el=30&d=0.8&look=-6,10,0&fill=1&t=6', 'miner below': '?s=miner&az=70&el=-32&d=1.5&look=10,-4,0&fill=1', 'miner hard': '?s=miner&az=44&el=16&d=2.1&sun=110,28&drive=1&t=20' });
+const MODELS = {
+  'model frigate bow': '?s=frigate&az=35&el=18&d=2.3&fill=1',
+  'model frigate side': '?s=frigate&az=90&el=3&d=2.15&fill=1',
+  'model frigate stern': '?s=frigate&az=150&el=14&d=2.3&fill=1',
+  'model frigate top': '?s=frigate&az=90&el=82&d=2.3&fill=1',
+  'model frigate below': '?s=frigate&az=60&el=-35&d=2.3&fill=1',
+  'model frigate hard': '?s=frigate&az=40&el=12&d=2.3&sun=120,25',
+  'model frigate burn': '?s=frigate&az=140&el=10&d=3.4&drive=1&t=30&sun=40,30',
+  'model frigate close bow': '?s=frigate&az=40&el=20&d=0.75&look=48,4,2&fill=1',
+  'model frigate close mid': '?s=frigate&az=110&el=22&d=0.8&look=-12,2,4&fill=1&t=8',
+  'model frigate close drive': '?s=frigate&az=155&el=12&d=0.7&look=-58,0,0&drive=1&t=30'
+};
+MODELS['lineup all'] = '?lineup=1&az=14&el=56&d=2.0&fill=1&sun=60,50';
+MODELS['lineup earth'] = '?lineup=earth&az=16&el=52&d=2.0&fill=1&sun=60,50';
+MODELS['lineup consortium'] = '?lineup=consortium&az=30&el=30&d=2.2&fill=1';
+MODELS['lineup covenant'] = '?lineup=covenant&az=30&el=34&d=2.2&fill=1';
+MODELS['lineup raiders'] = '?lineup=raiders&az=30&el=30&d=2.2&fill=1';
+MODELS['lineup civil'] = '?lineup=civil&az=30&el=30&d=2.2&fill=1';
+Object.assign(MODELS, {
+  'miner side': '?s=miner&az=92&el=6&d=2.1&fill=1',
+  'miner top': '?s=miner&az=90&el=74&d=2.2&fill=1',
+  'miner cage': '?s=miner&az=28&el=14&d=0.85&look=86,0,0&fill=1&t=6',
+  'miner works': '?s=miner&az=118&el=30&d=0.8&look=-6,10,0&fill=1&t=6',
+  'miner below': '?s=miner&az=70&el=-32&d=1.5&look=10,-4,0&fill=1',
+  'miner hard': '?s=miner&az=44&el=16&d=2.1&sun=110,28&drive=1&t=20'
+});
 // every class from two sides: -g fleet
-Object.assign(MODELS, { 'flagship side': '?s=flagship&az=92&el=8&d=2.0&fill=1', 'flagship deck': '?s=flagship&az=48&el=34&d=0.5&look=70,16,0&fill=1&t=6', 'flagship berth': '?s=flagship&az=112&el=10&d=0.55&look=73,0,30&fill=1', 'flagship below': '?s=flagship&az=60&el=-30&d=0.7&look=70,-10,0&fill=1&t=6', 'flagship hard': '?s=flagship&az=40&el=18&d=2.1&sun=115,30&drive=1&t=20',
-  'flagship cells': '?s=flagship&az=70&el=55&d=0.32&look=212,22,0&fill=1&t=6',   'tender deck': '?s=tender&az=120&el=34&d=0.75&look=10,14,0&fill=1&t=6', 'tender port': '?s=tender&az=-70&el=14&d=1.4&look=10,0,-10&fill=1', 'tender side': '?s=tender&az=90&el=6&d=2.1&fill=1', 'tender below': '?s=tender&az=60&el=-34&d=1.3&fill=1' });
-Object.assign(MODELS, { 'battleship turrets': '?s=battleship&az=50&el=30&d=0.5&look=70,10,0&fill=1&alert=1&t=8', 'battleship side': '?s=battleship&az=92&el=10&d=2.0&fill=1', 'battleship hard': '?s=battleship&az=36&el=16&d=2.2&sun=115,30&drive=1&t=20&alert=1', 'battleship siege': '?s=battleship&az=50&el=30&d=0.5&look=70,10,0&fill=1&refit=1',
-  'weapons S M': '?s=destroyer&az=70&el=24&d=0.36&look=30,2,10&fill=1&alert=1&t=6', 'weapons refit': '?s=destroyer&az=70&el=24&d=0.36&look=30,2,10&fill=1&refit=1&alert=1&t=6', 'hulk rig': '?s=hulk&az=50&el=24&d=0.42&look=70,3,0&fill=1', 'skiff rig': '?s=skiff&az=50&el=24&d=1.6&fill=1', 'hulk guns': '?s=hulk&az=120&el=30&d=0.8&look=0,10,0&fill=1' });
-for (const k of ['battleship', 'tender', 'flagship', 'cruiser', 'destroyer', 'frigate', 'corvette', 'scout', 'tanker', 'miner', 'tug', 'shuttle', 'drone', 'freighter', 'lighter', 'hulk', 'skiff', 'warden', 'cutter', 'monitor', 'guardship']) {
-  MODELS['fleet ' + k + ' bow'] = `?s=${k}&az=38&el=20&d=2.3&fill=1`; MODELS['fleet ' + k + ' stern'] = `?s=${k}&az=148&el=12&d=2.5&sun=40,30&drive=1&t=20`; }
+Object.assign(MODELS, {
+  'flagship side': '?s=flagship&az=92&el=8&d=2.0&fill=1',
+  'flagship deck': '?s=flagship&az=48&el=34&d=0.5&look=70,16,0&fill=1&t=6',
+  'flagship berth': '?s=flagship&az=112&el=10&d=0.55&look=73,0,30&fill=1',
+  'flagship below': '?s=flagship&az=60&el=-30&d=0.7&look=70,-10,0&fill=1&t=6',
+  'flagship hard': '?s=flagship&az=40&el=18&d=2.1&sun=115,30&drive=1&t=20',
+  'flagship cells': '?s=flagship&az=70&el=55&d=0.32&look=212,22,0&fill=1&t=6',
+  'tender deck': '?s=tender&az=120&el=34&d=0.75&look=10,14,0&fill=1&t=6',
+  'tender port': '?s=tender&az=-70&el=14&d=1.4&look=10,0,-10&fill=1',
+  'tender side': '?s=tender&az=90&el=6&d=2.1&fill=1',
+  'tender below': '?s=tender&az=60&el=-34&d=1.3&fill=1'
+});
+Object.assign(MODELS, {
+  'battleship turrets': '?s=battleship&az=50&el=30&d=0.5&look=70,10,0&fill=1&alert=1&t=8',
+  'battleship side': '?s=battleship&az=92&el=10&d=2.0&fill=1',
+  'battleship hard': '?s=battleship&az=36&el=16&d=2.2&sun=115,30&drive=1&t=20&alert=1',
+  'battleship siege': '?s=battleship&az=50&el=30&d=0.5&look=70,10,0&fill=1&refit=1',
+  'weapons S M': '?s=destroyer&az=70&el=24&d=0.36&look=30,2,10&fill=1&alert=1&t=6',
+  'weapons refit': '?s=destroyer&az=70&el=24&d=0.36&look=30,2,10&fill=1&refit=1&alert=1&t=6',
+  'hulk rig': '?s=hulk&az=50&el=24&d=0.42&look=70,3,0&fill=1',
+  'skiff rig': '?s=skiff&az=50&el=24&d=1.6&fill=1',
+  'hulk guns': '?s=hulk&az=120&el=30&d=0.8&look=0,10,0&fill=1'
+});
+for (const k of [
+  'battleship',
+  'tender',
+  'flagship',
+  'cruiser',
+  'destroyer',
+  'frigate',
+  'corvette',
+  'scout',
+  'tanker',
+  'miner',
+  'tug',
+  'shuttle',
+  'drone',
+  'freighter',
+  'lighter',
+  'hulk',
+  'skiff',
+  'warden',
+  'cutter',
+  'monitor',
+  'guardship'
+]) {
+  MODELS['fleet ' + k + ' bow'] = `?s=${k}&az=38&el=20&d=2.3&fill=1`;
+  MODELS['fleet ' + k + ' stern'] = `?s=${k}&az=148&el=12&d=2.5&sun=40,30&drive=1&t=20`;
+}
 // stage 3. The stations in the showroom: -g station (each type, its first variant, and close-ups); -g variant (the same type from other seeds); -g base (the rocks built on)
-Object.assign(MODELS, { 'station relay': '?s=relay&az=60&el=20&d=2.0&fill=1&t=6', 'station outpost': '?s=outpost&az=56&el=20&d=2.2&fill=1&t=6', 'station vigil': '?s=vigil&az=56&el=22&d=2.2&fill=1&t=6', 'station depot': '?s=depot&az=56&el=20&d=2.2&fill=1&t=6',
-  'station yard': '?s=yard&az=58&el=22&d=1.9&fill=1&t=6', 'station yard battery': '?s=yard&az=64&el=24&d=0.3&look=-20,10,0&fill=1&alert=1&t=8', 'station yard hard': '?s=yard&az=40&el=18&d=1.9&sun=120,35&t=6',
-  'station works': '?s=works&az=52&el=20&d=2.0&fill=1&t=6', 'station works jaws': '?s=works&az=28&el=14&d=0.6&look=330,0,0&fill=1&t=6', 'station hold': '?s=hold&az=48&el=24&d=2.1&fill=1&t=6', 'station hold guns': '?s=hold&az=60&el=30&d=0.6&look=120,40,0&fill=1&alert=1&t=8',
-  'station port': '?s=port&az=56&el=20&d=2.0&fill=1&t=6', 'station port berths': '?s=port&az=40&el=22&d=0.5&look=600,0,0&fill=1&t=6', 'station ring': '?s=ring&az=50&el=24&d=2.0&fill=1&t=6', 'station ring hub': '?s=ring&az=62&el=20&d=0.45&look=420,0,0&fill=1&t=6',
-  'station anchorage': '?s=anchorage&az=58&el=22&d=2.0&fill=1&t=6', 'station anchorage docks': '?s=anchorage&az=118&el=20&d=0.42&look=1380,0,0&fill=1&t=6', 'station anchorage battery': '?s=anchorage&az=60&el=24&d=0.22&look=-1180,20,0&fill=1&alert=1&t=8', 'station anchorage hard': '?s=anchorage&az=42&el=20&d=2.0&sun=115,32&t=6',
-  'station watch': '?s=watch&az=52&el=22&d=2.2&fill=1&t=6', 'station watch keep': '?s=watch&az=40&el=24&d=0.4&look=1300,60,0&fill=1&alert=1&t=8', 'station platform': '?s=platform&az=50&el=24&d=2.4&fill=1&alert=1&t=8' });
-for (const k of ['outpost', 'depot', 'yard', 'port', 'works', 'hold', 'ring', 'anchorage', 'watch']) for (const s of [2, 3, 4]) MODELS[`variant ${k} ${s}`] = `?s=${k}&seed=${s}&az=58&el=22&d=2.0&fill=1&t=6`;
-Object.assign(MODELS, { 'base den': '?s=den&az=250&el=30&d=1.9&fill=1&sun=215,40&t=6', 'base den quarry': '?s=den&az=255&el=34&d=1.25&look=-60,60,-170&fill=1&sun=235,50&t=6', 'base den habitat': '?s=den&az=30&el=40&d=0.62&look=120,300,40&fill=1&sun=60,50&t=6', 'base den boom': '?s=den&az=75&el=16&d=1.0&look=560,0,40&fill=1&t=6', 'base den hard': '?s=den&az=300&el=22&d=2.0&sun=240,30&t=6',
-  'base den 2': '?s=den&seed=2&az=250&el=30&d=1.9&fill=1&sun=215,40&t=6', 'base den 3': '?s=den&seed=3&az=250&el=30&d=1.9&fill=1&sun=215,40&t=6', 'base lair': '?s=lair&az=40&el=26&d=2.0&fill=1&t=6', 'base lair 2': '?s=lair&seed=2&az=40&el=26&d=2.0&fill=1&t=6',
-  'base mine': '?s=mine&az=250&el=28&d=1.8&fill=1&sun=215,38&t=6', 'base mine quarry': '?s=mine&az=255&el=36&d=1.0&look=-40,100,-260&fill=1&sun=230,48&t=6', 'base mine hard': '?s=mine&az=285&el=20&d=1.9&sun=225,30&t=6' });
-for (const [name, query] of Object.entries(MODELS)) test(name, async ({ wp }) => {
-  await wp.boot({ query, page: 'showroom.html' });
-  await wp.sim(0.5);
-  fs.mkdirSync('test-results', { recursive: true });
-  await wp.shot(`test-results/${name.replace(/ /g, '-')}.jpg`);
+Object.assign(MODELS, {
+  'station relay': '?s=relay&az=60&el=20&d=2.0&fill=1&t=6',
+  'station outpost': '?s=outpost&az=56&el=20&d=2.2&fill=1&t=6',
+  'station vigil': '?s=vigil&az=56&el=22&d=2.2&fill=1&t=6',
+  'station depot': '?s=depot&az=56&el=20&d=2.2&fill=1&t=6',
+  'station yard': '?s=yard&az=58&el=22&d=1.9&fill=1&t=6',
+  'station yard battery': '?s=yard&az=64&el=24&d=0.3&look=-20,10,0&fill=1&alert=1&t=8',
+  'station yard hard': '?s=yard&az=40&el=18&d=1.9&sun=120,35&t=6',
+  'station works': '?s=works&az=52&el=20&d=2.0&fill=1&t=6',
+  'station works jaws': '?s=works&az=28&el=14&d=0.6&look=330,0,0&fill=1&t=6',
+  'station hold': '?s=hold&az=48&el=24&d=2.1&fill=1&t=6',
+  'station hold guns': '?s=hold&az=60&el=30&d=0.6&look=120,40,0&fill=1&alert=1&t=8',
+  'station port': '?s=port&az=56&el=20&d=2.0&fill=1&t=6',
+  'station port berths': '?s=port&az=40&el=22&d=0.5&look=600,0,0&fill=1&t=6',
+  'station ring': '?s=ring&az=50&el=24&d=2.0&fill=1&t=6',
+  'station ring hub': '?s=ring&az=62&el=20&d=0.45&look=420,0,0&fill=1&t=6',
+  'station anchorage': '?s=anchorage&az=58&el=22&d=2.0&fill=1&t=6',
+  'station anchorage docks': '?s=anchorage&az=118&el=20&d=0.42&look=1380,0,0&fill=1&t=6',
+  'station anchorage battery': '?s=anchorage&az=60&el=24&d=0.22&look=-1180,20,0&fill=1&alert=1&t=8',
+  'station anchorage hard': '?s=anchorage&az=42&el=20&d=2.0&sun=115,32&t=6',
+  'station watch': '?s=watch&az=52&el=22&d=2.2&fill=1&t=6',
+  'station watch keep': '?s=watch&az=40&el=24&d=0.4&look=1300,60,0&fill=1&alert=1&t=8',
+  'station platform': '?s=platform&az=50&el=24&d=2.4&fill=1&alert=1&t=8'
 });
-for (const [name, query] of Object.entries(SHOTS)) test(name, async ({ wp }) => {
-  await wp.boot({ query: query + '&shotlen=600' + (/maps=/.test(query) ? '' : '&maps=full') });   // the sheets show the fine maps, as a player sees them
-  await wp.run(() => { const f = new URLSearchParams(location.search).get('shot'); CAM.force = f; CAM.shot = null; });
-  await wp.sim(3);
-  fs.mkdirSync('test-results', { recursive: true });
-  await wp.shot(`test-results/${name.replace(/ /g, '-')}.jpg`);
+for (const k of ['outpost', 'depot', 'yard', 'port', 'works', 'hold', 'ring', 'anchorage', 'watch'])
+  for (const s of [2, 3, 4]) MODELS[`variant ${k} ${s}`] = `?s=${k}&seed=${s}&az=58&el=22&d=2.0&fill=1&t=6`;
+Object.assign(MODELS, {
+  'base den': '?s=den&az=250&el=30&d=1.9&fill=1&sun=215,40&t=6',
+  'base den quarry': '?s=den&az=255&el=34&d=1.25&look=-60,60,-170&fill=1&sun=235,50&t=6',
+  'base den habitat': '?s=den&az=30&el=40&d=0.62&look=120,300,40&fill=1&sun=60,50&t=6',
+  'base den boom': '?s=den&az=75&el=16&d=1.0&look=560,0,40&fill=1&t=6',
+  'base den hard': '?s=den&az=300&el=22&d=2.0&sun=240,30&t=6',
+  'base den 2': '?s=den&seed=2&az=250&el=30&d=1.9&fill=1&sun=215,40&t=6',
+  'base den 3': '?s=den&seed=3&az=250&el=30&d=1.9&fill=1&sun=215,40&t=6',
+  'base lair': '?s=lair&az=40&el=26&d=2.0&fill=1&t=6',
+  'base lair 2': '?s=lair&seed=2&az=40&el=26&d=2.0&fill=1&t=6',
+  'base mine': '?s=mine&az=250&el=28&d=1.8&fill=1&sun=215,38&t=6',
+  'base mine quarry': '?s=mine&az=255&el=36&d=1.0&look=-40,100,-260&fill=1&sun=230,48&t=6',
+  'base mine hard': '?s=mine&az=285&el=20&d=1.9&sun=225,30&t=6'
 });
+for (const [name, query] of Object.entries(MODELS))
+  test(name, async ({ wp }) => {
+    await wp.boot({ query, page: 'showroom.html' });
+    await wp.sim(0.5);
+    fs.mkdirSync('test-results', { recursive: true });
+    await wp.shot(`test-results/${name.replace(/ /g, '-')}.jpg`);
+  });
+for (const [name, query] of Object.entries(SHOTS))
+  test(name, async ({ wp }) => {
+    await wp.boot({ query: query + '&shotlen=600' + (/maps=/.test(query) ? '' : '&maps=full') }); // the sheets show the fine maps, as a player sees them
+    await wp.run(() => {
+      const f = new URLSearchParams(location.search).get('shot');
+      CAM.force = f;
+      CAM.shot = null;
+    });
+    await wp.sim(3);
+    fs.mkdirSync('test-results', { recursive: true });
+    await wp.shot(`test-results/${name.replace(/ /g, '-')}.jpg`);
+  });
 
 // stage 3. A transfer, frame by frame: -g trip. What stands at the places: -g set. The group: -g group
-const TRIPS = { 'trip earth moon': ['?loc=earth&pace=0.6&date=2026-06-21T12:00:00Z', 'moon'], 'trip mars saturn': ['?loc=mars&pace=0.5', 'saturn'], 'trip yard den': ['?loc=yard&pace=0.5', 'den'] };
-const MARKS = [['align', 14], ['burn1', 7], ['burn1', 14], ['burn1', 21], ['burn1', 40], ['flip', 16], ['flip', 32], ['burn2', -24], ['burn2', -13], ['burn2', -4], ['arrive', 16]];   // a phase and the seconds into it (from its end if negative)
-for (const [name, [query, to]] of Object.entries(TRIPS)) test(name, async ({ wp }) => {
-  test.setTimeout(20 * 60 * 1000);
-  await wp.boot({ query: query + '&maps=full&map=1' }); await wp.sim(2); await wp.run(to => NAV.go(to), to);
-  fs.mkdirSync('test-results', { recursive: true }); let n = 0;
-  for (const [ph, t] of MARKS) {
-    const ok = await wp.run(([ph, t]) => { const ORDER = ['align', 'burn1', 'flip', 'burn2', 'arrive', 'orbit'];
-      for (let i = 0; i < 20 * 400; i++) { const tr = NAV.trip; if (!tr || ORDER.indexOf(NAV.phase) > ORDER.indexOf(ph) || ph === 'burn1' && t > tr.H1 - 1) return false;
-        const left = NAV.phase === 'burn2' ? tr.H2 - NAV.tp : 1e9; if (NAV.phase === ph && (t >= 0 ? NAV.tp >= t : left <= -t)) return true; step(0.05); } return false; }, [ph, t]);
-    if (ok) await wp.shot(`test-results/${name.replace(/ /g, '-')}-${String(++n).padStart(2, '0')}-${ph}.jpg`);
-  }
-});
-const PLACES = { 'set yard scene': '?loc=yard&sub=scene&shot=planet', 'set yard station': '?loc=yard&sub=set&shot=planet', 'set yard iso': '?loc=yard&cam=iso&az=40', 'set belt scene': '?loc=belt&sub=scene&shot=stars', 'set belt rock': '?loc=belt&sub=set&shot=stars', 'set belt ship': '?loc=belt&sub=frigate&shot=stars',
-  'set works scene': '?loc=works&sub=scene&shot=planet', 'set works station': '?loc=works&sub=set&shot=planet', 'set hold scene': '?loc=hold&sub=scene&shot=planet', 'set hold station': '?loc=hold&sub=set&shot=planet', 'set den scene': '?loc=den&sub=scene&shot=stars', 'set den rock': '?loc=den&sub=set&shot=stars', 'set den iso': '?loc=den&cam=iso&az=220', 'set lair rock': '?loc=lair&sub=set&shot=stars',
-  'set relay station': '?loc=relay&sub=set&shot=planet', 'set outpost scene': '?loc=outpost&sub=scene&shot=planet', 'set vigil station': '?loc=vigil&sub=set&shot=planet', 'set depot scene': '?loc=depot&sub=scene&shot=planet', 'set depot station': '?loc=depot&sub=set&shot=body',
-  'set port scene': '?loc=port&sub=scene&shot=planet', 'set port flagship': '?loc=port&sub=flagship&shot=stars', 'set ring scene': '?loc=ring&sub=scene&shot=planet', 'set ring station': '?loc=ring&sub=set&shot=planet', 'set ring sun': '?loc=ring&sub=set&shot=sun', 'set ring frigate': '?loc=ring&sub=frigate&shot=planet', 'set ring iso': '?loc=ring&cam=iso&az=40',
-  'set anchorage scene': '?loc=anchorage&sub=scene&shot=planet', 'set anchorage station': '?loc=anchorage&sub=set&shot=planet', 'set anchorage flagship': '?loc=anchorage&sub=flagship&shot=stars', 'set watch scene': '?loc=watch&sub=scene&shot=planet', 'set watch station': '?loc=watch&sub=set&shot=body', 'set watch destroyer': '?loc=watch&sub=destroyer&shot=stars',
-  'group earth wide': '?loc=earth&sub=group&shot=planet', 'group earth flagship': '?loc=earth&sub=flagship&shot=planet', 'group earth destroyer': '?loc=earth&sub=destroyer&shot=planet', 'group earth iso': '?loc=earth&cam=iso', 'group saturn wide': '?loc=saturn&sub=group&shot=planet', 'group jupiter tanker': '?loc=jupiter&sub=tanker&shot=planet', 'group mars corvette': '?loc=mars&sub=corvette&shot=planet&date=2026-06-21T12:50:00Z', 'group low earth': '?loc=earth&sub=group&shot=planet&q=low' };
-for (const [name, query] of Object.entries(PLACES)) test(name, async ({ wp }) => {
-  await wp.boot({ query: query + '&shotlen=600&maps=full&map=1' });
-  /* a sheet is to show the thing: the date is moved on until the group is in the Sun's light over the day side */
-  await wp.run(() => { const f = new URLSearchParams(location.search).get('shot'); CAM.force = f;
-    for (let i = 0; i < 80; i++) { const up = SPACE.orbit.up, s = SKY.sun.value, day = up[0] * s.x + up[1] * s.y + up[2] * s.z; if (SPACE.body === 'sun' || SPACE.seen > 0.95 && day > 0.3) break; NAV.ms += 4e5; step(0.05); }
-    CAM.shot = null; });
-  await wp.sim(3);
-  fs.mkdirSync('test-results', { recursive: true });
-  await wp.shot(`test-results/${name.replace(/ /g, '-')}.jpg`);
-});
+const TRIPS = {
+  'trip earth moon': ['?loc=earth&pace=0.6&date=2026-06-21T12:00:00Z', 'moon'],
+  'trip mars saturn': ['?loc=mars&pace=0.5', 'saturn'],
+  'trip yard den': ['?loc=yard&pace=0.5', 'den']
+};
+const MARKS = [
+  ['align', 14],
+  ['burn1', 7],
+  ['burn1', 14],
+  ['burn1', 21],
+  ['burn1', 40],
+  ['flip', 16],
+  ['flip', 32],
+  ['burn2', -24],
+  ['burn2', -13],
+  ['burn2', -4],
+  ['arrive', 16]
+]; // a phase and the seconds into it (from its end if negative)
+for (const [name, [query, to]] of Object.entries(TRIPS))
+  test(name, async ({ wp }) => {
+    test.setTimeout(20 * 60 * 1000);
+    await wp.boot({ query: query + '&maps=full&map=1' });
+    await wp.sim(2);
+    await wp.run(to => NAV.go(to), to);
+    fs.mkdirSync('test-results', { recursive: true });
+    let n = 0;
+    for (const [ph, t] of MARKS) {
+      const ok = await wp.run(
+        ([ph, t]) => {
+          const ORDER = ['align', 'burn1', 'flip', 'burn2', 'arrive', 'orbit'];
+          for (let i = 0; i < 20 * 400; i++) {
+            const tr = NAV.trip;
+            if (!tr || ORDER.indexOf(NAV.phase) > ORDER.indexOf(ph) || (ph === 'burn1' && t > tr.H1 - 1)) return false;
+            const left = NAV.phase === 'burn2' ? tr.H2 - NAV.tp : 1e9;
+            if (NAV.phase === ph && (t >= 0 ? NAV.tp >= t : left <= -t)) return true;
+            step(0.05);
+          }
+          return false;
+        },
+        [ph, t]
+      );
+      if (ok) await wp.shot(`test-results/${name.replace(/ /g, '-')}-${String(++n).padStart(2, '0')}-${ph}.jpg`);
+    }
+  });
+const PLACES = {
+  'set yard scene': '?loc=yard&sub=scene&shot=planet',
+  'set yard station': '?loc=yard&sub=set&shot=planet',
+  'set yard iso': '?loc=yard&cam=iso&az=40',
+  'set belt scene': '?loc=belt&sub=scene&shot=stars',
+  'set belt rock': '?loc=belt&sub=set&shot=stars',
+  'set belt ship': '?loc=belt&sub=frigate&shot=stars',
+  'set works scene': '?loc=works&sub=scene&shot=planet',
+  'set works station': '?loc=works&sub=set&shot=planet',
+  'set hold scene': '?loc=hold&sub=scene&shot=planet',
+  'set hold station': '?loc=hold&sub=set&shot=planet',
+  'set den scene': '?loc=den&sub=scene&shot=stars',
+  'set den rock': '?loc=den&sub=set&shot=stars',
+  'set den iso': '?loc=den&cam=iso&az=220',
+  'set lair rock': '?loc=lair&sub=set&shot=stars',
+  'set relay station': '?loc=relay&sub=set&shot=planet',
+  'set outpost scene': '?loc=outpost&sub=scene&shot=planet',
+  'set vigil station': '?loc=vigil&sub=set&shot=planet',
+  'set depot scene': '?loc=depot&sub=scene&shot=planet',
+  'set depot station': '?loc=depot&sub=set&shot=body',
+  'set port scene': '?loc=port&sub=scene&shot=planet',
+  'set port flagship': '?loc=port&sub=flagship&shot=stars',
+  'set ring scene': '?loc=ring&sub=scene&shot=planet',
+  'set ring station': '?loc=ring&sub=set&shot=planet',
+  'set ring sun': '?loc=ring&sub=set&shot=sun',
+  'set ring frigate': '?loc=ring&sub=frigate&shot=planet',
+  'set ring iso': '?loc=ring&cam=iso&az=40',
+  'set anchorage scene': '?loc=anchorage&sub=scene&shot=planet',
+  'set anchorage station': '?loc=anchorage&sub=set&shot=planet',
+  'set anchorage flagship': '?loc=anchorage&sub=flagship&shot=stars',
+  'set watch scene': '?loc=watch&sub=scene&shot=planet',
+  'set watch station': '?loc=watch&sub=set&shot=body',
+  'set watch destroyer': '?loc=watch&sub=destroyer&shot=stars',
+  'group earth wide': '?loc=earth&sub=group&shot=planet',
+  'group earth flagship': '?loc=earth&sub=flagship&shot=planet',
+  'group earth destroyer': '?loc=earth&sub=destroyer&shot=planet',
+  'group earth iso': '?loc=earth&cam=iso',
+  'group saturn wide': '?loc=saturn&sub=group&shot=planet',
+  'group jupiter tanker': '?loc=jupiter&sub=tanker&shot=planet',
+  'group mars corvette': '?loc=mars&sub=corvette&shot=planet&date=2026-06-21T12:50:00Z',
+  'group low earth': '?loc=earth&sub=group&shot=planet&q=low'
+};
+for (const [name, query] of Object.entries(PLACES))
+  test(name, async ({ wp }) => {
+    await wp.boot({ query: query + '&shotlen=600&maps=full&map=1' });
+    /* a sheet is to show the thing: the date is moved on until the group is in the Sun's light over the day side */
+    await wp.run(() => {
+      const f = new URLSearchParams(location.search).get('shot');
+      CAM.force = f;
+      for (let i = 0; i < 80; i++) {
+        const up = SPACE.orbit.up,
+          s = SKY.sun.value,
+          day = up[0] * s.x + up[1] * s.y + up[2] * s.z;
+        if (SPACE.body === 'sun' || (SPACE.seen > 0.95 && day > 0.3)) break;
+        NAV.ms += 4e5;
+        step(0.05);
+      }
+      CAM.shot = null;
+    });
+    await wp.sim(3);
+    fs.mkdirSync('test-results', { recursive: true });
+    await wp.shot(`test-results/${name.replace(/ /g, '-')}.jpg`);
+  });
 
 // stage 4. The game's interface over the picture (the page itself is photographed: the interface is DOM): -g game
-const GAME = { 'game missions': ['?loc=earth&sim=1&shot=planet&sub=flagship', () => { SIM.accept(SIM.S.offers[0].id); }], 'game places': ['?loc=earth&sim=1&shot=planet&sub=flagship', () => { UI.tab = 'places'; }],
-  'game mining': ['?loc=belt&sim=1&sub=scene&shot=stars', () => { SIM.S.jobs.push(Object.assign(SIM.offer(false, null, 'deliver'), { need: 120 })); __t.sim(300); }], 'game menu': ['?loc=earth&sim=1&shot=planet&sub=group&pace=0.4', () => { SIM.go('moon'); __t.sim(60); UI.tab = 'menu'; }],
-  'plume earth': ['?loc=earth&sim=0&tour=0&drive=1&ui=0&cam=iso&zoom=60', () => {}], 'game flight': ['?loc=earth&sim=1&shot=planet&sub=group', () => { SIM.setRate(100); SIM.go('moon'); __t.sim(140); UI.tab = 'menu'; }], 'plume group': ['?loc=earth&sim=0&tour=0&drive=1&ui=0&shot=planet&sub=group', () => {}],
-  'work mine': ['?loc=belt&sim=0&tour=0&ui=0&sub=scene&shot=stars', () => { for (const c of WORK.craft) c.wait = c.i * 3; __t.sim(75); }], 'work supply': ['?loc=yard&sim=0&tour=0&ui=0&sub=scene&shot=planet', () => { for (const c of WORK.craft) c.wait = c.i * 3; __t.sim(60); }],
-  'work tug': ['?loc=yard&sim=0&tour=0&ui=0&shot=planet', () => { for (const c of WORK.craft) c.wait = c.key === 'tug' ? c.j * 30 : 1e9; for (let i = 0; i < 6000 && !WORK.craft.some(c => c.load && c.leg); i++) step(0.05); __t.sim(9); const c = WORK.craft.find(c => c.load); CAM.subjects = () => [{ p: c.pos, R: 40, w: 1 }]; CAM.forceSub = null; CAM.shot = null; }],
-  'work deck': ['?loc=earth&sim=0&tour=0&ui=0&shot=stars', () => { for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; const g = FLEET.ships[0].S.group.position; CAM.subjects = () => [{ p: new V3(73, 14, 16).add(g), R: 70, w: 1 }]; CAM.forceSub = null; CAM.shot = null; }],
-  'work dock': ['?loc=earth&sim=0&tour=0&ui=0&shot=planet', () => { for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 0; step(0.05); const E = FLEET.ships.find(sh => sh.work && sh.work.dock); for (let i = 0; i < 20000 && !(E.work.m && E.work.m.lateral && E.work.stage === 'hold' && E.work.m.hold > 50); i++) step(0.05); __t.sim(5); const g = FLEET.ships[0].S.group.position; CAM.subjects = () => [{ p: new V3(70, 0, -40).add(g), R: 150, w: 1 }]; CAM.forceSub = null; CAM.shot = null; }],
-  'work miner': ['?loc=belt&sim=0&tour=0&ui=0&cam=iso', () => { for (const c of WORK.craft) c.wait = c.key === 'drone' ? 200 + c.j * 5 : 1e9; WORK.nextDock = 1e9; const M = FLEET.ships.find(sh => sh.key === 'miner'); for (let i = 0; i < 20000 && !(M.work && M.work.stage === 'hold'); i++) step(0.05); for (const c of WORK.craft) if (c.key === 'drone') c.wait = c.j * 4; for (let i = 0; i < 6000 && WORK.craft.filter(c => c.cut).length < 2; i++) step(0.05); __t.sim(4); const p = M.slot.clone().lerp(WORK.minerRock.p, 0.45); CAM.subjects = () => [{ p, R: 260, w: 1 }]; CAM.forceSub = null; CAM.shot = null; }],
-  'work convoy': ['?loc=yard&sim=0&tour=0&ui=0&shot=planet&scene=convoy', () => { for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; step(0.05); for (let i = 0; i < 30000 && !WORK.guests.every(c => c.hold > 1e8); i++) step(0.05); __t.sim(40); const a = WORK.guests[0].pos, b = WORK.guests[1].pos, p = a.clone().lerp(b, 0.5); CAM.subjects = () => [{ p, R: a.distanceTo(b) * 0.62, w: 1 }]; CAM.forceSub = null; CAM.shot = null; }],
-  'work inspect': ['?loc=moon&sim=0&tour=0&ui=0&shot=planet&scene=inspect', () => { for (const c of WORK.craft) c.wait = c.key === 'shuttle' && !c.j ? 0 : 1e9; WORK.nextDock = 1e9; step(0.05); for (let i = 0; i < 20000 && !WORK.craft.some(c => c.out && !c.leg && c.pos.distanceTo(WORK.drifter.p) < 200); i++) step(0.05); __t.sim(5); const D = WORK.drifter; CAM.subjects = () => [{ p: D.p, R: D.R * 0.9, w: 1 }]; CAM.forceSub = null; CAM.shot = null; }],
-  'work raid': ['?loc=belt&sim=0&tour=0&ui=0&shot=stars&scene=raid', () => { for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; __t.sim(30); const m = WORK.guests[0]; CAM.subjects = () => [{ p: m.pos, R: 200, w: 1 }]; CAM.forceSub = null; CAM.shot = null; }],
-  'work berth': ['?loc=yard&sim=0&tour=0&ui=0&shot=planet', () => { for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; WORK.flagDock = 0; step(0.05); const F = FLEET.ships[0]; for (let i = 0; i < 30000 && !(F.work.m && F.work.m.lateral && F.work.stage === 'hold' && F.work.m.hold > 50); i++) step(0.05); __t.sim(5); const st = SETS.list[0], p = new V3(st.p.x + st.S.pier.x, st.p.y, (F.slot.z + st.p.z) / 2); CAM.subjects = () => [{ p, R: 330, w: 1 }]; CAM.forceSub = null; CAM.shot = null; }],
-  'battle wide': ['?loc=den&sim=0&tour=0&ui=0&shot=stars&sub=scene', () => { for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; __t.sim(70); }],
-  'battle group': ['?loc=den&sim=0&tour=0&ui=0&shot=stars&sub=group', () => { for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; __t.sim(55); }],
-  'battle ship': ['?loc=den&sim=0&tour=0&ui=0&shot=stars&sub=destroyer', () => { for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; __t.sim(48); }],
-  'battle iso': ['?loc=den&sim=0&tour=0&ui=0&cam=iso', () => { for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; __t.sim(62); }],
-  'battle ambush': ['?loc=earth&sim=0&tour=0&ui=0&shot=stars&sub=group&scene=ambush&to=moon&pace=4', () => { for (let i = 0; i < 4000 && NAV.phase !== 'burn1'; i++) step(0.05); __t.sim(45); }],
-  'battle damage': ['?loc=earth&sim=1&shot=planet&sub=group', () => { SIM.S.hull = 45; for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; __t.sim(8); const sh = FLEET.ships.find(s => s.dmg > 70); CAM.subjects = () => [{ p: sh.slot, R: sh.S.R, w: 1 }]; CAM.forceSub = null; CAM.shot = null; }],
-  'board flagship': ['?loc=earth&sim=0&tour=0&ui=0&sub=flagship', () => { CAM.force = 'board'; CAM.shot = null; __t.sim(4); }], 'board flagship2': ['?loc=earth&sim=0&tour=0&ui=0&sub=flagship', () => { CAM.force = 'board'; for (let i = 0; i < 3; i++) { CAM.shot = null; __t.sim(0.1); } __t.sim(4); }],
-  'board tanker': ['?loc=earth&sim=0&tour=0&ui=0&sub=tanker', () => { CAM.force = 'board'; CAM.shot = null; __t.sim(4); }], 'board tanker2': ['?loc=earth&sim=0&tour=0&ui=0&sub=tanker', () => { CAM.force = 'board'; CAM.shot = null; __t.sim(2); CAM.shot = null; __t.sim(2); }], 'board miner': ['?loc=earth&sim=0&tour=0&ui=0&sub=miner', () => { CAM.force = 'board'; CAM.shot = null; __t.sim(4); }],
-  'board frigate': ['?loc=saturn&sim=0&tour=0&ui=0&sub=frigate&drive=1', () => { CAM.force = 'board'; CAM.shot = null; __t.sim(4); }], 'board destroyer': ['?loc=earth&sim=0&tour=0&ui=0&sub=destroyer', () => { CAM.force = 'board'; for (let i = 0; i < 2; i++) { CAM.shot = null; __t.sim(0.1); } __t.sim(4); }],
-  'group tab': ['?loc=yard&sim=1&shot=planet&sub=flagship', () => { const S = SIM.S; S.budget = 6200; S.rating = 14; S.ships[3].crew = 71; SIM.order('corvette'); SIM.order('cruiser'); S.orders[0].ready = 0; SIM.radio('EARTH COMMAND', 'Task Force 7, this is Earth. Nothing has been heard from you for 2 days. Report your state.'); UI.tab = 'group'; for (const c of WORK.craft) c.wait = 1e9; __t.sim(2); }],
-  'group upgrade': ['?loc=yard&sim=1&shot=planet', () => { const S = SIM.S; S.budget = 6200; S.ships[1].up = { battery: 2, drive: 1 }; S.ships[1].fit = ['missiles', 'pd', null]; UI.tab = 'group'; UI.sub = 'up'; UI.pick = 1; for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; WORK.flagDock = 1e9; UI.draw(); __t.sim(4); }],
-  'group flagship': ['?loc=yard&sim=1&shot=planet', () => { const S = SIM.S; S.budget = 6200; S.mods.tanks = 1; S.mods.works = 0.4; S.ships[0].fit = ['pd', 'guns', 'missiles']; UI.tab = 'group'; UI.sub = 'up'; UI.pick = 0; for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; WORK.flagDock = 1e9; UI.draw(); __t.sim(4); }],
-  'group join': ['?loc=yard&sim=1&ui=0&shot=planet', () => { const S = SIM.S; for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; WORK.flagDock = 1e9; __t.sim(1); S.ships.push(SIM.ship('frigate')); __t.sim(40); }],
-  'paint tab': ['?loc=earth&sim=1&shot=planet&sub=group', () => { const S = SIM.S; S.awards = { first: 1, ten: 1, base: 1, ambush: 1, rating: 1 }; SIM.setPaint(null, 'scheme', 'navy'); SIM.setPaint(null, 'camo', 'splinter'); SIM.setPaint(null, 'stripe', 'red'); UI.tab = 'group'; UI.sub = 'paint'; for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; UI.draw(); __t.sim(3); }],
-  'paint ship': ['?loc=earth&sim=1&shot=planet', () => { const S = SIM.S; S.awards = { first: 1, ten: 1, base: 1, ambush: 1, rating: 1, ore: 1 }; SIM.setPaint(2, 'scheme', 'white'); SIM.setPaint(2, 'camo', 'dazzle'); UI.tab = 'group'; UI.sub = 'paint'; UI.pp = 2; for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; CAM.force = 'stars'; UI.draw(); CAM.shot = null; __t.sim(4); }],
-  'paint rust': ['?loc=earth&sim=1&ui=0&shot=stars', () => { const S = SIM.S; for (const k in SIM.AWARDS) S.awards[k] = 1; SIM.setPaint(null, 'scheme', 'rust'); SIM.setPaint(null, 'camo', 'blotch'); SIM.setPaint(null, 'stripe', 'black'); for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; for (let i = 0; i < 80; i++) { const up = SPACE.orbit.up, s = SKY.sun.value; if (SPACE.seen > 0.95 && up[0] * s.x + up[1] * s.y + up[2] * s.z > 0.3) break; NAV.ms += 4e5; step(0.05); } CAM.force = 'planet'; CAM.forceSub = null; CAM.hold = FLEET.ships[1]; CAM.shot = null; __t.sim(3); }],
-  'paint navy': ['?loc=earth&sim=1&ui=0&shot=stars', () => { const S = SIM.S; for (const k in SIM.AWARDS) S.awards[k] = 1; SIM.setPaint(null, 'scheme', 'navy'); SIM.setPaint(null, 'camo', 'splinter'); SIM.setPaint(null, 'stripe', 'red'); for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; for (let i = 0; i < 80; i++) { const up = SPACE.orbit.up, s = SKY.sun.value; if (SPACE.seen > 0.95 && up[0] * s.x + up[1] * s.y + up[2] * s.z > 0.3) break; NAV.ms += 4e5; step(0.05); } CAM.force = 'planet'; CAM.forceSub = null; CAM.hold = FLEET.ships[0]; CAM.shot = null; __t.sim(3); }],
-  'paint dazzle': ['?loc=earth&sim=1&ui=0&shot=stars', () => { const S = SIM.S; for (const k in SIM.AWARDS) S.awards[k] = 1; SIM.setPaint(null, 'scheme', 'white'); SIM.setPaint(null, 'camo', 'dazzle'); SIM.setPaint(null, 'stripe', 'blue'); for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; for (let i = 0; i < 80; i++) { const up = SPACE.orbit.up, s = SKY.sun.value; if (SPACE.seen > 0.95 && up[0] * s.x + up[1] * s.y + up[2] * s.z > 0.3) break; NAV.ms += 4e5; step(0.05); } CAM.force = 'planet'; CAM.forceSub = null; CAM.hold = FLEET.ships[2]; CAM.shot = null; __t.sim(3); }],
-  'paint olive': ['?loc=earth&sim=1&ui=0&shot=stars', () => { const S = SIM.S; for (const k in SIM.AWARDS) S.awards[k] = 1; SIM.setPaint(null, 'scheme', 'olive'); SIM.setPaint(null, 'camo', 'splinter'); SIM.setPaint(null, 'stripe', 'yellow'); for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; for (let i = 0; i < 80; i++) { const up = SPACE.orbit.up, s = SKY.sun.value; if (SPACE.seen > 0.95 && up[0] * s.x + up[1] * s.y + up[2] * s.z > 0.3) break; NAV.ms += 4e5; step(0.05); } CAM.force = 'planet'; CAM.forceSub = null; CAM.hold = FLEET.ships[4]; CAM.shot = null; __t.sim(3); }],
-  'paint night': ['?loc=earth&sim=1&ui=0&shot=stars', () => { const S = SIM.S; for (const k in SIM.AWARDS) S.awards[k] = 1; SIM.setPaint(null, 'scheme', 'black'); SIM.setPaint(null, 'camo', 'none'); SIM.setPaint(null, 'stripe', 'red'); for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; for (let i = 0; i < 80; i++) { const up = SPACE.orbit.up, s = SKY.sun.value; if (SPACE.seen > 0.95 && up[0] * s.x + up[1] * s.y + up[2] * s.z > 0.3) break; NAV.ms += 4e5; step(0.05); } CAM.force = 'planet'; CAM.forceSub = null; CAM.hold = FLEET.ships[1]; CAM.shot = null; __t.sim(3); }],
-  'paint number': ['?loc=earth&sim=1&ui=0&shot=planet', () => { const S = SIM.S; S.awards = { first: 1, ten: 1, base: 1, ambush: 1, rating: 1 }; for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; __t.sim(2); const sh = FLEET.ships[1], d = sh.decals[0], g = sh.S.group, p = new V3().setFromMatrixPosition(d.matrix).applyQuaternion(g.quaternion).add(g.position), N = new V3(d.matrix.elements[8], d.matrix.elements[9], d.matrix.elements[10]).applyQuaternion(g.quaternion);
-    CAM.subjects = () => [{ p, R: 34, w: 1 }]; CAM.forceSub = null; for (let i = 0; i < 300; i++) { CAM.shot = null; __t.sim(0.1); const c = CAM.persp.position.clone().applyQuaternion(LOCAL.quaternion.clone().invert()).sub(p); if (c.normalize().dot(N) > 0.75) break; } }],
-  'group modules': ['?loc=earth&sim=1&ui=0&shot=planet', () => { const S = SIM.S; S.mods.tanks = 1; S.mods.works = 0.4; S.mods.quarters = 1; for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; __t.sim(2); const g = FLEET.ships[0].S.group.position; CAM.subjects = () => [{ p: new V3(76, -26, 0).add(g), R: 75, w: 1 }]; CAM.forceSub = null; CAM.shot = null; }],
-  'work drone': ['?loc=belt&sim=0&tour=0&ui=0&sub=scene&shot=stars', () => { for (const c of WORK.craft) c.wait = c.key === 'drone' ? 0 : 1e9; for (let i = 0; i < 4000 && !WORK.craft.some(c => c.cut); i++) step(0.05); __t.sim(6); const c = WORK.craft.find(c => c.cut); CAM.subjects = () => [{ p: c.pos.clone().lerp(c.spark.position, 0.5), R: 90, w: 1 }]; CAM.forceSub = null; CAM.shot = null; }],
-  'game away': ['?loc=earth&sim=1&shot=planet&sub=group', () => { SIM.S.xo = true; SIM.summary = SIM.away(3.2 * 86400); UI.draw(); }] };
-for (const [name, [query, fn]] of Object.entries(GAME)) test(name, async ({ wp }) => {
-  await wp.boot({ query: query + '&shotlen=600&maps=full&map=1' });
-  await wp.run(() => { CAM.force = 'planet'; CAM.shot = null; }); await wp.run(fn); await wp.sim(3); await wp.run(() => { UI.key = ''; UI.draw(); CHART.draw(); __t.render(); });
-  fs.mkdirSync('test-results', { recursive: true }); await wp.page.screenshot({ path: `test-results/${name.replace(/ /g, '-')}.png` });
-});
+const GAME = {
+  'game missions': [
+    '?loc=earth&sim=1&shot=planet&sub=flagship',
+    () => {
+      SIM.accept(SIM.S.offers[0].id);
+    }
+  ],
+  'game places': [
+    '?loc=earth&sim=1&shot=planet&sub=flagship',
+    () => {
+      UI.tab = 'places';
+    }
+  ],
+  'game mining': [
+    '?loc=belt&sim=1&sub=scene&shot=stars',
+    () => {
+      SIM.S.jobs.push(Object.assign(SIM.offer(false, null, 'deliver'), { need: 120 }));
+      __t.sim(300);
+    }
+  ],
+  'game menu': [
+    '?loc=earth&sim=1&shot=planet&sub=group&pace=0.4',
+    () => {
+      SIM.go('moon');
+      __t.sim(60);
+      UI.tab = 'menu';
+    }
+  ],
+  'plume earth': ['?loc=earth&sim=0&tour=0&drive=1&ui=0&cam=iso&zoom=60', () => {}],
+  'game flight': [
+    '?loc=earth&sim=1&shot=planet&sub=group',
+    () => {
+      SIM.setRate(100);
+      SIM.go('moon');
+      __t.sim(140);
+      UI.tab = 'menu';
+    }
+  ],
+  'plume group': ['?loc=earth&sim=0&tour=0&drive=1&ui=0&shot=planet&sub=group', () => {}],
+  'work mine': [
+    '?loc=belt&sim=0&tour=0&ui=0&sub=scene&shot=stars',
+    () => {
+      for (const c of WORK.craft) c.wait = c.i * 3;
+      __t.sim(75);
+    }
+  ],
+  'work supply': [
+    '?loc=yard&sim=0&tour=0&ui=0&sub=scene&shot=planet',
+    () => {
+      for (const c of WORK.craft) c.wait = c.i * 3;
+      __t.sim(60);
+    }
+  ],
+  'work tug': [
+    '?loc=yard&sim=0&tour=0&ui=0&shot=planet',
+    () => {
+      for (const c of WORK.craft) c.wait = c.key === 'tug' ? c.j * 30 : 1e9;
+      for (let i = 0; i < 6000 && !WORK.craft.some(c => c.load && c.leg); i++) step(0.05);
+      __t.sim(9);
+      const c = WORK.craft.find(c => c.load);
+      CAM.subjects = () => [{ p: c.pos, R: 40, w: 1 }];
+      CAM.forceSub = null;
+      CAM.shot = null;
+    }
+  ],
+  'work deck': [
+    '?loc=earth&sim=0&tour=0&ui=0&shot=stars',
+    () => {
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      const g = FLEET.ships[0].S.group.position;
+      CAM.subjects = () => [{ p: new V3(73, 14, 16).add(g), R: 70, w: 1 }];
+      CAM.forceSub = null;
+      CAM.shot = null;
+    }
+  ],
+  'work dock': [
+    '?loc=earth&sim=0&tour=0&ui=0&shot=planet',
+    () => {
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 0;
+      step(0.05);
+      const E = FLEET.ships.find(sh => sh.work && sh.work.dock);
+      for (
+        let i = 0;
+        i < 20000 && !(E.work.m && E.work.m.lateral && E.work.stage === 'hold' && E.work.m.hold > 50);
+        i++
+      )
+        step(0.05);
+      __t.sim(5);
+      const g = FLEET.ships[0].S.group.position;
+      CAM.subjects = () => [{ p: new V3(70, 0, -40).add(g), R: 150, w: 1 }];
+      CAM.forceSub = null;
+      CAM.shot = null;
+    }
+  ],
+  'work miner': [
+    '?loc=belt&sim=0&tour=0&ui=0&cam=iso',
+    () => {
+      for (const c of WORK.craft) c.wait = c.key === 'drone' ? 200 + c.j * 5 : 1e9;
+      WORK.nextDock = 1e9;
+      const M = FLEET.ships.find(sh => sh.key === 'miner');
+      for (let i = 0; i < 20000 && !(M.work && M.work.stage === 'hold'); i++) step(0.05);
+      for (const c of WORK.craft) if (c.key === 'drone') c.wait = c.j * 4;
+      for (let i = 0; i < 6000 && WORK.craft.filter(c => c.cut).length < 2; i++) step(0.05);
+      __t.sim(4);
+      const p = M.slot.clone().lerp(WORK.minerRock.p, 0.45);
+      CAM.subjects = () => [{ p, R: 260, w: 1 }];
+      CAM.forceSub = null;
+      CAM.shot = null;
+    }
+  ],
+  'work convoy': [
+    '?loc=yard&sim=0&tour=0&ui=0&shot=planet&scene=convoy',
+    () => {
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      step(0.05);
+      for (let i = 0; i < 30000 && !WORK.guests.every(c => c.hold > 1e8); i++) step(0.05);
+      __t.sim(40);
+      const a = WORK.guests[0].pos,
+        b = WORK.guests[1].pos,
+        p = a.clone().lerp(b, 0.5);
+      CAM.subjects = () => [{ p, R: a.distanceTo(b) * 0.62, w: 1 }];
+      CAM.forceSub = null;
+      CAM.shot = null;
+    }
+  ],
+  'work inspect': [
+    '?loc=moon&sim=0&tour=0&ui=0&shot=planet&scene=inspect',
+    () => {
+      for (const c of WORK.craft) c.wait = c.key === 'shuttle' && !c.j ? 0 : 1e9;
+      WORK.nextDock = 1e9;
+      step(0.05);
+      for (
+        let i = 0;
+        i < 20000 && !WORK.craft.some(c => c.out && !c.leg && c.pos.distanceTo(WORK.drifter.p) < 200);
+        i++
+      )
+        step(0.05);
+      __t.sim(5);
+      const D = WORK.drifter;
+      CAM.subjects = () => [{ p: D.p, R: D.R * 0.9, w: 1 }];
+      CAM.forceSub = null;
+      CAM.shot = null;
+    }
+  ],
+  'work raid': [
+    '?loc=belt&sim=0&tour=0&ui=0&shot=stars&scene=raid',
+    () => {
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      __t.sim(30);
+      const m = WORK.guests[0];
+      CAM.subjects = () => [{ p: m.pos, R: 200, w: 1 }];
+      CAM.forceSub = null;
+      CAM.shot = null;
+    }
+  ],
+  'work berth': [
+    '?loc=yard&sim=0&tour=0&ui=0&shot=planet',
+    () => {
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      WORK.flagDock = 0;
+      step(0.05);
+      const F = FLEET.ships[0];
+      for (
+        let i = 0;
+        i < 30000 && !(F.work.m && F.work.m.lateral && F.work.stage === 'hold' && F.work.m.hold > 50);
+        i++
+      )
+        step(0.05);
+      __t.sim(5);
+      const st = SETS.list[0],
+        p = new V3(st.p.x + st.S.pier.x, st.p.y, (F.slot.z + st.p.z) / 2);
+      CAM.subjects = () => [{ p, R: 330, w: 1 }];
+      CAM.forceSub = null;
+      CAM.shot = null;
+    }
+  ],
+  'battle wide': [
+    '?loc=den&sim=0&tour=0&ui=0&shot=stars&sub=scene',
+    () => {
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      __t.sim(70);
+    }
+  ],
+  'battle group': [
+    '?loc=den&sim=0&tour=0&ui=0&shot=stars&sub=group',
+    () => {
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      __t.sim(55);
+    }
+  ],
+  'battle ship': [
+    '?loc=den&sim=0&tour=0&ui=0&shot=stars&sub=destroyer',
+    () => {
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      __t.sim(48);
+    }
+  ],
+  'battle iso': [
+    '?loc=den&sim=0&tour=0&ui=0&cam=iso',
+    () => {
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      __t.sim(62);
+    }
+  ],
+  'battle ambush': [
+    '?loc=earth&sim=0&tour=0&ui=0&shot=stars&sub=group&scene=ambush&to=moon&pace=4',
+    () => {
+      for (let i = 0; i < 4000 && NAV.phase !== 'burn1'; i++) step(0.05);
+      __t.sim(45);
+    }
+  ],
+  'battle damage': [
+    '?loc=earth&sim=1&shot=planet&sub=group',
+    () => {
+      SIM.S.hull = 45;
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      __t.sim(8);
+      const sh = FLEET.ships.find(s => s.dmg > 70);
+      CAM.subjects = () => [{ p: sh.slot, R: sh.S.R, w: 1 }];
+      CAM.forceSub = null;
+      CAM.shot = null;
+    }
+  ],
+  'board flagship': [
+    '?loc=earth&sim=0&tour=0&ui=0&sub=flagship',
+    () => {
+      CAM.force = 'board';
+      CAM.shot = null;
+      __t.sim(4);
+    }
+  ],
+  'board flagship2': [
+    '?loc=earth&sim=0&tour=0&ui=0&sub=flagship',
+    () => {
+      CAM.force = 'board';
+      for (let i = 0; i < 3; i++) {
+        CAM.shot = null;
+        __t.sim(0.1);
+      }
+      __t.sim(4);
+    }
+  ],
+  'board tanker': [
+    '?loc=earth&sim=0&tour=0&ui=0&sub=tanker',
+    () => {
+      CAM.force = 'board';
+      CAM.shot = null;
+      __t.sim(4);
+    }
+  ],
+  'board tanker2': [
+    '?loc=earth&sim=0&tour=0&ui=0&sub=tanker',
+    () => {
+      CAM.force = 'board';
+      CAM.shot = null;
+      __t.sim(2);
+      CAM.shot = null;
+      __t.sim(2);
+    }
+  ],
+  'board miner': [
+    '?loc=earth&sim=0&tour=0&ui=0&sub=miner',
+    () => {
+      CAM.force = 'board';
+      CAM.shot = null;
+      __t.sim(4);
+    }
+  ],
+  'board frigate': [
+    '?loc=saturn&sim=0&tour=0&ui=0&sub=frigate&drive=1',
+    () => {
+      CAM.force = 'board';
+      CAM.shot = null;
+      __t.sim(4);
+    }
+  ],
+  'board destroyer': [
+    '?loc=earth&sim=0&tour=0&ui=0&sub=destroyer',
+    () => {
+      CAM.force = 'board';
+      for (let i = 0; i < 2; i++) {
+        CAM.shot = null;
+        __t.sim(0.1);
+      }
+      __t.sim(4);
+    }
+  ],
+  'group tab': [
+    '?loc=yard&sim=1&shot=planet&sub=flagship',
+    () => {
+      const S = SIM.S;
+      S.budget = 6200;
+      S.rating = 14;
+      S.ships[3].crew = 71;
+      SIM.order('corvette');
+      SIM.order('cruiser');
+      S.orders[0].ready = 0;
+      SIM.radio(
+        'EARTH COMMAND',
+        'Task Force 7, this is Earth. Nothing has been heard from you for 2 days. Report your state.'
+      );
+      UI.tab = 'group';
+      for (const c of WORK.craft) c.wait = 1e9;
+      __t.sim(2);
+    }
+  ],
+  'group upgrade': [
+    '?loc=yard&sim=1&shot=planet',
+    () => {
+      const S = SIM.S;
+      S.budget = 6200;
+      S.ships[1].up = { battery: 2, drive: 1 };
+      S.ships[1].fit = ['missiles', 'pd', null];
+      UI.tab = 'group';
+      UI.sub = 'up';
+      UI.pick = 1;
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      WORK.flagDock = 1e9;
+      UI.draw();
+      __t.sim(4);
+    }
+  ],
+  'group flagship': [
+    '?loc=yard&sim=1&shot=planet',
+    () => {
+      const S = SIM.S;
+      S.budget = 6200;
+      S.mods.tanks = 1;
+      S.mods.works = 0.4;
+      S.ships[0].fit = ['pd', 'guns', 'missiles'];
+      UI.tab = 'group';
+      UI.sub = 'up';
+      UI.pick = 0;
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      WORK.flagDock = 1e9;
+      UI.draw();
+      __t.sim(4);
+    }
+  ],
+  'group join': [
+    '?loc=yard&sim=1&ui=0&shot=planet',
+    () => {
+      const S = SIM.S;
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      WORK.flagDock = 1e9;
+      __t.sim(1);
+      S.ships.push(SIM.ship('frigate'));
+      __t.sim(40);
+    }
+  ],
+  'paint tab': [
+    '?loc=earth&sim=1&shot=planet&sub=group',
+    () => {
+      const S = SIM.S;
+      S.awards = { first: 1, ten: 1, base: 1, ambush: 1, rating: 1 };
+      SIM.setPaint(null, 'scheme', 'navy');
+      SIM.setPaint(null, 'camo', 'splinter');
+      SIM.setPaint(null, 'stripe', 'red');
+      UI.tab = 'group';
+      UI.sub = 'paint';
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      UI.draw();
+      __t.sim(3);
+    }
+  ],
+  'paint ship': [
+    '?loc=earth&sim=1&shot=planet',
+    () => {
+      const S = SIM.S;
+      S.awards = { first: 1, ten: 1, base: 1, ambush: 1, rating: 1, ore: 1 };
+      SIM.setPaint(2, 'scheme', 'white');
+      SIM.setPaint(2, 'camo', 'dazzle');
+      UI.tab = 'group';
+      UI.sub = 'paint';
+      UI.pp = 2;
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      CAM.force = 'stars';
+      UI.draw();
+      CAM.shot = null;
+      __t.sim(4);
+    }
+  ],
+  'paint rust': [
+    '?loc=earth&sim=1&ui=0&shot=stars',
+    () => {
+      const S = SIM.S;
+      for (const k in SIM.AWARDS) S.awards[k] = 1;
+      SIM.setPaint(null, 'scheme', 'rust');
+      SIM.setPaint(null, 'camo', 'blotch');
+      SIM.setPaint(null, 'stripe', 'black');
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      for (let i = 0; i < 80; i++) {
+        const up = SPACE.orbit.up,
+          s = SKY.sun.value;
+        if (SPACE.seen > 0.95 && up[0] * s.x + up[1] * s.y + up[2] * s.z > 0.3) break;
+        NAV.ms += 4e5;
+        step(0.05);
+      }
+      CAM.force = 'planet';
+      CAM.forceSub = null;
+      CAM.hold = FLEET.ships[1];
+      CAM.shot = null;
+      __t.sim(3);
+    }
+  ],
+  'paint navy': [
+    '?loc=earth&sim=1&ui=0&shot=stars',
+    () => {
+      const S = SIM.S;
+      for (const k in SIM.AWARDS) S.awards[k] = 1;
+      SIM.setPaint(null, 'scheme', 'navy');
+      SIM.setPaint(null, 'camo', 'splinter');
+      SIM.setPaint(null, 'stripe', 'red');
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      for (let i = 0; i < 80; i++) {
+        const up = SPACE.orbit.up,
+          s = SKY.sun.value;
+        if (SPACE.seen > 0.95 && up[0] * s.x + up[1] * s.y + up[2] * s.z > 0.3) break;
+        NAV.ms += 4e5;
+        step(0.05);
+      }
+      CAM.force = 'planet';
+      CAM.forceSub = null;
+      CAM.hold = FLEET.ships[0];
+      CAM.shot = null;
+      __t.sim(3);
+    }
+  ],
+  'paint dazzle': [
+    '?loc=earth&sim=1&ui=0&shot=stars',
+    () => {
+      const S = SIM.S;
+      for (const k in SIM.AWARDS) S.awards[k] = 1;
+      SIM.setPaint(null, 'scheme', 'white');
+      SIM.setPaint(null, 'camo', 'dazzle');
+      SIM.setPaint(null, 'stripe', 'blue');
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      for (let i = 0; i < 80; i++) {
+        const up = SPACE.orbit.up,
+          s = SKY.sun.value;
+        if (SPACE.seen > 0.95 && up[0] * s.x + up[1] * s.y + up[2] * s.z > 0.3) break;
+        NAV.ms += 4e5;
+        step(0.05);
+      }
+      CAM.force = 'planet';
+      CAM.forceSub = null;
+      CAM.hold = FLEET.ships[2];
+      CAM.shot = null;
+      __t.sim(3);
+    }
+  ],
+  'paint olive': [
+    '?loc=earth&sim=1&ui=0&shot=stars',
+    () => {
+      const S = SIM.S;
+      for (const k in SIM.AWARDS) S.awards[k] = 1;
+      SIM.setPaint(null, 'scheme', 'olive');
+      SIM.setPaint(null, 'camo', 'splinter');
+      SIM.setPaint(null, 'stripe', 'yellow');
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      for (let i = 0; i < 80; i++) {
+        const up = SPACE.orbit.up,
+          s = SKY.sun.value;
+        if (SPACE.seen > 0.95 && up[0] * s.x + up[1] * s.y + up[2] * s.z > 0.3) break;
+        NAV.ms += 4e5;
+        step(0.05);
+      }
+      CAM.force = 'planet';
+      CAM.forceSub = null;
+      CAM.hold = FLEET.ships[4];
+      CAM.shot = null;
+      __t.sim(3);
+    }
+  ],
+  'paint night': [
+    '?loc=earth&sim=1&ui=0&shot=stars',
+    () => {
+      const S = SIM.S;
+      for (const k in SIM.AWARDS) S.awards[k] = 1;
+      SIM.setPaint(null, 'scheme', 'black');
+      SIM.setPaint(null, 'camo', 'none');
+      SIM.setPaint(null, 'stripe', 'red');
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      for (let i = 0; i < 80; i++) {
+        const up = SPACE.orbit.up,
+          s = SKY.sun.value;
+        if (SPACE.seen > 0.95 && up[0] * s.x + up[1] * s.y + up[2] * s.z > 0.3) break;
+        NAV.ms += 4e5;
+        step(0.05);
+      }
+      CAM.force = 'planet';
+      CAM.forceSub = null;
+      CAM.hold = FLEET.ships[1];
+      CAM.shot = null;
+      __t.sim(3);
+    }
+  ],
+  'paint number': [
+    '?loc=earth&sim=1&ui=0&shot=planet',
+    () => {
+      const S = SIM.S;
+      S.awards = { first: 1, ten: 1, base: 1, ambush: 1, rating: 1 };
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      __t.sim(2);
+      const sh = FLEET.ships[1],
+        d = sh.decals[0],
+        g = sh.S.group,
+        p = new V3().setFromMatrixPosition(d.matrix).applyQuaternion(g.quaternion).add(g.position),
+        N = new V3(d.matrix.elements[8], d.matrix.elements[9], d.matrix.elements[10]).applyQuaternion(g.quaternion);
+      CAM.subjects = () => [{ p, R: 34, w: 1 }];
+      CAM.forceSub = null;
+      for (let i = 0; i < 300; i++) {
+        CAM.shot = null;
+        __t.sim(0.1);
+        const c = CAM.persp.position.clone().applyQuaternion(LOCAL.quaternion.clone().invert()).sub(p);
+        if (c.normalize().dot(N) > 0.75) break;
+      }
+    }
+  ],
+  'group modules': [
+    '?loc=earth&sim=1&ui=0&shot=planet',
+    () => {
+      const S = SIM.S;
+      S.mods.tanks = 1;
+      S.mods.works = 0.4;
+      S.mods.quarters = 1;
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      __t.sim(2);
+      const g = FLEET.ships[0].S.group.position;
+      CAM.subjects = () => [{ p: new V3(76, -26, 0).add(g), R: 75, w: 1 }];
+      CAM.forceSub = null;
+      CAM.shot = null;
+    }
+  ],
+  'work drone': [
+    '?loc=belt&sim=0&tour=0&ui=0&sub=scene&shot=stars',
+    () => {
+      for (const c of WORK.craft) c.wait = c.key === 'drone' ? 0 : 1e9;
+      for (let i = 0; i < 4000 && !WORK.craft.some(c => c.cut); i++) step(0.05);
+      __t.sim(6);
+      const c = WORK.craft.find(c => c.cut);
+      CAM.subjects = () => [{ p: c.pos.clone().lerp(c.spark.position, 0.5), R: 90, w: 1 }];
+      CAM.forceSub = null;
+      CAM.shot = null;
+    }
+  ],
+  'game away': [
+    '?loc=earth&sim=1&shot=planet&sub=group',
+    () => {
+      SIM.S.xo = true;
+      SIM.summary = SIM.away(3.2 * 86400);
+      UI.draw();
+    }
+  ]
+};
+for (const [name, [query, fn]] of Object.entries(GAME))
+  test(name, async ({ wp }) => {
+    await wp.boot({ query: query + '&shotlen=600&maps=full&map=1' });
+    await wp.run(() => {
+      CAM.force = 'planet';
+      CAM.shot = null;
+    });
+    await wp.run(fn);
+    await wp.sim(3);
+    await wp.run(() => {
+      UI.key = '';
+      UI.draw();
+      CHART.draw();
+      __t.render();
+    });
+    fs.mkdirSync('test-results', { recursive: true });
+    await wp.page.screenshot({ path: `test-results/${name.replace(/ /g, '-')}.png` });
+  });
 
 // Wallpaper Engine's thumbnail (project.json "preview"), animated (stage 9): a few seconds of the group as the cameras show it,
 // two films → test-results/preview-<name>.gif (tools/gif.js, Pit Wall's writer); the one chosen is copied to preview.gif (under 1 MB for the Workshop)
-const FILMS = { drill: '?loc=earth&sim=0&ui=0&map=0&shot=planet&sub=destroyer&scene=drill&demo=124', group: '?loc=earth&sim=0&ui=0&map=0&shot=planet&sub=group&scene=drill&demo=124', strike: '?loc=den&sim=0&ui=0&map=0&shot=stars&sub=destroyer' };
-for (const [name, query] of Object.entries(FILMS)) test('preview gif ' + name, async ({ wp }) => {
-  test.setTimeout(600000); const { gif } = require('./gif.js'), W = 320, N = 40, DT = 0.1;
-  await wp.page.setViewportSize({ width: W, height: W }); await wp.boot({ query: query + '&shotlen=600&maps=full' });
-  await wp.run(() => { for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; CAM.force = new URLSearchParams(location.search).get('shot');   // the group in the Sun's light over the day side, as the sheets have it
-    for (let i = 0; i < 80; i++) { const up = SPACE.orbit.up, s = SKY.sun.value, day = up[0] * s.x + up[1] * s.y + up[2] * s.z; if (SPACE.body === 'sun' || SPACE.seen > 0.95 && day > 0.3) break; NAV.ms += 4e5; step(0.05); }
-    CAM.shot = null; }); await wp.sim(name === 'strike' ? 50 : 25); const frames = [];
-  for (let k = 0; k < N; k++) { await wp.sim(DT); const b64 = await wp.run(W => { __t.render(); const c = document.createElement('canvas'); c.width = c.height = W; const x = c.getContext('2d'); x.drawImage(renderer.domElement, 0, 0, W, W); const d = x.getImageData(0, 0, W, W).data; let s = ''; for (let i = 0; i < d.length; i += 8192) s += String.fromCharCode.apply(null, d.subarray(i, i + 8192)); return btoa(s); }, W);
-    frames.push(new Uint8Array(Buffer.from(b64, 'base64'))); if (k === N >> 1) await wp.shot(`test-results/preview-${name}.jpg`, 0.92); }
-  const out = gif(frames, W, W, Math.round(DT * 100)); fs.writeFileSync(`test-results/preview-${name}.gif`, out); console.log(`preview-${name}.gif`, out.length, 'bytes');
-});
+const FILMS = {
+  drill: '?loc=earth&sim=0&ui=0&map=0&shot=planet&sub=destroyer&scene=drill&demo=124',
+  group: '?loc=earth&sim=0&ui=0&map=0&shot=planet&sub=group&scene=drill&demo=124',
+  strike: '?loc=den&sim=0&ui=0&map=0&shot=stars&sub=destroyer'
+};
+for (const [name, query] of Object.entries(FILMS))
+  test('preview gif ' + name, async ({ wp }) => {
+    test.setTimeout(600000);
+    const { gif } = require('./gif.js'),
+      W = 320,
+      N = 40,
+      DT = 0.1;
+    await wp.page.setViewportSize({ width: W, height: W });
+    await wp.boot({ query: query + '&shotlen=600&maps=full' });
+    await wp.run(() => {
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      CAM.force = new URLSearchParams(location.search).get('shot'); // the group in the Sun's light over the day side, as the sheets have it
+      for (let i = 0; i < 80; i++) {
+        const up = SPACE.orbit.up,
+          s = SKY.sun.value,
+          day = up[0] * s.x + up[1] * s.y + up[2] * s.z;
+        if (SPACE.body === 'sun' || (SPACE.seen > 0.95 && day > 0.3)) break;
+        NAV.ms += 4e5;
+        step(0.05);
+      }
+      CAM.shot = null;
+    });
+    await wp.sim(name === 'strike' ? 50 : 25);
+    const frames = [];
+    for (let k = 0; k < N; k++) {
+      await wp.sim(DT);
+      const b64 = await wp.run(W => {
+        __t.render();
+        const c = document.createElement('canvas');
+        c.width = c.height = W;
+        const x = c.getContext('2d');
+        x.drawImage(renderer.domElement, 0, 0, W, W);
+        const d = x.getImageData(0, 0, W, W).data;
+        let s = '';
+        for (let i = 0; i < d.length; i += 8192) s += String.fromCharCode.apply(null, d.subarray(i, i + 8192));
+        return btoa(s);
+      }, W);
+      frames.push(new Uint8Array(Buffer.from(b64, 'base64')));
+      if (k === N >> 1) await wp.shot(`test-results/preview-${name}.jpg`, 0.92);
+    }
+    const out = gif(frames, W, W, Math.round(DT * 100));
+    fs.writeFileSync(`test-results/preview-${name}.gif`, out);
+    console.log(`preview-${name}.gif`, out.length, 'bytes');
+  });
 
 // the README's pictures (stage 9: -g readme → test-results/readme-*.jpg, copied to docs/screens/): the group in the light, the interface where it says something
-const README = { '1-earth': ['?loc=earth&sim=1&shot=planet&sub=group', () => { SIM.accept(SIM.S.offers[0].id); UI.tab = 'missions'; }, true], '2-flight': ['?loc=earth&sim=0&ui=0&drive=1&shot=planet&sub=group', () => {}],
-  '3-strike': ['?loc=earth&sim=0&ui=0&shot=planet&sub=group&scene=battle', GAME['battle group'][1]], '4-mining': ['?loc=belt&sim=0&ui=0&shot=stars&sub=miner', GAME['work miner'][1]], '5-upgrade': [GAME['group upgrade'][0], GAME['group upgrade'][1], true],
-  '6-paint': [GAME['paint olive'][0], GAME['paint olive'][1]], '7-saturn': ['?loc=saturn&ui=0&shot=planet', () => {}] };
-for (const [name, [query, fn, ui]] of Object.entries(README)) test('readme ' + name, async ({ wp }) => {
-  await wp.boot({ query: query + '&shotlen=600&maps=full&map=1' });
-  await wp.run(() => { CAM.force = new URLSearchParams(location.search).get('shot');
-    for (let i = 0; i < 80; i++) { const up = SPACE.orbit.up, s = SKY.sun.value, day = up[0] * s.x + up[1] * s.y + up[2] * s.z; if (SPACE.body === 'sun' || SPACE.seen > 0.95 && day > 0.3) break; NAV.ms += 4e5; step(0.05); }
-    CAM.shot = null; });
-  await wp.run(fn); await wp.sim(3); await wp.run(() => { UI.key = ''; UI.draw(); CHART.draw(); __t.render(); }); fs.mkdirSync('test-results', { recursive: true });
-  if (ui) await wp.page.screenshot({ path: `test-results/readme-${name}.jpg`, quality: 86 }); else await wp.shot(`test-results/readme-${name}.jpg`, 0.88);
-});
+const README = {
+  '1-earth': [
+    '?loc=earth&sim=1&shot=planet&sub=group',
+    () => {
+      SIM.accept(SIM.S.offers[0].id);
+      UI.tab = 'missions';
+    },
+    true
+  ],
+  '2-flight': ['?loc=earth&sim=0&ui=0&drive=1&shot=planet&sub=group', () => {}],
+  '3-strike': ['?loc=earth&sim=0&ui=0&shot=planet&sub=group&scene=battle', GAME['battle group'][1]],
+  '4-mining': ['?loc=belt&sim=0&ui=0&shot=stars&sub=miner', GAME['work miner'][1]],
+  '5-upgrade': [GAME['group upgrade'][0], GAME['group upgrade'][1], true],
+  '6-paint': [GAME['paint olive'][0], GAME['paint olive'][1]],
+  '7-saturn': ['?loc=saturn&ui=0&shot=planet', () => {}]
+};
+for (const [name, [query, fn, ui]] of Object.entries(README))
+  test('readme ' + name, async ({ wp }) => {
+    await wp.boot({ query: query + '&shotlen=600&maps=full&map=1' });
+    await wp.run(() => {
+      CAM.force = new URLSearchParams(location.search).get('shot');
+      for (let i = 0; i < 80; i++) {
+        const up = SPACE.orbit.up,
+          s = SKY.sun.value,
+          day = up[0] * s.x + up[1] * s.y + up[2] * s.z;
+        if (SPACE.body === 'sun' || (SPACE.seen > 0.95 && day > 0.3)) break;
+        NAV.ms += 4e5;
+        step(0.05);
+      }
+      CAM.shot = null;
+    });
+    await wp.run(fn);
+    await wp.sim(3);
+    await wp.run(() => {
+      UI.key = '';
+      UI.draw();
+      CHART.draw();
+      __t.render();
+    });
+    fs.mkdirSync('test-results', { recursive: true });
+    if (ui) await wp.page.screenshot({ path: `test-results/readme-${name}.jpg`, quality: 86 });
+    else await wp.shot(`test-results/readme-${name}.jpg`, 0.88);
+  });
 
 /* the app's icons from favicon.svg (stage 10, -g icons): 32 px for the tab as it is, 192 and 512 with square corners (an installed app's icon
    is cut to the platform's own shape; everything that matters lies inside the middle 80 %) */
 test('icons', async ({ page }) => {
-  const svg = fs.readFileSync('favicon.svg', 'utf8'); fs.mkdirSync('icons', { recursive: true });
-  for (const [n, square] of [[32, false], [192, true], [512, true]]) {
-    await page.setViewportSize({ width: n, height: n }); const s = square ? svg.replace('rx="14"', 'rx="0"') : svg;
-    await page.setContent(`<html><body style="margin:0;background:transparent"><img style="display:block;width:${n}px;height:${n}px" src="data:image/svg+xml;base64,${Buffer.from(s).toString('base64')}"></body></html>`);
-    await page.waitForFunction(() => document.images[0].complete); await page.screenshot({ path: `icons/icon-${n}.png`, omitBackground: true, clip: { x: 0, y: 0, width: n, height: n } });
+  const svg = fs.readFileSync('favicon.svg', 'utf8');
+  fs.mkdirSync('icons', { recursive: true });
+  for (const [n, square] of [
+    [32, false],
+    [192, true],
+    [512, true]
+  ]) {
+    await page.setViewportSize({ width: n, height: n });
+    const s = square ? svg.replace('rx="14"', 'rx="0"') : svg;
+    await page.setContent(
+      `<html><body style="margin:0;background:transparent"><img style="display:block;width:${n}px;height:${n}px" src="data:image/svg+xml;base64,${Buffer.from(s).toString('base64')}"></body></html>`
+    );
+    await page.waitForFunction(() => document.images[0].complete);
+    await page.screenshot({
+      path: `icons/icon-${n}.png`,
+      omitBackground: true,
+      clip: { x: 0, y: 0, width: n, height: n }
+    });
   }
 });
 
 /* the interface (stage 11 and the review of the desktop's, -g "ui "): every tab on a desktop at two sizes, a telephone upright and sideways,
    the settings of a browser (?cfg) — the page itself photographed */
-const UIS = { 'ui desk time': [1920, 1080, () => { CFG.timectl = true; SIM.setRate(100); UI.tab = 'menu'; }], 'ui desk rank': [1920, 1080, () => { SIM.S.rating = 250; SIM.S.rk = SIM.rank(250); UI.tab = 'menu'; }], 'ui desk missions': [1920, 1080, () => { SIM.accept(SIM.S.offers[0].id); }], 'ui desk places': [1920, 1080, () => { UI.tab = 'places'; }], 'ui desk group': [1920, 1080, () => { UI.tab = 'group'; UI.sub = 'up'; UI.pick = 1; }],
-  'ui desk menu': [1920, 1080, () => { UI.tab = 'menu'; }], 'ui desk closed': [1920, 1080, () => { UI.tab = null; }], 'ui small missions': [1280, 720, () => { SIM.accept(SIM.S.offers[0].id); }], 'ui small paint': [1280, 720, () => { UI.tab = 'group'; UI.sub = 'paint'; UI.pp = 'all'; }],
-  'ui small menu': [1280, 720, () => { UI.tab = 'menu'; }], 'ui phone closed': [390, 844, () => {}], 'ui phone missions': [390, 844, () => { UI.tab = 'missions'; }], 'ui phone group': [390, 844, () => { UI.tab = 'group'; UI.sub = 'up'; UI.pick = 2; }],
-  'ui phone menu': [390, 844, () => { UI.tab = 'menu'; }], 'ui phone away': [390, 844, () => { SIM.summary = SIM.away(3.2 * 86400); }], 'ui flat places': [844, 390, () => { UI.tab = 'places'; }], 'ui phone settings': [390, 844, () => { document.getElementById('cfg').classList.add('open'); }, '&cfg=1'],
-  'ui desk settings': [1920, 1080, () => { document.getElementById('cfg').classList.add('open'); }, '&cfg=1'] };
-for (const [name, [w, h, fn, extra]] of Object.entries(UIS)) test(name, async ({ wp }) => {
-  await wp.page.setViewportSize({ width: w, height: h }); await wp.boot({ query: '?loc=earth&sim=1&shot=planet&sub=group&shotlen=600&maps=full&map=1' + (extra || ''), we: !extra });
-  await wp.run(() => { CAM.force = 'planet'; for (let i = 0; i < 80; i++) { const up = SPACE.orbit.up, s = SKY.sun.value, day = up[0] * s.x + up[1] * s.y + up[2] * s.z; if (SPACE.seen > 0.95 && day > 0.3) break; NAV.ms += 4e5; step(0.05); } CAM.shot = null; });
-  await wp.run(fn); await wp.sim(3); await wp.run(() => { UI.key = ''; UI.draw(); CHART.draw(); __t.render(); }); await wp.page.waitForTimeout(350);
-  fs.mkdirSync('test-results', { recursive: true }); await wp.page.screenshot({ path: `test-results/${name.replace(/ /g, '-')}.png` });
-});
+const UIS = {
+  'ui desk time': [
+    1920,
+    1080,
+    () => {
+      CFG.timectl = true;
+      SIM.setRate(100);
+      UI.tab = 'menu';
+    }
+  ],
+  'ui desk rank': [
+    1920,
+    1080,
+    () => {
+      SIM.S.rating = 250;
+      SIM.S.rk = SIM.rank(250);
+      UI.tab = 'menu';
+    }
+  ],
+  'ui desk missions': [
+    1920,
+    1080,
+    () => {
+      SIM.accept(SIM.S.offers[0].id);
+    }
+  ],
+  'ui desk places': [
+    1920,
+    1080,
+    () => {
+      UI.tab = 'places';
+    }
+  ],
+  'ui desk group': [
+    1920,
+    1080,
+    () => {
+      UI.tab = 'group';
+      UI.sub = 'up';
+      UI.pick = 1;
+    }
+  ],
+  'ui desk menu': [
+    1920,
+    1080,
+    () => {
+      UI.tab = 'menu';
+    }
+  ],
+  'ui desk closed': [
+    1920,
+    1080,
+    () => {
+      UI.tab = null;
+    }
+  ],
+  'ui small missions': [
+    1280,
+    720,
+    () => {
+      SIM.accept(SIM.S.offers[0].id);
+    }
+  ],
+  'ui small paint': [
+    1280,
+    720,
+    () => {
+      UI.tab = 'group';
+      UI.sub = 'paint';
+      UI.pp = 'all';
+    }
+  ],
+  'ui small menu': [
+    1280,
+    720,
+    () => {
+      UI.tab = 'menu';
+    }
+  ],
+  'ui phone closed': [390, 844, () => {}],
+  'ui phone missions': [
+    390,
+    844,
+    () => {
+      UI.tab = 'missions';
+    }
+  ],
+  'ui phone group': [
+    390,
+    844,
+    () => {
+      UI.tab = 'group';
+      UI.sub = 'up';
+      UI.pick = 2;
+    }
+  ],
+  'ui phone menu': [
+    390,
+    844,
+    () => {
+      UI.tab = 'menu';
+    }
+  ],
+  'ui phone away': [
+    390,
+    844,
+    () => {
+      SIM.summary = SIM.away(3.2 * 86400);
+    }
+  ],
+  'ui flat places': [
+    844,
+    390,
+    () => {
+      UI.tab = 'places';
+    }
+  ],
+  'ui phone settings': [
+    390,
+    844,
+    () => {
+      document.getElementById('cfg').classList.add('open');
+    },
+    '&cfg=1'
+  ],
+  'ui desk settings': [
+    1920,
+    1080,
+    () => {
+      document.getElementById('cfg').classList.add('open');
+    },
+    '&cfg=1'
+  ]
+};
+for (const [name, [w, h, fn, extra]] of Object.entries(UIS))
+  test(name, async ({ wp }) => {
+    await wp.page.setViewportSize({ width: w, height: h });
+    await wp.boot({
+      query: '?loc=earth&sim=1&shot=planet&sub=group&shotlen=600&maps=full&map=1' + (extra || ''),
+      we: !extra
+    });
+    await wp.run(() => {
+      CAM.force = 'planet';
+      for (let i = 0; i < 80; i++) {
+        const up = SPACE.orbit.up,
+          s = SKY.sun.value,
+          day = up[0] * s.x + up[1] * s.y + up[2] * s.z;
+        if (SPACE.seen > 0.95 && day > 0.3) break;
+        NAV.ms += 4e5;
+        step(0.05);
+      }
+      CAM.shot = null;
+    });
+    await wp.run(fn);
+    await wp.sim(3);
+    await wp.run(() => {
+      UI.key = '';
+      UI.draw();
+      CHART.draw();
+      __t.render();
+    });
+    await wp.page.waitForTimeout(350);
+    fs.mkdirSync('test-results', { recursive: true });
+    await wp.page.screenshot({ path: `test-results/${name.replace(/ /g, '-')}.png` });
+  });
 
 /* the splash on a telephone (the user, 2026-12-16: it stood crooked) and on a desktop: -g splash */
-for (const [name, w, h] of [['splash phone', 390, 844], ['splash desk', 1280, 720]]) test(name, async ({ wp }) => {
-  await wp.page.setViewportSize({ width: w, height: h }); await wp.boot({ query: '?loc=earth', splash: true }); await wp.page.waitForTimeout(3500);
-  fs.mkdirSync('test-results', { recursive: true }); await wp.page.screenshot({ path: `test-results/${name.replace(/ /g, '-')}.png` });
-});
+for (const [name, w, h] of [
+  ['splash phone', 390, 844],
+  ['splash desk', 1280, 720]
+])
+  test(name, async ({ wp }) => {
+    await wp.page.setViewportSize({ width: w, height: h });
+    await wp.boot({ query: '?loc=earth', splash: true });
+    await wp.page.waitForTimeout(3500);
+    fs.mkdirSync('test-results', { recursive: true });
+    await wp.page.screenshot({ path: `test-results/${name.replace(/ /g, '-')}.png` });
+  });
 
 /* a fight as the director now shows it (the user, 2026-12-16; -g "fight "): the plot in place of the chart, markers, tracers, a gun camera */
-const FIGHT = { 'fight wide': ['?loc=den&sim=0&tour=0&ui=0&map=1&shot=stars&sub=group', () => {}], 'fight foe': ['?loc=den&sim=0&tour=0&ui=0&map=1', () => { CAM.force = 'foe'; CAM.shot = null; __t.sim(3); }],
-  'fight gun': ['?loc=den&sim=0&tour=0&ui=0&map=1', () => { CAM.force = 'gun'; CAM.shot = null; __t.sim(1.5); }], 'fight raid': ['?loc=belt&sim=0&tour=0&ui=0&map=1&scene=raid&shot=stars&sub=group', () => {}],
-  'fight salvo': ['?loc=den&sim=0&tour=0&ui=0&map=1', () => { for (let i = 0; i < 20 * 120 && !(CAM.shot && CAM.shot.vls && CAM.shot.t > 1.8); i++) step(0.05); }], 'fight chase': ['?loc=den&sim=0&tour=0&ui=0&map=1', () => { for (let i = 0; i < 20 * 160 && !(CAM.shot && CAM.shot.chase && CAM.shot.t > 1.6 && !CAM.shot.gone); i++) step(0.05); }],
-  'fight boom': ['?loc=den&sim=0&tour=0&ui=0&map=1', () => { CAM.force = 'foe'; CAM.shot = null; __t.sim(3); const it = SETS.list[0], p = it.p.clone().addScaledVector(it.p.clone().normalize(), -it.R * 1.05); BATTLE.boom(p, 150, BATTLE.COL.ours); for (let i = 0; i < 3; i++) step(0.05); }],
-  'fight flight': ['?loc=earth&sim=0&tour=0&ui=0&map=1&scene=ambush&to=moon&pace=4&shot=stars&sub=group', () => { for (let i = 0; i < 4000 && NAV.phase !== 'burn1'; i++) step(0.05); __t.sim(30); }] };
+const FIGHT = {
+  'fight wide': ['?loc=den&sim=0&tour=0&ui=0&map=1&shot=stars&sub=group', () => {}],
+  'fight foe': [
+    '?loc=den&sim=0&tour=0&ui=0&map=1',
+    () => {
+      CAM.force = 'foe';
+      CAM.shot = null;
+      __t.sim(3);
+    }
+  ],
+  'fight gun': [
+    '?loc=den&sim=0&tour=0&ui=0&map=1',
+    () => {
+      CAM.force = 'gun';
+      CAM.shot = null;
+      __t.sim(1.5);
+    }
+  ],
+  'fight raid': ['?loc=belt&sim=0&tour=0&ui=0&map=1&scene=raid&shot=stars&sub=group', () => {}],
+  'fight salvo': [
+    '?loc=den&sim=0&tour=0&ui=0&map=1',
+    () => {
+      for (let i = 0; i < 20 * 120 && !(CAM.shot && CAM.shot.vls && CAM.shot.t > 1.8); i++) step(0.05);
+    }
+  ],
+  'fight chase': [
+    '?loc=den&sim=0&tour=0&ui=0&map=1',
+    () => {
+      for (let i = 0; i < 20 * 160 && !(CAM.shot && CAM.shot.chase && CAM.shot.t > 1.6 && !CAM.shot.gone); i++)
+        step(0.05);
+    }
+  ],
+  'fight boom': [
+    '?loc=den&sim=0&tour=0&ui=0&map=1',
+    () => {
+      CAM.force = 'foe';
+      CAM.shot = null;
+      __t.sim(3);
+      const it = SETS.list[0],
+        p = it.p.clone().addScaledVector(it.p.clone().normalize(), -it.R * 1.05);
+      BATTLE.boom(p, 150, BATTLE.COL.ours);
+      for (let i = 0; i < 3; i++) step(0.05);
+    }
+  ],
+  'fight flight': [
+    '?loc=earth&sim=0&tour=0&ui=0&map=1&scene=ambush&to=moon&pace=4&shot=stars&sub=group',
+    () => {
+      for (let i = 0; i < 4000 && NAV.phase !== 'burn1'; i++) step(0.05);
+      __t.sim(30);
+    }
+  ]
+};
 /* stage 16, part one: the new missions (the scene alone) */
-const MISSIONS = { 'mission defend': ['?loc=yard&sim=0&tour=0&ui=0&map=1&scene=defend', () => { __t.sim(40); CAM.force = 'foe'; CAM.shot = null; __t.sim(4); }],
-  'mission sweep': ['?loc=yard&sim=0&tour=0&ui=0&map=1&scene=sweep&sub=group&shot=stars', () => { __t.sim(30); }],
-  'mission board': ['?loc=yard&sim=0&tour=0&ui=0&map=1&scene=board', () => { const lies = () => WORK.guests.find(c => c.role === 'insp' && !c.leg && c.hold > 1e8 && !c.stops.length); for (let i = 0; i < 20 * 400 && !(lies() && WORK.craft.some(c => c.key === 'shuttle' && c.out && c.pos.distanceTo(lies().pos) < lies().S.R + 60)); i++) step(0.05); const c = lies(); if (c) { CAM.forceSub = c.key; CAM.shot = null; __t.sim(3); } }],
-  'mission lane': ['?loc=earth&sim=0&tour=0&ui=0&map=1&scene=lane', () => { const lies = () => WORK.guests.find(c => c.role === 'insp' && !c.leg && c.hold > 1e8 && !c.stops.length); for (let i = 0; i < 20 * 400 && !lies(); i++) step(0.05); __t.sim(20); const c = lies(); if (c) { CAM.forceSub = c.key; CAM.shot = null; __t.sim(3); } }],
-  'mission guard': ['?loc=belt&sim=0&tour=0&ui=0&map=1&scene=raid&shot=stars&sub=group', () => { BATTLE.force = 'battle'; __t.sim(40); }],
-  'mission rescue': ['?loc=earth&sim=0&tour=0&ui=0&map=1&scene=rescue', () => { __t.sim(60); CAM.forceSub = 'drifter'; CAM.shot = null; __t.sim(4); }] };
-for (const [name, [query, fn]] of Object.entries(MISSIONS)) test(name, async ({ wp }) => {
-  await wp.boot({ query: query + '&shotlen=600&maps=full' }); await wp.run(() => { WORK.nextDock = 1e9; }); await wp.run(fn); await wp.sim(0.3); await wp.run(() => { CHART.draw(); MARKS.update(); __t.render(); });
-  fs.mkdirSync('test-results', { recursive: true }); await wp.page.screenshot({ path: `test-results/${name.replace(/ /g, '-')}.png` });
-});
-for (const [name, [query, fn]] of Object.entries(FIGHT)) test(name, async ({ wp }) => {
-  await wp.boot({ query: query + '&shotlen=600&maps=full' });
-  await wp.run(() => { for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; __t.sim(50); }); await wp.run(fn); await wp.sim(name === 'fight boom' ? 0 : 0.3); await wp.run(() => { CHART.draw(); MARKS.update(); __t.render(); });
-  fs.mkdirSync('test-results', { recursive: true }); await wp.page.screenshot({ path: `test-results/${name.replace(/ /g, '-')}.png` });
-});
+const MISSIONS = {
+  'mission defend': [
+    '?loc=yard&sim=0&tour=0&ui=0&map=1&scene=defend',
+    () => {
+      __t.sim(40);
+      CAM.force = 'foe';
+      CAM.shot = null;
+      __t.sim(4);
+    }
+  ],
+  'mission sweep': [
+    '?loc=yard&sim=0&tour=0&ui=0&map=1&scene=sweep&sub=group&shot=stars',
+    () => {
+      __t.sim(30);
+    }
+  ],
+  'mission board': [
+    '?loc=yard&sim=0&tour=0&ui=0&map=1&scene=board',
+    () => {
+      const lies = () => WORK.guests.find(c => c.role === 'insp' && !c.leg && c.hold > 1e8 && !c.stops.length);
+      for (
+        let i = 0;
+        i < 20 * 400 &&
+        !(
+          lies() && WORK.craft.some(c => c.key === 'shuttle' && c.out && c.pos.distanceTo(lies().pos) < lies().S.R + 60)
+        );
+        i++
+      )
+        step(0.05);
+      const c = lies();
+      if (c) {
+        CAM.forceSub = c.key;
+        CAM.shot = null;
+        __t.sim(3);
+      }
+    }
+  ],
+  'mission lane': [
+    '?loc=earth&sim=0&tour=0&ui=0&map=1&scene=lane',
+    () => {
+      const lies = () => WORK.guests.find(c => c.role === 'insp' && !c.leg && c.hold > 1e8 && !c.stops.length);
+      for (let i = 0; i < 20 * 400 && !lies(); i++) step(0.05);
+      __t.sim(20);
+      const c = lies();
+      if (c) {
+        CAM.forceSub = c.key;
+        CAM.shot = null;
+        __t.sim(3);
+      }
+    }
+  ],
+  'mission guard': [
+    '?loc=belt&sim=0&tour=0&ui=0&map=1&scene=raid&shot=stars&sub=group',
+    () => {
+      BATTLE.force = 'battle';
+      __t.sim(40);
+    }
+  ],
+  'mission rescue': [
+    '?loc=earth&sim=0&tour=0&ui=0&map=1&scene=rescue',
+    () => {
+      __t.sim(60);
+      CAM.forceSub = 'drifter';
+      CAM.shot = null;
+      __t.sim(4);
+    }
+  ]
+};
+for (const [name, [query, fn]] of Object.entries(MISSIONS))
+  test(name, async ({ wp }) => {
+    await wp.boot({ query: query + '&shotlen=600&maps=full' });
+    await wp.run(() => {
+      WORK.nextDock = 1e9;
+    });
+    await wp.run(fn);
+    await wp.sim(0.3);
+    await wp.run(() => {
+      CHART.draw();
+      MARKS.update();
+      __t.render();
+    });
+    fs.mkdirSync('test-results', { recursive: true });
+    await wp.page.screenshot({ path: `test-results/${name.replace(/ /g, '-')}.png` });
+  });
+for (const [name, [query, fn]] of Object.entries(FIGHT))
+  test(name, async ({ wp }) => {
+    await wp.boot({ query: query + '&shotlen=600&maps=full' });
+    await wp.run(() => {
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      __t.sim(50);
+    });
+    await wp.run(fn);
+    await wp.sim(name === 'fight boom' ? 0 : 0.3);
+    await wp.run(() => {
+      CHART.draw();
+      MARKS.update();
+      __t.render();
+    });
+    fs.mkdirSync('test-results', { recursive: true });
+    await wp.page.screenshot({ path: `test-results/${name.replace(/ /g, '-')}.png` });
+  });
