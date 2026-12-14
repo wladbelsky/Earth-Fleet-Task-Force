@@ -101,12 +101,12 @@ const BATTLE = {
       /* every ship: on alert, what her small and her great mounts train on, where her bow should point */
       for (const sh of ships) {
         if (sh.dmg > 70) { if (sh.vls) { for (const c of sh.vls.pick) sh.S.cells[c].want = 0; sh.vls = null; } sh.alert = false; sh.aim = sh.aimS = sh.aimL = null; continue; }   // out of action (her lids shut, her salvo given up)
-        sh.alert = true; let near = null, nd = 1500;
+        sh.alert = true; let near = null, nd = 2600;   // (the ranges grew with the skiffs' distance: the user, 2026-12-17)
         for (const m of this.miss) if (m.side === 1) { const d = m.p.distanceTo(sh.slot); if (d < nd) { nd = d; near = m; } }
         if (!near) for (const c of foes) { const d = c.pos.distanceTo(sh.slot); if (d < nd) { nd = d; near = c; } }
         if (!near && kind === 'drill') for (const t of this.targets) { const d = t.p.distanceTo(sh.slot); if (d < 2400 && (!near || d < nd)) { nd = d; near = t; } }
         sh.tS = near; sh.aimS = near ? (near.pos || near.p) : null;
-        let big = base ? { p: this.aimP } : null; if (!base || Math.random() < 0) big = null; const fo = foes.find(c => c.pos.distanceTo(sh.slot) < 2600); if (!big && fo) big = fo; if (!big && kind === 'drill') big = this.targets[sh.i % Math.max(1, this.targets.length)] || null;
+        let big = base ? { p: this.aimP } : null; if (!base || Math.random() < 0) big = null; const fo = foes.find(c => c.pos.distanceTo(sh.slot) < 7000); if (!big && fo) big = fo; if (!big && kind === 'drill') big = this.targets[sh.i % Math.max(1, this.targets.length)] || null;
         sh.tL = big; sh.aimL = big ? (big.pos || big.p) : null;
         const rail = sh.key === 'frigate' || sh.key === 'destroyer'; sh.aim = rail && big && !sh.work && NAV.phase === 'orbit' ? (sh.aim || new V3()).subVectors(sh.aimL, sh.slot).normalize() : null;
         /* her guns: those that bear and are laid fire */
@@ -132,12 +132,12 @@ const BATTLE = {
       }
       /* the base's answer: a missile at one of ours; the skiffs' fire on their passes */
       if (base && (music ? bt.mid && this.midN % 6 === 3 : this.due('base', 4.5, 10))) { const sh = ships[Math.floor(Math.random() * ships.length)], d = _bb.subVectors(sh.slot, base.p).normalize(); _ba.copy(base.p).addScaledVector(d, base.R * 0.45).add(_bd.set(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(base.R * 0.2)); this.missile(_ba, d.multiplyScalar(60), sh, 1, sh); this.flash(_ba, 22, this.COL.theirs, 0.25); }
-      for (const c of foes) { let sh = null, nd = 1300; for (const s of ships) { const d = c.pos.distanceTo(s.slot); if (d < nd) { nd = d; sh = s; } }
+      for (const c of foes) { let sh = null, nd = 4000; for (const s of ships) { const d = c.pos.distanceTo(s.slot); if (d < nd) { nd = d; sh = s; } }
         if (sh && (c.gun = (c.gun || 0) - dt) <= 0) { c.gun = c.burst > 0 ? 0.09 : R(1.5, 4); c.burst = c.burst > 0 ? c.burst - 1 : 14; _bb.subVectors(sh.slot, c.pos).normalize().add(_bd.set(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(0.035)).normalize(); this.shot(c.pos, _bb, 1300, nd * R(0.8, 1.02), 14, 0.45, this.COL.foe, null); }
         if (sh && kind !== 'drill' && this.due('fm' + (c.S.group.id % 7), 18, 40)) this.missile(c.pos, _bd.subVectors(sh.slot, c.pos).normalize().multiplyScalar(80), sh, 1, sh);
         if ((c.hurt || 0) > (c.tough || (c.tough = R(22, 60)))) { c.dead = true; c.prowler = false; c.leg = null; c.stops = []; c.drift = (c.vel || new V3(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(20)).clone(); c.spin = new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(); c.deadT = 0; this.kills++; this.flash(c.pos, 70, this.COL.theirs, 0.6); for (let k = 0; k < 5; k++) this.shot(c.pos, _bb.set(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(), R(30, 90), R(60, 200), 5, 0.5, [1.6, 1.8, 2.0], null); } }
       /* a friend's cutter fires on what tries the group */
-      for (const c of WORK.guests) if (c.ally && !c.gone && foes.length) { let f = null, nd = 2600; for (const o of foes) { const d = o.pos.distanceTo(c.pos); if (d < nd) { nd = d; f = o; } }
+      for (const c of WORK.guests) if (c.ally && !c.gone && foes.length) { let f = null, nd = 6000; for (const o of foes) { const d = o.pos.distanceTo(c.pos); if (d < nd) { nd = d; f = o; } }
         if (f && (c.gun = (c.gun || 0) - dt) <= 0) { c.gun = c.burst > 0 ? 0.08 : R(1, 2.5); c.burst = c.burst > 0 ? c.burst - 1 : 16; _bb.subVectors(f.pos, c.pos).normalize().add(_bd.set(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(0.02)).normalize(); this.shot(c.pos, _bb, 1500, nd * R(0.95, 1.1), 15, 0.45, this.COL.tracer, null); f.hurt = (f.hurt || 0) + 0.1; } }
       if (kind === 'drill') this.targets = this.targets.filter(t => { if (t.under < t.hp) return true; this.flash(t.p, 40, this.COL.tracer, 0.4); this.kills++; return false; });
     }

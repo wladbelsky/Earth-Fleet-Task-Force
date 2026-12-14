@@ -122,7 +122,7 @@ test('a salvo from the cells: lids open, missiles leave along the cells and turn
   test.setTimeout(300000);
   await wp.boot({ query: '?loc=den&shotlen=40' });
   const r = await wp.run(() => { for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; const out = { open: 0, out: 0, shut: false, vls: 0, chase: 0, from: [] }; const sh = FLEET.ships.find(s => s.key === 'destroyer'), m0 = BATTLE.miss.length;
-    const r0 = Math.random; let seen = null;
+    let seen = null; const s0 = CAM.salvo.bind(CAM); CAM.salvo = (a, b) => { const r0 = Math.random; Math.random = () => 0; try { s0(a, b); } finally { Math.random = r0; } };   // the director's draw for the salvo shot always won here (its odds are not what is tested)
     for (let i = 0; i < 20 * 90; i++) { step(0.05); const C = sh.S.cells; out.open = Math.max(out.open, C.filter(c => c.a > 0.95).length);
       if (sh.vls) { seen = sh.vls; } else if (seen) { out.shut = C.every(c => c.want === 0); }
       for (const m of BATTLE.miss) if (!m.seenT && !m.side) { m.seenT = 1; const p = new V3(), n = new V3(); let best = 1e9; for (let c = 0; c < C.length; c++) { sh.S.cellAt(c, p, n); p.applyQuaternion(sh.S.group.quaternion).add(sh.S.group.position); best = Math.min(best, p.distanceTo(m.p)); } out.from.push(Math.round(best)); }
