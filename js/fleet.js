@@ -56,10 +56,13 @@ const FLEET = {
   busy(sh) { return (sh.work ? 3 : 1) * (sh.busyT != null && this.T - sh.busyT < 5 ? 3.5 : 1); },
   update(dt, T) {
     this.T = T;
-    if (NAV.seq !== this.seq) { this.seq = NAV.seq; if (NAV.phase === 'orbit') this.reset(); }   // moved to another place at once
+    if (NAV.seq !== this.seq) { this.seq = NAV.seq; if (NAV.phase === 'orbit') this.reset(); else if (NAV.phase === 'burn1' || NAV.phase === 'burn2') this.snap = true; }   // moved to another place at once; or a flight taken up again (a save, the page started anew)
     if (NAV.phase !== this.phase) { this.phase = NAV.phase; this.order(this.phase); }
     const ph = this.phase, burn = ph === 'burn1' || ph === 'burn2';
     _fH.set(NAV.at.head[0], NAV.at.head[1], NAV.at.head[2]).applyQuaternion(_fq.copy(LOCAL.quaternion).invert());   // where the bows should point, in the group's frame
+    /* a flight taken up mid-burn (the user, 2026-12-16: after a reload on the way to Mars the escorts were at full thrust while the flagship
+       was still turning): every ship already on her course, her drive lit, nothing to turn — as she was when the page went */
+    if (this.snap) { this.snap = false; this.reset(); _fq.setFromUnitVectors(_fX, _fA.copy(_fH).normalize()); for (const sh of this.ships) { sh.q.copy(_fq); sh.tgt.copy(_fH); sh.lit = 0.05; sh.S.drive = 1; this.pose(sh); } }
     let n = 0;
     for (const sh of this.ships) {
       const S = sh.S;

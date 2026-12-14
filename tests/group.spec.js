@@ -86,3 +86,21 @@ test('paint by scheme, camouflage and stripe for the group or one ship; hull num
   const b = await wp.run(() => { __t.sim(0.3); return [SIM.S.paint.scheme, FLEET.ships[1].S.U.c1.value.getHex() === new THREE.Color(SIM.SCHEMES.navy.c[0]).getHex(), SIM.S.ships[0].name, Object.keys(SIM.S.awards).length]; });
   expect(b).toEqual(['navy', true, 'Meridian', 11]);
 });
+
+/* the user, 2026-12-16: no way to part with a ship, so a full group could never take a new one */
+test('a ship handed back at a shipyard: half her cost returned, she leaves for the yard and is let go, the others close up; a full group can ask again', async ({ wp }) => {
+  await wp.boot({ query: '?loc=yard&sim=1&pace=0.12' });
+  const r = await wp.run(() => { const S = SIM.S, out = {}; jumpTo('yard'); S.loc = 'yard'; for (const c of WORK.craft) c.wait = 1e9; WORK.nextDock = 1e9; WORK.flagDock = 1e9; __t.sim(1); __t.render(); out.geo0 = renderer.info.memory.geometries;
+    out.flag = SIM.retire(0); const b0 = S.budget, x = S.ships[2], next = S.ships[3], n0 = S.ships.length, sh2 = FLEET.ships[2], sh3 = FLEET.ships[3];
+    out.cost = SIM.backOf(2); out.back = SIM.retire(2); out.budget = S.budget - b0; out.left = [S.ships.length, n0 - 1, S.ships.includes(x), S.ships[2] === next]; out.radio = S.log[0].from;
+    __t.sim(0.2); out.fleet = [FLEET.ships.length, FLEET.ships[2] === sh3, sh3.i, GROW.gone.includes(sh2), !!sh3.work];
+    __t.sim(80); __t.render(); out.gone = [GROW.gone.length, !sh2.S.group.parent]; out.slot = sh3.slot.distanceTo(new V3(...FLEET.SLOTS[2])); out.decals = DECAL.mat && !!DECAL.mat.userData.keep && FLEET.ships.every(sh => !sh.decals || sh.decals.every(m => m.parent));
+    out.geo1 = renderer.info.memory.geometries;
+    while (S.ships.length + S.orders.length < SIM.MAXSHIPS) S.ships.push(SIM.ship('corvette')); S.budget = 1e5; S.rating = 99; out.full = SIM.cannot('corvette'); SIM.retire(4); out.again = SIM.cannot('corvette');
+    jumpTo('earth'); S.loc = 'earth'; out.away = SIM.canRetire(3); return out; });
+  expect(r.flag, 'never the flagship').toBe(false); expect(r.back).toBe(r.cost); expect(r.budget).toBe(r.cost); expect(r.cost).toBeGreaterThan(0);
+  expect(r.left).toEqual([r.left[1], r.left[1], false, true]); expect(r.radio).toBe('FLEET YARD');
+  expect(r.fleet, 'the next ship takes her place in the list and flies to her new slot').toEqual([r.left[1], true, 2, true, true]);
+  expect(r.gone, 'let go at the yard').toEqual([0, true]); expect(r.slot, 'closed up').toBeLessThan(2); expect(r.decals).toBe(true); expect(r.geo1, 'her geometry let go').toBeLessThan(r.geo0);
+  expect(r.full).toBe('the group is full'); expect(r.again, 'room again').toBe(''); expect(r.away, 'only at a shipyard').toBe(false);
+});

@@ -180,3 +180,9 @@ for (const [name, [w, h, fn, extra]] of Object.entries(UIS)) test(name, async ({
   await wp.run(fn); await wp.sim(3); await wp.run(() => { UI.key = ''; UI.draw(); CHART.draw(); __t.render(); }); await wp.page.waitForTimeout(350);
   fs.mkdirSync('test-results', { recursive: true }); await wp.page.screenshot({ path: `test-results/${name.replace(/ /g, '-')}.png` });
 });
+
+/* the splash on a telephone (the user, 2026-12-16: it stood crooked) and on a desktop: -g splash */
+for (const [name, w, h] of [['splash phone', 390, 844], ['splash desk', 1280, 720]]) test(name, async ({ wp }) => {
+  await wp.page.setViewportSize({ width: w, height: h }); await wp.boot({ query: '?loc=earth', splash: true }); await wp.page.waitForTimeout(3500);
+  fs.mkdirSync('test-results', { recursive: true }); await wp.page.screenshot({ path: `test-results/${name.replace(/ /g, '-')}.png` });
+});

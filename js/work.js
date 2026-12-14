@@ -164,7 +164,7 @@ const WORK = {
   /* one ship's errand, dt on: turn to the way, burn, coast and turn end for end, burn, lie there, the next move; fleet.js points and lights her by sh.work */
   move(sh, dt) {
     const W = sh.work; let M = W.m;
-    if (!M) { M = W.m = W.moves.shift(); if (!M) { sh.work = null; sh.slot.copy(sh.slot0); return; } if (W.called) M.a *= M.lateral ? 3 : 2.5; M.L = this.path(sh.slot.clone(), _w0, M.to, _w0, M.a, M.lateral ? 0 : W.coast, 0, sh, M.lateral); W.stage = M.lateral || M.L.len < 2 ? 'go' : 'turn'; W.t = 0; }
+    if (!M) { M = W.m = W.moves.shift(); if (!M) { sh.work = null; if (sh.slot0 && sh.slot.distanceToSquared(sh.slot0) > 25 && NAV.phase === 'orbit') this.send(sh, [{ to: sh.slot0.clone(), a: 0.4, hold: 0, ret: true }]); else sh.slot.copy(sh.slot0); return; } if (W.called) M.a *= M.lateral ? 3 : 2.5; M.L = this.path(sh.slot.clone(), _w0, M.to, _w0, M.a, M.lateral ? 0 : W.coast, 0, sh, M.lateral); W.stage = M.lateral || M.L.len < 2 ? 'go' : 'turn'; W.t = 0; }
     const L = M.L; W.t += dt; W.drive = 0;
     if (W.stage === 'turn') { W.tgt = this.tan(L, 0, W.tgt || new V3()); if (W.t > 1 && sh.err < 0.06 && sh.w.lengthSq() < 1e-4 || W.t > 90) { W.stage = 'go'; W.t = 0; } }
     else if (W.stage === 'go') { L.t = W.t; const u = this.uAt(L, this.dist(L)); this.bez(L, u, sh.slot);
@@ -206,7 +206,7 @@ const WORK = {
   },
   update(dt, T) {
     if (!this.craft.length) return; this.T = T;
-    if (NAV.seq !== this.seq) { this.seq = NAV.seq; if (NAV.phase === 'orbit') { this.recall(true); this.clearGuests(true); } }
+    if (NAV.seq !== this.seq) { this.seq = NAV.seq; if (NAV.phase !== 'align') { this.recall(true); this.clearGuests(true); } }   // put somewhere, or a flight taken up again: nobody is left out on an errand
     const ph = NAV.phase, quiet = ph === 'orbit' && !(SIM.on && SIM.S && SIM.S.dest), gone = ph === 'burn1' || ph === 'flip' || ph === 'burn2', op = this.op = quiet ? this.opAt(NAV.loc) : null;
     if (ph !== 'orbit' && this.busy()) this.recall(true, true);   // the drives are about to light: every ship in her place
     if (quiet && !FLEET.ships.some(sh => sh.work && sh.work.called)) this.errand(op, dt); for (const sh of FLEET.ships) if (sh.work) this.move(sh, dt);

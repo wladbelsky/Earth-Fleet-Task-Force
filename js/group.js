@@ -10,11 +10,31 @@
 const GROW = {
   mods: {}, X: { tanks: 40, works: 76, quarters: 112 },
   init() { DECAL.init(); for (const sh of FLEET.ships) DECAL.place(sh); },
+  gone: [],
+  /* a ship handed back (SIM.retire): she leaves the formation for the yard on her drive and is let go there (or a minute on, anywhere);
+     those after her in the list close up, each flying to her new slot as on an errand. FLEET.ships stays in step with S.ships */
+  part(S) {
+    const out = FLEET.ships.filter(sh => !S.ships.includes(sh.rec)); if (!out.length) return;
+    for (const sh of out) { FLEET.ships.splice(FLEET.ships.indexOf(sh), 1); if (sh.work) sh.work = null; DECAL.drop(sh);
+      const at = NAV.phase === 'orbit' && typeof WORK !== 'undefined' && WORK.craft.length && WORK.station(70, 0.88), to = at ? at.p.clone() : sh.slot.clone().add(_ga.set(0, 0, 6000));
+      sh.leave = { from: sh.slot.clone(), to, t: 0, T: 70 }; this.gone.push(sh); }
+    FLEET.ships.forEach((sh, i) => { if (sh.i === i) return; sh.i = i; const s = FLEET.SLOTS[i]; if (s) sh.slot0 = new V3(s[0], s[1], s[2]); DECAL.drop(sh); DECAL.place(sh);
+      if (!sh.work && NAV.phase === 'orbit' && typeof WORK !== 'undefined') WORK.send(sh, [{ to: sh.slot0.clone(), a: 0.4, hold: 0, ret: true }]); else if (!sh.work) sh.slot.copy(sh.slot0); });
+    DECAL.key = '';
+  },
+  /* the ships leaving: along a straight way, bows to it, the drive lit in the middle of it */
+  leaving(dt, T) {
+    for (const sh of this.gone.slice()) { const L = sh.leave; L.t += dt; const u = smoothstep(0, 1, L.t / L.T); sh.slot.lerpVectors(L.from, L.to, u);
+      _gq.setFromUnitVectors(_gx, _ga.subVectors(L.to, L.from).normalize()); sh.q.slerp(_gq, Math.min(1, dt * 0.4)); FLEET.pose(sh);
+      sh.S.tick(dt, { drive: L.t > 12 && u < 0.8 ? 1 : 0, alert: false, T });
+      if (L.t >= L.T) { this.gone.splice(this.gone.indexOf(sh), 1); sh.S.dispose(); } }
+  },
   /* a scheme's colours into a hull's uniforms (js/hull.js) */
   paint(U, p) { const Sc = SIM.SCHEMES[p.scheme] || SIM.SCHEMES.grey, St = SIM.STRIPES[p.stripe] || SIM.STRIPES.blue; U.c1.value.set(Sc.c[0]); U.c2.value.set(Sc.c[1]); U.c3.value.set(Sc.c[2]); U.c4.value.set(St.c); U.cc.value.set(Sc.camo[0]); U.cd.value.set(Sc.camo[1]); U.pat.value = Math.max(0, ['none', 'splinter', 'dazzle', 'blotch'].indexOf(p.camo)); },
   update(dt, T) {
-    const S = SIM.on && SIM.S; if (!S || !S.ships || !FLEET.ships.length) return;
-    while (FLEET.ships.length < S.ships.length && FLEET.ships.length < FLEET.SLOTS.length && SHIPS[S.ships[FLEET.ships.length].key]) { const i = FLEET.ships.length, sh = FLEET.add(S.ships[i].key, i); sh.slot0 = sh.slot.clone(); sh.work = null; FLEET.R = Math.max(FLEET.R, sh.slot.length() + sh.S.R); DECAL.place(sh); if (this.live) this.join(sh); }
+    const S = SIM.on && SIM.S; if (this.gone.length) this.leaving(dt, T); if (!S || !S.ships || !FLEET.ships.length) return;
+    { const R = FLEET.ships.filter(sh => sh.rec); if (R.length && !R.some(sh => S.ships.includes(sh.rec))) for (const sh of R) sh.rec = null;   /* a new list (a game begun again): matched afresh by place */ FLEET.ships.forEach((sh, i) => { if (!sh.rec && S.ships[i]) sh.rec = S.ships[i]; }); if (FLEET.ships.some(sh => !S.ships.includes(sh.rec))) this.part(S); }
+    while (FLEET.ships.length < S.ships.length && FLEET.ships.length < FLEET.SLOTS.length && SHIPS[S.ships[FLEET.ships.length].key]) { const i = FLEET.ships.length, sh = FLEET.add(S.ships[i].key, i); sh.rec = S.ships[i]; sh.slot0 = sh.slot.clone(); sh.work = null; FLEET.R = Math.max(FLEET.R, sh.slot.length() + sh.S.R); DECAL.place(sh); if (this.live) this.join(sh); }
     this.live = true;
     FLEET.ships.forEach((sh, i) => { const fit = S.ships[i] && S.ships[i].fit; if (!fit) return; const now = sh.fit || (sh.fit = []); for (let g = 0; g < sh.S.groups.length; g++) if (fit[g] && now[g] !== fit[g]) { sh.S.fitGroup(g, fit[g]); now[g] = fit[g]; } });
     /* paint: each ship's own, or the group's; the flagship's boats wear the group's. Numbers, names and ribbons on the hulls */
@@ -60,7 +80,7 @@ const GROW = {
     const m = M.mesh = HULL.mesh(hullMaterial(F.S.U)); m.castShadow = m.receiveShadow = true; m.name = 'module ' + k; g.add(m);
   }
 };
-const _ga = new V3();
+const _ga = new V3(), _gx = new V3(1, 0, 0), _gq = new THREE.Quaternion();
 /* ===== Hull numbers, names and ribbons (stage 8) =====
    **One picture and one material for the whole group** (so a ship that joins later makes no shader): a canvas of ten rows, a row a ship — her number, her name, the
    group's ribbons — and on each flank of each ship a quad that shows her row. Where the quad lies is found on the hull itself: rays from the side onto her forward
@@ -70,7 +90,7 @@ const DECAL = {
   init() {
     const c = this.cv = document.createElement('canvas'); c.width = this.W; c.height = 1024; this.g = c.getContext('2d');
     const t = this.tex = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-    const m = this.mat = new THREE.MeshStandardNodeMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.7, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const m = this.mat = new THREE.MeshStandardNodeMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.7, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); m.userData.keep = true;   // shared by every ship: one let go (S.dispose) leaves it
     /* laid over the hull without touching the picture's alpha (the near pass is laid over the far one by it) */
     m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor;
   },
@@ -84,7 +104,7 @@ const DECAL = {
     if (!n) return null; const l = Math.hypot(n[0], n[1], n[2]) || 1, s = n[2] * dz > 0 ? -1 / l : 1 / l; return { z: oz + dz * best, n: [n[0] * s, n[1] * s, n[2] * s] };
   },
   place(sh) {
-    if (!this.mat || sh.decals || sh.i >= this.ROWS) return; sh.decals = [];
+    if (!this.mat || sh.decals || sh.i >= this.ROWS) return; sh.decals = [];   /* (a row is the ship's place in the list) */
     const H = sh.S, hull = H.group.children.find(o => o.name === 'hull'); if (!hull) return; const P = hull.geometry.attributes.position.array, far = H.R + 50;
     /* as large as her flank has a flat place for: three sizes tried */
     for (const side of [1, -1]) for (const k of [1, 0.72, 0.5]) { let best = null; const h = clamp(H.len * 0.026, 2.6, 11) * k, w = h * this.W / this.RH;
@@ -98,6 +118,8 @@ const DECAL = {
       const m = new THREE.Mesh(g, this.mat); m.matrixAutoUpdate = false; m.matrix.makeBasis(X, Y, N).setPosition(best.x + N.x * 0.1, best.y + N.y * 0.1, best.c.z + N.z * 0.1); m.receiveShadow = true; m.renderOrder = 2; m.name = 'decal'; H.group.add(m); sh.decals.push(m); break; }
     this.key = '';
   },
+  /* a ship's quads taken off (she leaves, or her row changed) */
+  drop(sh) { for (const m of sh.decals || []) { m.parent && m.parent.remove(m); m.geometry.dispose(); } sh.decals = null; },
   /* the rows drawn again when a name, a number, a scheme or the ribbons change */
   sync(S) {
     const key = S.ships.map((s, i) => [s.no, s.name, SIM.paintOf(i).scheme]).join('|') + Object.keys(S.awards); if (key === this.key || !this.g) return; this.key = key;

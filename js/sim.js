@@ -158,6 +158,12 @@ const SIM = {
   GEAR: { miner: 'A tenth more ore an hour a step.', tanker: 'Three percent less reaction mass for a flight a step.', tender: 'She mends the hulls a third faster a step.' },
   FITCOST: 150,
   ship(key) { const C = this.CLASS[key] || { crew: 20 }; return { key, crew: C.crew, xp: 0, fit: [null, null, null], up: {} }; },
+  /* a ship handed back to the command (the user, 2026-12-16: with no way to part with one, a full group could never take a new ship): at a
+     shipyard, never the flagship; half her class's cost comes back to the budget, her crew goes with her */
+  backOf(i) { const s = this.S.ships[i], C = s && this.CLASS[s.key]; return C && C.cost ? Math.round(C.cost * 0.5 / 5) * 5 : 0; },
+  canRetire(i) { const s = this.S.ships[i]; return !!s && i > 0 && s.key !== 'flagship' && this.atYard(); },
+  retire(i) { const S = this.S, s = S.ships[i]; if (!this.canRetire(i)) return false; const back = this.backOf(i); S.ships.splice(i, 1); S.budget += back; NAV.accel = this.ACC * this.thrust();
+    this.radio('FLEET YARD', `The ${SHIPS[s.key].name.toLowerCase()} ${s.name || ''} is handed back to the command, her crew with her. ${back} is returned to your budget.`.replace('  ', ' ')); this.dirty = 1; return back; },
   ups(i) { const s = this.S.ships[i], C = s && this.CLASS[s.key]; return !s ? [] : [C && C.fp ? 'battery' : null, 'drive', 'armour', this.GEAR[s.key] ? 'gear' : null].filter(Boolean); },
   /* the steps of an improvement over the whole group (or over the ships of one class) */
   sum(k, key) { let n = 0; for (const s of this.S.ships) if ((!key || s.key === key) && s.up) n += s.up[k] || 0; return n; },

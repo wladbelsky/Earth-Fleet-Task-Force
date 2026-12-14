@@ -18,7 +18,7 @@ are game objects drawn for the look.
 set the mood — no names, ships, factions, logos, slang or recognisable silhouettes. **Real planets and moons, yes**;
 every station, ship, faction and company is our own.
 
-Status: **stages 1–11 done, committed and pushed (2026-12-16; the frame times moved to stage 12 — the user: "the measurements wait for the optimisation stage"). Next: stage 12 on the user's word.**
+Status: **stages 1–11 done, committed and pushed (2026-12-16). Stage 12 begun (see "Optimisation"): the UHD 770 measured, bugs fixed, a ship can be handed back — committed and pushed; the RTX 5080 and a telephone wait for the user's numbers.**
 
 ## Plan (stages) — keep this list, it is the source of truth
 **Stop rule: after each stage show the screenshots and STOP. Move to the next stage only when the user says so.**
@@ -60,6 +60,11 @@ is finished.
 15. **The TIME setting made over** (the user, 2026-12-16): no more multipliers (×1 … ×1000) but words — Realistic, Fast and so on — and
     it no longer speeds what happens on the screen: it only shortens the flights and the missions (the hours of a flight and of the work
     at a place are fewer; the picture's own pace stays as it is). In the menu, the page's settings and the Wallpaper Engine property.
+
+### To come out before the release (the release: when the user gives the Steam Workshop's address)
+- `?perf=` (Pit Wall's, the user, 2026-12-16: a telephone's browser has no console): `PERFUI` in js/main.js (`WARM` s after the page is up
+  `perfReport` runs and its numbers stand on the screen — the screen's size, the device's pixel ratio and what the picture is drawn at,
+  the browser — a tap closes them; `&gputime=1` the card's own time where WebGPU is), `#perfui` in style.css, its test in tests/boot.spec.js.
 
 ## Design (agreed with the user, 2026-12-13)
 
@@ -758,6 +763,27 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - Not done: the welcome / help; the save's import and export (the settings have no SAVE section yet); the camera does not keep a
   subject clear of the board on a desktop except when one is held.
 
+## Optimisation — stage 12 (begun 2026-12-16)
+- **The low preset holds 30 frames a second, the high one 60** (`fpsLimit`, Pit Wall's; Wallpaper Engine's own limit wins). It held 60
+  everywhere, so on a telephone `RES` fought for 60 and drew the picture at half its size — the user: "the resolution on the telephone is
+  simply awful". `tests/boot.spec.js`.
+- **Measured on the UHD 770 PC** (the Browser pane shown and the PC unlocked — a hidden or locked pane draws no frames; WebGPU, 1920 × 1080,
+  `perfReport`, nothing else running): the low preset over the Earth — 30.0 fps steady, p95 40 ms, no hitches, the resolution kept whole,
+  the processor 0.5 ms of steps and 3.1 of drawing, 184 draw calls, 0.56 M triangles; **the anchorage, the heaviest place** — 30.0 fps, no
+  hitches, **the card 8.0 ms a frame (p95 10) of 33**, 310 draw calls, 0.99 M triangles. The high preset at the anchorage: 45 fps, the card
+  18 ms (p95 19), hitches — the high preset is not for this card, as `auto` decides.
+- Still to measure: the RTX 5080 (high, a steady 60) and a telephone (`?perf=60`, its numbers on the screen), in Wallpaper Engine itself.
+- **A flight taken up mid-burn** (a save, the page started anew; the user, 2026-12-16): `FLEET.snap` puts every ship on her course with her
+  drive lit — she was turning from her orbit's pose, the small ones done in seconds and burning while the flagship still turned; and
+  `WORK` calls everybody in at once on any move but a departure. `tests/sim.spec.js`.
+- **A ship handed back** (the user, 2026-12-16: "no button to sell a ship — fill every slot and no new one can be had"): `SIM.retire(i)` at a
+  shipyard, never the flagship, half her class's cost back to the budget (`backOf`), her crew with her, the yard says so on the radio; on
+  her UPGRADE page HAND BACK, asked twice (SURE?). On the screen (`GROW.part`, `leaving`): each `FLEET.ships` entry knows its record
+  (`sh.rec`, matched afresh by place when the list is a new game's), so the one gone is found; she flies off to the yard on her drive and
+  is let go there; those after her take the next places in the list and fly to their new slots (an errand that ends away from a slot that
+  moved meanwhile flies on to it, no jump). `DECAL.mat` is kept (`userData.keep`): it is every ship's. `tests/group.spec.js`.
+- **The splash on a telephone** (the user: crooked): two lines, EARTH FLEET / TASK FORCE, the spacing balanced; `-g splash`.
+
 ## The route map (`js/chart.js`) — stage 3
 - A 2-D canvas in a corner (`#chart`; the property `routemap`, `?map=0`), drawn four times a second: looking down on
   the ecliptic, the orbits, the bodies on the game's date, **the trajectory as it will be flown** (each point on the
@@ -888,7 +914,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=74`.
+  (WE's CEF caches aggressively). Current: `v=77`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

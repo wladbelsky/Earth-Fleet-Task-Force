@@ -207,8 +207,21 @@ test('the interface: the open tab pressed again puts the board away; in Wallpape
     dispatchEvent(new MouseEvent('mousemove')); out.back = U.classList.contains('gone') || U.classList.contains('dim'); return out; });
   expect(r.open).toEqual(['missions', '']); expect(r.shut, 'pressed again: closed').toEqual([null, 'none', 0]); expect(r.again).toEqual(['places', '']);
   expect(r.dim).toEqual([true, false]); expect(r.gone, 'a minute still: gone, and no click lands on it').toEqual([false, true, 'none']); expect(r.back).toBe(false);
-  await wp.page.setViewportSize({ width: 390, height: 844 });
-  const p = await wp.run(() => { __t.sim(0.6); const C = document.body.classList, s = document.getElementById('side').getBoundingClientRect(), t = document.getElementById('tabs').getBoundingClientRect(), b = document.getElementById('board').getBoundingClientRect();
+  await wp.page.setViewportSize({ width: 390, height: 844 }); await wp.page.waitForFunction(() => innerWidth === 390);
+  const p = await wp.run(() => { UI.layout(); UI.key = ''; UI.draw(); __t.sim(0.6); const C = document.body.classList, s = document.getElementById('side').getBoundingClientRect(), t = document.getElementById('tabs').getBoundingClientRect(), b = document.getElementById('board').getBoundingClientRect();
     return { phone: C.contains('phone'), small: C.contains('small'), sheet: C.contains('sheet'), bottom: Math.round(innerHeight - s.bottom), tabsLast: t.top > b.bottom - 1, wide: Math.round(s.width), chart: getComputedStyle(document.getElementById('chart')).visibility }; });
   expect(p.phone).toBe(true); expect(p.small).toBe(true); expect(p.sheet).toBe(true); expect(p.bottom).toBeLessThan(20); expect(p.tabsLast, 'the tabs under the board, by the thumb').toBe(true); expect(p.wide).toBeGreaterThan(360); expect(p.chart, 'the map out of the way of the sheet').toBe('hidden');
+});
+
+/* the user, 2026-12-16: on the way to Mars, after the page was started again, the escorts were at full thrust and the flagship was still
+   turning — the flight was taken up with every ship as she stood in orbit */
+test('a flight taken up after a reload: every ship already on her course and burning, nobody turning, nobody out on an errand', async ({ wp }) => {
+  test.setTimeout(300000);
+  await wp.boot({ query: '?sim=1' });
+  await wp.run(() => { const S = SIM.S; jumpTo('yard'); S.loc = 'yard'; SIM.go('mars'); for (let i = 0; i < 20 * 900 && NAV.phase !== 'burn1'; i++) step(0.05); __t.sim(30); SAVE.write(); });
+  await wp.page.reload(); await wp.page.waitForFunction(() => typeof shadersAll !== 'undefined' && shadersAll, null, { timeout: 90000 });
+  const look = () => wp.run(() => ({ ph: NAV.phase, err: Math.max(...FLEET.ships.map(sh => sh.err)), spin: Math.max(...FLEET.ships.map(sh => sh.w.length())), drive: Math.min(...FLEET.ships.map(sh => sh.S.drive)), work: FLEET.ships.filter(sh => sh.work).length }));
+  await wp.sim(0.5); const a = await look(); await wp.sim(5); const b = await look();
+  expect(a.ph).toBe('burn1'); expect(a.err, 'on her course from the first frame').toBeLessThan(0.05); expect(a.spin).toBeLessThan(0.01); expect(a.work).toBe(0);
+  expect(b.err).toBeLessThan(0.05); expect(b.drive, 'every drive lit').toBeGreaterThan(0.9);
 });

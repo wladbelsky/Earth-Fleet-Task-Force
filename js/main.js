@@ -5,7 +5,7 @@
    (VSYNC), the resolution that follows the frame rate (RES), the quality measured on an unknown card (AUTOQ), every
    shader made under the splash and a few frames waited for (warm, settle), perfReport / ?perf=N. */
 let renderer, nearScene, sunLight, hemi, probe = null;
-let T = 0, paused = false, fpsLimit = 60, lastMs = 0, ready = false, shadersReady = false, shadersAll = false;
+let T = 0, paused = false, fpsLimit = CFG.low ? 30 : 60, lastMs = 0, ready = false, shadersReady = false, shadersAll = false;
 let EPOCH0 = Date.now();   // the date at the start (?date= sets another); from there on the date is the navigator's (NAV.ms): real time in orbit, days a second on a transfer
 
 /* ---- URL test parameters (browser preview) ---- */
@@ -239,15 +239,16 @@ function perfReport(sec = 30) {
 /* ?perf=N: the measurement by itself, its numbers on the screen (a telephone's browser has no console); a click closes it */
 const PERFUI = { WARM: 5, el: null,
   init() {
-    const sec = parseFloat(QS.get('perf')); if (!(sec > 0)) return; const el = this.el = document.createElement('div'); el.id = 'perfui'; el.onclick = () => el.remove(); document.body.appendChild(el);
+    const sec = parseFloat(QS.get('perf')); if (!(sec > 0)) return;   /* TO COME OUT BEFORE THE RELEASE (as in Pit Wall: fa3efd6 took it out there) */ const el = this.el = document.createElement('div'); el.id = 'perfui'; el.onclick = () => el.remove(); document.body.appendChild(el);
     let left = this.WARM + sec; const tick = setInterval(() => { left--; if (el.dataset.done) return clearInterval(tick); el.textContent = left > sec ? `perf: starting in ${Math.ceil(left - sec)} s…` : `perf: measuring… ${Math.max(0, Math.ceil(left))} s`; }, 1000); el.textContent = `perf: starting in ${this.WARM} s…`;
     setTimeout(() => perfReport(sec).then(o => { clearInterval(tick); el.dataset.done = 1; this.show(o, sec); }), this.WARM * 1000);
   },
   show(o, sec) {
     const gpu = typeof o.gpuMs === 'number' ? `${o.gpuMs} ms, p95 ${o.gpuMsP95}` : 'not measured (WebGPU and &gputime=1)';
-    this.el.textContent = [`EARTH FLEET TASK FORCE perf — ${sec} s (click to close)`, `${o.backend} · ${o.preset} (${o.quality}) · ${o.size} · resolution ${o.resolution} · limit ${o.fpsLimit}`,
+    const ua = navigator.userAgent.replace(/^Mozilla\/5\.0 /, '');
+    this.el.textContent = [`EARTH FLEET TASK FORCE perf — ${sec} s (tap to close)`, `screen ${innerWidth}x${innerHeight} css · device pixel ratio ${devicePixelRatio} · drawn at ${renderer.getPixelRatio().toFixed(2)}`, `${o.backend} · ${o.preset} (${o.quality}) · ${o.size} · resolution ${o.resolution} · limit ${o.fpsLimit}`,
       `fps ${o.fps} · frame ${o.frameMs} ms, p95 ${o.frameMsP95}, max ${o.frameMsMax} · hitches ${o.hitches} of ${o.frames}`, `cpu: sim ${o.simMs} ms (max ${o.simMsMax}) · drawing ${o.drawMs} ms, p95 ${o.drawMsP95}`,
-      `gpu: ${gpu}`, `draw calls ${Math.round(o.drawCalls)} · triangles ${(o.triangles / 1e6).toFixed(2)} M`, `camera ${o.cam} · ${o.loc}`, `card: ${CFG.gpu || '(not probed)'}`].join('\n');
+      `gpu: ${gpu}`, `draw calls ${Math.round(o.drawCalls)} · triangles ${(o.triangles / 1e6).toFixed(2)} M`, `camera ${o.cam} · ${o.loc}`, `card: ${CFG.gpu || '(not probed)'}`, ua].join('\n');
   }
 };
 

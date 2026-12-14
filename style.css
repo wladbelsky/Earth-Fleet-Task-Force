@@ -8,9 +8,11 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
   font: 13px/1.4 Consolas, 'Lucida Console', 'Courier New', monospace; letter-spacing: .25em; user-select: none;
   transition: opacity .6s; animation: splashFailsafe .6s 20s forwards;
 }
-#splash .t { font-size: 22px; font-weight: bold; letter-spacing: .3em; text-shadow: 0 0 14px rgba(158,200,240,.45); }
+#splash .t { font-size: clamp(13px, 4.6vw, 22px); font-weight: bold; letter-spacing: .3em; text-shadow: 0 0 14px rgba(158,200,240,.45); text-align: center; max-width: 92vw; padding-left: .3em; }   /* the spacing after the last letter, put back before the first: the line stands in the middle (the user: crooked on a telephone) */
+#splash .s { font-size: clamp(11px, 3.2vw, 13px); padding-left: .25em; }
+#splash .t i { font-style: normal; } @media (max-width: 600px) { #splash .t { font-size: clamp(16px, 6vw, 24px); line-height: 1.5; } #splash .t span { display: block; } #splash .t i { display: none; } }
 #splash .s { opacity: .75; animation: splashBlink 1.2s steps(2) infinite; }
-#splash .bar { width: 260px; height: 3px; background: rgba(158,200,240,.15); overflow: hidden; }
+#splash .bar { width: min(260px, 66vw); height: 3px; background: rgba(158,200,240,.15); overflow: hidden; }
 #splash .bar i { display: block; height: 100%; background: #9ec8f0; transform-origin: left; animation: splashBar 3.2s ease-out forwards; }
 #splash.off { opacity: 0; pointer-events: none; }
 /* the showroom (showroom.html) */
