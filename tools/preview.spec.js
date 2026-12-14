@@ -1655,3 +1655,56 @@ for (const [name, [query, ready]] of Object.entries(LIFE))
     fs.mkdirSync('test-results', { recursive: true });
     await wp.page.screenshot({ path: `test-results/${name.replace(/ /g, '-')}.png` });
   });
+
+/* a drill to the music, said so on the plot and the status line (the user, 2026-12-17) — -g "drill said" */
+test('drill said', async ({ wp }) => {
+  await wp.boot({ query: '?loc=earth&sim=1&demo=124&map=1&shot=planet&sub=group&shotlen=600&maps=full' });
+  const r = await wp.run(() => {
+    SIM.S.jobs = [];
+    for (const c of WORK.craft) c.wait = 1e9;
+    WORK.nextDock = 1e9;
+    __t.sim(25);
+    UI.key = '';
+    UI.draw();
+    CHART.draw();
+    MARKS.update();
+    __t.render();
+    return { kind: BATTLE.kind, on: BATTLE.on, job: document.getElementById('job').textContent };
+  });
+  console.log('drill', JSON.stringify(r));
+  fs.mkdirSync('test-results', { recursive: true });
+  await wp.page.screenshot({ path: 'test-results/drill-said.png' });
+});
+
+/* the drill's targets: two at once now and then, and a target drone on her drive across the field (the user, 2026-12-17) — -g "drill drone" */
+test('drill drone', async ({ wp }) => {
+  await wp.boot({
+    query: '?loc=earth&sim=0&tour=0&ui=0&map=1&scene=drill&demo=124&shot=stars&sub=group&shotlen=600&maps=full'
+  });
+  const r = await wp.run(() => {
+    for (const c of WORK.craft) c.wait = 1e9;
+    WORK.nextDock = 1e9;
+    let i = 0,
+      two = 0;
+    const run = () => BATTLE.targets.find(t => t.run);
+    for (; i < 20 * 120 && !(run() && run().p.length() < FLEET.R + 1800); i++) {
+      step(0.05);
+      two = Math.max(two, BATTLE.targets.filter(t => !t.run).length);
+    }
+    const t = run();
+    if (t) {
+      CAM.subjects = () => [{ p: t.p, R: 45, w: 1 }];
+      CAM.forceSub = null;
+      CAM.force = null;
+      CAM.shot = null;
+      __t.sim(2);
+    }
+    CHART.draw();
+    MARKS.update();
+    __t.render();
+    return { sec: i / 20, run: !!t, two };
+  });
+  console.log('drill drone', JSON.stringify(r));
+  fs.mkdirSync('test-results', { recursive: true });
+  await wp.page.screenshot({ path: 'test-results/drill-drone.png' });
+});

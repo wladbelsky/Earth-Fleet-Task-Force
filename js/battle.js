@@ -610,19 +610,37 @@ const BATTLE = {
       }
       /* a drill: targets put out, shot down, put out again */
       if (kind === 'drill') {
-        if (this.targets.length < 3 && this.due('tgt', 2, 5)) {
-          const d = _ba.set(R(-1, 1), R(-0.5, 0.5), R(-1, 1)).normalize();
+        /* targets put out — now and then two at once (the user, 2026-12-17: only ever one was seen) */
+        if (this.targets.filter(t => !t.run).length < 3 && this.due('tgt', 2, 5))
+          for (let k = Math.random() < 0.4 ? 2 : 1; k > 0; k--) {
+            const d = _ba.set(R(-1, 1), R(-0.5, 0.5), R(-1, 1)).normalize();
+            this.targets.push({
+              p: d.clone().multiplyScalar(FLEET.R + R(500, 1200)),
+              v: new V3(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(14),
+              hp: R(5, 11),
+              under: 0
+            });
+          }
+        /* **a target drone on her drive** (the user): out of the dark on one side, across the field at 110–150 m/s a kilometre or so off
+           the group, tougher — the point defense must follow her; gone past 4 km if she lives through it */
+        if (!this.targets.some(t => t.run) && this.due('run', 18, 35)) {
+          const a = R(0, TAU),
+            side = _ba.set(Math.cos(a), R(-0.25, 0.25), Math.sin(a)).normalize(),
+            across = new V3().crossVectors(side, _bb.set(0, 1, 0)).normalize(),
+            pass = FLEET.R + R(700, 1400);
           this.targets.push({
-            p: d.clone().multiplyScalar(FLEET.R + R(500, 1200)),
-            v: new V3(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(14),
-            hp: R(5, 11),
-            under: 0
+            p: side.clone().multiplyScalar(pass).addScaledVector(across, -3500),
+            v: across.multiplyScalar(R(110, 150)),
+            hp: R(18, 30),
+            under: 0,
+            run: true
           });
         }
         for (const t of this.targets) {
           t.p.addScaledVector(t.v, dt);
-          if (Math.sin(T * 9 + t.hp * 7) > 0.6) this.flash(t.p, 9, [3, 0.4, 0.3], 0.08);
+          if (Math.sin(T * 9 + t.hp * 7) > 0.6) this.flash(t.p, t.run ? 7 : 9, [3, 0.4, 0.3], 0.08);
         }
+        this.targets = this.targets.filter(t => !t.run || t.p.length() < FLEET.R + 4200); // (a drone that lived through it: gone into the dark)
       }
       /* clearing the approaches (stage 16): as many out as are left (a dozen at most); one is gone each time the game counts one, the most shot at first */
       if (kind === 'sweep') {
@@ -987,6 +1005,19 @@ const BATTLE = {
       }
       return true;
     });
+    /* a target drone: a missile's body (theirs) and her drive's streak behind her (no new shader: both are the missiles') */
+    if (this.kind === 'drill')
+      for (const t of this.targets)
+        if (t.run) {
+          _bv.copy(t.v).normalize();
+          const im = this.bodies[1];
+          if (im.count < 20) {
+            _bq.setFromUnitVectors(_bX, _bv);
+            im.setMatrixAt(im.count++, _bm.compose(_bt.copy(t.p), _bq, _bs.set(1.6, 1.6, 1.6)));
+          }
+          put(_bt.copy(t.p).addScaledVector(_bv, -6), t.v, 90, 1.6, [3.2, 1.9, 0.9], 2, true);
+          put(_bt.copy(t.p).addScaledVector(_bv, -6), t.v, 6, 2.2, [5, 4.4, 3.6], 2, true);
+        }
     /* the vents of the damaged: gas streaming from her side */
     for (const sh of FLEET.ships)
       if (sh.dmg > 35) {

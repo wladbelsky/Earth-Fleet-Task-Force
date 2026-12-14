@@ -243,7 +243,9 @@ const CHART = {
       const unk = others.filter(c => c.role === 'insp' && !c.done).length,
         fr = others.length - unk;
       line(
-        `${foes.length + (it ? 1 : 0)} CONTACT${foes.length + (it ? 1 : 0) === 1 ? '' : 'S'} · ${B.miss.filter(m => m.side).length} INBOUND` +
+        (B.kind === 'drill'
+          ? `${B.targets.length} TARGET${B.targets.length === 1 ? '' : 'S'} · PRACTICE`
+          : `${foes.length + (it ? 1 : 0)} CONTACT${foes.length + (it ? 1 : 0) === 1 ? '' : 'S'} · ${B.miss.filter(m => m.side).length} INBOUND`) +
           (fr ? ` · ${fr} FRIENDLY` : '') +
           (unk ? ` · ${unk} UNKNOWN` : ''),
         fs * 2.35,
@@ -277,7 +279,9 @@ const CHART = {
     g.textBaseline = 'middle';
     if (
       typeof BATTLE !== 'undefined' &&
-      (BATTLE.real() || (typeof WORK !== 'undefined' && WORK.insp() && NAV.phase === 'orbit'))
+      (BATTLE.real() ||
+        (BATTLE.on && BATTLE.kind === 'drill' && NAV.phase === 'orbit') ||
+        (typeof WORK !== 'undefined' && WORK.insp() && NAV.phase === 'orbit'))
     )
       return this.radar(g, W, H, fs, top, bot, pad, pw, ph); // in a fight: the plot round the group (the user, 2026-12-16)
     /* which chart: a planet's own when both ends are in its family, else the Sun's */

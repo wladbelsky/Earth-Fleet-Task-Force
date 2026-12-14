@@ -583,7 +583,7 @@ const CAM = {
       others.push(NAV.trip.B.body); // where the group is bound, a dot though it be
     if (others.length) kinds.push(['body', 2]);
     const fight = this.fight();
-    if (fight) kinds.push(['foe', 7]);
+    if (fight && BATTLE.kind !== 'drill') kinds.push(['foe', 7]); // (not at a drill: its targets go in a blink, and the shot over a ship's shoulder swung from one to the next — the user, 2026-12-17)
     if (
       (fight && !W.kind && !W.ship && !this.hold && !this.force && !this.forceSub && Math.random() < 0.3) ||
       this.force === 'gun'

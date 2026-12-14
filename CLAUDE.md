@@ -1026,6 +1026,14 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   a turret stands (`H.mounts`: the rays do not see them); four sizes, the outer plating first. `m.userData.at` keeps where it lies.
   Sheets `-g "paint (number|miner)"` (a camera on the hull square to the sunlit name).
 - **The ribbons smaller** (they stood as tall as the name): 20 × 15 of a 96-pixel row.
+- **A drill to the music is said so** (the user): the plot stands in for the route map in orbit (LIVE-FIRE DRILL, "N TARGETS · PRACTICE"),
+  the status line LIVE-FIRE DRILL · to the music; **no `foe` shot at a drill** (its targets go in a blink: the shot swung from one to the
+  next). `tests/battle.spec.js`; sheet `-g "drill said"`.
+- **The drill's targets** (the user): now and then two put out at once; and **a target drone on her drive** every 18–35 s — out of the
+  dark 3.5 km off, across the field at 110–150 m/s a kilometre or so from the group, tougher (18–30), a missile's body (theirs) and a
+  streak behind her; gone past 4 km if she lives. Sheet `-g "drill drone"`.
+- **No log panel under the board** (the user: its lines — "the flight was skipped", "on station" — said nothing): `S.log` is kept for
+  the game (the radio, the time away), nothing of it is shown; MISSIONS with none accepted says "None yet." and no more.
 
 ### The guns at twice the pace (the user, 2026-12-17)
 - Cannon and the great turrets reload in 1.2–2 s / 3–4.5 s (it was 2.4–4 / 6–9); under music on every kick / every other. Only the pace:
@@ -1184,7 +1192,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=127`.
+  (WE's CEF caches aggressively). Current: `v=129`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

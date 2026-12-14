@@ -27,7 +27,7 @@ const UI = {
     el.id = 'ui';
     document.body.appendChild(el);
     el.innerHTML =
-      '<div id="hud"></div><div id="side"><div id="job"></div><div id="tabs"><button data-tab="missions">MISSIONS</button><button data-tab="places">PLACES</button><button data-tab="group">GROUP</button><button data-tab="menu">MENU</button><button data-page="-1" class="pg">▲</button><button data-page="1" class="pg">▼</button></div><div id="board"></div><div id="log"></div></div><div id="away"></div>';
+      '<div id="hud"></div><div id="side"><div id="job"></div><div id="tabs"><button data-tab="missions">MISSIONS</button><button data-tab="places">PLACES</button><button data-tab="group">GROUP</button><button data-tab="menu">MENU</button><button data-page="-1" class="pg">▲</button><button data-page="1" class="pg">▼</button></div><div id="board"></div></div><div id="away"></div>';
     this.q = id => el.querySelector('#' + id);
     this.layout();
     addEventListener('resize', () => this.layout());
@@ -364,7 +364,9 @@ const UI = {
             op = SIM.op(S.loc);
           return t
             ? `<b>${name(S.loc).toUpperCase()}</b><em>${t[0]}</em><span>${t[1]}${op === 'supply' || op === 'mine' || op === 'strike' ? ' · ' + this.doing().toLowerCase() : ''}</span>`
-            : `<b>${name(S.loc).toUpperCase()}</b><em>${this.doing()}</em>`;
+            : typeof BATTLE !== 'undefined' && BATTLE.on && BATTLE.kind === 'drill'
+              ? `<b>${name(S.loc).toUpperCase()}</b><em>LIVE-FIRE DRILL</em><span>to the music${this.doing() === 'ON STATION' ? '' : ' · ' + this.doing().toLowerCase()}</span>`
+              : `<b>${name(S.loc).toUpperCase()}</b><em>${this.doing()}</em>`; // a drill held to the music (no mission): said so (the user, 2026-12-17)
         })() + (S.xo ? '<span>the XO has the group</span>' : '');
     for (const b of this.el.querySelectorAll('#tabs button[data-tab]'))
       b.className = b.dataset.tab === this.tab ? 'on' : '';
@@ -445,8 +447,7 @@ const UI = {
           F = away(S.offers).sort(byFar);
         B.innerHTML =
           head('ACCEPTED', `${S.jobs.length} of ${SIM.JOBS}`) +
-          (S.jobs.map(m => card(m, true)).join('') ||
-            '<p class="none">None yet. An offer you accept stays until it is done.</p>') +
+          (S.jobs.map(m => card(m, true)).join('') || '<p class="none">None yet.</p>') +
           (N.length ? head('OFFERS · LOCAL', '') + N.map(m => card(m)).join('') : '') +
           (F.length ? head('OFFERS · DISTANT', '') + F.map(m => card(m)).join('') : '');
       } else if (this.tab === 'places') {
@@ -659,10 +660,6 @@ const UI = {
       const m = S.jobs.find(o => o.id === +t.dataset.m);
       t.textContent = m ? this.prog(m) : '';
     }
-    this.q('log').innerHTML = S.log
-      .slice(0, 4)
-      .map(l => `<p>${l.from ? `<b>${l.from}</b> ` : ''}${l.s}</p>`)
-      .join('');
     const a = SIM.summary,
       A = this.q('away');
     A.style.display = a ? 'block' : 'none';

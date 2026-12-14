@@ -307,8 +307,7 @@ test("a ship picked: her mounts refitted by the group, her systems improved, the
       fit: s[1].fit.join(),
       model: [0, 1, 2].map(g => D.S.roleOf(g)).join(),
       old: [s[2].fit.join(), s[2].up.battery, 'arm' in s[2]],
-      accel: NAV.accel / SIM.ACC,
-      log: document.getElementById('log').textContent
+      accel: NAV.accel / SIM.ACC
     };
   });
   expect(b.from.s).toContain('Nothing has been heard from you for 2 days');
@@ -317,7 +316,6 @@ test("a ship picked: her mounts refitted by the group, her systems improved, the
   expect(b.model, 'and the mounts as they were refitted').toBe('missiles,pd,guns');
   expect(b.old, 'a save of the first design is read').toEqual(['missiles,missiles,missiles', 2, false]);
   expect(b.accel).toBeCloseTo(1.01, 6);
-  expect(b.log).toContain('EARTH COMMAND');
 });
 
 // stage 8: looks

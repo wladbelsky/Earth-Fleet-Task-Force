@@ -778,3 +778,24 @@ test("a base's end: blasts all over it, then the great one; its rock gives way t
   expect(r.wreck, 'wreckage tumbling').toBeGreaterThan(10);
   expect(r.bare).toBe(true);
 });
+
+test('a drill to the music is said so — the plot with its targets, the status line — and the shot over a shoulder at a target is not taken', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?loc=earth&sim=1&demo=124&shotlen=600' });
+  const r = await wp.run(() => {
+    SIM.S.jobs = [];
+    __t.sim(20);
+    UI.draw();
+    const kinds = new Set();
+    for (let i = 0; i < 40; i++) {
+      CAM.shot = null;
+      __t.sim(0.2);
+      kinds.add(CAM.shot && CAM.shot.kind);
+    }
+    return { kind: BATTLE.kind, job: document.getElementById('job').textContent, foe: kinds.has('foe') };
+  });
+  expect(r.kind).toBe('drill');
+  expect(r.job).toContain('LIVE-FIRE DRILL');
+  expect(r.foe).toBe(false);
+});
