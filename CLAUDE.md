@@ -569,7 +569,7 @@ asked for this one (2026-12-14), which replaces it:
   `NAV.setRate` re-times a flight under way without a leap. **A flight is saved and taken up again** (`S.trip` = from,
   to, t0, T; `NAV.resume`): time away is flown at the rate, and only a flight that is over by then ends at its place.
   **A pause of the wallpaper** (thirty seconds and more between frames — it was two minutes; the user, 2026-12-16: a hidden tab must lose no time, the wallpaper lives in the background: a game on the screen, the PC asleep) is played
-  through as time away (`SIM.wall`). Offers stand 16–48 hours of the game. The job card says when the group arrives.
+  through as time away (`SIM.wall`). Offers stand 3–10 hours of the game (16–48 until the user, 2026-12-17, cut it by five). The job card says when the group arrives.
   **Speeding the clock divides the grant for the distance** (the user): `m.k` = the real seconds the flight to a
   mission's place took over the game's (`S.trip.w` / `T`; 1 at ×1, 0.01 at ×100), set on arrival, in `pay`. The
   property `timescale` sets the rate too (given at the start, as `xo`).
@@ -1205,7 +1205,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=133`.
+  (WE's CEF caches aggressively). Current: `v=134`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

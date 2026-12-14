@@ -573,8 +573,8 @@ const SIM = {
       base,
       far,
       skip: false,
-      until: (now == null ? Date.now() : now) + Math.max(5, (this.ri(8, 24) * this.RATE) / this.rate()) * 60000
-    }; // an offer stands 16–48 hours of the game (five minutes at least)
+      until: (now == null ? Date.now() : now) + Math.max(5, (this.ri(8, 24) * this.RATE) / 5 / this.rate()) * 60000
+    }; // an offer stands 3–10 hours of the game (the user, 2026-12-17: a fifth of what it was; five minutes at least) — accepted, it no longer lapses
     if (T.kind === 'two') {
       // on to another station, near or far; the grant for the distance is for both legs
       let d = null;
