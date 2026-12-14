@@ -602,7 +602,7 @@ const UI = {
     if (a && A.dataset.k !== String(a.hours)) {
       A.dataset.k = String(a.hours);
       const d = a.hours / 24;
-      A.innerHTML = `<b>WHILE YOU WERE AWAY</b><p>${a.hours < 1 ? Math.round(a.hours * 60) + ' minutes' : d < 2 ? a.hours.toFixed(1) + ' hours' : d.toFixed(1) + ' days'}${a.capped ? ' (the log was kept for the first thirty days)' : ''}.</p><p>${a.missions ? `<i>${a.missions}</i> mission${a.missions > 1 ? 's' : ''} done. ` : ''}${a.trips ? `<i>${a.trips}</i> flight${a.trips > 1 ? 's' : ''} made. ` : 'The group kept its station. '}The budget ${a.budget >= 0 ? 'grew' : 'fell'} by <i>${this.n(Math.abs(a.budget))}</i>${a.ore > 0.5 ? `; <i>${Math.round(a.ore)} t</i> of ore came into the holds` : ''}.</p><p>${S.dest ? 'Now on the way to ' + name(S.dest) : 'Now at ' + name(a.at)}.</p><button>CARRY ON</button>`;
+      A.innerHTML = `<b>WHILE YOU WERE AWAY</b><p>${a.hours < 1 ? Math.round(a.hours * 60) + ' minutes' : d < 2 ? a.hours.toFixed(1) + ' hours' : d.toFixed(1) + ' days'}${a.capped ? ' (the log was kept for the first seven days)' : ''}.</p><p>${a.missions ? `<i>${a.missions}</i> mission${a.missions > 1 ? 's' : ''} done. ` : ''}${a.trips ? `<i>${a.trips}</i> flight${a.trips > 1 ? 's' : ''} made. ` : 'The group kept its station. '}The budget ${a.budget >= 0 ? 'grew' : 'fell'} by <i>${this.n(Math.abs(a.budget))}</i>${a.ore > 0.5 ? `; <i>${Math.round(a.ore)} t</i> of ore came into the holds` : ''}.</p><p>${S.dest ? 'Now on the way to ' + name(S.dest) : 'Now at ' + name(a.at)}.</p><button>CARRY ON</button>`;
     }
   }
 };

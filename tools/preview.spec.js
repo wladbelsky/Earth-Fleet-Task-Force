@@ -1285,6 +1285,36 @@ const FIGHT = {
 };
 /* stage 16, part one: the new missions (the scene alone) */
 const MISSIONS = {
+  'mission tow': [
+    '?loc=earth&sim=0&tour=0&ui=0&map=1&scene=tow&shot=stars&sub=group',
+    () => {
+      __t.sim(170);
+      CAM.shot = null;
+      __t.sim(3);
+    }
+  ],
+  'mission deflect': [
+    '?loc=belt&sim=0&tour=0&ui=0&map=1&scene=deflect&shot=stars&sub=set',
+    () => {
+      __t.sim(140);
+      CAM.shot = null;
+      __t.sim(3);
+    }
+  ],
+  'mission intercept': [
+    '?sim=1&ui=0&map=1&shot=stars',
+    () => {
+      SIM.S.fuel = 100;
+      for (const c of WORK.craft) c.wait = 1e9;
+      SIM.go('moon');
+      for (let i = 0; i < 6000 && NAV.phase !== 'burn1'; i++) step(0.05);
+      SIM.interceptT = 60;
+      __t.sim(25);
+      CAM.force = 'foe';
+      CAM.shot = null;
+      __t.sim(3);
+    }
+  ],
   'mission escort': [
     '?loc=yard&sim=0&tour=0&ui=0&map=1&scene=escort&shot=stars&sub=group',
     () => {

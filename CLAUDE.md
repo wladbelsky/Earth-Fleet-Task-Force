@@ -67,7 +67,7 @@ is finished.
     `tests/group.spec.js` "the interface, read again". (An INSPECTION is the hull adrift: the user is content with it.) — **done** (the user, 2026-12-17).
 16. **New kinds of mission** (the user, 2026-12-16; the user's three and seven of the list put to the user). In three parts (the user, 2026-12-17),
     a stop after each: **part one** — defend a station, both inspections, clearing a field, a distress call — **done**;
-    **part two** — escort traders, carry people, evacuate — **written** (see "New missions, part two"); part three — a tow, an interception, an asteroid turned aside:
+    **part two** — escort traders, carry people, evacuate — **done**; **part three** — **written** (see "New missions, part three") — a tow, an interception, an asteroid turned aside:
     - **Escort traders**: at the meeting place (an orbit or a station) a convoy of large and small haulers; the group flies with them to
       where they are bound (a trade station, a yard…); dangers on the way may come (raiders…) or not. The haulers fly in the formation.
     - **Carry people** (a VIP, marines and so on): at a station, docking, boarding (the shuttles), off to another station.
@@ -104,6 +104,11 @@ is finished.
     it no longer speeds what happens on the screen: it only shortens the flights and the missions (the hours of a flight and of the work
     at a place are fewer; the picture's own pace stays as it is). In the menu, the page's settings and the Wallpaper Engine property. —
     **done** (see "TIME made over").
+18. **Drive plumes that bend, and none through a hull** (the user, 2026-12-17): the drones' plumes, as they come in to land,
+    shoot straight through the flagship; and every plume is a straight line that does not bend when a ship turns, which looks
+    wrong. Wanted: a plume that trails and curves behind a turning ship (for everything with a plume: ships, drones, missiles — the user), cheaply — in the plume's own
+    shader if it can be (the vertices bent along the last few headings / the turn rate, no new program after start), and a plume
+    cut short where it would pass through a hull (a drone's within the flagship's bounds, at least).
 
 ### To come out before the release (the release: when the user gives the Steam Workshop's address)
 - `?perf=` (Pit Wall's, the user, 2026-12-16: a telephone's browser has no console): `PERFUI` in js/main.js (`WARM` s after the page is up
@@ -590,8 +595,11 @@ asked for this one (2026-12-14), which replaces it:
   it was bound, and every mission at that place loses `far`.
 - **The XO is off by default** (the user). On (`act`, every `XO_WAIT` s): stays at a supply station until full,
   goes to resupply when low, accepts the best offers (three at most), goes where the missions want it, mines first
-  for a delivery.
-- **Away** (`away(sec)`, up to **thirty days** — the user): a flight under way ends, the work on station goes on for
+  for a delivery. **Best** is the pay for the hours a mission takes (`effort`: the flight there, the work at the place
+  by the TIME's work factor, the second flight of a two-place one, twice as long in tow) — the user, 2026-12-17: an
+  18-day flight to Uranus for one interception was taken over the work next door; the time is weighed, the pay is
+  not cut. (Time away in the screen's pace, `cine`, meets the interception's raider ship on the flight too.)
+- **Away** (`away(sec)`, up to **seven days** — the user; thirty at first, cut to seven on 2026-12-17): a flight under way ends, the work on station goes on for
   the whole time (so the holds are full, the tanks are full), the XO, if on, carries on; **the grant accrues for the first 24 hours only** (`GRANT_CAP`: the user — else a month off was 43 000 for nothing). Told once, **and only after ten minutes away** (`TELL`; a shorter absence is played through without the card).
 - **The save** (`SAVE`): one slot in `localStorage` (`eftf.save`), every half minute and on every event; the found
   places come back with it. `SAVE.code()` / `load()` (no interface yet). A save of another version is not read.
@@ -969,6 +977,20 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   - **The plot's colours**: friends (the Consortium's miners and cutter, a convoy's haulers) green squares; a hauler not yet inspected a yellow
     square (UNKNOWN) — the plot stands in for the route map while an inspection is held (`WORK.insp`, the head INSPECTION in yellow).
 
+### New missions, part three (stage 16, 2026-12-17)
+- **A tow** (`tow`, two legs): a hauler adrift at an orbit; the tugs take her (`join` 1 h), and she is brought to **the nearest shipyard on a
+  quarter of the thrust** (`SIM.drive`: ×0.25 while a tow is on its second leg — a longer flight). On the screen she lies dark, the tugs go
+  to her; taken, she has a place in the group's own frame (as the escort's haulers) with **two tugs at her sides** burning with the flagship
+  (models of her own; the flagship's tugs are hidden meanwhile — `towHid`); at the yard she is let go there and the tugs come home.
+- **An interception** (`intercept`): flying to the place named, about halfway (`S.trip.icp` 0.42–0.54) the raider ship is caught
+  (`SIM.intercept`: munitions and a little hull; away, counted the same) and the mission is done on arrival. Live (`interceptT` 120 s,
+  `BATTLE.kind` 'intercept', INTERCEPTION on the plot) a raiders' hulk (tough) and a skiff are met under the burn in the group's frame;
+  at the end the hulk, if she still stands, is disabled (`WORK.interceptOff`).
+- **An asteroid turned aside** (`deflect`, hours at a plain claim — `find('rocks')`): the large rock nearest the group (`WORK.defRock`);
+  drones sit on its near face and push (`push`: nose on it, drive lit, carried with it), the mining ship cuts at it; it moves off as the
+  game's hours go by — up to 6 m/s — and keeps going after.
+- `?scene=tow|deflect` (an interception needs a flight: `SIM.interceptT`). `tests/missions.spec.js` "part three"; sheets `-g "mission (tow|deflect|intercept)"`.
+
 ### The guns at twice the pace (the user, 2026-12-17)
 - Cannon and the great turrets reload in 1.2–2 s / 3–4.5 s (it was 2.4–4 / 6–9); under music on every kick / every other. Only the pace:
   no broadside turned to a base, the frigates' fit as it was (the user's choice).
@@ -1126,7 +1148,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=112`.
+  (WE's CEF caches aggressively). Current: `v=118`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

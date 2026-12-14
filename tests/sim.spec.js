@@ -353,7 +353,7 @@ test('the save: the books, the place, the date, what was found and what was acce
   expect(c).toEqual({ ok: true, bad: false, old: null, wiped: null });
 });
 
-test('away: the work on station goes on (the holds fill and no more); with the XO on, missions and flights; counted for thirty days and told once', async ({
+test('away: the work on station goes on (the holds fill and no more); with the XO on, missions and flights; counted for seven days and told once', async ({
   wp
 }) => {
   await wp.boot({ query: Q });

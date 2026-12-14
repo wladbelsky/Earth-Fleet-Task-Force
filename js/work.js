@@ -365,7 +365,31 @@ const WORK = {
     } // alongside a hauler lying to: the boarding party (stage 16)
     else if (this.drifter && k === 'shuttle' && Math.random() < 0.8)
       stops = [st(this.wreck(), R(40, 70))]; // across to the hull adrift
-    else if (k === 'shuttle' && (this.scene('ferry') || this.scene('evac')))
+    else if (k === 'drone' && this.defRock && this.scene('deflect')) {
+      // thrusters on the rock to be turned aside: on its near face, spread over it, a long while
+      const it = this.defRock,
+        r = Math.max(it.s.x, it.s.y, it.s.z),
+        d = it.p.clone().negate().normalize(),
+        t = new V3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).cross(d).normalize();
+      stops = [
+        st(
+          {
+            p: it.p
+              .clone()
+              .addScaledVector(d, r * 0.85 + 6)
+              .addScaledVector(t, r * 0.35),
+            n: d,
+            rock: it
+          },
+          R(200, 400),
+          { push: true }
+        )
+      ];
+    } else if (k === 'tug' && this.towed && this.towed.role === 'towed') {
+      const c = this.towed,
+        n = c.pos.clone().negate().normalize();
+      stops = [st({ p: c.pos.clone().addScaledVector(n, c.S.R * 0.3 + 22), n }, R(60, 90))]; // the tugs at the hauler, taking her
+    } else if (k === 'shuttle' && (this.scene('ferry') || this.scene('evac')))
       stops = [st(this.station(), R(25, 45))]; // passengers, or a station's crew, by the shuttles
     else if (op === 'mine')
       stops =
@@ -510,7 +534,7 @@ const WORK = {
     this.flag.S.group.add(g);
     g.quaternion.identity();
     g.position.copy(c.park.p).x -= c.S.cx;
-    g.visible = c.key !== 'drone';
+    g.visible = c.key !== 'drone' && !c.towHid; // (a tug with a hauler in tow is with her, not aboard)
   },
   /* everything back at once: the boats aboard; with ships: those on errands in their slots too (the group was put somewhere else; the game, in the dark before it leaves) */
   recall(ships, boatsFly) {
@@ -533,6 +557,34 @@ const WORK = {
       Object.assign(s, { role: 'ambush', prowler: true, A: 2.4, TURN: 0.8, coast: 0, hold: i * 2.5 });
       this.guests.push(s);
     }
+  },
+  // an interception (stage 16, part three): the raiders' ship — a hulk — and a skiff with her, met under the burn in the group's own frame
+  intercept() {
+    [
+      ['hulk', 0, 1.0, 0.3, 150],
+      ['skiff', 600, 2.4, 0.8, 0]
+    ].forEach(([key, off, A, TURN, tough]) => {
+      const p = new V3(1, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.8)
+          .normalize()
+          .multiplyScalar(FLEET.R + 4200 + off),
+        s = this.guest(key, RAIDER_PAL, p);
+      LOCAL.add(s.S.group);
+      Object.assign(s, { role: 'icp', prowler: true, A, TURN, coast: 0, hold: off ? 3 : 0 }, tough ? { tough } : null);
+      this.guests.push(s);
+    });
+  },
+  // its fight over: the ship, if she still stands, is disabled (the game has her caught); the skiff breaks away
+  interceptOff() {
+    for (const c of this.guests)
+      if (c.role === 'icp' && !c.dead && !c.gone) {
+        if (c.key === 'hulk') BATTLE.down(c);
+        else {
+          c.prowler = false;
+          c.leg = null;
+          c.hold = 0;
+          c.stops = [{ p: c.pos.clone().setLength(FLEET.R + 9000), n: new V3(), hold: 0, home: true }];
+        }
+      }
   },
   ambushOff() {
     for (const c of this.guests)
@@ -592,7 +644,9 @@ const WORK = {
     const miner = FLEET.ships.find(sh => sh.key === 'miner'),
       L = this.rocks();
     if (op === 'mine' && miner && free(miner) && L) {
-      const it = L.reduce((b, r) => (r.p.distanceTo(miner.slot) < b.p.distanceTo(miner.slot) ? r : b)),
+      const it =
+          (this.scene('deflect') && this.defRock) ||
+          L.reduce((b, r) => (r.p.distanceTo(miner.slot) < b.p.distanceTo(miner.slot) ? r : b)),
         at = this.rock(it, miner.S.len / 2 + 70);
       this.minerRock = it;
       this.send(miner, [
@@ -779,7 +833,7 @@ const WORK = {
   clearGuests(all) {
     const keep = [];
     for (const c of this.guests) {
-      if (!all && (c.role === 'ambush' || c.role === 'escort') && !c.gone) {
+      if (!all && ['ambush', 'escort', 'icp', 'towing'].includes(c.role) && !c.gone) {
         keep.push(c);
         continue;
       }
@@ -791,6 +845,9 @@ const WORK = {
       this.drifter = null;
     }
     this.rootLoc = null;
+    this.defRock = null;
+    this.defS = 0;
+    this.defT = null;
     this.foeN = 0;
     this.foeT = null;
   },
@@ -882,6 +939,76 @@ const WORK = {
             { p: c.pos.clone().add(_wa.set(6000, 300, 0)), n: new V3(1, 0, 0), hold: 0, home: true }
           ]);
         }
+    // **an asteroid turned aside** (stage 16, part three): the large rock nearest the group is the one; drones sit on its near face and
+    // push, the mining ship cuts at it; it moves off slowly as the work goes on (the game's hours), and after keeps going
+    const dj = this.scene('deflect'),
+      RL = this.rocks();
+    if (dj && RL && !this.defRock) this.defRock = RL.reduce((b, r) => (r.p.length() < b.p.length() ? r : b));
+    if (this.defRock) {
+      const it = this.defRock,
+        m = this.job('deflect'),
+        k =
+          m && m.to === NAV.loc
+            ? m.got / m.need
+            : this.force === 'deflect'
+              ? Math.min(1, (this.T - (this.defT || (this.defT = this.T))) / 240)
+              : 1;
+      this.defS = Math.max(this.defS || 0, 6 * k);
+      this.defV = (this.defV || new V3()).copy(it.p).normalize().multiplyScalar(this.defS);
+      it.p.addScaledVector(this.defV, dt);
+    }
+    // **a hauler towed** (stage 16, part three): she lies dark at the place, the tugs go to her; taken (the mission's second leg) she
+    // takes a place in the group's own frame with two tugs at her sides (the flagship's, hidden aboard meanwhile), and is brought in;
+    // at the yard she is let go there
+    const tj = this.job('tow');
+    if (((tj && tj.leg !== 1 && tj.to === NAV.loc) || this.force === 'tow') && !this.towed) {
+      this.rootLoc = NAV.loc;
+      const c = this.guest('freighter', CIVIL_PAL, new V3(0.4, 0.25, 0.88).normalize().multiplyScalar(FLEET.R + 700));
+      Object.assign(c, { role: 'towed', hold: 1e9, TURN: 0.25, coast: Math.PI / 0.25 + 2 });
+      c.S.U.lights.value = 0.05;
+      this.towed = c;
+      this.towT = this.T + 90;
+      this.guests.push(c);
+    }
+    const tc = this.towed;
+    if (tc && tc.role === 'towed' && ((tj && tj.leg === 1) || (this.force === 'tow' && this.T > this.towT))) {
+      tc.role = 'towing';
+      tc.hold = 0;
+      LOCAL.add(tc.S.group);
+      tc.stops = [{ p: new V3(-150, -420, 820), n: new V3(1, 0, 0), hold: 1e9 }];
+      const sp = this.span(tc.S, tc.S.cx - 20, tc.S.cx + 20, 1e9),
+        w = Math.max(sp.z1, -sp.z0);
+      tc.tugs = [-1, 1].map(s => {
+        const t = buildShip('tug');
+        t.group.position.set(tc.S.cx + 10, 0, s * (w + 9));
+        tc.S.group.add(t.group);
+        return t;
+      });
+      for (const b of this.craft)
+        if (b.key === 'tug') {
+          b.S.group.visible = false;
+          b.wait = 1e9;
+          b.towHid = true;
+        }
+    }
+    if (tc && tc.role === 'towing' && SIM.on && !tj && NAV.phase === 'orbit') {
+      const st = this.station(120, 0.5);
+      tc.role = 'towed-in';
+      tc.hold = 0;
+      tc.stops = st ? [{ p: st.p, n: st.n, hold: 1e9 }] : [];
+      for (const t of tc.tugs || []) {
+        t.group.parent && t.group.parent.remove(t.group);
+        t.dispose();
+      }
+      tc.tugs = null;
+      for (const b of this.craft)
+        if (b.towHid) {
+          b.S.group.visible = true;
+          b.wait = 5 + Math.random() * 20;
+          b.towHid = false;
+        }
+      this.towed = null;
+    }
     this.guests = this.guests.filter(c => !c.gone);
     /* a rich claim: the Consortium's mining ship lies at a rock of her own, and two of the raiders' skiffs prowl a couple of kilometres off (the fight is stage 6) */
     const L0 = LOCATIONS[NAV.loc],
@@ -1199,12 +1326,27 @@ const WORK = {
           c.hold = L.to.hold;
           if (L.to.load != null) c.load = L.to.load;
           c.cut = L.to.cut ? L.to.rock : null;
+          c.push = L.to.push ? L.to.rock : null;
         }
+      } else if (c.push) {
+        // a drone pushing the rock: her nose on it, her drive lit, carried along as it begins to move
+        _wq.setFromUnitVectors(_wX, _wa.subVectors(c.push.p, c.pos).normalize());
+        c.q.rotateTowards(_wq, c.TURN * dt);
+        lit = 1;
+        if (this.defV) c.pos.addScaledVector(this.defV, dt);
+        if ((c.hold -= dt) <= 0 || !this.scene('deflect')) c.push = null;
       } else if (c.cut) {
         _wq.setFromUnitVectors(_wX, _wa.subVectors(c.cut.p, c.pos).normalize());
         c.q.rotateTowards(_wq, c.TURN * dt);
         if ((c.hold -= dt) <= 0) c.cut = null;
-      } else if (c.guest && c.hold > 1e8 && c.role === 'escort' && FLEET.ships[0]) {
+      } else if (c.guest && c.hold > 1e8 && c.role === 'towing' && FLEET.ships[0]) {
+        const F0 = FLEET.ships[0];
+        _wq.copy(F0.q);
+        c.q.rotateTowards(_wq, c.TURN * dt);
+        const on = F0.S.drive > 0.5 && c.q.angleTo(_wq) < 0.3 ? 1 : 0;
+        for (const t of c.tugs || []) t.tick(dt, { drive: on, alert: false, T });
+      } // a hauler in tow: her drive dead, the tugs at her sides burning with the flagship
+      else if (c.guest && c.hold > 1e8 && c.role === 'escort' && FLEET.ships[0]) {
         const F0 = FLEET.ships[0];
         _wq.copy(F0.q);
         c.q.rotateTowards(_wq, c.TURN * dt);

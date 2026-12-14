@@ -232,7 +232,8 @@ const CHART = {
         watch: 'COVENANT',
         defend: 'DEFENSE',
         sweep: 'CLEARING',
-        rogue: 'CONTRABAND'
+        rogue: 'CONTRABAND',
+        intercept: 'INTERCEPTION'
       }[B.cov() ? 'watch' : B.kind] || (B.on ? 'ENGAGED' : 'INSPECTION'),
       fs * 1.1,
       B.kind === 'drill' ? '#ffb454' : B.on ? red : '#ffd24a',

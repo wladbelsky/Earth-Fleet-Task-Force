@@ -601,3 +601,137 @@ test('passengers and an evacuation on the screen: the shuttles go to the station
   expect(b.alongside, 'escorts at its airlocks').toBeGreaterThanOrEqual(1);
   expect(b.lights, 'its lights failing').toBeLessThan(0.2);
 });
+
+// stage 16, part three (the user, 2026-12-17): a tow on a slow burn, an interception under the burn, an asteroid turned aside
+test('the game, part three: a tow goes to the nearest yard on a quarter of the thrust; an interception is caught on the way and done on arrival; an asteroid is pushed aside for hours', async ({
+  wp
+}) => {
+  test.setTimeout(3 * 60 * 1000);
+  await wp.boot({ query: '?sim=1' });
+  const r = await wp.run(() => {
+    const S = SIM.S,
+      out = {};
+    const get = (t, local = true) => {
+      let m = null;
+      for (let i = 0; i < 80 && !m; i++) m = SIM.offer(local, null, t);
+      return m;
+    };
+    const t = get('tow');
+    out.tow = { A: SIM.sort(t.to), yard: SIM.isYard(t.dest) };
+    S.jobs = [t];
+    jumpTo(t.to);
+    S.loc = t.to;
+    const a0 = NAV.accel;
+    for (let i = 0; i < 20 && t.leg !== 1; i++) SIM.work(0.1);
+    out.tow.slow = NAV.accel / a0;
+    jumpTo(t.dest);
+    S.loc = t.dest;
+    SIM.work(0.01);
+    out.tow.done = !S.jobs.length;
+    out.tow.back = NAV.accel / a0;
+    jumpTo('earth');
+    S.loc = 'earth';
+    const c = get('intercept');
+    S.fuel = 100;
+    S.ammo = 100;
+    S.jobs = [c];
+    out.icp = { go: SIM.go(c.to) };
+    out.icp.share = S.trip.icp;
+    /* time away is played through for seven days at most: a far flight takes a few such */
+    for (let i = 0; i < 6 && S.jobs.length; i++) SIM.away(7 * 86400);
+    out.icp.done = !S.jobs.length;
+    out.icp.tally = S.tally.intercept || 0;
+    out.icp.ammo = 100 - S.ammo;
+    const d = get('deflect');
+    out.deflect = { sort: SIM.sort(d.to), raid: !!LOCATIONS[d.to].raid };
+    return out;
+  });
+  console.log('part three', JSON.stringify(r));
+  expect(r.tow.A).toBe('orbit');
+  expect(r.tow.yard, 'to a shipyard').toBe(true);
+  expect(r.tow.slow, 'a quarter of the thrust in tow').toBeCloseTo(0.25, 5);
+  expect(r.tow.done).toBe(true);
+  expect(r.tow.back, 'the whole thrust again').toBeCloseTo(1, 5);
+  expect(r.icp.go).toBe(true);
+  expect(r.icp.share, 'about halfway').toBeGreaterThan(0.4);
+  expect(r.icp.share).toBeLessThan(0.56);
+  expect(r.icp.done, 'caught on the way, done on arrival').toBe(true);
+  expect(r.icp.tally).toBe(1);
+  expect(r.icp.ammo).toBeGreaterThan(5);
+  expect(r.deflect.sort).toBe('rocks');
+  expect(r.deflect.raid).toBe(false);
+});
+
+test('part three on the screen: the hauler taken in tow with two tugs at her sides; the raider ship met under the burn and disabled; the rock pushed off by drones', async ({
+  wp
+}) => {
+  test.setTimeout(6 * 60 * 1000);
+  await wp.boot({ query: '?loc=earth&scene=tow' });
+  const a = await wp.run(() => {
+    const out = { tugsAt: 0 };
+    WORK.nextDock = 1e9;
+    for (let i = 0; i < 20 * 100; i++) {
+      step(0.05);
+      const c = WORK.towed;
+      if (c && WORK.craft.some(b => b.key === 'tug' && b.out && b.pos.distanceTo(c.pos) < c.S.R + 80)) out.tugsAt++;
+    }
+    for (let i = 0; i < 20 * 60; i++) step(0.05);
+    const c = WORK.guests.find(g => g.role === 'towing');
+    out.towing = !!c;
+    out.local = !!c && c.S.group.parent === LOCAL;
+    out.tugs = c && c.tugs ? c.tugs.length : 0;
+    out.hidden = WORK.craft.filter(b => b.key === 'tug').every(b => !b.S.group.visible);
+    return out;
+  });
+  await wp.boot({ query: '?sim=1' });
+  const b = await wp.run(() => {
+    const S = SIM.S,
+      out = { kind: null, foes: 0, fired: 0 };
+    S.fuel = 100;
+    for (const c of WORK.craft) c.wait = 1e9;
+    SIM.go('moon');
+    for (let i = 0; i < 6000 && NAV.phase !== 'burn1'; i++) step(0.05);
+    const f0 = BATTLE.fired;
+    SIM.interceptT = 60;
+    for (let i = 0; i < 20 * 55; i++) {
+      step(0.05);
+      out.foes = Math.max(out.foes, BATTLE.foes().length);
+      if (BATTLE.kind) out.kind = BATTLE.kind;
+    }
+    out.fired = BATTLE.fired - f0;
+    for (let i = 0; i < 20 * 8; i++) step(0.05);
+    const h = WORK.guests.find(c => c.role === 'icp' && c.key === 'hulk');
+    out.hulkDown = !!(h && h.dead);
+    out.after = BATTLE.kind;
+    return out;
+  });
+  await wp.boot({ query: '?loc=belt&scene=deflect' });
+  const c = await wp.run(() => {
+    const out = { pushing: 0 };
+    WORK.nextDock = 1e9;
+    for (let i = 0; i < 20 * 5; i++) step(0.05);
+    const it = WORK.defRock,
+      p0 = it ? it.p.clone() : null;
+    for (let i = 0; i < 20 * 260; i++) {
+      step(0.05);
+      out.pushing = Math.max(out.pushing, WORK.craft.filter(d => d.key === 'drone' && d.push).length);
+    }
+    out.moved = it ? Math.round(it.p.distanceTo(p0)) : -1;
+    out.speed = +(WORK.defS || 0).toFixed(1);
+    return out;
+  });
+  console.log('part three screen', JSON.stringify({ a, b, c }));
+  expect(a.tugsAt, 'the tugs go to her').toBeGreaterThan(20);
+  expect(a.towing, 'taken in tow').toBe(true);
+  expect(a.local, 'in the group').toBe(true);
+  expect(a.tugs, 'two tugs at her sides').toBe(2);
+  expect(a.hidden, "the flagship's tugs with her, not aboard").toBe(true);
+  expect(b.kind).toBe('intercept');
+  expect(b.foes, 'the ship and a skiff').toBe(2);
+  expect(b.fired).toBeGreaterThan(20);
+  expect(b.hulkDown, 'disabled').toBe(true);
+  expect(b.after).toBe(null);
+  expect(c.pushing, 'drones on the rock').toBeGreaterThanOrEqual(2);
+  expect(c.moved, 'the rock leaves its place').toBeGreaterThan(300);
+  expect(c.speed).toBeCloseTo(6, 0);
+});

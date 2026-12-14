@@ -20,7 +20,7 @@
    command, and the missions' grants. It is spent on resupply (from stage 7: ships, refits).
    **The XO** (off by default — the user's word) flies the group when he is on: resupplies when low, accepts the
    best offers, goes where the accepted missions want it, mines for a delivery. **Away**: the time since the wallpaper
-   was last seen, up to thirty days, is played through — a flight under way ends, the work on station goes on, the XO
+   was last seen, up to seven days, is played through — a flight under way ends, the work on station goes on, the XO
    (if on) carries on — and told once.
    Board: most offers are local (a flight under `LOCAL_DAYS`), `DISTANT` of them far.
    State: { v, seed, n, budget, fuel, ammo, spares, ore, rating, done, standing, xo, loc, dest, ms, extra, seen, places
@@ -42,7 +42,7 @@ const SIM = {
   DISTANT: 2,
   LOCAL_DAYS: 2,
   XO_WAIT: 14,
-  AWAY_CAP: 30 * 86400,
+  AWAY_CAP: 7 * 86400,
   TELL: 600,
   GRANT_CAP: 24 * 3600,
   OPS: {
@@ -267,6 +267,39 @@ const SIM = {
       air: true,
       w: 0.6,
       text: 'An accident aboard. Take the crew off before it is too late.'
+    },
+    // **stage 16, part three** (the user, 2026-12-17)
+    // a tow: a hauler adrift with her drive dead, taken by the tugs (`join`) and brought in to the nearest shipyard on a slow burn (`tow`)
+    tow: {
+      kind: 'two',
+      name: 'Tow a disabled hauler',
+      at: 'orbit',
+      base: [160, 240],
+      join: 1,
+      tow: true,
+      w: 0.6,
+      under: 'The tugs have her',
+      text: 'A hauler adrift, her drive dead. The tugs take her; the group brings her in to a yard, slowly.'
+    },
+    // an interception: a raider ship caught on the way to the place named, halfway, under the burn (`icp`); done there once she is
+    intercept: {
+      kind: 'stay',
+      name: 'Interception',
+      at: 'orbit',
+      hours: [1, 1],
+      base: [200, 300],
+      w: 0.7,
+      text: 'A raider ship running between two places. Catch her on the way and stop her.'
+    },
+    // turn an asteroid aside: a rock on its way to a station; drones fit it with thrusters, the mining ship cuts; it leaves its course
+    deflect: {
+      kind: 'stay',
+      name: 'Turn an asteroid aside',
+      at: 'rocks',
+      hours: [3, 6],
+      per: 30,
+      w: 0.7,
+      text: 'A rock on its way to a station. Fit it with thrusters and push it off its course.'
     }
   },
   fresh(seed) {
@@ -338,7 +371,8 @@ const SIM = {
     const S = this.S,
       b = this.cine ? 1 : (S.dest && S.trip && S.trip.b) || S.rate || 1;
     NAV.boost = b;
-    NAV.accel = this.ACC * this.thrust() * b * b;
+    NAV.accel =
+      this.ACC * this.thrust() * b * b * (S.jobs && S.jobs.some(m => m.type === 'tow' && m.leg === 1) ? 0.25 : 1); // a hauler in tow: a quarter of the thrust
   },
   date() {
     return NAV.ms + (this.S ? this.S.extra : 0);
@@ -481,6 +515,10 @@ const SIM = {
         ? this.pk(old)
         : this.spawn(this.rnd() < 0.6 ? 'den' : 'lair', local) || (old.length ? this.pk(old) : null);
     }
+    if (at === 'rocks')
+      return known.length && this.rnd() < 0.5
+        ? this.pk(known)
+        : this.spawn('rocks', local) || (known.length ? this.pk(known) : null);
     if (at === 'contested')
       return known.length && this.rnd() < 0.5
         ? this.pk(known)
@@ -540,7 +578,8 @@ const SIM = {
     if (T.kind === 'two') {
       // on to another station, near or far; the grant for the distance is for both legs
       let d = null;
-      for (let i = 0; i < 6 && (!d || d === to); i++) d = this.find('station', this.rnd() < 0.55);
+      if (T.tow) d = this.nearest(k => this.isYard(k))[0] || null;
+      else for (let i = 0; i < 6 && (!d || d === to); i++) d = this.find('station', this.rnd() < 0.55);
       if (!d || d === to) return null;
       Object.assign(m, {
         dest: d,
@@ -650,7 +689,8 @@ const SIM = {
         (this.isLocal(to) ? 0.1 : 0.35) +
           (S.jobs.some(m => m.type === 'escort' && m.leg === 1 && m.to === to) ? 0.2 : 0)
           ? 0.15 + 0.7 * this.rnd()
-          : 0
+          : 0,
+      icp: S.jobs.some(m => m.type === 'intercept' && m.to === to && m.got < m.need) ? 0.42 + 0.12 * this.rnd() : 0
     };
     this.leaving = { to, t: 0 };
     this.note(`Under way for ${LOCATIONS[to].name}`);
@@ -744,6 +784,19 @@ const SIM = {
         : 'Ambushed on the way: the raiders were driven off'
     );
     if (live) this.ambushT = 110;
+    this.dirty = 1;
+  },
+  // the raider ship of an interception caught: munitions and a little of the hulls spent, the mission's work done (paid on arrival);
+  // live, the fight is seen (`interceptT`, js/battle.js)
+  intercept(live) {
+    const S = this.S,
+      m = S.jobs.find(o => o.type === 'intercept' && o.to === S.dest && o.got < o.need);
+    if (!m) return;
+    S.ammo = Math.max(0, S.ammo - this.ri(6, 12));
+    S.hull = Math.max(0, S.hull - this.ri(1, 3) * this.wear());
+    m.got = m.need; // (counted in the tally when it is done: `finish`)
+    this.note('The raider ship was caught on the way and disabled');
+    if (live) this.interceptT = 120;
     this.dirty = 1;
   },
   /* the Covenant shoots when its zone is breached once too often (standing at −25 or under) */
@@ -1385,10 +1438,14 @@ const SIM = {
             m.leg = 1;
             m.got = 0;
             m.to = m.dest;
+            if (T.tow) this.drive();
             this.note(`${T.under}: on to ${LOCATIONS[m.to] ? LOCATIONS[m.to].name : 'their station'}`);
             this.dirty = 1;
           }
         } else if (m.got >= (T.drop || 0)) this.finish(m);
+        continue;
+      } else if (m.type === 'intercept') {
+        if (m.got >= m.need) this.finish(m); // caught on the way: done on arrival
         continue;
       } else if (m.dl && !m.met) continue;
       else if (!T.ammo || S.ammo > 0) {
@@ -1405,6 +1462,7 @@ const SIM = {
       T = this.TYPES[m.type],
       p = this.pay(m);
     S.jobs = S.jobs.filter(o => o !== m);
+    if (m.type === 'tow') this.drive(); // the tow let go: the whole thrust again
     S.budget += p;
     S.done++;
     S.rating += T.kind === 'destroy' ? 3 : 1;
@@ -1487,6 +1545,23 @@ const SIM = {
       .sort((a, b) => a[1] - b[1])
       .map(a => a[0]);
   },
+  /* the hours a mission takes from here, by way of `to`, as the board counts them: the flight there, the work at the
+     place (quicker by the TIME's work factor), a second flight for one of two places. The XO weighs a mission's pay by
+     these (the user, 2026-12-17: by the time it takes, a long flight included, not by a lower pay for the far ones) */
+  effort(m, to) {
+    const T = this.TYPES[m.type],
+      left = Math.max(0, m.need - (m.got || 0));
+    let work = 8 /* a fight, a delivery: some hours */,
+      fly = this.far(to).days * 24;
+    if (T.kind === 'stay') work = m.type === 'intercept' ? 1 : left;
+    else if (T.kind === 'clear') work = left / Math.max(0.1, T.rate * this.power());
+    else if (T.kind === 'two') {
+      work = (m.leg === 1 ? 0 : T.join || 0) + (T.drop || 0);
+      if (m.dest && m.leg !== 1)
+        fly += this.far(m.dest, m.to).days * 24 * (T.tow ? 2 : 1); /* in tow: a quarter of the thrust, twice the time */
+    }
+    return fly + work / this.rate();
+  },
   act() {
     if (this.stranded()) {
       this.callTanker();
@@ -1504,10 +1579,7 @@ const SIM = {
     if (S.jobs.length < 3) {
       const best = S.offers
         .filter(m => this.can(m.to) || m.to === S.loc)
-        .map(m => [
-          m,
-          this.pay(m) / (6 + this.far(m.to).days * 0.5 + (this.TYPES[m.type].kind === 'stay' ? m.need * 0.25 : 8))
-        ])
+        .map(m => [m, this.pay(m) / (2 + this.effort(m, m.to))])
         .sort((a, b) => b[1] - a[1])[0];
       if (best && this.accept(best[0].id)) return 'accept';
     }
@@ -1517,7 +1589,7 @@ const SIM = {
         let to = m.to;
         if (T.kind === 'deliver' && S.ore < Math.min(m.need - m.got, this.HOLD) - 0.5)
           to = this.nearest(k => this.op(k) === 'mine')[0] || m.to;
-        return [to, this.pay(m) / (6 + this.far(to).days * 0.5)];
+        return [to, this.pay(m) / (2 + this.effort(m, to))];
       })
       .sort((a, b) => b[1] - a[1]);
     if (want.some(w => w[0] === S.loc)) return 'stay';
@@ -1629,12 +1701,21 @@ const SIM = {
         if (this.cine || !tr) {
           left -= Math.min(left, 200);
           NAV.ms += this.far(S.dest).days * 864e5;
+          /* (the flight of the screen's pace, played through at once: the raider ship of an interception is met on it all the same, or the mission is never done) */
+          if (tr && !tr.ret && tr.icp) {
+            tr.icp = 0;
+            this.intercept(false);
+          }
         } else {
           const rem = Math.max(0, tr.t0 + tr.T * 1000 - NAV.ms) / 1000,
             hit = () => {
               if (tr.amb && !tr.ret && (NAV.ms - tr.t0) / 1000 >= tr.amb * tr.T) {
                 tr.amb = 0;
                 this.ambush(false);
+              }
+              if (tr.icp && !tr.ret && (NAV.ms - tr.t0) / 1000 >= tr.icp * tr.T) {
+                tr.icp = 0;
+                this.intercept(false);
               }
             };
           if (rem > left) {
@@ -1723,7 +1804,8 @@ const SIM = {
             t0: NAV.trip.t0,
             T: (NAV.trip.t1 - NAV.trip.t0) / 1000,
             w: S.trip ? S.trip.w || 0 : 0,
-            amb: S.trip ? S.trip.amb || 0 : 0
+            amb: S.trip ? S.trip.amb || 0 : 0,
+            icp: S.trip ? S.trip.icp || 0 : 0
           };
         else jumpTo(g.to);
       }
@@ -1747,6 +1829,7 @@ const SIM = {
       }
     }
     if (this.ambushT > 0) this.ambushT -= dt;
+    if (this.interceptT > 0) this.interceptT -= dt;
     {
       const tr = S.trip;
       if (
@@ -1760,6 +1843,18 @@ const SIM = {
       ) {
         tr.amb = 0;
         this.ambush(true);
+      }
+      if (
+        S.dest &&
+        tr &&
+        tr.icp &&
+        !tr.ret &&
+        NAV.trip &&
+        (NAV.phase === 'burn1' || NAV.phase === 'burn2') &&
+        (NAV.ms - tr.t0) / 1000 >= tr.icp * tr.T
+      ) {
+        tr.icp = 0;
+        this.intercept(true);
       }
     }
     SAVE.tick(dt);

@@ -409,6 +409,7 @@ const BATTLE = {
     this.eye = false;
     if (!FLEET.ships.length) return null;
     if (NAV.phase === 'burn1' || NAV.phase === 'burn2') {
+      if (this.force === 'intercept' || (SIM.on && SIM.interceptT > 0)) return 'intercept'; // an interception's raider ship, caught under the burn (stage 16)
       if (this.force === 'ambush' || (SIM.on && SIM.ambushT > 0)) {
         if (this.fl) {
           this.fl.on = FLEET.T + 120 + Math.random() * 180;
@@ -541,6 +542,10 @@ const BATTLE = {
           WORK.ambush(3);
           if (typeof CAM !== 'undefined' && CAM.shot) CAM.cue({ kind: 'stars', dur: 40, wide: true });
         } else if (this.kind === 'ambush') WORK.ambushOff();
+        if (kind === 'intercept') {
+          WORK.intercept();
+          if (typeof CAM !== 'undefined' && CAM.shot) CAM.cue({ kind: 'stars', dur: 40, wide: true });
+        } else if (this.kind === 'intercept') WORK.interceptOff();
       }
       if (this.kind === 'defend' && kind !== 'defend' && this.on && SIM.on && !this.job('defend'))
         for (const c of this.foes()) this.down(c); // done: the last of them
