@@ -1092,7 +1092,8 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 ## The page's own sound (`js/music.js`, `js/radio.js`, `assets/audio/`) — stage 18
 - **A browser only** (`MUSIC.allowed`: not in Wallpaper Engine, not under the tests; `?sound=1` / `?sound=0` decides it anywhere): calm music in the
   quiet hours, the fight's own in a real fight (not a drill, not a sweep) and 18 s after it, radio chatter behind it, a voice that answers an order
-  (a course, a re-route, a mission accepted: `MUSIC.say`). The first click of the page starts it (a browser's rule). Switches and volumes in
+  (a course, a re-route, a mission accepted: `MUSIC.say`) and says a mission is done (`SIM.S.done` grown: seven real phrases — "Good work,
+  thanks", "Looks good"…, NASA's tapes, `D:\ace_step\voice_done.py`, each heard again by Whisper). The first click of the page starts it (a browser's rule). Switches and volumes in
   js/settings.js (`eftf.settings`, `sound`). **Only the fight's music feeds `AUD`** — calm music would hold a live-fire drill all day.
 - **The user's own file, or the demo beat, silences all of ours** (the user; `MUSIC.theirs`).
 - **One track after another** (the user, 2026-12-15: the music stopped at some point): every track of a mood once, shuffled, before any again
@@ -1264,7 +1265,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=139`.
+  (WE's CEF caches aggressively). Current: `v=140`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

@@ -242,7 +242,7 @@ const MUSIC = {
       typeof BATTLE !== 'undefined' && BATTLE.on && BATTLE.kind && BATTLE.kind !== 'drill' && BATTLE.kind !== 'sweep'
     );
   },
-  /* an order's answer: one of the voice's lines of that kind ('course', 'reroute', …) */
+  /* an order's answer, or a mission done: one of the voice's lines of that kind ('course', 'reroute', 'accept', 'done') */
   say(kind) {
     if (!this.live || !this.set.voice || this.theirs || document.hidden) return;
     const l = this.list('voice').filter(f => f.on === kind);
@@ -271,6 +271,10 @@ const MUSIC = {
     if (!this.allowed) return;
     if (this.state === 'idle' && this.wanted) this.ask();
     if (document.hidden) return; // silent, everything where it stopped (`shown`)
+    // a mission done: a voice says so (one done while the page was hidden is said when it is shown)
+    const done = typeof SIM !== 'undefined' && SIM.S ? SIM.S.done : null;
+    if (done != null && this.doneN != null && done > this.doneN) this.say('done');
+    this.doneN = done;
     const hush = this.theirs || !this.wanted || !this.live;
     this.wake(dt);
     if (this.fighting()) this.calmT = 0;

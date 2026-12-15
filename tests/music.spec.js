@@ -86,6 +86,12 @@ test('after a click: calm music and chatter, the fight its own, an order answere
   await wp.run(() => MUSIC.say('course'));
   await until(wp, () => MUSIC.ch.voice && MUSIC.ch.voice.el && MUSIC.ch.voice.el.currentTime > 0.1);
   expect(await wp.run(() => MUSIC.duck)).toBeLessThan(1);
+  // a mission done: a voice says so
+  await wp.run(() => SIM.S.done++);
+  await until(
+    wp,
+    () => MUSIC.ch.voice && MUSIC.ch.voice.f.on === 'done' && MUSIC.ch.voice.el && MUSIC.ch.voice.el.currentTime > 0.1
+  );
   // a fight: its music, and the guns hear it
   await wp.run(() => {
     MUSIC.fighting = () => true;

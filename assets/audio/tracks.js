@@ -142,5 +142,12 @@ const AUDIO_FILES = {
     { f: 'voice_accept_2.mp3', on: 'accept' }, // Roger, we copy.
     { f: 'voice_accept_3.mp3', on: 'accept' }, // Roger, copy.
     { f: 'voice_accept_4.mp3', on: 'accept' }, // Roger we copy.
+    { f: 'voice_done_1.mp3', on: 'done' }, // Good work, thanks.
+    { f: 'voice_done_2.mp3', on: 'done' }, // Excellent. Thank you.
+    { f: 'voice_done_3.mp3', on: 'done' }, // Looking good to us, over.
+    { f: 'voice_done_4.mp3', on: 'done' }, // You're looking good here.
+    { f: 'voice_done_5.mp3', on: 'done' }, // Roger, roger, you're looking good.
+    { f: 'voice_done_6.mp3', on: 'done' }, // It's very nice.
+    { f: 'voice_done_7.mp3', on: 'done' }, // Looks good
   ]
 };
