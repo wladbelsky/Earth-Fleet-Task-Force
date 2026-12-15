@@ -1709,6 +1709,73 @@ test('drill drone', async ({ wp }) => {
   await wp.page.screenshot({ path: 'test-results/drill-drone.png' });
 });
 
+/* a drill's hulk for the great guns (the user: the targets went too quickly for a destroyer to turn) — -g "drill hulk": the hulk under fire,
+   over the destroyer's shoulder at her, and her breaking up */
+test('drill hulk', async ({ wp }) => {
+  test.setTimeout(6 * 60 * 1000);
+  await wp.boot({ query: '?loc=earth&sim=0&tour=0&ui=0&map=1&scene=drill&shot=stars&sub=group&shotlen=600&maps=full' });
+  fs.mkdirSync('test-results', { recursive: true });
+  const frame = async (file, how) => {
+    const r = await wp.run(how => {
+      const H = BATTLE.hulk,
+        D = FLEET.ships.find(s => s.key === 'destroyer');
+      CAM.forceSub = null;
+      CAM.force = null;
+      CAM.shot = null;
+      CAM.want = null;
+      CAM.subjects0 = CAM.subjects0 || CAM.subjects;
+      if (how === 'over') {
+        CAM.subjects = CAM.subjects0; // (the destroyer among them)
+        CAM.cue({ ship: D, kind: 'foe', over: true, dur: 600 });
+      } else {
+        const p = H ? H.p.clone() : new V3();
+        CAM.subjects = () => [{ p, R: how === 'end' ? 260 : 150, w: 1 }];
+      }
+      __t.sim(1.4);
+      CHART.draw();
+      MARKS.update();
+      __t.render();
+      return { hulk: !!BATTLE.hulk, under: H && Math.round(H.under), hp: H && Math.round(H.hp), aim: D && D.err };
+    }, how);
+    console.log('drill hulk', file, JSON.stringify(r));
+    await wp.page.screenshot({ path: 'test-results/' + file });
+  };
+  await wp.run(() => {
+    CAM.boards = false; // (no on-board shot: it would not be of the hulk)
+    for (const c of WORK.craft) c.wait = 1e9;
+    WORK.nextDock = 1e9;
+    for (let i = 0; i < 20 * 120 && !(BATTLE.hulk && BATTLE.hulk.under > 60); i++) step(0.05);
+  });
+  await frame('drill-hulk.png', 'near');
+  await frame('drill-hulk-over.png', 'over');
+  const e = await wp.run(() => {
+    const H = BATTLE.hulk,
+      p = H.p.clone();
+    CAM.shot = null;
+    CAM.want = null;
+    CAM.subjects = () => [{ p, R: 170, w: 1 }];
+    CAM.boards = false;
+    CAM.force = 'stars';
+    __t.sim(1.4);
+    H.under = H.hp;
+    let i = 0;
+    for (; i < 40 && BATTLE.hulk === H; i++) step(0.05);
+    for (let k = 0; k < 2; k++) step(0.05);
+    MARKS.update();
+    __t.render();
+    const cam = LOCAL.worldToLocal(CAM.persp.getWorldPosition(new V3()));
+    return {
+      gone: BATTLE.hulk !== H,
+      wreck: BATTLE.wreck && BATTLE.wreck.length,
+      d: Math.round(cam.distanceTo(p)),
+      kind: CAM.shot.kind,
+      R: CAM.shot.sub.R
+    };
+  });
+  console.log('drill hulk end', JSON.stringify(e));
+  await wp.page.screenshot({ path: 'test-results/drill-hulk-end.png' });
+});
+
 /* plan item 17: a boat's plume bending as she turns under her drive, and one cut at the flagship's hull as she comes in — -g "plume " */
 for (const [name, want] of [
   ['plume turn', 'turn'],

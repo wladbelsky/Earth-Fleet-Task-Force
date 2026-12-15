@@ -1039,6 +1039,11 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **The drill's targets** (the user): now and then two put out at once; and **a target drone on her drive** every 18–35 s — out of the
   dark 3.5 km off, across the field at 110–150 m/s a kilometre or so from the group, tougher (18–30), a missile's body (theirs) and a
   streak behind her; gone past 4 km if she lives. Sheet `-g "drill drone"`.
+- **A hulk for the great guns** (the user: the targets went so quickly the destroyers never turned to them): `BATTLE.hulk` (`hulkOut`,
+  `hulkEnd`, `hulkGo`) — an old freighter's hull (`RAIDER_PAL`, dark) 2.5–3.5 km off, drifting 1–3 m/s and turning slowly, in orbit only.
+  Every ship's great mounts take her before the small targets; the point defense and missiles never fire at her; the railgun ships turn
+  their bows to her. `HULK_HP` 220–320: some 45–60 s under the default group; broken up — blasts along her, eight pieces of wreckage — and
+  another 15–30 s later. TARGET HULK on the markers, a larger cross on the plot, a subject for the camera. `tests/battle.spec.js`; sheet `-g "drill hulk"`.
 - **No log panel under the board** (the user: its lines — "the flight was skipped", "on station" — said nothing): `S.log` is kept for
   the game (the radio, the time away), nothing of it is shown; MISSIONS with none accepted says "None yet." and no more.
 
@@ -1218,7 +1223,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=140`.
+  (WE's CEF caches aggressively). Current: `v=141`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

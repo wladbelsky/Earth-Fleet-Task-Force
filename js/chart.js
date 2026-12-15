@@ -118,6 +118,7 @@ const CHART = {
     for (const c of foes.concat(others)) far = Math.max(far, c.pos.length());
     if (it) far = Math.max(far, it.p.length() + it.R * 0.5);
     for (const t of B.targets) far = Math.max(far, t.p.length());
+    if (B.hulk) far = Math.max(far, B.hulk.p.length());
     const ring = [500, 1000, 2000, 5000, 10000, 20000, 50000].find(r => r * 3 >= far * 1.1) || 50000,
       R = (Math.min(pw, ph) / 2) * 0.94,
       sc = R / (ring * 3),
@@ -158,15 +159,16 @@ const CHART = {
       g.textAlign = 'left';
       g.fillText('BASE', x + s + 4, y);
     }
-    for (const t of B.targets) {
-      const [x, y] = P(t.p);
+    for (const t of B.hulk ? [...B.targets, B.hulk] : B.targets) {
+      const [x, y] = P(t.p),
+        s = t.hulk ? 7 : 4; // the hulk for the great guns larger
       g.strokeStyle = '#ffb454';
-      g.lineWidth = 1.5;
+      g.lineWidth = t.hulk ? 2 : 1.5;
       g.beginPath();
-      g.moveTo(x - 4, y - 4);
-      g.lineTo(x + 4, y + 4);
-      g.moveTo(x + 4, y - 4);
-      g.lineTo(x - 4, y + 4);
+      g.moveTo(x - s, y - s);
+      g.lineTo(x + s, y + s);
+      g.moveTo(x + s, y - s);
+      g.lineTo(x - s, y + s);
       g.stroke();
     }
     for (const m of B.miss) dot(m.p, 1.6, m.side ? red : blue);

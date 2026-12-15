@@ -78,6 +78,8 @@ const CAM = {
       const t = BATTLE.targets.reduce((a, b) => (b.under > a.under ? b : a));
       out.push({ p: t.p, R: 60, w: 2, mine: true });
     } // clearing the approaches: the mine most under fire
+    if (typeof BATTLE !== 'undefined' && BATTLE.on && BATTLE.kind === 'drill' && BATTLE.hulk)
+      out.push({ p: BATTLE.hulk.p, R: BATTLE.hulk.R, w: 1.5, hulk: true }); // a drill's hulk, the shells coming in
     /* in a fight (the user, 2026-12-16: "a ship that does nothing in the frame"): what fires is the subject — a ship that fired these four seconds
        three times over, one that did not a quarter; the enemy's ships are subjects of their own */
     if (this.fight()) {

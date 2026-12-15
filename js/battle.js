@@ -35,6 +35,7 @@ const BATTLE = {
   flashes: [],
   fi: 0,
   targets: [],
+  hulk: null, // a drill's hulk for the great guns (`hulkOut`)
   clk: {},
   aimP: new V3(),
   aimT: 0,
@@ -394,6 +395,60 @@ const BATTLE = {
     sh.busyT = FLEET.T;
     this.warned = (this.warned || 0) + 1;
   },
+  /* **a hulk for the great guns** (the user: the drill's targets go so quickly that the destroyers never turn to them): an old freighter's
+     hull towed out 2.5–3.5 km off the group, dark, drifting and turning slowly. Only the cannon, the great turrets and the railguns fire at
+     her — not the point defense, not missiles — and she lasts a minute or two, so a railgun ship has time to bring her bow round. Broken up
+     at last: blasts along her, her wreckage tumbling away; another is put out a while later. In orbit only */
+  hulkOut() {
+    const R = (a, b) => a + Math.random() * (b - a),
+      S = buildShip('freighter', RAIDER_PAL), // (rusted, an old hull)
+      a = R(0, TAU),
+      d = new V3(Math.cos(a), R(-0.3, 0.3), Math.sin(a)).normalize();
+    S.U.lights.value = 0;
+    for (const l of S.lamps) l.s.visible = false;
+    LOCAL.add(S.group);
+    this.hulk = {
+      S,
+      p: d.multiplyScalar(FLEET.R + R(2500, 3500)),
+      v: new V3(R(-1, 1), R(-0.3, 0.3), R(-1, 1)).normalize().multiplyScalar(R(1, 3)),
+      q0: new THREE.Quaternion().setFromEuler(new THREE.Euler(R(0, TAU), R(0, TAU), R(-0.4, 0.4))),
+      ax: new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(),
+      w: R(0.01, 0.03),
+      t: 0,
+      R: S.R,
+      len: S.len,
+      hp: R(this.HULK_HP[0], this.HULK_HP[1]),
+      under: 0,
+      hulk: true
+    };
+    this.hulks = (this.hulks || 0) + 1;
+  },
+  HULK_HP: [220, 320], // some 45–60 s under the default group's guns and three railguns
+  hulkGo() {
+    if (this.hulk) this.hulk.S.dispose();
+    this.hulk = null;
+  },
+  /* broken up: blasts along her length, her wreckage tumbling away (the mines' wreckage mesh, made large) */
+  hulkEnd() {
+    const H = this.hulk,
+      R = (a, b) => a + Math.random() * (b - a),
+      ax = _bb.set(1, 0, 0).applyQuaternion(H.S.group.quaternion).clone();
+    for (let k = -2; k <= 2; k++)
+      this.boom(H.p.clone().addScaledVector(ax, k * H.len * 0.2), R(60, 110) * (k ? 1 : 1.6), this.COL.theirs, 6);
+    this.wreck = (this.wreck || []).filter(d => d.t < 60);
+    for (let k = 0; k < 8; k++)
+      this.wreck.push({
+        p: H.p.clone().addScaledVector(ax, R(-0.45, 0.45) * H.len),
+        v: new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize().multiplyScalar(R(6, 25)).add(H.v),
+        ax: new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(),
+        w: R(0.2, 0.9),
+        s: R(3, 7),
+        t: 0
+      });
+    this.kills++;
+    this.hulkGo();
+    this.clk.hulk = R(15, 30);
+  },
   flightDraw() {
     return Math.random() < 0.5 ? 'ambush' : 'drill';
   },
@@ -501,6 +556,7 @@ const BATTLE = {
     this.on = false;
     this.kind = null;
     this.targets = [];
+    this.hulkGo();
     this.clk = {};
     for (const sh of FLEET.ships) {
       if (sh.vls) for (const c of sh.vls.pick) sh.S.cells[c].want = 0;
@@ -521,6 +577,7 @@ const BATTLE = {
       this.over = 0;
       this.wreck = null;
       this.shards = null;
+      this.hulkGo();
     } // the group was put elsewhere: nothing flies on
     for (const sh of FLEET.ships) {
       const d = (sh.dmg = this.dmg(sh));
@@ -641,6 +698,19 @@ const BATTLE = {
           if (Math.sin(T * 9 + t.hp * 7) > 0.6) this.flash(t.p, t.run ? 7 : 9, [3, 0.4, 0.3], 0.08);
         }
         this.targets = this.targets.filter(t => !t.run || t.p.length() < FLEET.R + 4200); // (a drone that lived through it: gone into the dark)
+        if (NAV.phase !== 'orbit')
+          this.hulkGo(); // (the group under way: she is left behind)
+        else if (!this.hulk && this.due('hulk', 8, 20)) this.hulkOut();
+        const H = this.hulk;
+        if (H) {
+          H.t += dt;
+          H.p.addScaledVector(H.v, dt);
+          const g = H.S.group;
+          g.quaternion.setFromAxisAngle(H.ax, H.w * H.t).multiply(H.q0);
+          g.position.set(-H.S.cx, 0, 0).applyQuaternion(g.quaternion).add(H.p);
+          H.S.tick(dt, { drive: 0, alert: false, T });
+          if (H.under >= H.hp) this.hulkEnd();
+        }
       }
       /* clearing the approaches (stage 16): as many out as are left (a dozen at most); one is gone each time the game counts one, the most shot at first */
       if (kind === 'sweep') {
@@ -707,7 +777,7 @@ const BATTLE = {
         if (!base || Math.random() < 0) big = null;
         const fo = foes.find(c => c.pos.distanceTo(sh.slot) < 7000);
         if (!big && fo) big = fo;
-        if (!big && kind === 'drill') big = this.targets[sh.i % Math.max(1, this.targets.length)] || null;
+        if (!big && kind === 'drill') big = this.hulk || this.targets[sh.i % Math.max(1, this.targets.length)] || null;
         sh.tL = big;
         sh.aimL = big ? big.pos || big.p : null;
         const rail = sh.key === 'frigate' || sh.key === 'destroyer';
@@ -745,6 +815,7 @@ const BATTLE = {
             if (tg.under != null) tg.under += 0.07 / 3;
             else if (tg.prowler) tg.hurt = (tg.hurt || 0) + 0.07 / 3;
           } else if (role === 'missiles') {
+            if (tg.hulk) continue; // (the hulk is the guns')
             t.cool = (t.cool == null ? R(0, 12) : t.cool) - dt;
             if (music ? !bt.mid || (this.midN + t.i + sh.i * 3) % 8 : t.cool > 0) continue;
             t.cool = R(10, 22);
@@ -767,7 +838,11 @@ const BATTLE = {
             this.flash(_ba, (L ? 30 : 13) * glow, this.COL.shell, 0.12);
             const hitP = tp
                 .clone()
-                .add(_bd.set(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(base ? base.R * 0.05 : 12)),
+                .add(
+                  _bd
+                    .set(R(-1, 1), R(-1, 1), R(-1, 1))
+                    .multiplyScalar(base ? base.R * 0.05 : tg.hulk ? tg.R * 0.18 : 12)
+                ),
               col = this.COL.theirs,
               sz = L ? R(60, 110) : R(24, 44);
             this.shot(
@@ -778,7 +853,11 @@ const BATTLE = {
               L ? 30 : 18,
               L ? 1.3 : 0.8,
               this.COL.shell,
-              tg === big && base ? () => this.flash(hitP, sz, col, 0.45) : null
+              tg === big && base
+                ? () => this.flash(hitP, sz, col, 0.45)
+                : tg.hulk
+                  ? () => this.flash(hitP, sz * 0.45, col, 0.35)
+                  : null
             );
             if (tg.under != null) tg.under += 0.5;
             else if (tg.prowler) tg.hurt = (tg.hurt || 0) + 0.6;
@@ -1250,6 +1329,7 @@ const MARKS = {
         base: true
       });
     if (B.kind === 'drill') for (const t of B.targets) out.push({ p: t.p, R: 6, name: 'TARGET', foe: false });
+    if (B.kind === 'drill' && B.hulk) out.push({ p: B.hulk.p, R: B.hulk.R * 0.3, name: 'TARGET HULK', foe: false });
     return out;
   },
   update() {

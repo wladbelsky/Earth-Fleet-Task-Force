@@ -661,6 +661,66 @@ test('music on a flight: a drill or raiders shadowing the burn, even odds, drawn
   expect(r.next).toBeGreaterThan(100);
 });
 
+/* the user: the drill's targets went so quickly that the destroyers never turned to them — a hulk for the great guns */
+test('a drill puts out a hulk for the great guns: far off and slow, only the guns and the railguns fire at her, a railgun ship turns to her; she lasts a minute and is broken up; let go with the drill', async ({
+  wp
+}) => {
+  test.setTimeout(6 * 60 * 1000);
+  await wp.boot({ query: '?loc=earth&scene=drill' });
+  const r = await wp.run(() => {
+    for (const c of WORK.craft) c.wait = 1e9;
+    WORK.nextDock = 1e9;
+    const out = { life: [], dist: [], pd: 0, rail: 0, bore: 0, miss: 0, wreck: 0 };
+    let H = null,
+      t0 = 0,
+      u = 0;
+    for (let i = 0; i < 20 * 300; i++) {
+      step(0.05);
+      const t = i * 0.05;
+      if (BATTLE.hulk !== H) {
+        if (H) {
+          out.life.push(Math.round(t - t0));
+          out.wreck = Math.max(out.wreck, (BATTLE.wreck || []).length);
+        }
+        H = BATTLE.hulk;
+        t0 = t;
+        u = 0;
+        if (H) out.dist.push(Math.round(H.p.length()));
+      }
+      if (!H) continue;
+      if (H.under - u >= 19) out.rail++;
+      u = H.under;
+      for (const sh of FLEET.ships) {
+        if (sh.tS === H) out.pd++;
+        if (sh.key === 'destroyer' && sh.aim && sh.tL === H && sh.err < 0.04) out.bore++;
+      }
+      for (const m of BATTLE.miss) if (m.tgt === H) out.miss++;
+    }
+    for (let i = 0; i < 20 * 60 && !BATTLE.hulk; i++) step(0.05);
+    out.marks = MARKS.list().some(m => m.name === 'TARGET HULK');
+    __t.render(); // (a geometry is counted once it is drawn)
+    const g0 = renderer.info.memory.geometries;
+    BATTLE.force = null;
+    WORK.scene = () => false;
+    BATTLE.stop();
+    out.gone = !BATTLE.hulk;
+    out.geo = [g0, renderer.info.memory.geometries];
+    return out;
+  });
+  console.log('hulk', JSON.stringify(r));
+  expect(r.life.length, 'hulks put out and broken up').toBeGreaterThanOrEqual(2);
+  for (const l of r.life) expect(l, 'a minute or so under the guns').toBeGreaterThan(40);
+  for (const d of r.dist) expect(d, 'far off').toBeGreaterThan(2500);
+  expect(r.pd, 'no point defense at her').toBe(0);
+  expect(r.miss, 'no missiles at her').toBe(0);
+  expect(r.bore, 'the destroyer brings her bow round to her').toBeGreaterThan(20 * 10);
+  expect(r.rail, 'railgun hits').toBeGreaterThan(2);
+  expect(r.wreck, 'her wreckage').toBeGreaterThan(0);
+  expect(r.marks, 'marked').toBe(true);
+  expect(r.gone, 'let go with the drill').toBe(true);
+  expect(r.geo[1]).toBeLessThan(r.geo[0]);
+});
+
 /* the user, 2026-12-16: a salvo from the cells — the lids open, the missiles leave them — and the director's two shots: at the cells, then riding a missile */
 test('a salvo from the cells: lids open, missiles leave along the cells and turn on the target, the lids close; the director shows it and rides a missile', async ({
   wp
