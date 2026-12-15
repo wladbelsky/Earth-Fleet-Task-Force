@@ -1539,7 +1539,7 @@ const SIM = {
       'EARTH COMMAND',
       `A tanker is with you: enough reaction mass for ${LOCATIONS[sp].name} and no more.${p ? ` Rating −${p}.` : ''}`
     );
-    this.tanker = true;
+    this.tanker = S.loc; // where she was called: she comes there, never to wherever the group lies next (js/work.js)
     this.dirty = 1;
     return true;
   },

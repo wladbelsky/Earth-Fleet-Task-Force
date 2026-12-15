@@ -1188,6 +1188,7 @@ const WORK = {
       for (const l of D.S.lamps) l.s.visible = false;
     } // in distress her lights flicker
     /* the command's tanker called (js/sim.js `callTanker`): she comes in from afar, lies alongside the flagship's port side a minute and a half, and goes */
+    if (SIM.on && SIM.tanker && NAV.phase === 'orbit' && SIM.tanker !== NAV.loc) SIM.tanker = false; // (called where the group is no longer)
     if (SIM.on && SIM.tanker && NAV.phase === 'orbit') {
       SIM.tanker = false;
       this.rootLoc = NAV.loc;

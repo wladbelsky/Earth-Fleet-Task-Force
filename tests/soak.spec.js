@@ -33,6 +33,10 @@ test('a long game with the XO at the helm leaves nothing behind', async ({ wp })
       }
       return {
         names,
+        guests: WORK.guests.map(c => `${c.role}:${c.key}${c.S.group.parent === WORK.root ? '' : '(local)'}`).join(' '),
+        jobs2: S.jobs.map(m => `${m.type}@${m.to}${m.leg ? '/' + m.leg : ''}`).join(' '),
+        tanker: SIM.tanker || null,
+        towed: !!WORK.towed,
         ships: FLEET.ships.length,
         geo: M.geometries,
         tex: M.textures,
@@ -54,7 +58,9 @@ test('a long game with the XO at the helm leaves nothing behind', async ({ wp })
       S.trip = null;
       S.dest = null;
       S.next = null;
+      SIM.leaving = null; // (forming up to leave: else the group sets out from the Earth in the half minute after, and what is counted is the place it flies to)
       if (end) S.jobs = S.jobs.filter(m => m.to !== 'earth'); // (a mission held at the Earth brings its own guests — haulers to inspect, a convoy — a scene, not a leak)
+      if (end) SIM.tanker = false; // (nor a tanker called somewhere on the way)
       WORK.recall(true);
       jumpTo('earth');
       S.loc = 'earth';
@@ -104,7 +110,7 @@ test('a long game with the XO at the helm leaves nothing behind', async ({ wp })
     .join(', ');
   expect(
     b.geo - a.geo,
-    `geometries at the Earth, before and after (ships ${a.ships}->${b.ships}; more in the scenes: ${more})`
+    `geometries at the Earth, before and after (ships ${a.ships}->${b.ships}; more in the scenes: ${more}; guests [${b.guests}], jobs [${b.jobs2}], tanker ${b.tanker}, towed ${b.towed})`
   ).toBeLessThanOrEqual(4);
   expect(b.tex - a.tex, 'textures').toBeLessThanOrEqual(1);
   expect(b.objs - a.objs, `objects in the two scenes (more in the scenes: ${more})`).toBeLessThanOrEqual(20);
