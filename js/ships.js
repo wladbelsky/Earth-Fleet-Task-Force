@@ -3101,6 +3101,30 @@ const buildMonitor = pal =>
     engines: 4,
     main: { top: [[47, 0]], bottom: [[34, 0]], kind: 'siege' }
   });
+/* the Covenant's battleship (plan item 19, part three): the slab larger than the monitor, two siege guns above and three below */
+const buildCitadel = pal =>
+  buildSlab({
+    key: 'citadel',
+    name: 'Covenant citadel',
+    pal: Object.assign({}, COVENANT_PAL, pal),
+    seed: 119,
+    L: 340,
+    engines: 4,
+    flank: 'M',
+    cells: false,
+    main: {
+      top: [
+        [30, 0],
+        [56, 0]
+      ],
+      bottom: [
+        [44, 0],
+        [16, 0],
+        [-10, 0]
+      ],
+      kind: 'siege'
+    }
+  });
 const buildCruiser = pal =>
   buildSlab({ key: 'cruiser', name: 'Cruiser', pal, seed: 115, L: 320, engines: 3, flank: 'M' });
 /* the battleship (the user, 2026-12-13: a class with big turrets of longer reach and more harm): the slab at its largest, five great triple turrets on its centre line — two forward on its back, three below — and cannon along its flanks; no missile deck */
@@ -3337,6 +3361,7 @@ const SHIPS = {
   warden: { name: 'Warden', who: 'Consortium', build: buildWarden },
   cutter: { name: 'Cutter', who: 'Consortium', build: buildCutter },
   monitor: { name: 'Monitor', who: 'Covenant', build: buildMonitor },
+  citadel: { name: 'Citadel', who: 'Covenant', build: buildCitadel },
   guardship: { name: 'Guardship', who: 'Covenant', build: buildGuardship }
 };
 const _qd = new THREE.Quaternion(),

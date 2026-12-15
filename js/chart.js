@@ -250,11 +250,13 @@ const CHART = {
         drill: 'LIVE-FIRE DRILL',
         ambush: 'AMBUSH',
         watch: 'COVENANT',
+        hv: 'HALDEN-VEY',
         defend: 'DEFENSE',
         sweep: 'CLEARING',
         rogue: 'CONTRABAND',
         intercept: 'INTERCEPTION'
-      }[B.cov() ? 'watch' : B.kind] || (B.on ? 'ENGAGED' : tk ? 'TANKER' : 'INSPECTION'),
+      }[B.cov() ? (B.faction() === 'consortium' ? 'hv' : 'watch') : B.kind] ||
+        (B.on ? 'ENGAGED' : tk ? 'TANKER' : 'INSPECTION'),
       fs * 1.1,
       B.kind === 'drill' ? '#ffb454' : B.on ? red : tk ? '#6fe08a' : '#ffd24a',
       true

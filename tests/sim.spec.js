@@ -20,8 +20,10 @@ test('a new game: a budget, the XO off, offers mostly local, rock to mine found 
       fit: O.every(m => SIM.sort(m.to) === SIM.TYPES[m.type].at),
       pay: O.every(m => m.base > 0 && m.base % 5 === 0 && m.far >= 0),
       farPay: O.filter(m => !SIM.isLocal(m.to)).every(
-        m => m.far > O.filter(o => SIM.isLocal(o.to)).reduce((a, o) => Math.max(a, o.far), 0)
-      ),
+        m =>
+          m.far >
+          O.filter(o => SIM.isLocal(o.to) && SIM.TYPES[o.type].kind !== 'two').reduce((a, o) => Math.max(a, o.far), 0)
+      ), // (a two-leg mission's grant for the distance is for both legs: its second may be far)
       rocks: Object.values(S.places)
         .filter(p => p.set === 'rocks')
         .map(p => p.rich > 0),
@@ -556,7 +558,10 @@ test('shipyards only where the fleet holds the ground, supply commoner but not e
     expect(r[k].pinned, k + ': the nearest shipyard and supply station head the list').toEqual([r[k].yard, r[k].sup]);
     expect(r[k].yardFar).toBe(false);
   }
-  expect(r.neptune.sup).toBe('outpost');
+  expect(
+    r.neptune.sup === 'outpost' || /^g/.test(r.neptune.sup),
+    'the outpost at Uranus, or a depot found nearer'
+  ).toBe(true);
   expect(r.earth.yardFar).toBe(true);
 });
 

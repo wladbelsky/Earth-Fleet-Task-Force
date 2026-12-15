@@ -72,6 +72,8 @@ MODELS['captured frigate'] = '?s=rfrigate&az=40&el=26&fill=1';
 MODELS['captured destroyer'] = '?s=rdestroyer&az=-38&el=22&fill=1';
 MODELS['captured cruiser'] = '?s=rcruiser&az=34&el=28&fill=1';
 MODELS['raider flagship'] = '?s=rflag&az=34&el=28&fill=1';
+MODELS['station fort'] = '?s=fort&az=30&el=24&fill=1';
+MODELS['covenant citadel'] = '?s=citadel&az=34&el=28&fill=1';
 Object.assign(MODELS, {
   'miner side': '?s=miner&az=92&el=6&d=2.1&fill=1',
   'miner top': '?s=miner&az=90&el=74&d=2.2&fill=1',
@@ -1168,6 +1170,41 @@ const UIS = {
         }
     }
   ],
+  'ui desk standing': [
+    1920,
+    1080,
+    () => {
+      const S = SIM.S;
+      S.rating = 40;
+      S.standing = { consortium: -30, covenant: 18 };
+      S.offers = [];
+      for (const t of ['talks', 'hvwar', 'scout', 'escort'])
+        for (let i = 0; i < 300; i++) {
+          const m = SIM.offer(i % 2 === 0, null, t);
+          if (m) {
+            S.offers.push(m);
+            break;
+          }
+        }
+      UI.tab = 'missions';
+    }
+  ],
+  'ui desk standing menu': [
+    1920,
+    1080,
+    () => {
+      SIM.S.standing = { consortium: -30, covenant: 18 };
+      UI.tab = 'menu';
+    }
+  ],
+  'ui phone standing': [
+    390,
+    844,
+    () => {
+      SIM.S.standing = { consortium: -30, covenant: 18 };
+      UI.tab = 'menu';
+    }
+  ],
   'ui desk missions': [
     1920,
     1080,
@@ -2124,3 +2161,81 @@ test('economy', async ({ wp }) => {
   });
   console.log('econ', JSON.stringify(r));
 });
+
+/* plan item 19, part two: a raiders' stronghold fought — the whole of it under fire, a platform blown up, the station breaking up — -g "fort " */
+test('fort fight', async ({ wp }) => {
+  await wp.boot({ query: '?sim=1&ui=0&map=1&shot=stars&sub=scene&shotlen=600&maps=full' });
+  const shot = async (name, fn) => {
+    await wp.run(fn);
+    await wp.run(() => {
+      CHART.draw();
+      MARKS.update();
+      __t.render();
+    });
+    await wp.page.screenshot({ path: `test-results/${name}.png` });
+  };
+  fs.mkdirSync('test-results', { recursive: true });
+  await wp.run(() => {
+    const S = SIM.S;
+    S.rating = 40;
+    const k = SIM.spawn('fort', false) || SIM.spawn('fort', true);
+    LOCATIONS[k].tier = LOCATIONS[k].plats = 3;
+    jumpTo(k);
+    S.loc = k;
+    window._fk = k;
+    for (const c of WORK.craft) c.wait = 1e9;
+    WORK.nextDock = 1e9;
+    __t.sim(30);
+  });
+  await shot('fort-wide', () => {
+    CAM.cue({ kind: 'stars', wide: true });
+    CAM.shot = null;
+    __t.sim(3);
+  });
+  await shot('fort-platform', () => {
+    const L = LOCATIONS[window._fk];
+    L.hp = 100 - 40 / L.plats - 1;
+    __t.sim(0.6);
+  });
+  await shot('fort-break', () => {
+    LOCATIONS[window._fk].hp = 0;
+    __t.sim(14);
+  });
+  await shot('fort-pieces', () => {
+    __t.sim(20);
+  });
+});
+
+/* plan item 19, part three: the factions at war — the Covenant's settlement (guardships, a monitor, its citadel), the Consortium's works
+   (cutters, wardens) — -g "faction " */
+for (const [name, f, loc, tier] of [
+  ['faction covenant', 'covenant', 'hold', 4],
+  ['faction consortium', 'consortium', 'works', 3]
+])
+  test(name, async ({ wp }) => {
+    await wp.boot({ query: `?sim=1&ui=0&map=1&shot=stars&sub=scene&shotlen=600&maps=full&loc=${loc}&tier=${tier}` });
+    await wp.run(
+      ([f, loc]) => {
+        const S = SIM.S;
+        S.rating = 40;
+        S.jobs = [];
+        S.standing = { consortium: 0, covenant: 0 };
+        jumpTo(loc);
+        S.loc = loc;
+        S.standing[f] = -40;
+        for (const c of WORK.craft) c.wait = 1e9;
+        WORK.nextDock = 1e9;
+        __t.sim(40);
+        const h = WORK.guests.find(c => c.heavy && !c.dead);
+        CAM.cue(h ? { kind: 'stars', ship: h } : { kind: 'stars', wide: true });
+        CAM.shot = null;
+        __t.sim(4);
+        CHART.draw();
+        MARKS.update();
+        __t.render();
+      },
+      [f, loc]
+    );
+    fs.mkdirSync('test-results', { recursive: true });
+    await wp.page.screenshot({ path: `test-results/${name.replace(/ /g, '-')}.png` });
+  });

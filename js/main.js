@@ -181,6 +181,7 @@ function init() {
     }
     BATTLE.force = QS.get('scene');
     BATTLE.forceTier = +QS.get('tier') || 0; // (plan item 19: a scene's threat tier, without the game)
+    BATTLE.forceFaction = QS.get('faction') || null; // (and whose the enemy is)
     BATTLE.init();
     MARKS.init();
     GROW.init();

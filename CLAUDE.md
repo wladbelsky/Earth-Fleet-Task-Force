@@ -127,6 +127,7 @@ is finished.
     2. **Fortified raider bases**: a raider station from the station generator (their palette, home-made) with batteries, missile cells
        and 1–4 gun platforms; the fight in steps — the platforms (each a target of its own, blown up), the batteries, the station — and
        its guns fire at our ships for real (shells, missiles, hits on the hulls); its end as the rock's, the station breaking up.
+       **Done** (2026-12-15; see "Raider strongholds").
     3. **The factions both ways** (the user, 2026-12-15: the Consortium can be made an enemy too; standing is to be won and lost with both,
        with something for it). The order of the parts is mine (the user: "as is easier to build"): tiers first (the fight's model), the
        fortified bases second (a station that fights back — the factions' stations at war use it), the factions last.
@@ -144,6 +145,7 @@ is finished.
        - **Peace by missions only** (the user: not a payment): when at war, missions of reconciliation (escort its haulers / ships, talks
          under guard) bring the standing back.
        - **STANDING says what a level gives** and what comes next ("at +15: …", "at −25: war").
+       **Done** (2026-12-15; see "The factions both ways").
 
 ### To come out before the release (the release: when the user gives the Steam Workshop's address)
 - `?perf=` (Pit Wall's, the user, 2026-12-16: a telephone's browser has no console): `PERFUI` in js/main.js (`WARM` s after the page is up
@@ -1167,6 +1169,56 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   fight slows itself.
 - Not done: the slab hulls' patches read less than the spine's; the heavies' hits are for the eye (what they cost is the game's `hit`).
 
+## Raider strongholds (plan item 19, part two, 2026-12-15)
+- **The place** (`set: 'fort'`, "Raider stronghold, …"): found among the raiders' places once the rank allows the second tier (`find('raider')`:
+  two in five then), tier 2–4, as many gun platforms as its tier (`L.plats`); its op `strike`, a mission's sort `raider`; to destroy one pays
+  × 1.3. **Fought in steps** (`SIM.FORT`, `fort(loc)`): the platforms take the first 40 of its 100 (each a share), the batteries the next 30,
+  the station the rest; while they stand the hulls wear faster (`fortK`: + 0.2 a platform, + 0.4 the batteries). The status line says which
+  ("ENGAGING · gun platforms 2 of 3 · 74 %", "the batteries", "the station").
+- **The station** (`stationPlan('fort')`, `STATIONS.fort`): an armoured trunk in `CAPTURED_PAL`, two batteries and a missile drum, a hulk and a
+  captured frigate (or another hulk) at its berths; `buildPlatform` in the same paint off it (js/sets.js: the place's `plats`). Showroom `?s=fort`.
+- **The screen** (`BATTLE.fortNow`): the guns lay on the platform nearest the group, then the batteries (`batPt`: a battery module's middle),
+  then the station; each platform the game takes out is blown up and drifts off dark, turning (`platDown`, `fortDead`); the batteries put
+  out — blasts on them and fires a while after (`batDown`); **its own guns fire** — the platforms' and, while the batteries stand, the
+  station's (`heavyFire`; `SETS` passes each set's `aim` to its turrets, `setEnd` hands it on). Markers RAIDER STRONGHOLD and GUN PLATFORM.
+  **Its end**: the base's chain and great blast, then **it breaks up** (`breakUp`: the hull's triangles cut at the module joins nearest its
+  thirds into three meshes of the same material, flung apart and turning; the moored ships gone in the blast). Without the game (sheets):
+  a platform every 40 s, then the batteries. `tests/battle.spec.js` "a raiders stronghold …"; sheets `-g "fort fight|station fort"`.
+- Not done: the station's own jury-rigged look (its trunk is plain armour in rust); the pieces are dark (no fires on them).
+
+## The factions both ways (plan item 19, part three, 2026-12-15)
+- **Whose a place is** (`SIM.owner`): the Covenant's settlements (op `watch`); the Consortium's depots, works and **claims** (`L.hv`, "Halden-Vey
+  claim N": a plain claim of its own, one always somewhere — `fill`; a mission's sort `hvclaim`). **War** at `WAR` −25 (`atWar`; `deep` −50):
+  `hostile(loc)` is a faction at war at its own place — it fires there (munitions and hulls by tier 3 the Covenant, 2 the Consortium; `tierAt`),
+  its stations serve the group no more (`supplies(loc)`: a supply station not hostile, or a Covenant settlement from +30 — used by the XO,
+  `nearestOf`, `supplyNear`, `stranded`, the repairs and the refills). `SIM.stand(f, d)` moves a standing; the radio speaks as a line is crossed
+  (`grow`'s `S.told`: war and peace with either, the Consortium's +15, the Covenant's +15 and +30). `tag` says HALDEN-VEY · AT WAR, COVENANT ·
+  AT WAR, HALDEN-VEY CLAIM, COVENANT · RESUPPLY.
+- **The missions** (`TYPES`: `who` — its own, +3, **+10 when it is at war with the group**: peace by missions only, `peace` the ones it still
+  offers then; `against` — the command's, its `cost` when done; `war` / `deep` — offered only at war; `tier` — a fight's least and most):
+  - the Covenant's own: `talks` "Talks under guard" (hours at a settlement), `pilgrim` "Escort a Covenant ship" (two legs between settlements,
+    `destAt`, its ship in its paint);
+  - the command's against the Covenant: `watch` (now `against`, −1), `scout` "Scout the border" (−4), `cblock` "Blockade a settlement" (−6);
+    at war `breach` "Break the blockade" (guardships, ●●●–●●●●), and at −50 `cstrike` "Strike a settlement" (its gun platforms blown up one by
+    one as the game counts them, then its guardships — ●●●●);
+  - the Consortium's own peace-maker: `escort` (`peace`); against it: `claim` "Hold a disputed claim" (a fight with its guards, ●●–●●●, −4),
+    `hvboard` "Board a Halden-Vey convoy" (its haulers inspected, −3); at war `hvwar` "Drive off its security" (wardens, at its station).
+  - Offers by standing: at war a faction offers only its `peace` missions (twice as likely), the command's `war` ones come; a trusted
+    Covenant offers more of its own. Its own mission given up: −5. Contraband found on a hauler: a quarter of them the Consortium's, one in
+    ten the Covenant's — −3 (not on the command's own boarding). Mining a Halden-Vey claim: −0.5 an hour. **The Covenant's zone costs only
+    under +15, or while the command's business there is against it.** Standing above war is forgotten slowly elsewhere; at war it is not.
+    The XO takes no mission against a faction that would bring it under −15.
+- **The screen** (`BATTLE.faction()`: a faction at war at its place, else the one a fighting mission here is against, else the raiders;
+  `?faction=`): the fight's ships are that faction's (`WORK.FOE`: skiffs, guardships, cutters; `HEAVY_F`: ●●● a monitor / wardens, ●●●● the
+  monitor and **the Covenant's citadel** — `SHIPS.citadel`, the slab at 340 m, two siege guns above and three below); a faction's station
+  fought fires its own guns and its platforms' (as a stronghold's); the clear-kind fights (`BATTLE.CLEARS`) go as a station's defense; a
+  claim held is a `raid`. **A trusted Covenant's guardship fights beside the group** (+15, in any real fight not against it), as the
+  Consortium's cutter does at a rich claim. The plot's head HALDEN-VEY or COVENANT, the markers the faction's names. The STANDING card (the user, 2026-12-16: a list, not a
+  sentence): each faction's name, number and AT WAR / TRUSTED, then a list — what it gives now (+, green), what it costs now (−, red), what
+  comes next and where war is (›, dim) (`UI.standLine`, `ul.stand-l`); a mission's card its effect ("Covenant +3",
+  "Halden-Vey −4", `UI.standOf`). `tests/battle.spec.js` "the factions …"; sheets `-g "faction |covenant citadel|ui desk standing"`.
+- Not done: a Covenant settlement is never destroyed (its defenses are); contraband's hauler on the screen is not in its owner's paint.
+
 ## The route map (`js/chart.js`) — stage 3
 - A 2-D canvas in a corner (`#chart`; the property `routemap`, `?map=0`), drawn four times a second: looking down on
   the ecliptic, the orbits, the bodies on the game's date, **the trajectory as it will be flown** (each point on the
@@ -1299,7 +1351,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=150`.
+  (WE's CEF caches aggressively). Current: `v=153`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

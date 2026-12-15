@@ -57,6 +57,7 @@ const SIM = {
     outpost: 'supply',
     den: 'strike',
     lair: 'strike',
+    fort: 'strike',
     hold: 'watch',
     vigil: 'watch',
     watch: 'watch'
@@ -72,11 +73,25 @@ const SIM = {
     return !!L && this.YARDS.includes(L.set);
   },
   tag(loc) {
-    return this.isYard(loc) ? 'SHIPYARD' : LOCATIONS[loc].raid ? 'MINING · RAIDERS' : this.OPNAME[this.op(loc)];
+    return this.isYard(loc)
+      ? 'SHIPYARD'
+      : this.hostile(loc)
+        ? this.owner(loc) === 'covenant'
+          ? 'COVENANT · AT WAR'
+          : 'HALDEN-VEY · AT WAR'
+        : LOCATIONS[loc].raid
+          ? 'MINING · RAIDERS'
+          : LOCATIONS[loc].hv
+            ? 'HALDEN-VEY CLAIM'
+            : this.supplies(loc) && this.op(loc) === 'watch'
+              ? 'COVENANT · RESUPPLY'
+              : this.OPNAME[this.op(loc)];
   },
   nearestOf(what) {
     return (
-      this.nearest(k => (what === 'yard' ? this.isYard(k) : this.op(k) === 'supply' && !this.isYard(k)))[0] || null
+      this.nearest(k =>
+        what === 'yard' ? this.isYard(k) && this.supplies(k) : this.supplies(k) && !this.isYard(k)
+      )[0] || null
     );
   },
   /* what a mission may ask. kind: destroy (the base there) · deliver (tons of ore to the station there) · stay (hours on station there). at: the sort of place */
@@ -152,7 +167,7 @@ const SIM = {
       hours: [5, 12],
       per: 26,
       w: 0.8,
-      who: 'covenant',
+      against: 'covenant',
       text: "Stand off the Covenant's zone and be seen."
     },
     /* a rich claim (the user, 2026-12-14: "guarding the mining ships from raiders — the same as a mining place, but with enemies and a higher yield:
@@ -245,6 +260,7 @@ const SIM = {
       join: 0.5,
       w: 1.0,
       who: 'consortium',
+      peace: true,
       under: 'The haulers have formed up',
       text: 'Haulers bound elsewhere, and raiders on the lanes. Meet them and fly them there.'
     },
@@ -293,6 +309,128 @@ const SIM = {
       w: 0.7,
       text: 'A raider ship running between two places. Catch her on the way and stop her.'
     },
+    /* **the factions both ways** (plan item 19, part three; the user, 2026-12-15). `who`: a faction's own mission — done, its standing +3
+       (+10 when it is at war with the group: `peace`, the only ones it offers then). `against`: the command's mission against a faction —
+       paid well, its standing `cost` when done (and the hours in the Covenant's zone count as ever). `war`: offered only while that faction
+       is at war with the group (−25; `deep`: −50). `tier`: a fight's least and most tier */
+    talks: {
+      kind: 'stay',
+      name: 'Talks under guard',
+      at: 'covenant',
+      hours: [3, 6],
+      per: 30,
+      w: 0.6,
+      who: 'covenant',
+      peace: true,
+      text: 'Envoys meet aboard the settlement. Stand guard while they talk.'
+    },
+    pilgrim: {
+      kind: 'two',
+      name: 'Escort a Covenant ship',
+      at: 'covenant',
+      destAt: 'covenant',
+      destNear: true,
+      base: [150, 230],
+      join: 0.5,
+      w: 0.5,
+      who: 'covenant',
+      peace: true,
+      under: 'The Covenant ship is with us',
+      text: 'One of the Covenant’s ships, bound for another settlement. See her there.'
+    },
+    scout: {
+      kind: 'stay',
+      name: 'Scout the border',
+      at: 'covenant',
+      hours: [2, 5],
+      per: 36,
+      w: 0.5,
+      against: 'covenant',
+      cost: 4,
+      text: 'Close in on the settlement and chart its defenses. It will not be welcome.'
+    },
+    cblock: {
+      kind: 'stay',
+      name: 'Blockade a settlement',
+      at: 'covenant',
+      hours: [6, 10],
+      per: 34,
+      w: 0.4,
+      against: 'covenant',
+      cost: 6,
+      text: 'Nothing in or out of the settlement while the group stands here.'
+    },
+    breach: {
+      kind: 'clear',
+      name: 'Break the blockade',
+      at: 'covenant',
+      count: [2, 4],
+      per: 120,
+      rate: 0.8,
+      ammo: 5,
+      wear: 0.8,
+      unit: 'guardships',
+      w: 1.2,
+      war: 'covenant',
+      tier: [3, 4],
+      text: 'The Covenant has closed the lanes. Drive its guardships off.'
+    },
+    cstrike: {
+      kind: 'clear',
+      name: 'Strike a settlement',
+      at: 'covenant',
+      count: [2, 4],
+      per: 180,
+      rate: 0.5,
+      ammo: 6,
+      wear: 1,
+      unit: 'defenses',
+      w: 1,
+      war: 'covenant',
+      deep: true,
+      tier: [4, 4],
+      text: 'Its gun platforms and guardships, one by one, until it stops firing.'
+    },
+    claim: {
+      kind: 'stay',
+      name: 'Hold a disputed claim',
+      at: 'hvclaim',
+      hours: [4, 8],
+      per: 40,
+      ammo: 2,
+      w: 0.6,
+      against: 'consortium',
+      cost: 4,
+      tier: [2, 3],
+      text: 'The command wants this rock. The Consortium’s guards will not give it up.'
+    },
+    hvboard: {
+      kind: 'stay',
+      name: 'Board a Halden-Vey convoy',
+      at: 'orbit',
+      hours: [2, 4],
+      per: 36,
+      contra: 0.5,
+      w: 0.5,
+      against: 'consortium',
+      cost: 3,
+      text: 'The command suspects the Consortium’s cargo. Stop its haulers and look.'
+    },
+    hvwar: {
+      kind: 'clear',
+      name: 'Drive off its security',
+      at: 'hvstation',
+      count: [3, 5],
+      per: 90,
+      rate: 1.2,
+      ammo: 4,
+      wear: 0.6,
+      unit: 'wardens',
+      w: 1.2,
+      war: 'consortium',
+      tier: [2, 3],
+      text: 'The Consortium’s security fleet holds its station against us. Drive it off.'
+    },
     // turn an asteroid aside: a rock on its way to a station; drones fit it with thrusters, the mining ship cuts; it leaves its course
     deflect: {
       kind: 'stay',
@@ -318,8 +456,52 @@ const SIM = {
     { E: 14, pay: 2.5, rating: 20, name: 'Heavy' },
     { E: 24, pay: 3.8, rating: 35, name: 'Extreme' }
   ],
-  FIGHT: { destroy: 1, blockade: 1, guard: 1, defend: 1, intercept: 1 },
+  FIGHT: { destroy: 1, blockade: 1, guard: 1, defend: 1, intercept: 1, breach: 1, cstrike: 1, claim: 1, hvwar: 1 },
   BREAK: 15,
+  /* **whose a place is** (plan item 19, part three): the Covenant's settlements; the Consortium's depots, works and claims (`L.hv`) */
+  owner(loc) {
+    const L = LOCATIONS[loc];
+    if (!L) return null;
+    if (this.op(loc) === 'watch') return 'covenant';
+    if (L.hv || L.set === 'depot' || L.set === 'works') return 'consortium';
+    return null;
+  },
+  WAR: -25,
+  atWar(f, deep) {
+    return !!this.S && this.S.standing[f] <= (deep ? 2 * this.WAR : this.WAR);
+  },
+  /* where the group may resupply: a supply station not at war with it, and a Covenant settlement where it is trusted (+30) */
+  supplies(loc) {
+    const o = this.op(loc);
+    if (o === 'supply') return !this.hostile(loc);
+    return o === 'watch' && !!this.S && this.S.standing.covenant >= 30;
+  },
+  /* standing moved (the radio speaks of it as it crosses a line: `grow`) */
+  stand(f, d) {
+    const S = this.S;
+    S.standing[f] = clamp(S.standing[f] + d, -100, 100);
+    this.dirty = 1;
+  },
+  /* **a stronghold is fought in steps** (plan item 19, part two): its platforms take the first `FORT.plats` of its 100, its batteries the next
+     `FORT.bat`, the station the rest. While they stand they add to what the group suffers (`hit` × `fortK`); the screen follows (js/battle.js) */
+  FORT: { plats: 40, bat: 30 },
+  fort(loc) {
+    const L = LOCATIONS[loc];
+    if (!L || L.set !== 'fort') return null;
+    const n = L.plats || 0,
+      hp = L.hp == null ? 100 : L.hp,
+      cut = 100 - this.FORT.plats;
+    return {
+      n,
+      plats: n ? clamp(Math.ceil(((hp - cut) * n) / this.FORT.plats - 1e-9), 0, n) : 0,
+      bat: hp > cut - this.FORT.bat,
+      hp
+    };
+  },
+  fortK(loc) {
+    const f = this.fort(loc);
+    return f ? 1 + 0.2 * f.plats + (f.bat ? 0.4 : 0) : 1;
+  },
   maxTier() {
     let t = 1;
     for (let i = 2; i < this.THREATS.length; i++) if (this.S.rating >= this.THREATS[i].rating) t = i;
@@ -345,6 +527,7 @@ const SIM = {
       L = LOCATIONS[loc];
     if (!S || !L) return 0;
     let t = (L.hp > 0 || L.raid) && this.op(loc) !== 'watch' ? L.tier || 1 : 0;
+    if (this.hostile(loc)) t = Math.max(t, this.owner(loc) === 'covenant' ? 3 : 2); // a faction at war at its own place
     for (const m of S.jobs) if (m.to === loc && this.FIGHT[m.type]) t = Math.max(t, this.tierOf(m));
     return t;
   },
@@ -486,7 +669,9 @@ const SIM = {
           : o === 'mine'
             ? LOCATIONS[loc].raid
               ? 'contested'
-              : 'rocks'
+              : LOCATIONS[loc].hv
+                ? 'hvclaim'
+                : 'rocks'
             : 'orbit';
   }, // the sort of place a mission asks for
   alive(loc) {
@@ -494,10 +679,10 @@ const SIM = {
     return !!L && !(L.hp <= 0) && !(L.rich <= 0);
   },
   /* ---- places found: a new one of a set ('orbit': a bare orbit), near (under LOCAL_DAYS from here) or far. Returns its key, or null where none can be ---- */
-  spawn(set, local, raid) {
+  spawn(set, local, raid, hv) {
     const S = this.S,
       here = LOCATIONS[S.loc],
-      rocky = ['rocks', 'den', 'lair'].includes(set),
+      rocky = ['rocks', 'den', 'lair', 'fort'].includes(set),
       root = here && here.body ? BODIES[here.body].parent || here.body : null,
       fam = b => (BODIES[b].parent || b) === root;
     const hosts = BODY_KEYS.filter(
@@ -515,11 +700,13 @@ const SIM = {
             ? 'Covenant vigil'
             : set === 'den'
               ? 'Raider den'
-              : set === 'lair'
-                ? 'Raider lair'
-                : set === 'rocks'
-                  ? (raid ? 'Rich claim ' : 'Claim ') + this.ri(101, 899)
-                  : null;
+              : set === 'fort'
+                ? 'Raider stronghold'
+                : set === 'lair'
+                  ? 'Raider lair'
+                  : set === 'rocks'
+                    ? (raid ? 'Rich claim ' : hv ? 'Halden-Vey claim ' : 'Claim ') + this.ri(101, 899)
+                    : null;
     let L;
     if (local && here && !here.body && !here.fix && set !== 'depot')
       L = here.lead
@@ -559,10 +746,15 @@ const SIM = {
       seed: this.ri(1, 9)
     });
     if (set !== 'orbit') L.set = set;
-    if (set === 'den' || set === 'lair') L.hp = 100;
+    if (set === 'den' || set === 'lair' || set === 'fort') L.hp = 100;
     if (set === 'den' || set === 'lair' || (set === 'rocks' && raid)) L.tier = this.pickTier() || 1;
+    if (set === 'fort') {
+      L.tier = this.pickTier(2) || 2;
+      L.plats = L.tier; // its gun platforms: as many as its tier (js/sets.js)
+    }
     if (set === 'rocks') L.rich = raid ? this.ri(700, 1600) : this.ri(300, 900);
     if (set === 'rocks' && raid) L.raid = true;
+    if (set === 'rocks' && hv) L.hv = true; // the Consortium's: mining there is held against the group
     S.places[id] = L;
     LOCATIONS[id] = L;
     return id;
@@ -583,12 +775,23 @@ const SIM = {
       const old = known.filter(k => LOCATIONS[k].gen);
       return old.length && this.rnd() < 0.5
         ? this.pk(old)
-        : this.spawn(this.rnd() < 0.6 ? 'den' : 'lair', local) || (old.length ? this.pk(old) : null);
+        : this.spawn(this.maxTier() >= 2 && this.rnd() < 0.4 ? 'fort' : this.rnd() < 0.6 ? 'den' : 'lair', local) ||
+            (old.length ? this.pk(old) : null); // a stronghold once the rank allows its tier (plan item 19, part two)
     }
     if (at === 'rocks')
       return known.length && this.rnd() < 0.5
         ? this.pk(known)
         : this.spawn('rocks', local) || (known.length ? this.pk(known) : null);
+    if (at === 'hvclaim')
+      return known.length && this.rnd() < 0.5
+        ? this.pk(known)
+        : this.spawn('rocks', local, false, true) || (known.length ? this.pk(known) : null);
+    if (at === 'hvstation') {
+      const hs = Object.keys(LOCATIONS).filter(
+        k => this.alive(k) && this.owner(k) === 'consortium' && !LOCATIONS[k].hv && this.isLocal(k) === local
+      );
+      return hs.length ? this.pk(hs) : null;
+    }
     if (at === 'contested')
       return known.length && this.rnd() < 0.5
         ? this.pk(known)
@@ -606,13 +809,21 @@ const SIM = {
     /* standing shows in what is offered: the Consortium asks more of a group it trusts (and grants more), the Covenant asks nothing of one it shoots at */
     const S = this.S,
       keys = Object.keys(this.TYPES),
-      wt = k =>
-        this.TYPES[k].w *
-        (this.TYPES[k].who === 'consortium'
-          ? clamp(1 + S.standing.consortium / 40, 0.3, 2.2)
-          : this.TYPES[k].who === 'covenant' && S.standing.covenant <= -25
-            ? 0
-            : 1);
+      wt = k => {
+        const T = this.TYPES[k];
+        if (T.war) return this.atWar(T.war, T.deep) ? T.w : 0;
+        if (T.who && this.atWar(T.who)) return T.peace ? T.w * 2 : 0; // at war: only the missions that make peace
+        return (
+          T.w *
+          (T.who === 'consortium'
+            ? clamp(1 + S.standing.consortium / 40, 0.3, 2.2)
+            : T.who === 'covenant'
+              ? clamp(1 + S.standing.covenant / 40, 0.5, 2)
+              : T.against && this.atWar(T.against)
+                ? 0
+                : 1)
+        );
+      };
     let w = this.rnd() * keys.reduce((a, k) => a + wt(k), 0);
     type = type || keys.find(k => (w -= wt(k)) < 0) || 'patrol';
     const T = this.TYPES[type];
@@ -629,14 +840,20 @@ const SIM = {
             : 100;
     let tier = 0;
     if (this.FIGHT[type]) {
-      tier = T.at === 'raider' || T.at === 'contested' ? LOCATIONS[to].tier || 1 : this.pickTier();
+      tier =
+        T.at === 'raider' || T.at === 'contested'
+          ? LOCATIONS[to].tier || 1
+          : T.tier
+            ? Math.min(this.pickTier(T.tier[0]), T.tier[1])
+            : this.pickTier();
       if (!tier || tier > this.maxTier()) return null;
     } // (a base or a claim beyond the rank: not offered)
     const base =
         Math.round(
           ((T.base ? this.ri(T.base[0], T.base[1]) : need * T.per) *
             (T.who === 'consortium' ? 1 + clamp(S.standing.consortium, 0, 60) / 200 : 1) *
-            (tier ? this.THREATS[tier].pay : 1)) /
+            (tier ? this.THREATS[tier].pay : 1) *
+            (LOCATIONS[to].set === 'fort' && T.kind === 'destroy' ? 1.3 : 1)) /
             5
         ) * 5,
       far = this.farPay(f.au);
@@ -656,7 +873,9 @@ const SIM = {
       // on to another station, near or far; the grant for the distance is for both legs
       let d = null;
       if (T.tow) d = this.nearest(k => this.isYard(k))[0] || null;
-      else for (let i = 0; i < 6 && (!d || d === to); i++) d = this.find('station', this.rnd() < 0.55);
+      else
+        for (let i = 0; i < 6 && (!d || d === to); i++)
+          d = this.find(T.destAt || 'station', T.destNear ? this.isLocal(to) : this.rnd() < 0.55); // (a Covenant ship: to a settlement near the first)
       if (!d || d === to) return null;
       Object.assign(m, {
         dest: d,
@@ -692,10 +911,13 @@ const SIM = {
     now = now == null ? Date.now() : now;
     S.offers = S.offers.filter(m => m.until > now && this.alive(m.to));
     const rocks = () =>
-      Object.keys(S.places).filter(k => S.places[k].set === 'rocks' && S.places[k].rich > 0 && !S.places[k].raid);
+      Object.keys(S.places).filter(
+        k => S.places[k].set === 'rocks' && S.places[k].rich > 0 && !S.places[k].raid && !S.places[k].hv
+      );
     if (!Object.values(S.places).some(p => p.raid && p.rich > 0))
       this.spawn('rocks', this.rnd() < 0.5, true) || this.spawn('rocks', false, true); // a rich claim is always to be had somewhere, mission or none
     if (!rocks().some(k => this.isLocal(k))) this.spawn('rocks', true);
+    if (!Object.values(S.places).some(p => p.hv && p.rich > 0)) this.spawn('rocks', this.rnd() < 0.5, false, true); // a Consortium claim somewhere
     for (let i = 0; i < 2 && rocks().filter(k => !this.isLocal(k)).length < 2; i++) this.spawn('rocks', false);
     if (!Object.values(S.places).some(p => p.set === 'depot'))
       this.spawn('depot', this.rnd() < 0.4) || this.spawn('depot', false); // a depot found at some moon: it is there a while, then another elsewhere
@@ -750,6 +972,7 @@ const SIM = {
     const T = this.TYPES[m.type],
       p = Math.min(S.rating, T.kind === 'destroy' ? 2 : 1);
     S.rating -= p;
+    if (T.who) this.stand(T.who, -5); // a faction's own mission given up is held against the group
     this.note(
       `Given up: ${T.name}, ${LOCATIONS[m.to] ? LOCATIONS[m.to].name : 'its place'}${p ? ` (rating −${p})` : ''}`
     );
@@ -891,7 +1114,8 @@ const SIM = {
   },
   /* the Covenant shoots when its zone is breached once too often (standing at −25 or under) */
   hostile(loc) {
-    return !!LOCATIONS[loc] && this.op(loc) === 'watch' && this.S.standing.covenant <= -25;
+    const o = this.owner(loc);
+    return !!o && !!this.S && this.S.standing[o] <= this.WAR;
   },
   /* ===== stage 7: the group grows =====
      `S.ships`: who is in the group — class, crew aboard (numbers only), experience 0–100, what each of her three groups of mounts is for (`fit`: guns, missiles, pd; null — as built), her improvements (`up`). `S.fp0`: the firepower the game began with:
@@ -1212,14 +1436,17 @@ const SIM = {
     if (this.count('tender') && op !== 'supply' && S.hull < 100)
       S.hull = Math.min(100, S.hull + (1 + this.sum('gear', 'tender') / 3) * h);
     const T = S.told || (S.told = {}),
-      cov = S.standing.covenant <= -25,
-      con = S.standing.consortium >= 15;
+      cov = S.standing.covenant <= this.WAR,
+      con = S.standing.consortium >= 15,
+      hvw = S.standing.consortium <= this.WAR,
+      ctr = S.standing.covenant >= 15,
+      csup = S.standing.covenant >= 30;
     if (cov !== !!T.cov) {
       T.cov = cov;
       this.radio(
         'THE COVENANT',
         cov
-          ? 'You were warned. Our zones are closed to you, and we will keep them so.'
+          ? 'You were warned. Our zones are closed to you, and our guns will answer yours.'
           : 'The Watch has let it rest. Keep your distance and we keep ours.'
       );
     }
@@ -1227,6 +1454,24 @@ const SIM = {
       T.con = con;
       if (con)
         this.radio('HALDEN-VEY', 'You have been good for business. Our cutters will stand by you at the claims.');
+    }
+    if (hvw !== !!T.hvw) {
+      T.hvw = hvw;
+      this.radio(
+        'HALDEN-VEY',
+        hvw
+          ? 'Our stations are closed to you, and our security has its orders.'
+          : 'Business is business. Our stations will serve you again.'
+      );
+    }
+    if (ctr !== !!T.ctr) {
+      T.ctr = ctr;
+      if (ctr)
+        this.radio('THE COVENANT', 'You may pass where we keep watch. A guardship will stand by you when it can.');
+    }
+    if (csup !== !!T.csup) {
+      T.csup = csup;
+      if (csup) this.radio('THE COVENANT', 'Our settlements will fill your tanks, if you ask it of them.');
     }
   },
   /* ===== stage 8: looks =====
@@ -1494,7 +1739,8 @@ const SIM = {
       if (L.rich <= 0) this.note(`${L.name} is worked out`);
     }
     /* **the hulls** (stage 6): a fight wears them — a strike on a base, the raiders at a rich claim; under 25 % the group strikes at half strength. Mended wherever it resupplies (a shipyard three times as fast), paid from the budget */
-    if (op === 'supply' && S.hull < 100) {
+    const sup = this.supplies(S.loc);
+    if (sup && S.hull < 100) {
       const add = Math.min((this.isYard(S.loc) ? 18 : 6) * h, 100 - S.hull, S.budget / 1.5);
       if (add > 0) {
         S.hull += add;
@@ -1502,16 +1748,24 @@ const SIM = {
       }
     }
     /* standing: every hour inside the Covenant's zone is held against the group; elsewhere it is slowly forgotten. Once hostile, lying there is a fight */
-    if (op === 'watch') {
-      S.standing.covenant = Math.max(-100, S.standing.covenant - 0.8 * h);
-      if (this.hostile(S.loc) && S.ammo > 0) {
-        S.ammo = Math.max(0, S.ammo - 3 * h);
-        S.hull = Math.max(0, S.hull - 0.8 * this.wear() * h);
-      }
-    } else if (S.standing.covenant < 0) S.standing.covenant = Math.min(0, S.standing.covenant + 0.3 * h);
+    /* (plan item 19, part three) the zone is held against the group unless it is trusted (+15) and on no business of the command's against
+       the Covenant; a Consortium claim mined is held against it; a faction at war fires at its own places; standing above war is forgotten
+       slowly elsewhere — at war, only missions make peace */
+    const spy = S.jobs.some(m => m.to === S.loc && this.TYPES[m.type].against === 'covenant');
+    if (op === 'watch' && (S.standing.covenant < 15 || spy)) this.stand('covenant', -0.8 * h);
+    else if (op !== 'watch' && S.standing.covenant < 0 && S.standing.covenant > this.WAR)
+      S.standing.covenant = Math.min(0, S.standing.covenant + 0.3 * h);
+    if (S.standing.consortium < 0 && S.standing.consortium > this.WAR && this.owner(S.loc) !== 'consortium')
+      S.standing.consortium = Math.min(0, S.standing.consortium + 0.2 * h);
+    if (L.hv && op === 'mine') this.stand('consortium', -0.5 * h);
+    if (this.hostile(S.loc) && S.ammo > 0 && fight) {
+      const tw = this.owner(S.loc) === 'covenant' ? 3 : 2;
+      S.ammo = Math.max(0, S.ammo - 3 * this.ammoK(tw) * h);
+      S.hull = Math.max(0, S.hull - 0.8 * this.wear() * this.hit(tw) * h);
+    }
     if (op === 'mine' && L.raid && S.ammo > 0 && fight)
       S.hull = Math.max(0, S.hull - 0.25 * this.wear() * this.hit(tl) * h);
-    if (op === 'supply')
+    if (sup)
       for (const [k, cost] of [
         ['fuel', 1.6],
         ['ammo', 1.2],
@@ -1526,7 +1780,7 @@ const SIM = {
     else if (op === 'strike' && L.hp > 0 && S.ammo > 0 && fight) {
       const a = 5 * this.ammoK(tl) * (1 + 0.3 * this.share('missiles')),
         k = Math.min(h, S.ammo / a);
-      S.hull = Math.max(0, S.hull - 0.8 * this.wear() * this.hit(tl) * k);
+      S.hull = Math.max(0, S.hull - 0.8 * this.wear() * this.hit(tl) * this.fortK(S.loc) * k);
       L.hp -= 12 * k * this.gain(tl);
       S.ammo = Math.max(0, S.ammo - a * k);
       S.spares = Math.max(0, S.spares - 1.2 * k);
@@ -1590,15 +1844,21 @@ const SIM = {
     S.rating += (T.kind === 'destroy' ? 3 : 1) + Math.max(0, this.tierOf(m) - 1); // a heavier fight counts for more
     S.tally[m.type] = (S.tally[m.type] || 0) + 1;
     this.cite();
-    if (T.who) S.standing[T.who] = clamp(S.standing[T.who] + (T.who === 'covenant' ? -1 : 3), -100, 100);
+    if (T.who) this.stand(T.who, this.atWar(T.who) && T.peace ? 10 : 3); // its own: trusted more — at war, peace by missions only
+    if (T.against) this.stand(T.against, -(T.cost || 1)); // the command's, against it
     this.note(`${T.name} done: +${p} to the budget` + (m.skip ? ' (no grant for the distance)' : ''));
     this.dirty = 1;
   },
   /* a hauler boarded carries what she should not: a grant more for it; she runs (and is stopped) or fires (and is disabled), and the screen is told (`contra`, js/work.js) */
   contraband(m) {
     const S = this.S,
-      fire = this.rnd() < 0.45;
+      fire = this.rnd() < 0.45,
+      T = this.TYPES[m.type],
+      u = this.rnd(),
+      whose = T.against === 'consortium' ? 'consortium' : u < 0.25 ? 'consortium' : u < 0.35 ? 'covenant' : null;
     m.base += 25;
+    if (whose && !T.against) this.stand(whose, -3); // (stopping a faction's hauler is held against the group — unless the command sent it)
+    this.contraWho = whose;
     S.tally.contra = (S.tally.contra || 0) + 1;
     if (fire) {
       S.ammo = Math.max(0, S.ammo - 2);
@@ -1630,11 +1890,11 @@ const SIM = {
      A tanker of the command brings enough for the nearest one and a little over — two points of the rating, never below none; the screen
      shows her come alongside the flagship (`SIM.tanker`, js/work.js) */
   supplyNear() {
-    return this.nearest(k => this.op(k) === 'supply')[0] || null;
+    return this.nearest(k => this.supplies(k))[0] || null;
   },
   stranded() {
     const S = this.S;
-    if (!S || S.dest || this.op(S.loc) === 'supply') return false;
+    if (!S || S.dest || this.supplies(S.loc)) return false;
     const sp = this.supplyNear();
     return !!sp && !this.can(sp);
   },
@@ -1702,16 +1962,22 @@ const SIM = {
       op = this.op(S.loc),
       low = S.fuel < 35 || S.ammo < 25 || S.spares < 25 || S.hull < 45,
       full = S.fuel > 98 && S.ammo > 98 && S.spares > 98 && S.hull > 98;
-    if (op === 'supply' && !full && S.budget > 5) return 'stay';
+    if (this.supplies(S.loc) && !full && S.budget > 5) return 'stay';
     if (low && S.budget > 20) {
-      const s = this.nearest(k => this.op(k) === 'supply').find(k => this.can(k));
+      const s = this.nearest(k => this.supplies(k)).find(k => this.can(k));
       if (s && s !== S.loc) return this.go(s) ? 'go' : null;
     }
     if (S.jobs.length < 3) {
       const best = S.offers
         .filter(
-          m => (this.can(m.to) || m.to === S.loc) && !(this.tierOf(m) && this.odds(this.tierOf(m)) === 'outmatched')
-        )
+          m =>
+            (this.can(m.to) || m.to === S.loc) &&
+            !(this.tierOf(m) && this.odds(this.tierOf(m)) === 'outmatched') &&
+            !(
+              this.TYPES[m.type].against &&
+              S.standing[this.TYPES[m.type].against] - (this.TYPES[m.type].cost || 1) < -15
+            )
+        ) // (and no mission of the command's against a faction that would bring the group near a war with it)
         .map(m => [m, this.pay(m) / (2 + this.effort(m, m.to))])
         .sort((a, b) => b[1] - a[1])[0];
       if (best && this.accept(best[0].id)) return 'accept';
@@ -1728,7 +1994,7 @@ const SIM = {
     if (want.some(w => w[0] === S.loc)) return 'stay';
     for (const w of want) if (this.can(w[0]) && this.go(w[0])) return 'go';
     if (want.length) {
-      const s = this.nearest(k => this.op(k) === 'supply').find(k => this.can(k));
+      const s = this.nearest(k => this.supplies(k)).find(k => this.can(k));
       if (s && s !== S.loc && this.go(s)) return 'go';
     }
     return op === 'mine' && S.ore < this.HOLD ? 'stay' : null;

@@ -201,6 +201,53 @@ const UI = {
     this.t = 0;
     this.draw();
   },
+  /* what a mission does to a faction's standing (plan item 19, part three): its own raise it (at war, more: peace), the command's against it lower it */
+  standOf(T) {
+    const N = { covenant: 'Covenant', consortium: 'Halden-Vey' };
+    if (T.who) return ` · <i class="up">${N[T.who]} +${SIM.atWar(T.who) && T.peace ? 10 : 3}</i>`;
+    if (T.against) return ` · <i class="low">${N[T.against]} −${T.cost || 1}</i>`;
+    return '';
+  },
+  /* the STANDING card's lines (plan item 19, part three; the user: a list, not a sentence): each faction's name and number, then what it
+     gives now (+), what it costs now (−), and what comes next (›) */
+  standLine(f) {
+    const v = SIM.S.standing[f],
+      war = v <= SIM.WAR,
+      cov = f === 'covenant',
+      L = [];
+    const ok = t => L.push(['ok', t]),
+      bad = t => L.push(['bad', t]),
+      next = t => L.push(['next', t]);
+    if (war) {
+      if (cov) bad('it fires on you in its zones');
+      else {
+        bad('its stations serve you no more');
+        bad('its security attacks at its stations and claims');
+      }
+      bad('it offers only its own missions');
+      next('each of them done: +10, until there is peace');
+    } else if (cov) {
+      if (v >= 15) {
+        ok('its zones are open to you');
+        ok('a guardship may fight beside you');
+      } else bad('every hour in its zones is held against you');
+      if (v >= 30) ok('its settlements resupply you');
+      if (v < 15) next('at +15: its zones open to you');
+      else if (v < 30) next('at +30: its settlements resupply you');
+    } else {
+      if (v >= 15) {
+        ok('more of its missions, better paid');
+        ok('its cutters stand by you at rich claims');
+      } else if (v > 0) ok('its missions pay a little more');
+      else if (v < 0) bad('fewer of its missions');
+      if (v < 15) next('at +15: its cutters stand by you');
+    }
+    if (!war && v < 0) next(`at ${SIM.WAR}: war`);
+    return (
+      `<div class="stand">${cov ? 'Covenant of the Long Watch' : 'Halden-Vey Consortium'} <i class="${war ? 'low' : v >= 15 ? 'up' : ''}">${this.sgn(v)}${war ? ' · AT WAR' : v >= 15 ? ' · TRUSTED' : ''}</i></div>` +
+      `<ul class="stand-l">${L.map(([k, t]) => `<li class="${k}">${t}</li>`).join('')}</ul>`
+    );
+  },
   /* a fighting mission's threat (plan item 19): its tier as dots, and how the group stands against it */
   dots(t) {
     return '●'.repeat(t) + '○'.repeat(4 - t);
@@ -347,9 +394,31 @@ const UI = {
     lane: 'INSPECTING HAULERS',
     rescue: 'TAKING THE CREW OFF',
     evac: 'EVACUATING THE STATION',
-    deflect: 'TURNING A ROCK ASIDE'
+    deflect: 'TURNING A ROCK ASIDE',
+    talks: 'GUARDING THE TALKS',
+    scout: 'SCOUTING THE BORDER',
+    cblock: 'BLOCKADING THE SETTLEMENT',
+    breach: 'BREAKING THE BLOCKADE',
+    cstrike: 'STRIKING THE SETTLEMENT',
+    claim: 'HOLDING THE CLAIM',
+    hvboard: 'BOARDING HALDEN-VEY HAULERS',
+    hvwar: 'DRIVING OFF ITS SECURITY'
   },
-  FIRST: ['defend', 'sweep', 'evac', 'rescue', 'blockade', 'guard', 'board', 'lane'],
+  FIRST: [
+    'defend',
+    'hvwar',
+    'breach',
+    'cstrike',
+    'claim',
+    'sweep',
+    'evac',
+    'rescue',
+    'blockade',
+    'guard',
+    'board',
+    'lane',
+    'hvboard'
+  ],
   task() {
     const S = SIM.S,
       here = S.jobs.filter(m => m.to === S.loc && SIM.TYPES[m.type].kind !== 'destroy'),
@@ -406,7 +475,9 @@ const UI = {
         : op === 'strike'
           ? L.hp > 0
             ? S.ammo > 0
-              ? `ENGAGING · the base ${Math.round(L.hp)} %`
+              ? SIM.fort(S.loc)
+                ? `ENGAGING · ${(f => (f.plats ? `gun platforms ${f.plats} of ${f.n}` : f.bat ? 'the batteries' : 'the station'))(SIM.fort(S.loc))} · ${Math.round(L.hp)} %`
+                : `ENGAGING · the base ${Math.round(L.hp)} %`
               : 'OUT OF MUNITIONS'
             : 'THE BASE IS DESTROYED'
           : op === 'watch'
@@ -543,7 +614,7 @@ const UI = {
         const card = (m, mine) => {
           const T = SIM.TYPES[m.type];
           return (
-            `<div class="card"><b>${T.name.toUpperCase()}</b><span>${name(m.to)}${m.dest && m.leg !== 1 ? ' → ' + name(m.dest) : ''}${m.pax ? ' · ' + m.pax : ''}</span>${this.threat(SIM.tierOf(m))}<small>${T.text}</small><small>${this.far(m.to)} · ${T.kind === 'destroy' ? 'until it is gone' : T.kind === 'deliver' ? m.need + ' t of ore' : T.kind === 'clear' ? m.need + ' ' + T.unit : T.kind === 'two' ? (m.leg === 1 ? 'bound there' : 'then on, ' + this.far(m.dest, m.to).split(' · ')[1]) : this.hrs(m.need) + ' on station'}${m.air && !m.dl ? ' · air for ' + m.air + ' h' : ''}</small><div><i>+${this.n(SIM.pay(m))}${m.skip && m.far > 0 ? ' <s>+' + m.far + '</s>' : ''}</i>` +
+            `<div class="card"><b>${T.name.toUpperCase()}</b><span>${name(m.to)}${m.dest && m.leg !== 1 ? ' → ' + name(m.dest) : ''}${m.pax ? ' · ' + m.pax : ''}</span>${this.threat(SIM.tierOf(m))}<small>${T.text}</small><small>${this.far(m.to)} · ${T.kind === 'destroy' ? 'until it is gone' : T.kind === 'deliver' ? m.need + ' t of ore' : T.kind === 'clear' ? m.need + ' ' + T.unit : T.kind === 'two' ? (m.leg === 1 ? 'bound there' : 'then on, ' + this.far(m.dest, m.to).split(' · ')[1]) : this.hrs(m.need) + ' on station'}${m.air && !m.dl ? ' · air for ' + m.air + ' h' : ''}${this.standOf(T)}</small><div><i>+${this.n(SIM.pay(m))}${m.skip && m.far > 0 ? ' <s>+' + m.far + '</s>' : ''}</i>` +
             (mine
               ? `<time data-m="${m.id}"></time><button data-drop="${m.id}" class="drop${this.sure === 'd' + m.id ? ' sure' : ''}">${this.sure === 'd' + m.id ? 'SURE?' : 'DROP'}</button>${goBtn(m.to)}`
               : `<time data-u="${m.until}"></time><button data-accept="${m.id}"${S.jobs.length < SIM.JOBS ? '' : ' disabled'}>ACCEPT</button>`) +
@@ -759,7 +830,7 @@ const UI = {
           (document.body.classList.contains('small')
             ? `<div class="card radio"><b>RADIO LOG</b>${this.radioLines(8)}</div>`
             : '') +
-          `<div class="card"><b>STANDING</b><small>How the factions take the group.</small><div class="stand">Halden-Vey Consortium <i>${this.sgn(S.standing.consortium)}</i>${S.standing.consortium >= 15 ? ' · its cutters stand by you' : ''}</div><div class="stand">Covenant of the Long Watch <i class="${S.standing.covenant <= -25 ? 'low' : ''}">${this.sgn(S.standing.covenant)}</i>${S.standing.covenant <= -25 ? ' · it fires on you in its zones' : ''}</div></div>` +
+          `<div class="card"><b>STANDING</b><small>How the factions take the group. Their own missions raise it; the command's against them lower it.</small>${this.standLine('consortium')}${this.standLine('covenant')}</div>` +
           `<div class="card"><b>EXECUTIVE OFFICER</b><small>When he has the group he resupplies it, accepts missions and flies them. Off: the group does what you tell it and no more.</small><div><i></i><button data-act="xo" class="${S.xo ? 'on' : ''}">XO: ${S.xo ? 'ON' : 'OFF'}</button></div></div>` +
           (CFG.timectl
             ? `<div class="card"><b>TIME</b><small>Shortens the flights, and the work at a place less so; the picture keeps its pace. A shorter flight earns less of a mission's grant for the distance. A flight under way keeps hers.</small><div class="rates">${SIM.RATES.map(r => `<button data-rate="${r}" class="${S.rate === r ? 'on' : ''}"${SIM.cine ? ' disabled' : ''}>${SIM.TIMES[r].toUpperCase()}</button>`).join('')}</div></div>` +

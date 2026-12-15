@@ -98,7 +98,7 @@ function setEnd(B, heat) {
     dispose = S.dispose;
   S.kids = [];
   S.tick = (dt, st) => {
-    tick(dt, { drive: heat || 0, alert: st.alert, T: st.T });
+    tick(dt, { drive: heat || 0, alert: st.alert, T: st.T, aimS: st.aimS, aimL: st.aimL }); // (a stronghold's guns train: plan item 19)
     for (const k of S.kids) k.tick(dt, { drive: 0, alert: false, T: st.T });
   };
   S.dispose = () => {
@@ -1482,6 +1482,24 @@ function stationPlan(type, seed) {
     );
     if (ch(0.35)) add(['furnaces']);
     add(['jaws']);
+  } else if (type === 'fort') {
+    /* **a raiders' stronghold** (plan item 19, part two): a station they took and armed — rusty, patched (CAPTURED_PAL), two gun batteries,
+       a missile drum, their ships at the berths, gun platforms standing off it (as many as the place's tier: js/sets.js) */
+    Object.assign(R, { name: 'Raider stronghold', r: ri(18, 21), pal: CAPTURED_PAL, heat: 0.5, plats: 2 });
+    add(
+      ['aft'],
+      ...sh([
+        ['tanks', { n: pk(4, 6), banks: 1 }],
+        ['power', { n: 2, span: ri(70, 100) }],
+        ['hab', { len: ri(50, 80), tower: 0.6 }],
+        ['battery'],
+        ch(0.6) && ['cargo'],
+        ch(0.5) && ['wheel', { R: ri(40, 56) }]
+      ]),
+      ['berths', { n: 2, kids: ['hulk', pk('rfrigate', 'hulk')] }],
+      ['battery'],
+      ['cells']
+    );
   } else if (type === 'hold' || type === 'vigil' || type === 'watch') {
     Object.assign(R, { style: 'slab', pal: COVENANT_PAL, heat: 0.34 });
     if (type === 'vigil') {
@@ -1576,7 +1594,8 @@ for (const [k, who, plats] of [
   ['port', 'Civil'],
   ['ring', 'Earth'],
   ['watch', 'Covenant'],
-  ['anchorage', 'Earth']
+  ['anchorage', 'Earth'],
+  ['fort', 'Raiders']
 ])
   STATIONS[k] = {
     name: stationPlan(k, 1).name,
