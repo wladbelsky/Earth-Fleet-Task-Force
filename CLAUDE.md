@@ -123,6 +123,7 @@ is finished.
        the XO takes nothing where the group is the weaker. ● skiffs (as now); ●● skiffs and hulks; ●●● a raider flotilla with
        **captured warships** (our frigate / destroyer / cruiser hulls in rust and patches, `juryRig` — the raiders build nothing);
        ●●●● the Covenant or an enemy flagship. (Ships lost for good: not settled — out of action until mended, as now, unless the user says.)
+       **Done** (2026-12-15; see "Threat tiers").
     2. **Fortified raider bases**: a raider station from the station generator (their palette, home-made) with batteries, missile cells
        and 1–4 gun platforms; the fight in steps — the platforms (each a target of its own, blown up), the batteries, the station — and
        its guns fire at our ships for real (shells, missiles, hits on the hulls); its end as the rock's, the station breaking up.
@@ -1140,6 +1141,32 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   at a third of the old rate; two mounts in five stay put. On alert with nothing in reach (a rich claim: the skiffs kilometres off) a new
   bearing every 4–10 s (÷ slew), not every second as it was; laid on a target, as quick as ever.
 
+## Threat tiers (plan item 19, part one, 2026-12-15)
+- **The game** (`SIM.THREATS`, `FIGHT`): the fighting missions — destroy, blockade, guard, defend, intercept — have a tier 1–4 (a base's and a
+  rich claim's are their place's, `L.tier`, dealt when it is found; the rest the mission's, `m.tier`; an old save's: 1). Each tier an enemy
+  firepower `E` (5, 7, 14, 24 — the group the game begins with is 10, against the first tier's 5 a `ratio` of 1). **The fight goes by the
+  ratio** (`ratio` = `power()` × E₁ / E, measured from the group the game began with): `gain` (how fast a base is worn down, raiders driven
+  off), `hit` (the hulls' wear × ratio^−1.3, also in an ambush and an interception, with casualties), `ammoK` (√(E/5)). On the card
+  **THREAT ●●○○** and the group's odds (`odds`: superior from 1, even from 0.65, outmatched below). A tier is offered from a rating up
+  (`maxTier`: ●● lieutenant commander, ●●● captain, ●●●● commodore); its grant × `pay` (1, 1.6, 2.5, 3.8); a mission done adds tier − 1 to
+  the rating. **Under `BREAK` 15 % of the hulls the group cannot fight** (`broken`): nothing done, nothing spent, it stands off (the status
+  line: TOO BADLY DAMAGED TO FIGHT) — it must go and be mended (the old "under a quarter, half strength" is gone). The XO takes no offer
+  where the group is outmatched. An ambush has a tier of its own (`S.trip.at`: a long way, up to ●●●).
+- **The screen** (`WORK.HEAVY`, `heavies`, `HEAVY_K`; `BATTLE.tier`, `?tier=` without the game): ● skiffs as before; ●● a hulk too; ●●● a
+  hulk and a captured frigate or destroyer; ●●●● a captured destroyer or cruiser and **the raiders' flagship** (a captured battleship).
+  They hang 5.6 km and more off, come about slowly, another is put out a minute or two after the last is beaten; an interception and an
+  ambush bring them by their tier. **Their own turrets train and fire** (`BATTLE.heavyFire`; the guest's tick takes `aimS` / `aimL`):
+  tracers, shells that burst on our hulls (a flash, now and then a blast: `hitsOnUs`), missiles. Markers and the plot name them.
+- **The captured warships** (`SHIPS` `rfrigate`, `rdestroyer`, `rcruiser`, `rflag`; `CAPTURED_PAL`, rustier than the hulk's): our own hulls
+  built with `P.jury`, which calls `capture` (js/ships.js) over the citadel — `juryRig` (now with the fittings' size `k` and the flats to use,
+  for the slab's six) and plates welded over holes in rust, scorch and odd plate. Sheets `-g "captured|raider flagship"`, `-g "fight tier"`,
+  `-g "ui desk threat"`. `tests/battle.spec.js` "threat tiers …".
+- **A battered group fights worse** (the user, 2026-12-15): each ship's share of the hulls' damage is the game's now (`SIM.dmgOf(i, n)`, moved
+  from js/battle.js — `BATTLE.dmg` asks it, so the screen and the game agree); in `fp` a ship over 35 % damaged counts half, over 70 %
+  nothing. At a fifth of the hulls four of the default seven are out of action and the group has under half its firepower — a long hard
+  fight slows itself.
+- Not done: the slab hulls' patches read less than the spine's; the heavies' hits are for the eye (what they cost is the game's `hit`).
+
 ## The route map (`js/chart.js`) — stage 3
 - A 2-D canvas in a corner (`#chart`; the property `routemap`, `?map=0`), drawn four times a second: looking down on
   the ecliptic, the orbits, the bodies on the game's date, **the trajectory as it will be flown** (each point on the
@@ -1272,7 +1299,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=149`.
+  (WE's CEF caches aggressively). Current: `v=150`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

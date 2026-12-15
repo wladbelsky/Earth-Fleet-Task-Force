@@ -201,6 +201,15 @@ const UI = {
     this.t = 0;
     this.draw();
   },
+  /* a fighting mission's threat (plan item 19): its tier as dots, and how the group stands against it */
+  dots(t) {
+    return '●'.repeat(t) + '○'.repeat(4 - t);
+  },
+  threat(t) {
+    if (!t) return '';
+    const o = SIM.odds(t);
+    return `<span class="thr">THREAT <i class="dots">${this.dots(t)}</i> <u class="${o}">${o}</u></span>`;
+  },
   /* the last n lines of the radio, newest first: when, who, what; a line under a minute old is bright */
   radioLines(n) {
     const now = Date.now(),
@@ -444,6 +453,8 @@ const UI = {
       : (() => {
           const t = this.task(),
             op = SIM.op(S.loc);
+          if (SIM.tierAt(S.loc) && SIM.broken())
+            return `<b>${name(S.loc).toUpperCase()}</b><em class="low">TOO BADLY DAMAGED TO FIGHT</em><span>hulls under ${SIM.BREAK}% · the group stands off · go and be mended</span>`; // (plan item 19: under BREAK the group cannot fight)
           return t
             ? `<b>${name(S.loc).toUpperCase()}</b><em>${t[0]}</em><span>${t[1]}${op === 'supply' || op === 'mine' || op === 'strike' ? ' · ' + this.doing().toLowerCase() : ''}</span>`
             : typeof BATTLE !== 'undefined' && BATTLE.on && BATTLE.kind === 'drill'
@@ -504,6 +515,7 @@ const UI = {
           ]
         : 0,
       S.offers.map(m => m.id),
+      Math.round(SIM.fp() * 4),
       S.jobs.map(m => m.id + (m.skip ? 's' : '') + (m.k < 1 ? m.k.toFixed(2) : '')),
       Object.keys(S.places),
       Math.round(S.fuel / 3)
@@ -531,7 +543,7 @@ const UI = {
         const card = (m, mine) => {
           const T = SIM.TYPES[m.type];
           return (
-            `<div class="card"><b>${T.name.toUpperCase()}</b><span>${name(m.to)}${m.dest && m.leg !== 1 ? ' → ' + name(m.dest) : ''}${m.pax ? ' · ' + m.pax : ''}</span><small>${T.text}</small><small>${this.far(m.to)} · ${T.kind === 'destroy' ? 'until it is gone' : T.kind === 'deliver' ? m.need + ' t of ore' : T.kind === 'clear' ? m.need + ' ' + T.unit : T.kind === 'two' ? (m.leg === 1 ? 'bound there' : 'then on, ' + this.far(m.dest, m.to).split(' · ')[1]) : this.hrs(m.need) + ' on station'}${m.air && !m.dl ? ' · air for ' + m.air + ' h' : ''}</small><div><i>+${this.n(SIM.pay(m))}${m.skip && m.far > 0 ? ' <s>+' + m.far + '</s>' : ''}</i>` +
+            `<div class="card"><b>${T.name.toUpperCase()}</b><span>${name(m.to)}${m.dest && m.leg !== 1 ? ' → ' + name(m.dest) : ''}${m.pax ? ' · ' + m.pax : ''}</span>${this.threat(SIM.tierOf(m))}<small>${T.text}</small><small>${this.far(m.to)} · ${T.kind === 'destroy' ? 'until it is gone' : T.kind === 'deliver' ? m.need + ' t of ore' : T.kind === 'clear' ? m.need + ' ' + T.unit : T.kind === 'two' ? (m.leg === 1 ? 'bound there' : 'then on, ' + this.far(m.dest, m.to).split(' · ')[1]) : this.hrs(m.need) + ' on station'}${m.air && !m.dl ? ' · air for ' + m.air + ' h' : ''}</small><div><i>+${this.n(SIM.pay(m))}${m.skip && m.far > 0 ? ' <s>+' + m.far + '</s>' : ''}</i>` +
             (mine
               ? `<time data-m="${m.id}"></time><button data-drop="${m.id}" class="drop${this.sure === 'd' + m.id ? ' sure' : ''}">${this.sure === 'd' + m.id ? 'SURE?' : 'DROP'}</button>${goBtn(m.to)}`
               : `<time data-u="${m.until}"></time><button data-accept="${m.id}"${S.jobs.length < SIM.JOBS ? '' : ' disabled'}>ACCEPT</button>`) +
@@ -558,7 +570,7 @@ const UI = {
         /* (the user, 2026-12-17: Venus and Mercury never showed) every place with something at it, near or far; of the empty orbits, the three nearest — from the Earth, Venus and Mars */
         const row = k => {
           const L = LOCATIONS[k];
-          return `<div class="row"><b>${L.name}</b><small>${SIM.tag(k)}${L.rich ? ' · ' + Math.round(L.rich) + ' t' : ''}${L.hp ? ' · ' + Math.round(L.hp) + ' %' : ''}${want.has(k) ? ' · <i>mission</i>' : ''} · ${this.far(k)}</small>${goBtn(k)}</div>`;
+          return `<div class="row"><b>${L.name}</b><small>${SIM.tag(k)}${L.rich ? ' · ' + Math.round(L.rich) + ' t' : ''}${L.hp ? ' · ' + Math.round(L.hp) + ' %' : ''}${(L.hp > 0 || L.raid) && SIM.op(k) !== 'watch' ? ' · <i class="dots">' + this.dots(L.tier || 1) + '</i>' : ''}${want.has(k) ? ' · <i>mission</i>' : ''} · ${this.far(k)}</small>${goBtn(k)}</div>`;
         };
         const P = all.filter(keep),
           N = near(P).sort(byFar),

@@ -497,7 +497,7 @@ const BATTLE = {
       L = LOCATIONS[NAV.loc],
       it = SETS.loc === NAV.loc && SETS.list[0];
     if (S && S.dest) return null;
-    const ammo = !S || S.ammo > 0;
+    const ammo = (!S || S.ammo > 0) && !(S && SIM.broken()); // (plan item 19: under BREAK % of the hulls the group stands off — no fight)
     if (typeof WORK !== 'undefined') {
       if (WORK.rogue()) return 'rogue';
       if (WORK.scene('defend') && ammo) return 'defend';
@@ -511,30 +511,75 @@ const BATTLE = {
     if (AUD.armed && SIM.op(NAV.loc) !== 'strike') return 'drill'; // music and no enemy: a live-fire drill for as long as it plays (the user: all the time, not in rounds)
     return null;
   },
+  /* **a heavy's own guns** (plan item 19, part one): her turrets train on the nearest of ours (js/work.js passes the point) and those laid fire —
+     point defense in bursts of tracers, cannon and great guns shells that burst on the hull (a flash on her, now and then a blast), missile
+     mounts a missile now and then. For the eye: what it costs the group is the game's (SIM.hit) */
+  heavyFire(c, sh, nd, music, bt, kind) {
+    const R = (a, b) => a + Math.random() * (b - a),
+      g = c.S.group,
+      dt = this.dt;
+    let pd = 0;
+    for (const t of c.S.turrets) {
+      if (!t.on) continue;
+      const role = t.arm.W.role;
+      if (role === 'pd') {
+        if (pd++ >= 2 || nd > 3200 || (t.cool = (t.cool || 0) - dt) > 0) continue;
+        t.cool = t.burst > 0 ? 0.08 : R(1.2, 3);
+        t.burst = t.burst > 0 ? t.burst - 1 : 10;
+        c.S.muzzle(t, _ba).applyQuaternion(g.quaternion).add(g.position);
+        _bb
+          .subVectors(sh.slot, _ba)
+          .normalize()
+          .add(_bd.set(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(0.03))
+          .normalize();
+        this.shot(_ba, _bb, 1300, _ba.distanceTo(sh.slot) * R(0.85, 1.02), 14, 0.45, this.COL.foe, null);
+      } else if (role === 'missiles') {
+        t.cool = (t.cool == null ? R(4, 16) : t.cool) - dt;
+        if (t.cool > 0 || kind === 'drill' || this.miss.filter(m => m.side === 1).length >= 8) continue;
+        t.cool = R(14, 28);
+        c.S.muzzle(t, _ba).applyQuaternion(g.quaternion).add(g.position);
+        this.missile(_ba, _bd.subVectors(sh.slot, _ba).normalize().multiplyScalar(60), sh, 1, sh);
+        this.flash(_ba, 10, this.COL.theirs, 0.2);
+      } else {
+        const L = t.mount.size === 'L';
+        t.cool = (t.cool == null ? R(0, 5) : t.cool) - dt;
+        if (music ? !bt.low || (this.lowN + t.i) % (L ? 3 : 2) : t.cool > 0) continue;
+        t.cool = L ? R(4.5, 7) : R(2, 3.5);
+        c.S.muzzle(t, _ba).applyQuaternion(g.quaternion).add(g.position);
+        const hitP = sh.slot.clone().add(_bd.set(R(-1, 1), R(-0.5, 0.5), R(-1, 1)).multiplyScalar(sh.S.R * 0.22)),
+          d = _ba.distanceTo(hitP),
+          hit = Math.random() < (L ? 0.55 : 0.4),
+          sz = L ? R(40, 80) : R(16, 32);
+        _bb.subVectors(hitP, _ba).normalize();
+        if (!hit) _bb.add(_bd.set(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(0.02)).normalize();
+        this.flash(_ba, L ? 28 : 12, this.COL.shell, 0.12);
+        this.heavyShots = (this.heavyShots || 0) + 1;
+        this.shot(
+          _ba,
+          _bb,
+          1000,
+          hit ? d : d * R(1.2, 1.6),
+          L ? 30 : 18,
+          L ? 1.3 : 0.8,
+          this.COL.foe,
+          hit
+            ? () => {
+                this.flash(hitP, sz, this.COL.theirs, 0.4);
+                if (L && Math.random() < 0.35) this.boom(hitP, sz * 0.8, this.COL.theirs, 4);
+                this.hitsOnUs = (this.hitsOnUs || 0) + 1;
+              }
+            : null
+        );
+      }
+    }
+  },
   foes() {
     return typeof WORK !== 'undefined' ? WORK.guests.filter(c => c.prowler && !c.ally && !c.dead && !c.gone) : [];
   },
   /* **damage that shows** (stage 6): the game keeps one number for the hulls; what each ship has of it is read from that — the same ships always take the most (by the save's seed;
      the flagship the least). Over 35: lights failing, a vent streaming from her side. Over 70: out of action — dark, her guns still, two vents. Mended with the hulls. */
   dmg(sh) {
-    const S = SIM.on && SIM.S;
-    if (!S || !(S.hull < 100)) return 0;
-    const n = FLEET.ships.length;
-    if (!this.rank || this.rank.length !== n || this.rankSeed !== S.seed) {
-      const r = seeded(S.seed || 1),
-        o = FLEET.ships
-          .map((s, i) => [i ? r() : 9, i])
-          .sort((a, b) => a[0] - b[0])
-          .map(a => a[1]),
-        W = o.map((_, k) => [2.2, 1.3, 1.1, 0.9, 0.7, 0.5, 0.3][k] || 0.3),
-        m = W.reduce((a, b) => a + b, 0) / n;
-      this.rank = [];
-      o.forEach((i, k) => {
-        this.rank[i] = W[k] / m;
-      });
-      this.rankSeed = S.seed;
-    }
-    return clamp((100 - S.hull) * this.rank[sh.i], 0, 100);
+    return SIM.on && SIM.S ? SIM.dmgOf(sh.i, FLEET.ships.length) : 0;
   },
   state() {
     let hurt = 0,
@@ -586,7 +631,20 @@ const BATTLE = {
     }
     const kind = this.kindAt(),
       music = (this.music = AUD.armed),
-      bt = this.b,
+      SS = SIM.on && SIM.S;
+    /* the fight's threat tier (plan item 19): what the enemy brings (js/work.js HEAVY); `?tier=` for a scene without the game */
+    this.tier =
+      !kind || kind === 'drill' || kind === 'sweep' || this.eye
+        ? 1
+        : this.forceTier ||
+          (!SS
+            ? 1
+            : kind === 'ambush'
+              ? (SS.trip && SS.trip.at) || 1
+              : kind === 'intercept'
+                ? SIM.tierOf(SS.jobs.find(m => m.type === 'intercept' && m.to === SS.dest)) || 2
+                : SIM.tierAt(NAV.loc) || 1);
+    const bt = this.b,
       glow = 1 + (music ? AUD.pulse * 0.8 : 0);
     if (kind !== this.kind) {
       if (this.kind === 'strike' && !kind && SIM.on && SIM.S && LOCATIONS[NAV.loc] && LOCATIONS[NAV.loc].hp <= 0) {
@@ -596,11 +654,11 @@ const BATTLE = {
       }
       if (typeof WORK !== 'undefined' && WORK.craft.length) {
         if (kind === 'ambush') {
-          WORK.ambush(3);
+          WORK.ambush(3, this.tier);
           if (typeof CAM !== 'undefined' && CAM.shot) CAM.cue({ kind: 'stars', dur: 40, wide: true });
         } else if (this.kind === 'ambush') WORK.ambushOff();
         if (kind === 'intercept') {
-          WORK.intercept();
+          WORK.intercept(this.tier);
           if (typeof CAM !== 'undefined' && CAM.shot) CAM.cue({ kind: 'stars', dur: 40, wide: true });
         } else if (this.kind === 'intercept') WORK.interceptOff();
       }
@@ -939,7 +997,7 @@ const BATTLE = {
       }
       for (const c of foes) {
         let sh = null,
-          nd = 4000;
+          nd = c.heavy ? 9000 : 4000; // (a heavy's great guns reach farther)
         for (const s of ships) {
           const d = c.pos.distanceTo(s.slot);
           if (d < nd) {
@@ -947,7 +1005,10 @@ const BATTLE = {
             sh = s;
           }
         }
-        if (sh && (c.gun = (c.gun || 0) - dt) <= 0) {
+        if (c.heavy) {
+          c.aimS = c.aimL = sh ? sh.slot : null;
+          if (sh) this.heavyFire(c, sh, nd, music, bt, kind);
+        } else if (sh && (c.gun = (c.gun || 0) - dt) <= 0) {
           c.gun = c.burst > 0 ? 0.09 : R(1.5, 4);
           c.burst = c.burst > 0 ? c.burst - 1 : 14;
           _bb

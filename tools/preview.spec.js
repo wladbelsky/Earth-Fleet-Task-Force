@@ -67,6 +67,11 @@ MODELS['lineup consortium'] = '?lineup=consortium&az=30&el=30&d=2.2&fill=1';
 MODELS['lineup covenant'] = '?lineup=covenant&az=30&el=34&d=2.2&fill=1';
 MODELS['lineup raiders'] = '?lineup=raiders&az=30&el=30&d=2.2&fill=1';
 MODELS['lineup civil'] = '?lineup=civil&az=30&el=30&d=2.2&fill=1';
+// the warships the raiders took (plan item 19, part one)
+MODELS['captured frigate'] = '?s=rfrigate&az=40&el=26&fill=1';
+MODELS['captured destroyer'] = '?s=rdestroyer&az=-38&el=22&fill=1';
+MODELS['captured cruiser'] = '?s=rcruiser&az=34&el=28&fill=1';
+MODELS['raider flagship'] = '?s=rflag&az=34&el=28&fill=1';
 Object.assign(MODELS, {
   'miner side': '?s=miner&az=92&el=6&d=2.1&fill=1',
   'miner top': '?s=miner&az=90&el=74&d=2.2&fill=1',
@@ -1145,6 +1150,24 @@ const UIS = {
       UI.tab = 'menu';
     }
   ],
+  'ui desk threat': [
+    1920,
+    1080,
+    () => {
+      const S = SIM.S;
+      S.rating = 40;
+      S.offers = [];
+      const want = { 1: 'destroy', 2: 'defend', 3: 'intercept', 4: 'defend' };
+      for (const t of [1, 2, 3, 4])
+        for (let i = 0; i < 200; i++) {
+          const m = SIM.offer(i % 2 === 0, null, want[t]);
+          if (m && m.tier === t) {
+            S.offers.push(m);
+            break;
+          }
+        }
+    }
+  ],
   'ui desk missions': [
     1920,
     1080,
@@ -1360,6 +1383,26 @@ const FIGHT = {
     }
   ],
   'fight raid': ['?loc=belt&sim=0&tour=0&ui=0&map=1&scene=raid&shot=stars&sub=group', () => {}],
+  /* plan item 19, part one: what a heavier tier brings — a captured warship close, the raiders' flagship, the whole of it */
+  'fight tier3 ship': [
+    '?loc=den&sim=0&tour=0&ui=0&map=1&tier=3',
+    () => {
+      const h = WORK.guests.find(c => c.heavy && !c.dead && c.key !== 'hulk') || WORK.guests.find(c => c.heavy);
+      CAM.cue({ kind: 'stars', ship: h });
+      CAM.shot = null;
+      __t.sim(4);
+    }
+  ],
+  'fight tier4 flag': [
+    '?loc=den&sim=0&tour=0&ui=0&map=1&tier=4',
+    () => {
+      const h = WORK.guests.find(c => c.key === 'rflag' && !c.dead) || WORK.guests.find(c => c.heavy);
+      CAM.cue({ kind: 'stars', ship: h });
+      CAM.shot = null;
+      __t.sim(4);
+    }
+  ],
+  'fight tier4 wide': ['?loc=den&sim=0&tour=0&ui=0&map=1&tier=4&shot=stars&sub=scene', () => {}],
   'fight salvo': [
     '?loc=den&sim=0&tour=0&ui=0&map=1',
     () => {

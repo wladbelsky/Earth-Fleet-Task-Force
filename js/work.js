@@ -576,8 +576,51 @@ const WORK = {
           sh.slot.copy(sh.slot0);
         }
   },
+  /* **the heavier enemy of a tier** (plan item 19, part one; SIM.THREATS): beside the skiffs, ●● a hulk, ●●● a hulk and a captured frigate or
+     destroyer, ●●●● a captured destroyer or cruiser and the raiders' flagship. Each [key or keys to pick from]; `HEAVY_K` her toughness on the
+     screen, her pace and her turn. They hang farther off than the skiffs and come about slowly; their own guns train and fire (js/battle.js) */
+  HEAVY: {
+    1: [],
+    2: [['hulk']],
+    3: [['hulk'], ['rfrigate', 'rdestroyer']],
+    4: [['rdestroyer', 'rcruiser'], ['rflag']]
+  },
+  HEAVY_K: {
+    hulk: [150, 1.0, 0.3],
+    rfrigate: [230, 0.9, 0.3],
+    rdestroyer: [330, 0.8, 0.25],
+    rcruiser: [480, 0.6, 0.2],
+    rflag: [700, 0.5, 0.15]
+  },
+  heavy(key, p, role, local) {
+    const K = this.HEAVY_K[key],
+      s = this.guest(key, key === 'hulk' ? RAIDER_PAL : {}, p);
+    if (local) LOCAL.add(s.S.group);
+    Object.assign(s, {
+      role,
+      prowler: true,
+      heavy: true,
+      tough: K[0],
+      A: K[1],
+      TURN: K[2],
+      coast: Math.PI / K[2] + 2,
+      hold: 2 + Math.random() * 4
+    });
+    this.guests.push(s);
+    return s;
+  },
+  heavies(tier, role, local, r) {
+    const out = [];
+    (this.HEAVY[tier] || []).forEach((g, i) => {
+      const p = this.prowl().p;
+      p.setLength((r || FLEET.R + 5600) + i * 700);
+      out.push(this.heavy(g[Math.floor(Math.random() * g.length)], p, role, local));
+    });
+    return out;
+  },
   /* an ambush on a flight (js/battle.js): n skiffs that fly with the group — in its own frame — until they are beaten off or break away */
-  ambush(n) {
+  ambush(n, tier) {
+    this.heavies(tier || 1, 'ambush', true, FLEET.R + 6500);
     for (let i = 0; i < n; i++) {
       const p = this.prowl().p;
       p.setLength(FLEET.R + 5500 + i * 500);
@@ -588,25 +631,32 @@ const WORK = {
     }
   },
   // an interception (stage 16, part three): the raiders' ship — a hulk — and a skiff with her, met under the burn in the group's own frame
-  intercept() {
-    [
-      ['hulk', 0, 1.0, 0.3, 150],
-      ['skiff', 600, 2.4, 0.8, 0]
-    ].forEach(([key, off, A, TURN, tough]) => {
-      const p = new V3(1, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.8)
-          .normalize()
-          .multiplyScalar(FLEET.R + 4200 + off),
-        s = this.guest(key, RAIDER_PAL, p);
-      LOCAL.add(s.S.group);
-      Object.assign(s, { role: 'icp', prowler: true, A, TURN, coast: 0, hold: off ? 3 : 0 }, tough ? { tough } : null);
-      this.guests.push(s);
-    });
+  intercept(tier) {
+    const t = tier || 2,
+      ship = t >= 4 ? 'rcruiser' : t === 3 ? (Math.random() < 0.5 ? 'rfrigate' : 'rdestroyer') : 'hulk',
+      K = this.HEAVY_K[ship];
+    [[ship, 0, K[1], K[2], K[0]]]
+      .concat(t >= 2 ? [['skiff', 600, 2.4, 0.8, 0]] : [])
+      .concat(t >= 4 ? [['rdestroyer', 900, 0.8, 0.25, 330]] : [])
+      .forEach(([key, off, A, TURN, tough]) => {
+        const p = new V3(1, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.8)
+            .normalize()
+            .multiplyScalar(FLEET.R + 4200 + off),
+          s = this.guest(key, key[0] === 'r' ? {} : RAIDER_PAL, p);
+        LOCAL.add(s.S.group);
+        Object.assign(
+          s,
+          { role: 'icp', prowler: true, A, TURN, coast: key === 'skiff' ? 0 : Math.PI / TURN + 2, hold: off ? 3 : 0 },
+          tough ? { tough, heavy: true } : null
+        );
+        this.guests.push(s);
+      });
   },
   // its fight over: the ship, if she still stands, is disabled (the game has her caught); the skiff breaks away
   interceptOff() {
     for (const c of this.guests)
       if (c.role === 'icp' && !c.dead && !c.gone) {
-        if (c.key === 'hulk') BATTLE.down(c);
+        if (c.heavy) BATTLE.down(c);
         else {
           c.prowler = false;
           c.leg = null;
@@ -1134,6 +1184,19 @@ const WORK = {
       if (def && BATTLE.job('defend')) s.tough = 1e9;
       this.guests.push(s);
     } // (at a station the game says when each is knocked out)
+    /* the heavier of a tier (plan item 19): put out once the fight is on, another after a while when they are beaten */
+    if (
+      fight &&
+      !cov &&
+      (BATTLE.tier || 1) >= 2 &&
+      !this.guests.some(c => c.heavy && c.role === 'raid' && !c.dead && !c.gone) &&
+      (this.heavyT = (this.heavyT == null ? 5 : this.heavyT) - dt) <= 0
+    ) {
+      this.heavyT = 70 + Math.random() * 60;
+      this.rootLoc = NAV.loc;
+      this.heavies(BATTLE.tier, 'raid', false);
+    }
+    if (!fight) this.heavyT = null;
     if (!fight && !raid)
       for (const c of this.guests)
         if (c.role === 'raid' && c.prowler && !c.ally && !c.dead) {
@@ -1489,7 +1552,14 @@ const WORK = {
       g.position.set(-c.S.cx, 0, 0).applyQuaternion(c.q).add(c.pos);
       c.drive = lit;
       c.S.U.cut.value = !c.guest && (lit || c.S.drive > 0.003) ? this.plumeCut(c) : 1e6;
-      c.S.tick(dt, { drive: lit, alert: !!c.prowler && typeof BATTLE !== 'undefined' && BATTLE.on, T });
+      const inG = (P, o) => (P ? o.copy(P).sub(g.position).applyQuaternion(_wgQ.copy(c.q).invert()) : null); // (a heavy's guns train on our ships: js/battle.js)
+      c.S.tick(dt, {
+        drive: lit,
+        alert: !!c.prowler && typeof BATTLE !== 'undefined' && BATTLE.on,
+        T,
+        aimS: c.heavy && !c.dead ? inG(c.aimS, _wgA) : null,
+        aimL: c.heavy && !c.dead ? inG(c.aimL, _wgB) : null
+      });
       if (c.pod) c.pod.visible = c.load;
       if (c.spark) {
         const r = c.cut && c.aim ? c.cut : null;
@@ -1718,4 +1788,7 @@ const _wa = new V3(),
   _wX = new V3(1, 0, 0),
   _wY = new V3(0, 1, 0),
   _w0 = new V3(),
-  _wm = new THREE.Matrix4();
+  _wm = new THREE.Matrix4(),
+  _wgA = new V3(),
+  _wgB = new V3(),
+  _wgQ = new THREE.Quaternion(); // (a guest's guns: what they train on, in her own frame)

@@ -304,6 +304,71 @@ const SIM = {
       text: 'A rock on its way to a station. Fit it with thrusters and push it off its course.'
     }
   },
+  /* **threat tiers** (plan item 19, part one; the user, 2026-12-15: the raiders' base was "a target that spits out smaller targets", their skiffs no
+     threat to the group as it starts). A fighting mission (`FIGHT`) has a tier: its enemy's firepower `E` in the fleet's own units (`CLASS[].fp`: the
+     group the game begins with is 10). The fight goes by the ratio of the two (`ratio`: 1 is the group as it began against the first tier): how fast the
+     group gets on (`gain`), how hard it is hit (`hit`: the hours' hull wear × ratio^−1.3), how much it fires (`ammoK`). A tier is offered from a
+     rating up (`rating`: a use for the ranks and the great ships); its grant × `pay`. Under `BREAK` % of the hulls the group cannot fight: it stands
+     off, nothing done, nothing spent — it must go and be mended. On the screen (js/work.js, js/battle.js): ● skiffs; ●● skiffs and a hulk; ●●● a
+     flotilla with captured warships; ●●●● the raiders' flagship (a captured battleship) and her escort */
+  THREATS: [
+    null,
+    { E: 5, pay: 1, rating: 0, name: 'Light' },
+    { E: 7, pay: 1.6, rating: 4, name: 'Moderate' },
+    { E: 14, pay: 2.5, rating: 20, name: 'Heavy' },
+    { E: 24, pay: 3.8, rating: 35, name: 'Extreme' }
+  ],
+  FIGHT: { destroy: 1, blockade: 1, guard: 1, defend: 1, intercept: 1 },
+  BREAK: 15,
+  maxTier() {
+    let t = 1;
+    for (let i = 2; i < this.THREATS.length; i++) if (this.S.rating >= this.THREATS[i].rating) t = i;
+    return t;
+  },
+  /* a tier for something new: any the rank allows, the highest of them a little likelier; `lo` the least it may be */
+  pickTier(lo) {
+    const mt = this.maxTier();
+    if ((lo || 1) > mt) return 0;
+    const ts = [];
+    for (let t = lo || 1; t <= mt; t++) ts.push(t);
+    let w = this.rnd() * ts.reduce((a, t) => a + (t === mt ? 1.5 : 1), 0);
+    return ts.find(t => (w -= t === mt ? 1.5 : 1) < 0) || mt;
+  },
+  /* the tier of a mission (a base's and a rich claim's are their place's), of what is fought at a place */
+  tierOf(m) {
+    if (!m) return 0;
+    if (!this.FIGHT[m.type]) return 0;
+    return m.tier || (LOCATIONS[m.to] && LOCATIONS[m.to].tier) || 1;
+  },
+  tierAt(loc) {
+    const S = this.S,
+      L = LOCATIONS[loc];
+    if (!S || !L) return 0;
+    let t = (L.hp > 0 || L.raid) && this.op(loc) !== 'watch' ? L.tier || 1 : 0;
+    for (const m of S.jobs) if (m.to === loc && this.FIGHT[m.type]) t = Math.max(t, this.tierOf(m));
+    return t;
+  },
+  /* the group's firepower against the enemy's: measured from the group the game began with (`power`: 1 for the default seven ships, firepower 10)
+     against the first tier's — so a game begun with another group is weighed the same way */
+  ratio(t) {
+    return (this.power() * this.THREATS[1].E) / this.THREATS[t || 1].E;
+  },
+  odds(t) {
+    const r = this.ratio(t);
+    return r >= 1 ? 'superior' : r >= 0.65 ? 'even' : 'outmatched';
+  },
+  gain(t) {
+    return clamp(this.ratio(t), 0.15, 4);
+  },
+  hit(t) {
+    return clamp(Math.pow(1 / Math.max(0.05, this.ratio(t)), 1.3), 0.25, 8);
+  },
+  ammoK(t) {
+    return Math.sqrt(this.THREATS[t || 1].E / 5);
+  },
+  broken() {
+    return this.S.hull < this.BREAK;
+  },
   fresh(seed) {
     return {
       v: this.V,
@@ -495,6 +560,7 @@ const SIM = {
     });
     if (set !== 'orbit') L.set = set;
     if (set === 'den' || set === 'lair') L.hp = 100;
+    if (set === 'den' || set === 'lair' || (set === 'rocks' && raid)) L.tier = this.pickTier() || 1;
     if (set === 'rocks') L.rich = raid ? this.ri(700, 1600) : this.ri(300, 900);
     if (set === 'rocks' && raid) L.raid = true;
     S.places[id] = L;
@@ -561,10 +627,16 @@ const SIM = {
           : T.hours
             ? this.ri(T.hours[0], T.hours[1])
             : 100;
+    let tier = 0;
+    if (this.FIGHT[type]) {
+      tier = T.at === 'raider' || T.at === 'contested' ? LOCATIONS[to].tier || 1 : this.pickTier();
+      if (!tier || tier > this.maxTier()) return null;
+    } // (a base or a claim beyond the rank: not offered)
     const base =
         Math.round(
           ((T.base ? this.ri(T.base[0], T.base[1]) : need * T.per) *
-            (T.who === 'consortium' ? 1 + clamp(S.standing.consortium, 0, 60) / 200 : 1)) /
+            (T.who === 'consortium' ? 1 + clamp(S.standing.consortium, 0, 60) / 200 : 1) *
+            (tier ? this.THREATS[tier].pay : 1)) /
             5
         ) * 5,
       far = this.farPay(f.au);
@@ -578,7 +650,8 @@ const SIM = {
       far,
       skip: false,
       until: (now == null ? Date.now() : now) + Math.max(5, (this.ri(8, 24) * this.RATE) / 5 / this.rate()) * 60000
-    }; // an offer stands 3–10 hours of the game (the user, 2026-12-17: a fifth of what it was; five minutes at least) — accepted, it no longer lapses
+    };
+    if (tier) m.tier = tier; // an offer stands 3–10 hours of the game (the user, 2026-12-17: a fifth of what it was; five minutes at least) — accepted, it no longer lapses
     if (T.kind === 'two') {
       // on to another station, near or far; the grant for the distance is for both legs
       let d = null;
@@ -705,6 +778,7 @@ const SIM = {
           : 0,
       icp: S.jobs.some(m => m.type === 'intercept' && m.to === to && m.got < m.need) ? 0.42 + 0.12 * this.rnd() : 0
     };
+    if (S.trip.amb) S.trip.at = Math.min(this.pickTier() || 1, this.isLocal(to) ? 2 : 3); // the ambush's tier: a long way, a heavier one
     this.leaving = { to, t: 0 };
     this.note(`Under way for ${LOCATIONS[to].name}`);
     this.dirty = 1;
@@ -779,10 +853,11 @@ const SIM = {
      Raiders match the group's burn and try it: munitions and hulls are spent — far more of the hulls with no munitions. Live, the fight is seen for a while (`ambushT`, js/battle.js) */
   ambush(live) {
     const S = this.S,
-      dry = S.ammo <= 0;
-    S.ammo = Math.max(0, S.ammo - this.ri(5, 11));
+      dry = S.ammo <= 0,
+      t = (S.trip && S.trip.at) || 1;
+    S.ammo = Math.max(0, S.ammo - this.ri(5, 11) * this.ammoK(t));
     {
-      const lost = dry ? this.ri(6, 12) : this.ri(1, 4);
+      const lost = (dry ? this.ri(6, 12) : this.ri(1, 4)) * this.hit(t);
       S.hull = Math.max(0, S.hull - lost * this.wear());
       if (S.ships) {
         this.casualties(lost);
@@ -805,8 +880,10 @@ const SIM = {
     const S = this.S,
       m = S.jobs.find(o => o.type === 'intercept' && o.to === S.dest && o.got < o.need);
     if (!m) return;
-    S.ammo = Math.max(0, S.ammo - this.ri(6, 12));
-    S.hull = Math.max(0, S.hull - this.ri(1, 3) * this.wear());
+    const t = this.tierOf(m);
+    S.ammo = Math.max(0, S.ammo - this.ri(6, 12) * this.ammoK(t));
+    S.hull = Math.max(0, S.hull - this.ri(1, 3) * this.wear() * this.hit(t));
+    this.casualties(this.ri(1, 3) * this.hit(t));
     m.got = m.need; // (counted in the tally when it is done: `finish`)
     this.note('The raider ship was caught on the way and disabled');
     if (live) this.interceptT = 120;
@@ -951,19 +1028,43 @@ const SIM = {
     const S = this.S;
     return S && S.ships ? S.ships.filter(s => s.key === key).length : 0;
   },
+  /* **what each ship has of the hulls' damage** (stage 6, moved here from js/battle.js for plan item 19): the game keeps one number; the same
+     ships always take the most (the save's seed), the flagship the least. i: her place in the group of n. The screen shows it (over 35 lights
+     failing and a vent, over 70 out of action), and a ship damaged so fights worse (`fp`: half over 35, nothing over 70) */
+  dmgOf(i, n) {
+    const S = this.S;
+    if (!S || !(S.hull < 100)) return 0;
+    n = n || S.ships.length;
+    if (!this._dr || this._dr.n !== n || this._dr.seed !== S.seed) {
+      const r = seeded(S.seed || 1),
+        o = Array.from({ length: n }, (_, k) => [k ? r() : 9, k])
+          .sort((a, b) => a[0] - b[0])
+          .map(a => a[1]),
+        W = o.map((_, k) => [2.2, 1.3, 1.1, 0.9, 0.7, 0.5, 0.3][k] || 0.3),
+        m = W.reduce((a, b) => a + b, 0) / n,
+        rank = [];
+      o.forEach((k, j) => {
+        rank[k] = W[j] / m;
+      });
+      this._dr = { n, seed: S.seed, rank };
+    }
+    return clamp((100 - S.hull) * (this._dr.rank[i] || 0), 0, 100);
+  },
   fp() {
     let f = 0;
-    for (const s of this.S.ships) {
-      const C = this.CLASS[s.key];
+    this.S.ships.forEach((s, i) => {
+      const C = this.CLASS[s.key],
+        d = this.dmgOf(i);
       if (C)
         f +=
+          (d > 70 ? 0 : d > 35 ? 0.5 : 1) *
           C.fp *
           (1 + 0.1 * (s.up.battery || 0)) *
           (1 +
             s.fit.reduce((a, r) => a + (r === 'missiles' ? 0.05 : r === 'guns' ? 0.02 : r === 'pd' ? -0.03 : 0), 0)) *
           (1 + (0.5 * s.xp) / 100) *
           clamp(s.crew / C.crew, 0.4, 1);
-    }
+    });
     return f;
   },
   power() {
@@ -1371,11 +1472,13 @@ const SIM = {
       op = this.op(S.loc);
     if (!L || !(h > 0)) return;
     const hull0 = S.hull;
-    if (op === 'mine' && L.raid && S.ammo > 0) {
-      S.ammo = Math.max(0, S.ammo - 1.5 * h);
+    const tl = L.tier || 1,
+      fight = !this.broken(); // (under BREAK % of the hulls the group stands off: nothing fought, nothing spent)
+    if (op === 'mine' && L.raid && S.ammo > 0 && fight) {
+      S.ammo = Math.max(0, S.ammo - 1.5 * this.ammoK(tl) * h);
       S.spares = Math.max(0, S.spares - 0.3 * h);
     } // the raiders try the claim for as long as the group lies there
-    if (op === 'mine' && L.rich > 0 && S.ore < this.HOLD && !(L.raid && S.ammo <= 0)) {
+    if (op === 'mine' && L.rich > 0 && S.ore < this.HOLD && !(L.raid && (S.ammo <= 0 || !fight))) {
       const t = Math.min(
         (L.raid ? 40 : 20) *
           (1 + 0.5 * Math.max(0, this.count('miner') - 1)) *
@@ -1406,7 +1509,8 @@ const SIM = {
         S.hull = Math.max(0, S.hull - 0.8 * this.wear() * h);
       }
     } else if (S.standing.covenant < 0) S.standing.covenant = Math.min(0, S.standing.covenant + 0.3 * h);
-    if (op === 'mine' && L.raid && S.ammo > 0) S.hull = Math.max(0, S.hull - 0.25 * this.wear() * h);
+    if (op === 'mine' && L.raid && S.ammo > 0 && fight)
+      S.hull = Math.max(0, S.hull - 0.25 * this.wear() * this.hit(tl) * h);
     if (op === 'supply')
       for (const [k, cost] of [
         ['fuel', 1.6],
@@ -1419,11 +1523,12 @@ const SIM = {
           S.budget -= add * cost;
         }
       }
-    else if (op === 'strike' && L.hp > 0 && S.ammo > 0) {
-      const k = Math.min(h, S.ammo / 5) * (S.hull < 25 ? 0.5 : 1);
-      S.hull = Math.max(0, S.hull - 0.8 * this.wear() * Math.min(h, S.ammo / 5));
-      L.hp -= 12 * k * this.power();
-      S.ammo -= 5 * k * (1 + 0.3 * this.share('missiles'));
+    else if (op === 'strike' && L.hp > 0 && S.ammo > 0 && fight) {
+      const a = 5 * this.ammoK(tl) * (1 + 0.3 * this.share('missiles')),
+        k = Math.min(h, S.ammo / a);
+      S.hull = Math.max(0, S.hull - 0.8 * this.wear() * this.hit(tl) * k);
+      L.hp -= 12 * k * this.gain(tl);
+      S.ammo = Math.max(0, S.ammo - a * k);
       S.spares = Math.max(0, S.spares - 1.2 * k);
       if (L.hp <= 0) {
         L.hp = 0;
@@ -1441,10 +1546,11 @@ const SIM = {
         S.ore -= t;
         m.got += t;
       } else if (T.kind === 'clear') {
-        if (S.ammo > 0) {
-          m.got = Math.min(m.need, m.got + T.rate * this.power() * h);
-          S.ammo = Math.max(0, S.ammo - T.ammo * h);
-          if (T.wear) S.hull = Math.max(0, S.hull - T.wear * this.wear() * h);
+        const t = this.tierOf(m);
+        if (S.ammo > 0 && (!t || fight)) {
+          m.got = Math.min(m.need, m.got + T.rate * (t ? this.gain(t) : this.power()) * h);
+          S.ammo = Math.max(0, S.ammo - T.ammo * (t ? this.ammoK(t) : 1) * h);
+          if (T.wear) S.hull = Math.max(0, S.hull - T.wear * this.wear() * (t ? this.hit(t) : 1) * h);
         }
       } else if (T.kind === 'two') {
         m.got += h;
@@ -1463,6 +1569,7 @@ const SIM = {
         if (m.got >= m.need) this.finish(m); // caught on the way: done on arrival
         continue;
       } else if (m.dl && !m.met) continue;
+      else if (this.FIGHT[m.type] && !fight) continue;
       else if (!T.ammo || S.ammo > 0) {
         m.got = Math.min(m.need, m.got + h);
         if (T.ammo) S.ammo = Math.max(0, S.ammo - T.ammo * h);
@@ -1480,7 +1587,7 @@ const SIM = {
     if (m.type === 'tow') this.drive(); // the tow let go: the whole thrust again
     S.budget += p;
     S.done++;
-    S.rating += T.kind === 'destroy' ? 3 : 1;
+    S.rating += (T.kind === 'destroy' ? 3 : 1) + Math.max(0, this.tierOf(m) - 1); // a heavier fight counts for more
     S.tally[m.type] = (S.tally[m.type] || 0) + 1;
     this.cite();
     if (T.who) S.standing[T.who] = clamp(S.standing[T.who] + (T.who === 'covenant' ? -1 : 3), -100, 100);
@@ -1576,7 +1683,8 @@ const SIM = {
     let work = 8 /* a fight, a delivery: some hours */,
       fly = this.far(to).days * 24;
     if (T.kind === 'stay') work = m.type === 'intercept' ? 1 : left;
-    else if (T.kind === 'clear') work = left / Math.max(0.1, T.rate * this.power());
+    else if (T.kind === 'clear')
+      work = left / Math.max(0.1, T.rate * (this.tierOf(m) ? this.gain(this.tierOf(m)) : this.power()));
     else if (T.kind === 'two') {
       work = (m.leg === 1 ? 0 : T.join || 0) + (T.drop || 0);
       if (m.dest && m.leg !== 1)
@@ -1601,7 +1709,9 @@ const SIM = {
     }
     if (S.jobs.length < 3) {
       const best = S.offers
-        .filter(m => this.can(m.to) || m.to === S.loc)
+        .filter(
+          m => (this.can(m.to) || m.to === S.loc) && !(this.tierOf(m) && this.odds(this.tierOf(m)) === 'outmatched')
+        )
         .map(m => [m, this.pay(m) / (2 + this.effort(m, m.to))])
         .sort((a, b) => b[1] - a[1])[0];
       if (best && this.accept(best[0].id)) return 'accept';

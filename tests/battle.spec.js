@@ -168,6 +168,10 @@ test('a drill puts targets out and the guns shoot them down; a rich claim brings
     S.ammo = 100;
     SIM.work(2);
     out.weak = LOCATIONS[d.to].hp;
+    S.hull = 10;
+    const a0 = S.ammo;
+    SIM.work(2);
+    out.broken = [LOCATIONS[d.to].hp, S.ammo === a0, S.hull];
     jumpTo('yard');
     S.loc = 'yard';
     S.hull = 40;
@@ -192,9 +196,11 @@ test('a drill puts targets out and the guns shoot them down; a rich claim brings
   expect(b.raid).toBe('raid');
   expect(b.foes).toBeGreaterThanOrEqual(2);
   expect(b.dry, 'no munitions, no fight').toBe(null);
-  expect(b.hull).toBeCloseTo(96.8, 5);
+  expect(b.hull, '(the crews a little short after the raid: a shade more)').toBeCloseTo(96.8, 1);
   expect(b.hp, '(a crew a little short after the raid: a shade less)').toBeCloseTo(52, 0);
-  expect(b.weak, 'under a quarter: half strength').toBeCloseTo(40, 0);
+  expect(b.hp - b.weak, 'a fifth of the hulls: it still fights, its ships out of action — slowly').toBeGreaterThan(3);
+  expect(b.hp - b.weak).toBeLessThan(12);
+  expect(b.broken, 'under 15 %: the group stands off — nothing done, nothing spent').toEqual([b.weak, true, 10]);
   expect(b.yard).toBeCloseTo(76, 5);
   expect(b.cost, 'the hulls, and the crews made up').toBeGreaterThanOrEqual(54);
   expect(b.cost).toBeLessThan(75);
@@ -858,4 +864,131 @@ test('a drill to the music is said so — the plot with its targets, the status 
   expect(r.kind).toBe('drill');
   expect(r.job).toContain('LIVE-FIRE DRILL');
   expect(r.foe).toBe(false);
+});
+
+/* plan item 19, part one (the user, 2026-12-15): threat tiers — the rank opens them, the card says how the group stands, the fight goes by the
+   two sides' firepower (a heavier one wears the hulls faster and is won slower), the XO takes nothing where the group is outmatched */
+test('threat tiers: opened by the rank, weighed against the group, a heavier fight costs more and pays more, the XO keeps clear of the worst', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?sim=1&pace=0.3' });
+  const r = await wp.run(() => {
+    const S = SIM.S,
+      out = {};
+    out.max = [0, 4, 20, 35].map(x => ((S.rating = x), SIM.maxTier()));
+    S.rating = 0;
+    const tiers = new Set();
+    for (let i = 0; i < 40; i++) {
+      const m = SIM.offer(i % 2 === 0, null, 'defend');
+      if (m) tiers.add(m.tier);
+    }
+    out.low = [...tiers];
+    S.rating = 40;
+    const by = {};
+    for (let i = 0; i < 160; i++) {
+      const m = SIM.offer(i % 2 === 0, null, 'defend');
+      if (m) (by[m.tier] = by[m.tier] || []).push(m.base / m.need);
+    }
+    out.high = Object.keys(by).map(Number).sort();
+    const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+    out.payK = by[3] && by[1] ? avg(by[3]) / avg(by[1]) : 0;
+    out.odds = [1, 2, 3, 4].map(t => SIM.odds(t));
+    /* the same base at tier 1 and tier 3: four hours each */
+    const d = SIM.offer(true, null, 'destroy') || SIM.offer(false, null, 'destroy'),
+      L = LOCATIONS[d.to];
+    jumpTo(d.to);
+    S.loc = d.to;
+    const run = t => {
+      L.tier = t;
+      L.hp = 100;
+      S.hull = S.ammo = 100;
+      SIM.work(4);
+      return [100 - S.hull, 100 - L.hp, 100 - S.ammo];
+    };
+    out.t1 = run(1);
+    out.t3 = run(3);
+    /* the XO: only outmatched offers on the board — he takes none of them */
+    S.xo = true;
+    S.jobs = [];
+    S.offers = [];
+    for (let i = 0; i < 120 && S.offers.length < 3; i++) {
+      const m = SIM.offer(i % 2 === 0, null, 'defend');
+      if (m && m.tier === 4) S.offers.push(m);
+    }
+    out.only4 = S.offers.length;
+    /* a battered group fights worse: ships over 35 % damaged at half their firepower, over 70 % none (and the screen shows the same ships so) */
+    S.hull = 100;
+    const fp100 = SIM.fp();
+    S.hull = 20;
+    out.battered = [SIM.fp() / fp100, FLEET.ships.every(sh => Math.abs(BATTLE.dmg(sh) - SIM.dmgOf(sh.i)) < 1e-9)];
+    out.out = S.ships.filter((_, i) => SIM.dmgOf(i) > 70).length;
+    S.hull = 100;
+    out.xo = SIM.act();
+    out.jobs = S.jobs.length;
+    /* the card */
+    S.jobs = [];
+    S.offers.length = 1;
+    UI.tab = 'missions';
+    UI.key = '';
+    UI.draw();
+    out.card = document.getElementById('board').textContent;
+    return out;
+  });
+  expect(r.max).toEqual([1, 2, 3, 4]);
+  expect(r.low, 'a lieutenant is offered the first tier only').toEqual([1]);
+  expect(r.high).toEqual([1, 2, 3, 4]);
+  expect(r.payK, 'the third tier pays some two and a half times').toBeGreaterThan(2);
+  expect(r.odds).toEqual(['superior', 'even', 'outmatched', 'outmatched']);
+  expect(r.t3[0], 'a heavier fight wears the hulls faster').toBeGreaterThan(r.t1[0] * 2.5);
+  expect(r.t3[1], 'and is won slower').toBeLessThan(r.t1[1] * 0.5);
+  expect(r.t3[2], 'and costs more munitions').toBeGreaterThan(r.t1[2]);
+  expect(r.only4).toBeGreaterThan(0);
+  expect(r.jobs, 'the XO takes no fight he would lose').toBe(0);
+  expect(r.battered[0], 'at a fifth of the hulls the group has under half its firepower').toBeLessThan(0.5);
+  expect(r.battered[1], 'the screen and the game agree on who is damaged').toBe(true);
+  expect(r.out, 'four of seven out of action').toBe(4);
+  expect(r.card).toContain('THREAT ●●●●');
+  expect(r.card).toContain('outmatched');
+});
+
+/* the screen: what a tier brings — a hulk at the second, captured warships at the third, the raiders' flagship at the fourth; their own guns fire */
+test('threat tiers on the screen: hulks, captured warships and the raiders flagship come out by the tier, and their turrets fire', async ({
+  wp
+}) => {
+  test.setTimeout(6 * 60 * 1000);
+  const out = {};
+  for (const t of [1, 3, 4]) {
+    await wp.boot({ query: `?loc=den&scene=battle&tier=${t}` });
+    out[t] = await wp.run(() => {
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      const seen = new Set();
+      let fire = 0;
+      for (let i = 0; i < 20 * (BATTLE.forceTier === 3 ? 120 : 60); i++) {
+        step(0.05);
+        for (const c of BATTLE.foes()) seen.add(c.key);
+        for (const c of BATTLE.foes()) if (c.heavy) for (const tt of c.S.turrets) if (tt.on) fire++;
+      }
+      return {
+        kind: BATTLE.kind,
+        tier: BATTLE.tier,
+        keys: [...seen].sort(),
+        fire,
+        shells: BATTLE.heavyShots || 0,
+        hits: BATTLE.hitsOnUs
+      };
+    });
+  }
+  expect(out[1].kind).toBe('strike');
+  expect(out[1].keys, 'the first tier: skiffs only').toEqual(['skiff']);
+  expect(out[3].tier).toBe(3);
+  expect(out[3].keys).toContain('hulk');
+  expect(
+    out[3].keys.some(k => k === 'rfrigate' || k === 'rdestroyer'),
+    'a captured warship'
+  ).toBe(true);
+  expect(out[3].fire, 'her turrets laid on our ships').toBeGreaterThan(50);
+  expect(out[3].shells, 'her guns firing').toBeGreaterThan(5);
+  expect(out[3].hits, 'and hitting').toBeGreaterThan(0);
+  expect(out[4].keys).toContain('rflag');
 });
