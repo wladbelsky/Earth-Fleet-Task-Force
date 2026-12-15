@@ -1907,3 +1907,92 @@ test('plume rock', async ({ wp }) => {
     await wp.page.screenshot({ path: `test-results/plume-rock-${k}.png` });
   }
 });
+
+/* the economy measured (the user, 2026-12-15: before and after a change of the grant for the distance) — -g economy: four games with the XO
+   at the helm for seven days of the game at Realistic and at Brisk (per day: missions, the grant for the work and for the distance, the
+   command's grant, what was spent, the budget's net), and the offers from the start, near and far */
+test('economy', async ({ wp }) => {
+  test.setTimeout(15 * 60 * 1000);
+  await wp.boot({ query: '?sim=1' });
+  const r = await wp.run(() => {
+    const res = {};
+    for (const rate of [1, 10]) {
+      const runs = [];
+      for (let run = 0; run < 4; run++) {
+        SIM.init(null);
+        jumpTo(SIM.S.loc);
+        const S = SIM.S;
+        S.xo = true;
+        SIM.setRate(rate);
+        const acc = { base: 0, far: 0, n: 0, spend: 0, grant: 0 };
+        const fin = SIM.finish.bind(SIM);
+        SIM.finish = m => {
+          const p = SIM.pay(m);
+          acc.base += m.base;
+          acc.far += p - m.base;
+          acc.n++;
+          fin(m);
+        };
+        let b = S.budget;
+        const b0 = S.budget;
+        Object.defineProperty(S, 'budget', {
+          configurable: true,
+          enumerable: true,
+          get: () => b,
+          set: v => {
+            if (v < b) acc.spend += b - v;
+            b = v;
+          }
+        });
+        for (let d = 0; d < 7; d++) {
+          SIM.away(86400);
+          acc.grant += SIM.GRANT * 24;
+        }
+        SIM.finish = fin;
+        delete S.budget;
+        S.budget = b;
+        runs.push({
+          n: acc.n,
+          base: Math.round(acc.base),
+          far: Math.round(acc.far),
+          grant: acc.grant,
+          spend: Math.round(acc.spend),
+          end: Math.round(b - b0)
+        });
+      }
+      const sum = k => runs.reduce((a, x) => a + x[k], 0) / runs.length / 7;
+      res[rate] = {
+        perDay: {
+          missions: +sum('n').toFixed(1),
+          base: Math.round(sum('base')),
+          far: Math.round(sum('far')),
+          grant: Math.round(sum('grant')),
+          spend: Math.round(sum('spend')),
+          net: Math.round(sum('end'))
+        },
+        runs
+      };
+    }
+    /* the offers themselves, from the start: the grant for the work and for the distance, near and far; as paid at each TIME (k = 1 / rate) */
+    SIM.init(null);
+    jumpTo(SIM.S.loc);
+    for (const local of [true, false]) {
+      const o = [];
+      for (let i = 0; i < 400 && o.length < 200; i++) {
+        const m = SIM.offer(local, Date.now());
+        if (m) o.push(m);
+      }
+      const av = f => Math.round(o.reduce((a, m) => a + f(m), 0) / o.length);
+      res[local ? 'near' : 'far'] = {
+        n: o.length,
+        base: av(m => m.base),
+        far: av(m => m.far),
+        farBrisk: av(m => Math.round(m.far / 10)),
+        share: Math.round((100 * av(m => m.far)) / av(m => m.base + m.far)) + '%',
+        zero: Math.round((100 * o.filter(m => m.far === 0).length) / o.length) + '%'
+      };
+    }
+    return res;
+  });
+  console.log('econ', JSON.stringify(r));
+});

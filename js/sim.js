@@ -565,7 +565,7 @@ const SIM = {
             (T.who === 'consortium' ? 1 + clamp(S.standing.consortium, 0, 60) / 200 : 1)) /
             5
         ) * 5,
-      far = Math.round((55 * Math.log10(1 + f.au * 12)) / 5) * 5;
+      far = this.farPay(f.au);
     const m = {
       id: ++S.n,
       type,
@@ -587,7 +587,7 @@ const SIM = {
         dest: d,
         leg: 0,
         need: 1,
-        far: m.far + Math.round((55 * Math.log10(1 + this.far(d, to).au * 12)) / 5) * 5
+        far: m.far + this.farPay(this.far(d, to).au)
       });
       if (T.pax) m.pax = this.pk(T.pax);
     }
@@ -599,6 +599,11 @@ const SIM = {
   },
   /* a mission's grant: for the work, and for the distance — **the part for the distance is divided by how much the clock was sped up on the way**
      (the user, 2026-12-14): `m.k` = the real seconds the flight there took over the game's (1 flown at ×1, 0.01 at ×100; mixed rates in between) */
+  /* the grant for the distance: by the logarithm of the way, to the nearest 5 (the user, 2026-12-15: half as much again — FAR_K was 55) */
+  FAR_K: 82.5,
+  farPay(au) {
+    return Math.round((this.FAR_K * Math.log10(1 + au * 12)) / 5) * 5;
+  },
   pay(m) {
     return m.base + m.far - this.cut(m);
   },
