@@ -115,6 +115,35 @@ is finished.
     at a place are fewer; the picture's own pace stays as it is). In the menu, the page's settings and the Wallpaper Engine property. —
     **done** (see "TIME made over").
 
+19. **Fights with teeth** (the user, 2026-12-15: the raiders' base is "a target that spits out smaller targets", the skiffs no threat even
+    to the group as it starts; nothing against the Covenant or anything heavy). Agreed, in parts with a stop after each:
+    1. **Threat tiers** on the fighting missions (THREAT ●○○○ … ●●●●), and on the card the group's strength against it
+       (*outmatched / even / superior*); the tier sets the grant and what is spent of munitions and hulls (the enemy's own firepower
+       against ours, not a flat rate an hour); the higher tiers offered only from a rank up (a use for ranks and for the battleships);
+       the XO takes nothing where the group is the weaker. ● skiffs (as now); ●● skiffs and hulks; ●●● a raider flotilla with
+       **captured warships** (our frigate / destroyer / cruiser hulls in rust and patches, `juryRig` — the raiders build nothing);
+       ●●●● the Covenant or an enemy flagship. (Ships lost for good: not settled — out of action until mended, as now, unless the user says.)
+    2. **Fortified raider bases**: a raider station from the station generator (their palette, home-made) with batteries, missile cells
+       and 1–4 gun platforms; the fight in steps — the platforms (each a target of its own, blown up), the batteries, the station — and
+       its guns fire at our ships for real (shells, missiles, hits on the hulls); its end as the rock's, the station breaking up.
+    3. **The factions both ways** (the user, 2026-12-15: the Consortium can be made an enemy too; standing is to be won and lost with both,
+       with something for it). The order of the parts is mine (the user: "as is easier to build"): tiers first (the fight's model), the
+       fortified bases second (a station that fights back — the factions' stations at war use it), the factions last.
+       - **The Consortium lost**: a mission of its dropped; contraband on its hauler at an inspection (she fires, she is disabled); mining on
+         its claims (the rivalry over claims of the first design); the command's missions against it (take a disputed claim, board its
+         convoy) — paid well, at a cost in standing.
+       - **At war with it (−25 and under)**: its stations serve the group no more (most supply depots are its own), its wardens and cutters
+         attack at its stations and claims, its missions are gone, the command gives fights against its security fleet (●●–●●●).
+       - **The Covenant won**: missions of its own (escort its ships, talks under guard) raise it; from +15 the group may lie in its zones
+         on its own business (passing, its missions, supply) at no cost — **the command's missions against it still cost** (border watch,
+         scouting, a blockade of it), and so do firing on its ships, contraband on its ship, a mission of its dropped; from +30 supply at its
+         settlements (Venus, Mercury, the far planets have none of ours); its guardship may fight beside the group.
+       - **The Covenant at war, by degrees** (the user's choice (b)): as the standing falls the command gives missions — break a blockade,
+         escort through a zone under fire, strike a settlement (●●●●). Its battleship: a slab larger than the monitor.
+       - **Peace by missions only** (the user: not a payment): when at war, missions of reconciliation (escort its haulers / ships, talks
+         under guard) bring the standing back.
+       - **STANDING says what a level gives** and what comes next ("at +15: …", "at −25: war").
+
 ### To come out before the release (the release: when the user gives the Steam Workshop's address)
 - `?perf=` (Pit Wall's, the user, 2026-12-16: a telephone's browser has no console): `PERFUI` in js/main.js (`WARM` s after the page is up
   `perfReport` runs and its numbers stand on the screen — the screen's size, the device's pixel ratio and what the picture is drawn at,
@@ -1059,8 +1088,12 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   Every ship's great mounts take her before the small targets; the point defense and missiles never fire at her; the railgun ships turn
   their bows to her. `HULK_HP` 220–320: some 45–60 s under the default group; broken up — blasts along her, eight pieces of wreckage — and
   another 15–30 s later. TARGET HULK on the markers, a larger cross on the plot, a subject for the camera. `tests/battle.spec.js`; sheet `-g "drill hulk"`.
-- **No log panel under the board** (the user: its lines — "the flight was skipped", "on station" — said nothing): `S.log` is kept for
-  the game (the radio, the time away), nothing of it is shown; MISSIONS with none accepted says "None yet." and no more.
+- **No log panel under the board** (the user: its lines — "the flight was skipped", "on station" — said nothing); MISSIONS with none
+  accepted says "None yet." and no more. **The radio came back on its own** (the user, 2026-12-15: it had gone with the panel unseen):
+  **RADIO LOG** (`#radio`, `UI.radioLines`) — a panel under the books on a desktop, the last `UI.RADIO` 5 lines, newest first, each with
+  its time (`UI.stamp`: the clock's, local; the day too if not today) and who speaks; only lines with a speaker (`SIM.radio`), never
+  `SIM.note`'s; a line under a minute old bright; its head folds it (`eftf.radio`). On a small screen a card on MENU (8 lines). A line
+  said in the time away is stamped with the hour it was said (`SIM.clock`, set by `away`). Sheets `-g "ui (desk|phone) radio"`.
 
 ### Plumes that bend (plan item 17, 2026-12-17)
 - **A plume bends as she turns under her drive** (`plumeMesh`, js/hull.js): the gas at a plume's tail left her nozzle a while ago, when
@@ -1239,7 +1272,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=148`.
+  (WE's CEF caches aggressively). Current: `v=149`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

@@ -1112,6 +1112,39 @@ const UIS = {
       UI.tick(0.1);
     }
   ],
+  'ui desk radio': [
+    1920,
+    1080,
+    () => {
+      const t = Date.now();
+      SIM.clock = t - 26 * 3600e3;
+      SIM.radio(
+        'EARTH COMMAND',
+        'Task Force 7, the request is granted: a frigate is laid down for you at the anchorage.'
+      );
+      SIM.clock = t - 3 * 3600e3;
+      SIM.radio('ANCHORAGE YARD', 'Your frigate is ready. She is yours when you come for her.');
+      SIM.clock = t - 40 * 60e3;
+      SIM.radio('COVENANT OF THE LONG WATCH', 'You are inside our zone. Leave it.');
+      SIM.clock = null;
+      SIM.radio(
+        'EARTH COMMAND',
+        'By order of the command: Task Force 7 is now commanded by a captain. Congratulations.'
+      );
+    }
+  ],
+  'ui phone radio': [
+    390,
+    844,
+    () => {
+      SIM.radio('ANCHORAGE YARD', 'Your frigate is ready. She is yours when you come for her.');
+      SIM.radio(
+        'EARTH COMMAND',
+        'By order of the command: Task Force 7 is now commanded by a captain. Congratulations.'
+      );
+      UI.tab = 'menu';
+    }
+  ],
   'ui desk missions': [
     1920,
     1080,

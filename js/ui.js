@@ -19,6 +19,9 @@ const UI = {
   DIM: 20,
   HIDE: 60,
   PROMO: 9,
+  RADIO: 5,
+  radioOn: true,
+  rk: '',
   prT: 0,
   AWAY: 30,
   awT: 0,
@@ -31,7 +34,7 @@ const UI = {
     el.id = 'ui';
     document.body.appendChild(el);
     el.innerHTML =
-      '<div id="hud"></div><div id="side"><div id="job"></div><div id="tabs"><button data-tab="missions">MISSIONS</button><button data-tab="places">PLACES</button><button data-tab="group">GROUP</button><button data-tab="menu">MENU</button><button data-page="-1" class="pg">▲</button><button data-page="1" class="pg">▼</button></div><div id="board"></div></div><div id="away"></div>';
+      '<div id="hud"></div><div id="radio"></div><div id="side"><div id="job"></div><div id="tabs"><button data-tab="missions">MISSIONS</button><button data-tab="places">PLACES</button><button data-tab="group">GROUP</button><button data-tab="menu">MENU</button><button data-page="-1" class="pg">▲</button><button data-page="1" class="pg">▼</button></div><div id="board"></div></div><div id="away"></div>';
     this.q = id => el.querySelector('#' + id);
     /* a promotion (the user, 2026-12-15): a card of its own outside the board, so it shows when the board has dimmed away in Wallpaper
        Engine; gone by itself after PROMO s, or at a click */
@@ -41,6 +44,19 @@ const UI = {
     P.onclick = () => {
       this.prT = 0;
       P.classList.remove('on');
+    };
+    /* the radio log (the user, 2026-12-15: back, with a head, the time and who speaks): its head folds it */
+    try {
+      this.radioOn = localStorage.getItem('eftf.radio') !== '0';
+    } catch (e) {}
+    this.q('radio').onclick = e => {
+      if (!e.target.closest('h4')) return;
+      this.radioOn = !this.radioOn;
+      try {
+        localStorage.setItem('eftf.radio', this.radioOn ? '1' : '0');
+      } catch (e) {}
+      this.rk = '';
+      this.draw();
     };
     this.layout();
     addEventListener('resize', () => this.layout());
@@ -185,6 +201,24 @@ const UI = {
     this.t = 0;
     this.draw();
   },
+  /* the last n lines of the radio, newest first: when, who, what; a line under a minute old is bright */
+  radioLines(n) {
+    const now = Date.now(),
+      L = SIM.S.log.filter(l => l.from).slice(0, n);
+    return L.length
+      ? L.map(
+          l => `<p class="${now - l.t < 60e3 ? 'new' : ''}"><time>${this.stamp(l.t)}</time> <b>${l.from}</b> ${l.s}</p>`
+        ).join('')
+      : '<p class="none">Nothing on the radio yet.</p>';
+  },
+  /* a radio line's time: the clock's, local; the day too if it was not today */
+  stamp(t) {
+    const d = new Date(t),
+      hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    return d.toDateString() === new Date().toDateString()
+      ? hm
+      : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' + hm;
+  },
   /* the promotion card: SIM.promoted is set by SIM.promote (never with the XO on); shown once the card of the time away is gone,
      counted down, put away */
   promo(dt) {
@@ -207,6 +241,10 @@ const UI = {
   },
   n(v) {
     return Math.round(v).toLocaleString('en-US');
+  },
+  sgn(v) {
+    v = Math.round(v);
+    return (v > 0 ? '+' : '') + v;
   },
   /* a rank's insignia: its sleeve lace (n a stripe, t a thin one, b a broad one), an orbit above it — inline SVG, no file */
   badge(k) {
@@ -422,7 +460,19 @@ const UI = {
       for (const b of this.el.querySelectorAll('#tabs .pg')) b.style.display = long ? '' : 'none';
     }
     if (this.sure && Date.now() - this.sureT > 6000) this.sure = null;
+    /* the radio log: on a desktop a panel under the books, on a small screen a card on MENU (no room over the picture) */
+    {
+      const L = S.log.filter(l => l.from),
+        rk = [this.radioOn, L.length && L[0].t, L.length, Math.floor(now / 30e3)].join('|');
+      if (rk !== this.rk) {
+        this.rk = rk;
+        this.q('radio').innerHTML =
+          `<h4>RADIO LOG <span>${this.radioOn ? '▾' : '▸'}</span></h4>` +
+          (this.radioOn ? this.radioLines(this.RADIO) : '');
+      }
+    }
     const key = [
+      S.log.length && document.body.classList.contains('small') ? S.log[0].t : 0,
       CFG.timectl,
       SIM.stranded(),
       this.tab,
@@ -694,7 +744,10 @@ const UI = {
               nx = R[k + 1];
             return `<div class="card"><b>RANK</b><span class="rank">${this.badge(k)}<i>${R[k].name.toUpperCase()}</i></span><small>${nx ? `Next: ${nx.name}, at a rating of ${nx.at} (now ${S.rating}). Missions raise it; a base destroyed, three times as much.` : 'The highest there is.'}</small></div>`;
           })() +
-          `<div class="card"><b>STANDING</b><small>Halden-Vey Consortium: ${Math.round(S.standing.consortium)}${S.standing.consortium >= 15 ? ' — its cutters stand by you' : ''}<br>Covenant of the Long Watch: ${Math.round(S.standing.covenant)}${S.standing.covenant <= -25 ? ' — it fires on you in its zones' : ''}</small></div>` +
+          (document.body.classList.contains('small')
+            ? `<div class="card radio"><b>RADIO LOG</b>${this.radioLines(8)}</div>`
+            : '') +
+          `<div class="card"><b>STANDING</b><small>How the factions take the group.</small><div class="stand">Halden-Vey Consortium <i>${this.sgn(S.standing.consortium)}</i>${S.standing.consortium >= 15 ? ' · its cutters stand by you' : ''}</div><div class="stand">Covenant of the Long Watch <i class="${S.standing.covenant <= -25 ? 'low' : ''}">${this.sgn(S.standing.covenant)}</i>${S.standing.covenant <= -25 ? ' · it fires on you in its zones' : ''}</div></div>` +
           `<div class="card"><b>EXECUTIVE OFFICER</b><small>When he has the group he resupplies it, accepts missions and flies them. Off: the group does what you tell it and no more.</small><div><i></i><button data-act="xo" class="${S.xo ? 'on' : ''}">XO: ${S.xo ? 'ON' : 'OFF'}</button></div></div>` +
           (CFG.timectl
             ? `<div class="card"><b>TIME</b><small>Shortens the flights, and the work at a place less so; the picture keeps its pace. A shorter flight earns less of a mission's grant for the distance. A flight under way keeps hers.</small><div class="rates">${SIM.RATES.map(r => `<button data-rate="${r}" class="${S.rate === r ? 'on' : ''}"${SIM.cine ? ' disabled' : ''}>${SIM.TIMES[r].toUpperCase()}</button>`).join('')}</div></div>` +

@@ -33,6 +33,7 @@ const SIM = {
   summary: null,
   dirty: 0,
   promoted: null,
+  clock: null,
   leaving: null,
   V: 2,
   GRANT: 60,
@@ -979,9 +980,10 @@ const SIM = {
   atYard() {
     return !this.S.dest && this.isYard(this.S.loc);
   },
+  /* a line on the radio, stamped with the clock's time (in the time away: when it was said, `clock`) — the RADIO LOG shows them (js/ui.js) */
   radio(from, s) {
     const L = this.S.log;
-    L.unshift({ t: Date.now(), s, from });
+    L.unshift({ t: this.clock || Date.now(), s, from });
     if (L.length > 30) L.length = 30;
     this.dirty = 1;
   },
@@ -1554,7 +1556,7 @@ const SIM = {
   },
   note(s) {
     const L = this.S.log;
-    L.unshift({ t: Date.now(), s });
+    L.unshift({ t: this.clock || Date.now(), s });
     if (L.length > 30) L.length = 30;
   },
   /* ---- the XO: one decision. Returns what he did ('go', 'stay', 'accept', null) ---- */
@@ -1725,6 +1727,7 @@ const SIM = {
       trips = 0;
     S.budget += (this.GRANT * Math.min(t, this.GRANT_CAP)) / 3600; // the command's grant for the first day away and no more (the user)
     for (let i = 0; i < 20000 && left > 0; i++) {
+      this.clock = now - (sec - (t - left)) * 1000; // the radio's stamp: the hour it was said in the time away
       this.lapse();
       if (S.dest) {
         const tr = S.trip;
@@ -1774,6 +1777,7 @@ const SIM = {
       NAV.ms += c * (this.cine ? R : 1) * 1000;
       left -= c;
     }
+    this.clock = null;
     S.ms = NAV.ms;
     this.lapse();
     this.contra = null;
