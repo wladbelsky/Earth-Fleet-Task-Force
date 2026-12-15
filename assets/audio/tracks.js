@@ -1,7 +1,7 @@
 /* What there is to play (js/music.js): the music of the two moods with its authors (README.md credits them — keep it in step), the radio's
    packs with the places of their phrases (js/radio.js: runs of [start ms, length ms]) and the voice that answers an order.
    Raise AUDIO_V when a file changes under its name. The files: tools/pack_audio.js. */
-const AUDIO_V = 1;
+const AUDIO_V = 2;
 const AUDIO_FILES = {
   calm: [
     { f: 'calm_belt.mp3', title: 'Belt', by: 'made for this wallpaper with ACE-Step 1.5', lic: 'ours' },
@@ -145,9 +145,16 @@ const AUDIO_FILES = {
     { f: 'voice_done_1.mp3', on: 'done' }, // Good work, thanks.
     { f: 'voice_done_2.mp3', on: 'done' }, // Excellent. Thank you.
     { f: 'voice_done_3.mp3', on: 'done' }, // Looking good to us, over.
-    { f: 'voice_done_4.mp3', on: 'done' }, // You're looking good here.
-    { f: 'voice_done_5.mp3', on: 'done' }, // Roger, roger, you're looking good.
-    { f: 'voice_done_6.mp3', on: 'done' }, // It's very nice.
-    { f: 'voice_done_7.mp3', on: 'done' }, // Looks good
+    { f: 'voice_done_4.mp3', on: 'done' }, // All right, very good.
+    { f: 'voice_done_5.mp3', on: 'done' }, // Okay, well done.
+    { f: 'voice_done_6.mp3', on: 'done' }, // Copy that. Thank you.
+    { f: 'voice_done_7.mp3', on: 'done' }, // I copy that sir, thank you.
+    { f: 'voice_done_8.mp3', on: 'done' }, // Good, thanks a lot.
+    { f: 'voice_done_9.mp3', on: 'done' }, // Very good.
+    { f: 'voice_done_10.mp3', on: 'done' }, // Everything looks real good.
+    { f: 'voice_done_11.mp3', on: 'done' }, // Okay. Alright, that's good.
+    { f: 'voice_done_12.mp3', on: 'done' }, // Roger, we copy that, thank you.
+    { f: 'voice_done_13.mp3', on: 'done' }, // Right, copy. Looks great.
+    { f: 'voice_done_14.mp3', on: 'done' }, // Roger, thank you.
   ]
 };
