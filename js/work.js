@@ -211,24 +211,10 @@ const WORK = {
       this.jets.name = 'boat jets';
       LOCAL.add(this.jets);
     }
-    /* a plume's splash on a surface (js/work.js `plumeCut`): one instanced mesh, a soft disc laid on the rock or the hull */
-    const sg = new THREE.PlaneGeometry(1, 1),
-      sm = glowBlend(
-        new THREE.MeshBasicNodeMaterial({ map: TEX.glow, transparent: true, depthWrite: false, side: THREE.DoubleSide })
-      );
-    this.splash = new THREE.InstancedMesh(sg, sm, this.craft.length);
-    this.splash.count0 = this.craft.length;
-    this.splash.setColorAt(0, new THREE.Color(0, 0, 0));
-    this.splash.count = 0;
-    this.splash.frustumCulled = false;
-    this.splash.renderOrder = 10;
-    this.splash.name = 'plume splash';
-    LOCAL.add(this.splash);
     for (const c of this.craft) {
       const P = c.S.plumes && c.S.plumes[0],
         cn = P && P.children.map(o => o.geometry.parameters);
       c.plL = cn ? Math.max(...cn.map(q => q.height)) : 1;
-      c.plR = cn ? Math.max(...cn.map(q => q.radiusTop)) : 1;
     }
     this.root = new THREE.Group();
     this.root.name = 'guests';
@@ -1333,10 +1319,8 @@ const WORK = {
     if (quiet && !FLEET.ships.some(sh => sh.work && sh.work.called)) this.errand(op, dt);
     for (const sh of FLEET.ships) if (sh.work) this.move(sh, dt);
     this.others(dt, T, quiet);
-    let nj = 0,
-      ns = 0;
-    const J = this.jets,
-      SP = this.splash;
+    let nj = 0;
+    const J = this.jets;
     for (const c of this.craft.concat(this.guests)) {
       if (c.gone) continue;
       if (c.dead) {
@@ -1495,20 +1479,8 @@ const WORK = {
       g.quaternion.copy(c.q);
       g.position.set(-c.S.cx, 0, 0).applyQuaternion(c.q).add(c.pos);
       c.drive = lit;
-      c.S.U.cut.value = !c.guest && (lit || c.S.drive > 0.003) ? this.plumeCut(c) : ((c.hit = null), 1e6);
+      c.S.U.cut.value = !c.guest && (lit || c.S.drive > 0.003) ? this.plumeCut(c) : 1e6;
       c.S.tick(dt, { drive: lit, alert: !!c.prowler && typeof BATTLE !== 'undefined' && BATTLE.on, T });
-      if (c.hit && SP && ns < SP.count0 && c.S.drive > 0.003) {
-        /* where her plume meets a surface the gas spreads out over it: a glow laid flat on it, wider the farther it has come */
-        const L = c.plL,
-          k = 2.6 * c.S.drive * Math.pow(1 - c.hit.t / L, 1.2) * (0.75 + 0.25 * Math.random()),
-          r = c.plR * 3 + c.hit.t * 0.45;
-        if (k > 0.01) {
-          _wq.setFromUnitVectors(_wZ, c.hit.n);
-          _wb.copy(c.hit.p).addScaledVector(c.hit.n, 1 + r * 0.12); // (lifted a little: a rock's lumps would hide it)
-          SP.setMatrixAt(ns, _wm.compose(_wb, _wq, _wa.set(r, r, r)));
-          SP.setColorAt(ns++, _wc.setRGB(0.75 * k, 0.85 * k, 1.1 * k));
-        }
-      }
       if (c.pod) c.pod.visible = c.load;
       if (c.spark) {
         const r = c.cut && c.aim ? c.cut : null;
@@ -1562,17 +1534,12 @@ const WORK = {
       J.count = nj;
       if (nj) J.instanceMatrix.needsUpdate = true;
     }
-    if (SP) {
-      SP.count = ns;
-      if (ns) SP.instanceMatrix.needsUpdate = SP.instanceColor.needsUpdate = true;
-    }
   },
   /* **no plume through a hull or a rock** (plan item 17, the user: the drones' plumes, coming in to land, shot straight through the flagship;
      and one braking at a rock bent round it): how far a boat's plume may reach before it meets one of the group's ships (her hull's box, her own
-     frame) or a rock of the claim (its own shape); 0 from inside a box. `c.hit`: where, and the face — the gas spreads over it (`splash`) */
+     frame) or a rock of the claim (its own shape); 0 from inside a box. */
   plumeCut(c) {
     const P = c.S.plumes && c.S.plumes[0];
-    c.hit = null;
     if (!P || !c.out) return 1e6;
     const g = c.S.group,
       o = _wray.origin.copy(P.position).applyQuaternion(g.quaternion).add(g.position),
@@ -1591,26 +1558,10 @@ const WORK = {
       const fq = _wq.copy(F.group.quaternion).invert();
       _wr2.origin.copy(o).sub(F.group.position).applyQuaternion(fq);
       _wr2.direction.copy(d).applyQuaternion(fq);
-      if (F.hbox.containsPoint(_wr2.origin)) {
-        c.hit = null;
-        return 0;
-      }
+      if (F.hbox.containsPoint(_wr2.origin)) return 0;
       if (!_wr2.intersectBox(F.hbox, _wo)) continue;
       const t = _wo.distanceTo(_wr2.origin);
-      if (t >= best) continue;
-      best = t;
-      /* the box's face it meets: the axis it is nearest the box's edge on */
-      const b = F.hbox,
-        e = [_wo.x - b.min.x, b.max.x - _wo.x, _wo.y - b.min.y, b.max.y - _wo.y, _wo.z - b.min.z, b.max.z - _wo.z],
-        m = e.indexOf(Math.min(...e));
-      _wn
-        .set(0, 0, 0)
-        .setComponent(m >> 1, m & 1 ? 1 : -1)
-        .applyQuaternion(F.group.quaternion);
-      c.hit = c.hit0 || (c.hit0 = { t: 0, p: new V3(), n: new V3() });
-      c.hit.t = t;
-      c.hit.p.copy(d).multiplyScalar(t).add(o);
-      c.hit.n.copy(_wn);
+      best = Math.min(best, t);
     }
     const R = this.rocks();
     if (R)
@@ -1618,12 +1569,7 @@ const WORK = {
         const t = this.rockHit(o, d, it, Math.min(best, L));
         if (t == null) continue;
         best = t;
-        c.hit = c.hit0 || (c.hit0 = { t: 0, p: new V3(), n: new V3() });
-        c.hit.t = t;
-        c.hit.p.copy(d).multiplyScalar(t).add(o);
-        c.hit.n.subVectors(c.hit.p, it.p).normalize();
       }
-    if (c.hit && c.hit.t > L) c.hit = null;
     return best;
   },
   /* how far along a ray from o (dir d) a rock's surface is, if nearer than max: marched in its own frame (it turns), then halved down */
@@ -1759,8 +1705,6 @@ const _wa = new V3(),
   _wray = new THREE.Ray(),
   _wr2 = new THREE.Ray(),
   _wn = new V3(),
-  _wZ = new V3(0, 0, 1),
-  _wc = new THREE.Color(),
   _wqr = new THREE.Quaternion(),
   _wX = new V3(1, 0, 0),
   _wY = new V3(0, 1, 0),
