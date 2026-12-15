@@ -18,6 +18,10 @@ const UI = {
   idle: 0,
   DIM: 20,
   HIDE: 60,
+  PROMO: 9,
+  prT: 0,
+  AWAY: 30,
+  awT: 0,
   tab: 'missions',
   sub: 'buy',
   pick: null,
@@ -29,6 +33,15 @@ const UI = {
     el.innerHTML =
       '<div id="hud"></div><div id="side"><div id="job"></div><div id="tabs"><button data-tab="missions">MISSIONS</button><button data-tab="places">PLACES</button><button data-tab="group">GROUP</button><button data-tab="menu">MENU</button><button data-page="-1" class="pg">▲</button><button data-page="1" class="pg">▼</button></div><div id="board"></div></div><div id="away"></div>';
     this.q = id => el.querySelector('#' + id);
+    /* a promotion (the user, 2026-12-15): a card of its own outside the board, so it shows when the board has dimmed away in Wallpaper
+       Engine; gone by itself after PROMO s, or at a click */
+    const P = (this.pr = document.createElement('div'));
+    P.id = 'promo';
+    document.body.appendChild(P);
+    P.onclick = () => {
+      this.prT = 0;
+      P.classList.remove('on');
+    };
     this.layout();
     addEventListener('resize', () => this.layout());
     if (document.body.classList.contains('phone')) this.tab = null; // upright: the picture first, the board on a tap
@@ -154,9 +167,43 @@ const UI = {
       this.el.classList.toggle('dim', i > this.DIM && i <= this.HIDE);
       this.el.classList.toggle('gone', i > this.HIDE);
     }
+    this.promo(dt);
+    /* the card of the time away goes by itself after AWAY s, fading over the last (the user, 2026-12-15) */
+    const A = this.q('away');
+    if (SIM.summary) {
+      this.awT += dt;
+      A.classList.toggle('out', this.awT > this.AWAY - 1);
+      if (this.awT > this.AWAY) {
+        SIM.summary = null;
+        this.draw();
+      }
+    } else if (this.awT) {
+      this.awT = 0;
+      A.classList.remove('out');
+    }
     if ((this.t += dt) < 0.5) return;
     this.t = 0;
     this.draw();
+  },
+  /* the promotion card: SIM.promoted is set by SIM.promote (never with the XO on); shown once the card of the time away is gone,
+     counted down, put away */
+  promo(dt) {
+    const P = this.pr,
+      k = SIM.promoted;
+    if (!P) return;
+    if (k != null && !SIM.summary) {
+      SIM.promoted = null;
+      if (!SIM.S.xo) {
+        const R = SIM.RANKS[k];
+        P.innerHTML = `<b>PROMOTED</b>${this.badge(k)}<i>${R.name.toUpperCase()}</i><small>By order of the command.</small>`;
+        P.classList.add('on');
+        this.prT = this.PROMO;
+      }
+    }
+    if (this.prT > 0 && ((this.prT -= dt) <= 0 || SIM.S.xo)) {
+      this.prT = 0;
+      P.classList.remove('on');
+    }
   },
   n(v) {
     return Math.round(v).toLocaleString('en-US');

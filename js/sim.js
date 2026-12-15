@@ -32,6 +32,7 @@ const SIM = {
   xoT: 0,
   summary: null,
   dirty: 0,
+  promoted: null,
   leaving: null,
   V: 2,
   GRANT: 60,
@@ -871,6 +872,7 @@ const SIM = {
         'EARTH COMMAND',
         `By order of the command: Task Force 7 is now commanded by a ${this.RANKS[k].name.toLowerCase()}. Congratulations.`
       );
+      if (!S.xo) this.promoted = k; // the interface shows it for a few seconds (the user, 2026-12-15: not with the XO at the helm)
       this.dirty = 1;
     }
   },

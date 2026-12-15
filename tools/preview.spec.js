@@ -1090,6 +1090,28 @@ const UIS = {
       UI.tab = 'menu';
     }
   ],
+  'ui desk promoted': [
+    1920,
+    1080,
+    () => {
+      SIM.S.xo = false;
+      SIM.S.rating = 35;
+      document.getElementById('promo').style.transition = 'none';
+      SIM.cite();
+      UI.tick(0.1);
+    }
+  ],
+  'ui phone promoted': [
+    390,
+    844,
+    () => {
+      SIM.S.xo = false;
+      SIM.S.rating = 60;
+      document.getElementById('promo').style.transition = 'none';
+      SIM.cite();
+      UI.tick(0.1);
+    }
+  ],
   'ui desk missions': [
     1920,
     1080,

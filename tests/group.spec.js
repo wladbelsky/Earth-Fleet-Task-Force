@@ -579,6 +579,58 @@ test('ranks: the rating shown as a rank with its insignia; a class asks for a ra
   expect(r.menu).toContain('Next: Commodore');
 });
 
+/* the user, 2026-12-15: a card says the group's commander was promoted, gone by itself, never with the XO on; the card of the time away
+   goes by itself too, and a promotion waits for it */
+test('a promotion shown on a card that goes by itself, not with the XO; the card of the time away goes by itself', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?sim=1&pace=0.12' });
+  const r = await wp.run(() => {
+    const S = SIM.S,
+      P = document.getElementById('promo'),
+      A = document.getElementById('away'),
+      run = sec => {
+        for (let t = 0; t < sec; t += 0.25) UI.tick(0.25);
+      },
+      out = {};
+    S.xo = false;
+    S.rating = 21;
+    SIM.cite();
+    run(0.5);
+    out.shown = [P.classList.contains('on'), P.textContent];
+    run(10);
+    out.gone = P.classList.contains('on');
+    S.xo = true;
+    S.rating = 36;
+    SIM.cite();
+    run(0.5);
+    out.xo = [P.classList.contains('on'), SIM.promoted, S.rk === SIM.rank()];
+    S.xo = false;
+    SIM.summary = SIM.away(3 * 3600);
+    UI.draw();
+    out.away = getComputedStyle(A).display;
+    S.rating = 61;
+    SIM.cite();
+    run(5);
+    out.wait = P.classList.contains('on');
+    run(30);
+    out.awayGone = [getComputedStyle(A).display, SIM.summary];
+    run(0.5);
+    out.after = [P.classList.contains('on'), P.textContent];
+    return out;
+  });
+  expect(r.shown[0], 'the card is up').toBe(true);
+  expect(r.shown[1]).toContain('PROMOTED');
+  expect(r.shown[1]).toContain('CAPTAIN');
+  expect(r.gone, 'gone by itself').toBe(false);
+  expect(r.xo, 'with the XO on: told on the radio only').toEqual([false, null, true]);
+  expect(r.away).toBe('block');
+  expect(r.wait, 'a promotion waits for the card of the time away').toBe(false);
+  expect(r.awayGone, 'the card of the time away gone by itself').toEqual(['none', null]);
+  expect(r.after[0]).toBe(true);
+  expect(r.after[1]).toContain('REAR ADMIRAL');
+});
+
 /* the user's list for the interface (2026-12-16): stats in place of sentences, citations plain to see, no "hours away", the flight named, the
    rich claim's tag, stations with names of their own, a ship let go when the menu is left */
 test('the interface, read again: stats on the buttons and the systems, citations plain, the flight named, station names, a pick let go', async ({

@@ -901,6 +901,10 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   (`sh.rec`, matched afresh by place when the list is a new game's), so the one gone is found; she flies off to the yard on her drive and
   is let go there; those after her take the next places in the list and fly to their new slots (an errand that ends away from a slot that
   moved meanwhile flies on to it, no jump). `DECAL.mat` is kept (`userData.keep`): it is every ship's. `tests/group.spec.js`.
+- **A promotion on a card** (the user, 2026-12-15): `SIM.promote` sets `SIM.promoted` (never with the XO on); `UI.promo` shows `#promo` —
+  PROMOTED, the insignia, the rank — outside `#ui` (so it shows when the board has dimmed away), gone by itself after `UI.PROMO` 9 s or at a
+  click, and only once the card of the time away is gone. **That card goes by itself too** (`UI.AWAY` 30 s, fading over the last).
+  `tests/group.spec.js`; sheets `-g promoted`.
 - **The splash on a telephone** (the user: crooked): two lines, EARTH FLEET / TASK FORCE, the spacing balanced; `-g splash`.
 
 ### A code review (2026-12-17; the user: "fix what you think right — it closes stage 12"), and the user's fight requests
@@ -1235,7 +1239,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=146`.
+  (WE's CEF caches aggressively). Current: `v=148`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before
