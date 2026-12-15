@@ -422,8 +422,9 @@ const UI = {
       /* the button that sends the group to a place; under way it gives a new course instead (REROUTE, then SURE?) */
       const goBtn = k => {
         if (!busy) {
-          const ok = k !== S.loc && SIM.can(k);
-          return `<button data-go="${k}"${ok ? '' : ' disabled'}>${k === S.loc ? 'HERE' : ok ? 'GO' : 'TOO FAR'}</button>`;
+          const tk = SIM.tanking(),
+            ok = k !== S.loc && SIM.can(k) && !tk;
+          return `<button data-go="${k}"${ok ? '' : ' disabled'}>${k === S.loc ? 'HERE' : tk ? 'TANKER' : ok ? 'GO' : 'TOO FAR'}</button>`;
         }
         const ok = SIM.canReroute(k);
         return `<button data-go="${k}" class="${this.sure === k ? 'on' : ''}"${ok ? '' : ' disabled'}>${k === S.dest || k === S.next ? 'BOUND' : !ok ? 'BRAKING' : this.sure === k ? 'SURE?' : 'REROUTE'}</button>`;
@@ -470,7 +471,9 @@ const UI = {
           pin = [yd, sp].filter(k => k && k !== S.loc); // always in sight: the nearest shipyard, the nearest supply station — however far
         const call = SIM.stranded()
           ? `<div class="card"><b>OUT OF REACTION MASS</b><small>Not enough to reach any supply station. A tanker of the command brings enough for ${LOCATIONS[SIM.supplyNear()].name}. Rating −2.</small><div><i></i><button data-act="tanker" class="${this.sure === 'tanker' ? 'sure' : ''}">${this.sure === 'tanker' ? 'SURE?' : 'CALL A TANKER'}</button></div></div>`
-          : '';
+          : SIM.tanking()
+            ? `<div class="card"><b>TANKER ${(typeof WORK !== 'undefined' && WORK.callSay()) || 'ON HER WAY IN'}</b><small>The group stays until she casts off.</small></div>`
+            : '';
         B.innerHTML =
           call +
           (pin.length ? head('NEAREST', 'shipyard · supply') + pin.map(row).join('') : '') +

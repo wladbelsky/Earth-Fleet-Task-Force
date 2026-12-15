@@ -985,6 +985,11 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   - **Out of reaction mass where there is none** (`SIM.stranded`: not enough to reach any supply station, none here): CALL A TANKER (asked
     twice) on PLACES — a tanker of the command (`callTanker`) brings enough for the nearest supply station and a little over, two points of
     the rating (never below none); the XO calls her himself. On the screen she comes alongside the flagship's port side a minute and a half.
+  - **The group waits for the tanker** (the user, 2026-12-15): once she is called nothing sets out — not the player (GO reads TANKER, PLACES
+    has a card TANKER ON HER WAY IN / ALONGSIDE), not the XO — until she casts off (`SIM.tanking`, `S.tank`: cleared by js/work.js as she leaves
+    the flagship, `TANK_S` 420 s at most; time away counts it out). She comes only where she was called (`SIM.tanker` = the place). **Her way in
+    on the plot**: the tactical plot stands in for the route map while she is with the group (`WORK.called`, `callSay`): TANKER, her range, a
+    dashed line to where she lies alongside. Sheet `-g "tanker plot"`.
   - **Guard the miners**: three of the Consortium's mining ships, each at a rock of her own (`m.miner`).
   - **The plot's colours**: friends (the Consortium's miners and cutter, a convoy's haulers) green squares; a hauler not yet inspected a yellow
     square (UNKNOWN) — the plot stands in for the route map while an inspection is held (`WORK.insp`, the head INSPECTION in yellow).
@@ -1230,7 +1235,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=143`.
+  (WE's CEF caches aggressively). Current: `v=146`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

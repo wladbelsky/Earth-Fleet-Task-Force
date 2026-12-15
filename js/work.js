@@ -314,6 +314,12 @@ const WORK = {
   insp() {
     return this.scene('board') ? 'board' : this.scene('lane') ? 'lane' : null;
   }, // an inspection held here (the plot shows the haulers)
+  called() {
+    return this.guests.find(c => c.call && !c.gone) || null;
+  }, // the command's tanker called (the plot shows her way in: the user, 2026-12-15)
+  callSay(c = this.called()) {
+    return !c ? null : !c.stops.length ? 'CASTING OFF' : c.leg ? 'ON HER WAY IN' : 'ALONGSIDE';
+  },
   job(type) {
     return SIM.on && SIM.S ? SIM.S.jobs.find(m => m.type === type) || null : null;
   },
@@ -1195,13 +1201,15 @@ const WORK = {
       const F = FLEET.ships[0],
         at = F.slot.clone().add(_wa.set(0, 30, -(F.S.R * 0.5 + 140))),
         c = this.guest('tanker', FLEET_PAL, at.clone().add(_wa.set(-7000, 300, -900)));
-      Object.assign(c, { role: 'call', call: true, A: 1.0 });
+      Object.assign(c, { role: 'call', call: true, A: 1.0, along: at.clone() });
       c.stops = [
         { p: at, n: new V3(1, 0, 0), hold: 90 },
         { p: at.clone().add(_wa.set(8000, 400, -600)), n: new V3(1, 0, 0), hold: 0, home: true }
       ];
       this.guests.push(c);
     }
+    if (SIM.on && SIM.S && SIM.S.tank && !SIM.tanker && !this.guests.some(c => c.call && !c.gone && c.stops.length))
+      SIM.S.tank = 0; // she has cast off (her last stop is the way out): the group may go
     /* **inspections** (stage 16): haulers come one at a time — along the lane past the group, or in to the station — lie to, are boarded (a shuttle
        alongside, js/work.js `sortie`) and go on (to the station first). One with contraband (the game's `SIM.contra`; the scene alone: now and then)
        runs — a shot across her bow from a railgun ship (`BATTLE.warn`) and she stops — or fires, and is fought (`rogue`) until she is disabled */

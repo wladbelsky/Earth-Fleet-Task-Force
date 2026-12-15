@@ -685,7 +685,7 @@ const SIM = {
   /* set out for a place (any place: no mission is needed) */
   go(to) {
     const S = this.S;
-    if (S.dest || !LOCATIONS[to] || to === S.loc || !this.can(to)) return false;
+    if (S.dest || this.tanking() || !LOCATIONS[to] || to === S.loc || !this.can(to)) return false;
     S.fuel = Math.max(0, S.fuel - this.burn(this.far(to).au));
     S.dest = to;
     S.trip = {
@@ -1527,6 +1527,12 @@ const SIM = {
     const sp = this.supplyNear();
     return !!sp && !this.can(sp);
   },
+  /* the group waits for her (the user, 2026-12-15): no setting out until she has cast off (js/work.js clears it), `TANK_S` s at most */
+  TANK_S: 420, // (in from 7 km, 90 s alongside: some 4½ minutes)
+  tanking() {
+    const S = this.S;
+    return !!(S && S.tank && NAV.ms < S.tank);
+  },
   callTanker() {
     const S = this.S;
     if (!this.stranded()) return false;
@@ -1539,6 +1545,7 @@ const SIM = {
       'EARTH COMMAND',
       `A tanker is with you: enough reaction mass for ${LOCATIONS[sp].name} and no more.${p ? ` Rating −${p}.` : ''}`
     );
+    S.tank = NAV.ms + this.TANK_S * 1000;
     this.tanker = S.loc; // where she was called: she comes there, never to wherever the group lies next (js/work.js)
     this.dirty = 1;
     return true;
@@ -1578,6 +1585,7 @@ const SIM = {
       this.callTanker();
       return 'stay';
     } // the XO calls the tanker himself
+    if (this.tanking()) return 'stay'; // and waits for her
     const S = this.S,
       op = this.op(S.loc),
       low = S.fuel < 35 || S.ammo < 25 || S.spares < 25 || S.hull < 45,

@@ -1676,6 +1676,36 @@ test('drill said', async ({ wp }) => {
   await wp.page.screenshot({ path: 'test-results/drill-said.png' });
 });
 
+/* the command's tanker called: her way in on the plot, the group held till she casts off (the user, 2026-12-15) — -g "tanker plot" */
+test('tanker plot', async ({ wp }) => {
+  await wp.boot({ query: '?loc=neptune&sim=1&map=1&sub=group&shotlen=600&maps=far' });
+  fs.mkdirSync('test-results', { recursive: true });
+  await wp.run(() => {
+    const S = SIM.S;
+    S.jobs = [];
+    S.loc = 'neptune';
+    step(0.05);
+    S.fuel = 1;
+    S.rating = 3;
+    SIM.callTanker();
+    UI.tab = 'places';
+  });
+  for (const [t, name] of [
+    [60, 'in'],
+    [130, 'along'],
+    [80, 'off']
+  ]) {
+    await wp.run(t => {
+      for (let i = 0; i < t * 20; i++) step(0.05);
+      UI.key = '';
+      UI.draw();
+      CHART.draw();
+      __t.render();
+    }, t);
+    await wp.page.screenshot({ path: `test-results/tanker-plot-${name}.png` });
+  }
+});
+
 /* the drill's targets: two at once now and then, and a target drone on her drive across the field (the user, 2026-12-17) — -g "drill drone" */
 test('drill drone', async ({ wp }) => {
   await wp.boot({
