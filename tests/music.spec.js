@@ -12,7 +12,7 @@ const asked = wp => {
   return l;
 };
 /* MUSIC's own clock (its interval runs on the real one) */
-const until = (wp, fn, ms = 20000) => wp.page.waitForFunction(fn, null, { timeout: ms, polling: 100 });
+const until = (wp, fn, ms = 20000, arg = null) => wp.page.waitForFunction(fn, arg, { timeout: ms, polling: 50 });
 
 test('every sound of the list is there, as an mp3 and as a script', () => {
   const src = fs.readFileSync('assets/audio/tracks.js', 'utf8'),
@@ -181,4 +181,57 @@ test('a copy without the sounds: no error, nothing to switch on', async ({ wp, e
   const own = errors.filter(e => !/Failed to load resource/.test(e));
   errors.length = 0;
   expect(own).toEqual([]);
+});
+
+test('one track after another: each once before any again; in the background (a telephone locked) at once, on the lock screen', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?sim=1&sound=1&cfg=1', we: false });
+  await wp.page.mouse.click(400, 300);
+  await until(wp, () => MUSIC.ch.music && MUSIC.ch.music.el && MUSIC.ch.music.el.currentTime > 0.3);
+  // the order: a shuffled bag
+  const order = await wp.run(() => {
+    const n = MUSIC.list('calm').length,
+      a = [];
+    MUSIC.bags.calm = []; // a round begins
+    for (let i = 0; i < n * 3; i++) a.push(MUSIC.pick('calm').f);
+    return { n, a };
+  });
+  for (let r = 0; r < 3; r++) expect(new Set(order.a.slice(r * order.n, (r + 1) * order.n)).size).toBe(order.n);
+  for (let i = 1; i < order.a.length; i++) expect(order.a[i]).not.toBe(order.a[i - 1]);
+  // a play() stopped before it began is no lock
+  await wp.run(() => {
+    const p = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      HTMLMediaElement.prototype.play = p;
+      return Promise.reject(new DOMException('interrupted', 'AbortError'));
+    };
+    MUSIC.stop('music');
+  });
+  await until(wp, () => MUSIC.ch.music && MUSIC.ch.music.el && MUSIC.ch.music.el.currentTime > 0.1);
+  expect(await wp.run(() => MUSIC.locked)).toBeFalsy();
+  // hidden: the next follows the end at once, loaded while the last ended
+  await wp.run(() => {
+    Object.defineProperty(document, 'hidden', { get: () => true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  for (let i = 0; i < 2; i++) {
+    const a = await wp.run(() => {
+      const e = MUSIC.ch.music.el;
+      e.currentTime = e.duration - 2;
+      return MUSIC.ch.music.f.f;
+    });
+    await until(wp, a => !MUSIC.ch.music || MUSIC.ch.music.f.f !== a, 20000, a);
+    const t0 = Date.now();
+    await until(wp, () => MUSIC.ch.music && MUSIC.ch.music.el && MUSIC.ch.music.el.currentTime > 0.05, 5000);
+    expect(Date.now() - t0, 'no silence between two tracks in the background').toBeLessThan(1500);
+  }
+  expect(await wp.run(() => navigator.mediaSession.metadata.title)).toBe(await wp.run(() => MUSIC.ch.music.f.title));
+  // paused from the lock screen: silent; a tap on the page brings it back
+  await wp.run(() => {
+    MUSIC.paused = true;
+  });
+  await until(wp, () => !MUSIC.ch.music && !MUSIC.dying.length);
+  await wp.page.mouse.click(400, 300);
+  await until(wp, () => MUSIC.ch.music && MUSIC.ch.music.el && MUSIC.ch.music.el.currentTime > 0.05);
 });

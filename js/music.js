@@ -10,7 +10,10 @@
    Two moods, 'calm' and 'fight' (a real fight on the screen, a little while after it too). **Only the fight's music is heard by the guns**
    (`AUD.feed`): under the calm one the group would hold a live-fire drill all day long.
    **The user's own file, or the demo beat, silences all of it** (`FILE_AUDIO`, js/settings.js).
-   A browser lets a page sound only after a click or a key: until then it waits. */
+   A browser lets a page sound only after a click or a key: until then it waits.
+   **With the page hidden (a telephone's screen locked) the music goes on** and is never silent between two tracks: the next is loaded
+   while one ends and follows it at once — a page gone silent in the background has its timers stopped by the browser and would not
+   start another. The lock screen shows what plays, with pause and next (the Media Session); a tap on the page undoes a pause. */
 const AUDIO_WAIT = {},
   SOUND_V = (/[?&]v=(\d+)/.exec((document.currentScript && document.currentScript.src) || '') || [0, 1])[1]; // the page's own version: the list is asked for under it
 function AUDIODATA(name, mime, b64) {
@@ -57,11 +60,14 @@ const MUSIC = {
   bad: new Set(), // files that were not there
   told: null, // the settings, told when there turns out to be nothing to play
   last: {}, // the file last played, by its list
+  bags: {}, // what is left to play of each list before any is heard again
   mood: 'calm',
   calmT: 99,
   ch: { music: null, voice: null }, // what plays on each channel (the radio: js/radio.js)
   dying: [], // fading out
   wait: { music: 0 },
+  pre: { music: null }, // the next file, loaded while one ends: { f, mood, p }
+  paused: false, // by the lock screen's controls (the Media Session)
   duck: 1,
   get allowed() {
     if (QS0.has('sound')) return QS0.get('sound') !== '0';
@@ -126,19 +132,29 @@ const MUSIC = {
       if (this.told) this.told();
     }
   },
+  /* the next of a list: every file once, in an order shuffled anew, before any is heard again (and never the same twice running) */
   pick(k) {
     const l = this.list(k);
     if (!l.length) return null;
-    const o = l.filter(f => f.f !== this.last[k]),
-      f = (o.length ? o : l)[Math.floor(Math.random() * (o.length || l.length))];
-    this.last[k] = f.f;
-    return f;
+    const bag = (this.bags[k] = (this.bags[k] || []).filter(n => l.some(f => f.f === n)));
+    if (!bag.length) {
+      const o = l.map(f => f.f);
+      for (let i = o.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [o[i], o[j]] = [o[j], o[i]];
+      }
+      if (o.length > 1 && o[o.length - 1] === this.last[k]) o.unshift(o.pop()); // the bag is used from its end
+      bag.push(...o);
+    }
+    const n = bag.pop();
+    this.last[k] = n;
+    return l.find(f => f.f === n);
   },
   /* put a file on a channel: { el, gain, vol } fading in; `heard`: the guns listen to it */
-  start(chan, f, { fade = 0, heard = false, loop = false } = {}) {
+  start(chan, f, { fade = 0, heard = false, loop = false, blob = null } = {}) {
     const c = { f, chan, vol: fade ? 0 : 1, to: 1, rate: fade ? 1 / fade : 99, heard };
     this.ch[chan] = c;
-    this.load(f).then(blob => {
+    (blob || this.load(f)).then(blob => {
       if (!blob) {
         if (this.ch[chan] === c) this.ch[chan] = null;
         return;
@@ -149,7 +165,10 @@ const MUSIC = {
       c.url = url;
       el.loop = loop;
       el.volume = 0;
-      el.onended = () => this.drop(c);
+      el.onended = () => {
+        this.drop(c);
+        if (chan === 'music' && document.hidden) this.next(); // never silent in the background: the browser would stop our timers
+      };
       el.onerror = () => {
         this.miss(f);
         this.drop(c);
@@ -163,10 +182,17 @@ const MUSIC = {
       }
       el.src = url;
       this.mix(c);
-      el.play().catch(() => {
-        this.locked = true; // not allowed yet: at the next click
-        this.drop(c);
-      });
+      el.play().then(
+        () => chan === 'music' && this.tell(f),
+        e => {
+          const n = e && e.name;
+          if (n === 'NotAllowedError') {
+            this.locked = true; // not allowed yet: at the next click (or, refused in the background, when the page is shown again)
+            this.lockedHidden = document.hidden;
+          } else if (n === 'NotSupportedError') this.miss(f);
+          this.drop(c); // an AbortError (stopped before it began) is nothing: the next is taken as ever
+        }
+      );
     });
     return c;
   },
@@ -227,6 +253,7 @@ const MUSIC = {
   unlock() {
     if (!this.allowed) return;
     this.locked = false;
+    this.paused = false;
     if (!this.ctx) {
       const A = window.AudioContext || window.webkitAudioContext;
       if (!A) return;
@@ -237,7 +264,8 @@ const MUSIC = {
   tick(dt) {
     if (!this.allowed) return;
     if (this.state === 'idle' && this.wanted) this.ask();
-    const hush = this.theirs || !this.wanted || !this.live;
+    const hush = this.theirs || !this.wanted || !this.live || this.paused;
+    this.wake(dt);
     if (this.fighting()) this.calmT = 0;
     else this.calmT += dt;
     const mood = this.calmT < this.LINGER ? 'fight' : 'calm';
@@ -249,7 +277,8 @@ const MUSIC = {
         this.stop('music', this.FADE);
         this.wait.music = mood === 'fight' ? 0 : this.FADE * 0.6;
       }
-      this.channel('music', this.set.music, mood, dt, 6, 20);
+      this.ahead(mood);
+      this.channel('music', this.set.music, mood, dt, 3, 9);
     }
     const under = this.ch.voice && this.ch.voice.el ? this.DUCK : 1;
     this.duck += clamp(under - this.duck, -dt * 3, dt * 1.2);
@@ -270,10 +299,78 @@ const MUSIC = {
       return;
     }
     if (this.ch[k]) return;
+    if (document.hidden) this.wait[k] = Math.min(this.wait[k], 0); // no gap in the background
     if ((this.wait[k] -= dt) > 0) return;
     this.wait[k] = w0 + Math.random() * (w1 - w0); // for the one after
-    const f = this.pick(list);
-    if (f) this.start(k, f, { fade: this.FADE, heard: list === 'fight' });
+    const pre = this.pre[k];
+    this.pre[k] = null;
+    const f = pre && pre.mood === list ? pre.f : this.pick(list);
+    if (f)
+      this.start(k, f, {
+        fade: document.hidden ? 0.5 : this.FADE,
+        heard: list === 'fight',
+        blob: pre && pre.f === f ? pre.p : null
+      });
+  },
+  /* the next file of the mood loaded while the one playing has its last half minute */
+  ahead(mood) {
+    const m = this.ch.music,
+      p = this.pre.music;
+    if (p && p.mood !== mood) this.pre.music = null;
+    if (this.pre.music || !m || !m.el || !(m.el.duration > 0) || m.el.duration - m.el.currentTime > 30) return;
+    const f = this.pick(mood);
+    if (f) this.pre.music = { f, mood, p: this.load(f) };
+  },
+  /* the next at once (a track ended in the background, or "next" on the lock screen) */
+  next() {
+    this.wait.music = 0;
+    if (this.live && !this.paused && !this.theirs) this.channel('music', this.set.music, this.mood, 0, 3, 9);
+  },
+  /* the audio context put to sleep (a telephone locked, a call) is woken, and a refusal in the background tried again once shown */
+  wake(dt) {
+    if (this.locked && this.lockedHidden && !document.hidden) this.locked = false;
+    if (!this.ctx || this.locked || this.ctx.state === 'running' || this.ctx.state === 'closed') return;
+    if ((this.wakeT = (this.wakeT || 0) - dt) > 0) return;
+    this.wakeT = 2;
+    this.ctx.resume().catch(() => {});
+  },
+  /* the lock screen: what plays, and its controls */
+  tell(f) {
+    const ms = navigator.mediaSession;
+    if (!ms || typeof MediaMetadata === 'undefined') return;
+    try {
+      ms.metadata = new MediaMetadata({
+        title: f.title || f.f,
+        artist: f.by || '',
+        album: 'Earth Fleet Task Force',
+        artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }]
+      });
+      ms.playbackState = 'playing';
+      if (this.told2) return;
+      this.told2 = true;
+      const on = (a, fn) => {
+        try {
+          ms.setActionHandler(a, fn);
+        } catch (e) {} // an action this browser does not know
+      };
+      on('play', () => {
+        this.paused = false;
+        ms.playbackState = 'playing';
+        if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+      });
+      on('pause', () => {
+        this.paused = true;
+        ms.playbackState = 'paused';
+      });
+      on('stop', () => {
+        this.paused = true;
+        ms.playbackState = 'paused';
+      });
+      on('nexttrack', () => {
+        this.stop('music', 0.5);
+        this.next();
+      });
+    } catch (e) {} // no lock screen here
   },
   init() {
     if (!this.allowed) return;
