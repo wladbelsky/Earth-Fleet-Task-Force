@@ -384,8 +384,8 @@ const SIM = {
     return { au: d / AU, days: (2 * Math.sqrt((d * 1000) / NAV.accel)) / 86400 };
   },
   /* the hours a flight there takes now, with the TIME chosen now (under way the drive keeps the flight's own: js/sim.js `drive`) */
-  flightH(to) {
-    const f = this.far(to);
+  flightH(to, from) {
+    const f = this.far(to, from);
     return f.days * 24 * (this.cine ? 1 : (NAV.boost || 1) / (this.S.rate || 1));
   },
   isLocal(to) {
@@ -484,7 +484,9 @@ const SIM = {
     Object.assign(L, {
       name: who
         ? `${who}, ${where}`
-        : `${where} orbit, ` + (L.r ? `${L.r} radii` : `${Math.round(L.alt / 10) * 10} km`),
+        : L.body
+          ? `${where} orbit, ` + (L.r ? `${L.r} radii` : `${Math.round(L.alt / 10) * 10} km`)
+          : this.open(where),
       gen: true,
       born: S.ms,
       seed: this.ri(1, 9)
@@ -1604,13 +1606,22 @@ const SIM = {
     }
     return op === 'mine' && S.ore < this.HOLD ? 'stay' : null;
   },
+  /* a point in open space among the Trojans or in the belt: no body, no orbit's height (the user's screenshot: "Jupiter's Trojans orbit, NaN km") */
+  open(where) {
+    return where[0].toUpperCase() + where.slice(1) + ', open space';
+  },
   /* a new game, or the saved one; the time away played through */
   init(saved) {
     const again = !!saved && saved === this.S; // the same game after a pause of the page: a card not yet read stays
     this.born = !(saved && saved.v === this.V);
     this.S = this.born ? this.fresh() : saved;
     const S = this.S;
-    for (const k in S.places) LOCATIONS[k] = S.places[k];
+    for (const k in S.places) {
+      const L = S.places[k];
+      if (/NaN/.test(L.name) && !L.body)
+        L.name = this.open(L.lead ? (L.lead === 'jupiter' ? "Jupiter's Trojans" : "Mars's Trojans") : 'the belt'); // named so before the fix
+      LOCATIONS[k] = L;
+    }
     if (!S.ships) S.ships = (typeof GROUP !== 'undefined' ? GROUP : []).map(k => this.ship(k));
     if (!S.orders) S.orders = [];
     if (!S.mods) S.mods = {};

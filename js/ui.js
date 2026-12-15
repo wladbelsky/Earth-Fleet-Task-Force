@@ -187,22 +187,19 @@ const UI = {
       ? d.toFixed(1) + ' days'
       : h >= 1
         ? `${Math.floor(h)} h ${String(Math.floor(s / 60) % 60).padStart(2, '0')} min`
-        : this.clock(s);
-  },
-  clock(s) {
-    s = Math.max(0, Math.round(s));
-    if (s >= 3600) return `${Math.floor(s / 3600)} h ${String(Math.floor(s / 60) % 60).padStart(2, '0')}`;
-    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  },
-  far(to) {
-    if (to === SIM.S.loc) return 'here';
-    const f = SIM.far(to);
+        : s >= 60
+          ? Math.ceil(s / 60) + ' min'
+          : Math.ceil(s) + ' s';
+  }, // under an hour minutes, not a clock (the user's screenshot: "expires in 28:15")
+  far(to, from) {
+    if (to === (from || SIM.S.loc)) return 'here';
+    const f = SIM.far(to, from);
     return (
       (f.au < 0.02 ? this.n((f.au * AU) / 1000) + ' 000 km' : f.au.toFixed(2) + ' AU') +
       ' · flight ' +
-      this.hrs(SIM.flightH(to), true)
+      this.hrs(SIM.flightH(to, from), true)
     );
-  },
+  }, // `from`: the second leg's flight is from the first place (the user's screenshot: "then on, undefined" — it was measured from here)
   /* hours of the game as they will pass with TIME (the user, 2026-12-17: the setting changes the times the interface shows); `fly`: a flight's, already shortened */
   hrs(h, fly) {
     const s = (h * 3600) / (fly || SIM.cine ? 1 : SIM.rate()),
@@ -436,7 +433,7 @@ const UI = {
         const card = (m, mine) => {
           const T = SIM.TYPES[m.type];
           return (
-            `<div class="card"><b>${T.name.toUpperCase()}</b><span>${name(m.to)}${m.dest && m.leg !== 1 ? ' → ' + name(m.dest) : ''}${m.pax ? ' · ' + m.pax : ''}</span><small>${T.text}</small><small>${this.far(m.to)} · ${T.kind === 'destroy' ? 'until it is gone' : T.kind === 'deliver' ? m.need + ' t of ore' : T.kind === 'clear' ? m.need + ' ' + T.unit : T.kind === 'two' ? (m.leg === 1 ? 'bound there' : 'then on, ' + this.far(m.dest).split(' · ')[1]) : this.hrs(m.need) + ' on station'}${m.air && !m.dl ? ' · air for ' + m.air + ' h' : ''}</small><div><i>+${this.n(SIM.pay(m))}${m.skip && m.far > 0 ? ' <s>+' + m.far + '</s>' : ''}</i>` +
+            `<div class="card"><b>${T.name.toUpperCase()}</b><span>${name(m.to)}${m.dest && m.leg !== 1 ? ' → ' + name(m.dest) : ''}${m.pax ? ' · ' + m.pax : ''}</span><small>${T.text}</small><small>${this.far(m.to)} · ${T.kind === 'destroy' ? 'until it is gone' : T.kind === 'deliver' ? m.need + ' t of ore' : T.kind === 'clear' ? m.need + ' ' + T.unit : T.kind === 'two' ? (m.leg === 1 ? 'bound there' : 'then on, ' + this.far(m.dest, m.to).split(' · ')[1]) : this.hrs(m.need) + ' on station'}${m.air && !m.dl ? ' · air for ' + m.air + ' h' : ''}</small><div><i>+${this.n(SIM.pay(m))}${m.skip && m.far > 0 ? ' <s>+' + m.far + '</s>' : ''}</i>` +
             (mine
               ? `<time data-m="${m.id}"></time><button data-drop="${m.id}" class="drop${this.sure === 'd' + m.id ? ' sure' : ''}">${this.sure === 'd' + m.id ? 'SURE?' : 'DROP'}</button>${goBtn(m.to)}`
               : `<time data-u="${m.until}"></time><button data-accept="${m.id}"${S.jobs.length < SIM.JOBS ? '' : ' disabled'}>ACCEPT</button>`) +

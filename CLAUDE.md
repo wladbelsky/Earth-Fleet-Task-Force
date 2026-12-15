@@ -1013,7 +1013,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **A little life where there was none**: a patrol sends an escort out on a sweep now and then (two points 1.8–2.6 km off, a while at
   each); a survey sends the drones out far and below the group for a minute or two; a border watch brings one of the Covenant's
   guardships out to lie off the group (`role: 'shadow'`) until it is over. Sheets `-g "life "`. `WORK.contraNext` asks for a runner (sheets).
-- **An offer's time says what it is** (the user): "expires in 16 h 00 min", not a bare clock.
+- **An offer's time says what it is** (the user): "expires in 16 h 00 min", not a bare clock; under an hour "28 min" (`UI.span`: it read "28:15"), so do the arrival and a distress call's air.
 
 ### Boats and names put right (the user, 2026-12-17)
 - **Taken up where it was** (the user, 2026-12-17: after a reload the asteroid's push began again from the hangar, as the docking did): when
@@ -1075,7 +1075,9 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   kept through a move — `clearGuests`), their bows as the flagship's and their drives lit with hers; at the far end they go in to the
   station and away. Passengers: the shuttles between the station and the flagship, the flagship at the pier where there is one. An
   evacuation: the station's lights failing, air streaming from three places, now and then a fire's blast; two escorts at its airlocks; the
-  shuttles across. `?scene=escort|ferry|evac`. `tests/missions.spec.js`; sheets `-g "mission (escort|evac)"`.
+  shuttles across. `?scene=escort|ferry|evac`. The card's second flight is from the first place (`UI.far(dest, to)`; it read "then on, undefined"
+  when the second place was where the group lay). A bare point found among the Trojans or in the belt is "Jupiter's Trojans, open space"
+  (`SIM.open`; it was "… orbit, NaN km" — an old save's is renamed as it is read). `tests/missions.spec.js`; sheets `-g "mission (escort|evac)"`.
 
 ### The enemy farther off (the user, 2026-12-17: "within a kilometre is too near for space")
 - The skiffs lie 3.5–5.5 km off the group (`WORK.prowl`), a pass in a fight 1.6–2.4 km — one in four still right through the formation (the user: now and then close in); an ambush comes in
@@ -1216,7 +1218,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=138`.
+  (WE's CEF caches aggressively). Current: `v=140`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before
