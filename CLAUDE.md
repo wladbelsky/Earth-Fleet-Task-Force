@@ -847,9 +847,9 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **The tactical plot** (`CHART.radar`): in a fight the route map is the group's own plot — its way up, rings at round ranges, ours as
   arrows by their bows, the enemy red, the base a square, missiles, the drill's targets (no sweep line: the user).
 - **Markers on the enemy** (`MARKS`, js/battle.js; the property `markers`, on by default, `?marks=0`): brackets, the name and the range.
-- **The director in a fight** (`CAM.fight`): cuts in 14–24 s (the user, 2026-12-17: less quick, yet quicker than the 28–52 outside one; it was 7–17); a ship that fired these four seconds weighs three times, one that did not a
+- **The director in a fight** (`CAM.fight`): cuts in 18–28 s (the user, twice: less quick, yet quicker than the 28–52 outside one; it was 7–17, then 14–24); a ship that fired these four seconds weighs three times, one that did not a
   quarter; the enemy's ships are subjects; the kind `foe` — over a subject's shoulder at what she fights (`aimOf`); **gun cameras**
-  (`gunShot`, three cuts in ten): behind and above a mount that has just fired, along its line of fire, the great mounts likelier; on-board
+  (`gunShot`, a cut in five, 11–15 s): behind and above a mount that has just fired, along its line of fire, the great mounts likelier; on-board
   shots rarer (8 %).
 - **Tracers with a body**: bright at the head, dying along the tail (the bolt material), never thinner than ~2 px nor shorter than a dash
   however far the camera (`put(..., grow)`), a hot head on every shell and tracer; 900 instances.
@@ -876,7 +876,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   class: no mount within its barbette and 2 m of a cell). Each cell's place is kept (`B.cells`), its mouth dark, and **its lid an instance of
   one mesh a ship** (`lids`, hinged on the cell's edge; `S.cells[i].want` opens it over 0.7 s; `S.cellAt`). **A salvo** (js/battle.js `sh.vls`):
   two to four cells open, a missile leaves each in turn along the cell and turns on the target, the lids close; at a base, at a skiff of a
-  raid or an ambush (a ship without cells fires from her side as before). **The director**: now and then (`CAM.salvo`, 45 %) a shot from off
+  raid or an ambush (a ship without cells fires from her side as before). **The director**: now and then (`CAM.salvo`, a third of the salvos, once in `SALVO_GAP` 90 s at most, never into a shot younger than 10 s — the user: at a station's defense a launch every forty seconds, each cutting the shot before short; it was 45 % of every salvo) a shot from off
   her side over her lit cells, the Sun behind the camera, never over a salvo or a missile already shown; 2.4 s in it cuts to **riding one of
   the missiles** (`chase`: behind and above her, the way she goes ahead), away before she strikes (700 m: the flash would fill the frame).
   `CAM.cue({ make })` is a shot made by whoever cued it.
@@ -1216,7 +1216,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=137`.
+  (WE's CEF caches aggressively). Current: `v=138`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before
