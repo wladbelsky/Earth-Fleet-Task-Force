@@ -1098,7 +1098,9 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   Music: Kevin MacLeod, OpenGameArt, Scott Buckley (CC BY 4.0: Crusader, Goliath, Legionnaire, Vanguard — the user likes the open ones best), and
   our own by ACE-Step 1.5 (the XL-SFT model, 50 steps) — the calm ones; of the battle ones six the user chose (2026-12-15): Broadside, Long range,
   Closing speed (prog-metal and trailer orchestra, 156–165 bpm) and Hard burn, Flagship, Iron line (the same asked for heavy low brass —
-  trombones, tuba); a variation is made by ACE-Step's `cover` of a track of ours (never of anyone else's). The makers' scripts are not in the repository: `D:\ace_step` on the RTX 5080 PC (serve.py, aes.py, atc2.py, packs3.py,
+  trombones, tuba), and of the next round (ranked by the CLAP music model, converted afresh in `D:\ace_step\clapconv.py`: the Hub's
+  `laion/larger_clap_music` is an untrained model, every bias zero) Full broadside, Cold iron, Main battery, Extreme range; a variation is
+  made by ACE-Step's `cover` of a track of ours (never of anyone else's). In all: calm 11 (73 min), fight 20 (58 min). The makers' scripts are not in the repository: `D:\ace_step` on the RTX 5080 PC (serve.py, aes.py, atc2.py, packs3.py,
   master.py, mktracks.py). **No copyrighted track is given to a model or kept here**; the user's examples were described in words.
 - `tests/music.spec.js`.
 
