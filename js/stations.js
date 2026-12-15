@@ -433,6 +433,14 @@ const MOD = {
       }
     }
   },
+  /* a plain length of trunk, nothing on it: where a stronghold's raiders bolt their own fittings (`P.jury`: buildStation lays `capture` on it —
+     on nothing else, so nothing of theirs runs through what the station carries: the review, 2026-12-16) */
+  junk: {
+    len: c => Math.max(56, c.r * 3.6),
+    make(c, x, o, L) {
+      c.trunk(x, x + L, { win: 0, gun: 0 });
+    }
+  },
   /* the radiators */
   power: {
     len: c => c.r * 2.6 + 30,
@@ -1282,7 +1290,12 @@ function buildStation(R, pal) {
         ? { top: 23, star: 5, bot: 11, port: 17, diag: [2, 8, 14, 20] }
         : { top: 7, star: 1, bot: 3, port: 5, diag: [0, 2, 4, 6] }
   };
-  c.trunk = (x0, x1, o) => (style === 'smooth' ? smTrunk(B, x0, x1, r, o, c.F) : stTrunk(B, x0, x1, r, o));
+  const trunks = []; // (the plain lengths of trunk, `junk`: a stronghold's home-made fittings go on them)
+  c.trunk = (x0, x1, o) => {
+    const H = style === 'smooth' ? smTrunk(B, x0, x1, r, o, c.F) : stTrunk(B, x0, x1, r, o);
+    if (R.mods[c.n] && R.mods[c.n][0] === 'junk') trunks.push({ H, x0, x1 });
+    return H;
+  };
   const L = R.mods.map(([n, o]) => MOD[n].len(c, o || {})),
     tot = L.reduce((a, b) => a + b, 0),
     at = [];
@@ -1294,6 +1307,10 @@ function buildStation(R, pal) {
     if (i && style !== 'slab') HULL.ring(x, r * 0.64, Math.max(0.8, r * 0.07), 24, 6, P.metal, HK.metal);
     x += L[i];
   });
+  /* **a stronghold's look** (the user, 2026-12-16): what the raiders bolted on — slat armour, drums strapped down, a crooked mast, daubs,
+     plates welded over holes — on its plain lengths of trunk (`junk`; `capture`, js/ships.js: as on the warships they took) */
+  if (P.jury && style === 'armour')
+    for (const t of trunks) capture(B, t.H, t.x0 + 8, t.x1 - 8, { k: r / 10, all: 8, n: 7 });
   const lk = clamp(r / 9, 1, 3.2);
   if (style !== 'slab')
     secLamps(B, tot / 2 - 12, r + 5, -tot / 2 + 12, r + 5, [0, r + 8], [0, -r - 8], -tot / 2 - 3, r * 0.5, lk);
@@ -1485,7 +1502,13 @@ function stationPlan(type, seed) {
   } else if (type === 'fort') {
     /* **a raiders' stronghold** (plan item 19, part two): a station they took and armed — rusty, patched (CAPTURED_PAL), two gun batteries,
        a missile drum, their ships at the berths, gun platforms standing off it (as many as the place's tier: js/sets.js) */
-    Object.assign(R, { name: 'Raider stronghold', r: ri(18, 21), pal: CAPTURED_PAL, heat: 0.5, plats: 2 });
+    Object.assign(R, {
+      name: 'Raider stronghold',
+      r: ri(18, 21),
+      pal: Object.assign({}, CAPTURED_PAL, { jury: true }),
+      heat: 0.5,
+      plats: 2
+    });
     add(
       ['aft'],
       ...sh([
@@ -1493,6 +1516,8 @@ function stationPlan(type, seed) {
         ['power', { n: 2, span: ri(70, 100) }],
         ['hab', { len: ri(50, 80), tower: 0.6 }],
         ['battery'],
+        ['junk'],
+        ['junk'],
         ch(0.6) && ['cargo'],
         ch(0.5) && ['wheel', { R: ri(40, 56) }]
       ]),

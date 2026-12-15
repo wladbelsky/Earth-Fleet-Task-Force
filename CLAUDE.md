@@ -1184,7 +1184,11 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   **Its end**: the base's chain and great blast, then **it breaks up** (`breakUp`: the hull's triangles cut at the module joins nearest its
   thirds into three meshes of the same material, flung apart and turning; the moored ships gone in the blast). Without the game (sheets):
   a platform every 40 s, then the batteries. `tests/battle.spec.js` "a raiders stronghold …"; sheets `-g "fort fight|station fort"`.
-- Not done: the station's own jury-rigged look (its trunk is plain armour in rust); the pieces are dark (no fires on them).
+- **Its look** (the user, 2026-12-16): what the raiders bolted on — `capture` (slat armour, strapped drums, a crooked mast with a searchlight,
+  daubs, welded plates) over two plain lengths of trunk of its own (`MOD.junk`, only in its plan; `buildStation` keeps them in `trunks`;
+  `P.jury`, at the size of the station) — on nothing else, so nothing of theirs runs through radiators, gangways, a wheel or a platform's
+  dish (the review, 2026-12-16). Sheet `-g "station fort close"`.
+- Not done: the pieces are dark (no fires on them).
 
 ## The factions both ways (plan item 19, part three, 2026-12-15)
 - **Whose a place is** (`SIM.owner`): the Covenant's settlements (op `watch`); the Consortium's depots, works and **claims** (`L.hv`, "Halden-Vey
@@ -1217,7 +1221,14 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   sentence): each faction's name, number and AT WAR / TRUSTED, then a list — what it gives now (+, green), what it costs now (−, red), what
   comes next and where war is (›, dim) (`UI.standLine`, `ul.stand-l`); a mission's card its effect ("Covenant +3",
   "Halden-Vey −4", `UI.standOf`). `tests/battle.spec.js` "the factions …"; sheets `-g "faction |covenant citadel|ui desk standing"`.
-- Not done: a Covenant settlement is never destroyed (its defenses are); contraband's hauler on the screen is not in its owner's paint.
+- **The contraband hauler in her owner's paint** (the user, 2026-12-16): `SIM.contraband` says whose she is (`contraWho`; the note "A Halden-Vey
+  hauler …", "A Covenant ship …"). **Every hauler inspected has an owner from the start** (`c.who`: as the game deals them, a quarter the
+  Consortium's, one in ten the Covenant's; a Halden-Vey convoy's all its), built in its paint; the runner is one of the owner the game named
+  (`WORK.contraWant`) — one of another goes on, and the next to come is that owner's (the review, 2026-12-16: repainting under the eye showed).
+  `WORK.contraWho` for the sheets, `-g "contraband owner"`. **A ship's paint slots are her own palette's while she is written** (`shipBegin`:
+  `HULL.slots` from P, `B.slots`, her uniforms set to P's colours; her weapons made later take hers again, `arm`; `shipEnd` puts the fleet's
+  back, `HULL.FLEET_SLOTS`, for what is written outside a ship; `HULL.c` keeps a colour with a slot apart from the same without).
+- Not done: a Covenant settlement is never destroyed (its defenses are) — the user is content with that.
 
 ## The route map (`js/chart.js`) — stage 3
 - A 2-D canvas in a corner (`#chart`; the property `routemap`, `?map=0`), drawn four times a second: looking down on
@@ -1351,7 +1362,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=153`.
+  (WE's CEF caches aggressively). Current: `v=155`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

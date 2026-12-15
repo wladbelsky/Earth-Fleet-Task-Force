@@ -1207,3 +1207,36 @@ test('the factions at war on the screen: their own ships fight, a trusted Covena
   expect(out.consortium.keys).toContain('warden');
   expect(out.ally).toBe(true);
 });
+
+/* the user, 2026-12-16: a hauler caught with contraband is in her owner's paint; a raiders' stronghold wears what they bolted on */
+test('a contraband hauler in her owner’s paint; a stronghold patched and jury-rigged', async ({ wp }) => {
+  test.setTimeout(4 * 60 * 1000);
+  await wp.boot({ query: '?sim=1&loc=earth&scene=lane' });
+  const r = await wp.run(() => {
+    for (const c of WORK.craft) c.wait = 1e9;
+    WORK.nextDock = 1e9;
+    SIM.contra = 'run';
+    SIM.contraWho = 'covenant';
+    let c = null,
+      other = false;
+    for (let i = 0; i < 20 * 700 && !c; i++) {
+      step(0.05);
+      c = WORK.guests.find(g => g.rogue) || null;
+      other = other || WORK.guests.some(g => g.role === 'insp' && g.rogue && g.who !== 'covenant');
+    } // (one lying there already, of another owner, goes on: the next to come is the Covenant's — in its paint from the start)
+    const want = new THREE.Color(COVENANT_PAL.hull);
+    const out = { who: c && c.who, paint: c ? c.S.U.c1.value.equals(want) : false, other };
+    const R = stationPlan('fort', 1),
+      a = buildStation(R);
+    R.pal = Object.assign({}, CAPTURED_PAL);
+    const b = buildStation(R);
+    out.rig = [a.tris, b.tris];
+    a.dispose();
+    b.dispose();
+    return out;
+  });
+  expect(r.who).toBe('covenant');
+  expect(r.paint, 'her hull in the Covenant’s colour').toBe(true);
+  expect(r.other, 'no hauler of another owner made the runner').toBe(false);
+  expect(r.rig[0], 'the stronghold carries more than the plain station').toBeGreaterThan(r.rig[1] * 1.03);
+});

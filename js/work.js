@@ -585,6 +585,13 @@ const WORK = {
     3: [['hulk'], ['rfrigate', 'rdestroyer']],
     4: [['rdestroyer', 'rcruiser'], ['rflag']]
   },
+  /* whose the hauler with contraband must be: the sheets' ask (`contraWho`), the game's (`SIM.contraWho`, null — nobody's in particular), or
+     none (the scene alone: whoever lies there) */
+  contraWant() {
+    if (this.contraWho) return this.contraWho;
+    return SIM.on && SIM.contra ? SIM.contraWho || 'civil' : null;
+  },
+
   /* (plan item 19, part three) the factions' own: a fight's skiffs and heavies by whose they are */
   FOE: {
     raiders: ['skiff', RAIDER_PAL, null],
@@ -1317,12 +1324,18 @@ const WORK = {
               .add(_wa.set(0, 160, 0))
           : new V3(300, 140, -(FLEET.R + 900)),
         from = lie.clone().add(_wa.set(-6000, 300, 500));
-      const c = this.guest(
-        Math.random() < 0.5 ? 'freighter' : 'lighter',
-        this.scene('hvboard') || Math.random() < 0.5 ? CONSORTIUM_PAL : CIVIL_PAL,
-        from
-      );
-      Object.assign(c, { role: 'insp', st: st ? st.p.clone() : null, lyT: 0, A: 0.8 });
+      /* whose she is, from the start, in her owner's paint (the review, 2026-12-16: not repainted under the eye): a Halden-Vey convoy's; the
+         one the game has found contraband on (`SIM.contraWho`: the next to come is hers); else as the game deals them */
+      const u = Math.random(),
+        own = this.scene('hvboard')
+          ? 'consortium'
+          : this.contraWant() || (u < 0.25 ? 'consortium' : u < 0.35 ? 'covenant' : 'civil'),
+        c = this.guest(
+          Math.random() < 0.5 ? 'freighter' : 'lighter',
+          own === 'covenant' ? COVENANT_PAL : own === 'consortium' ? CONSORTIUM_PAL : CIVIL_PAL,
+          from
+        );
+      Object.assign(c, { role: 'insp', who: own, st: st ? st.p.clone() : null, lyT: 0, A: 0.8 });
       c.stops = [{ p: lie, n: new V3(1, 0, 0), hold: 1e9, lane: true }];
       this.guests.push(c);
     }
@@ -1345,8 +1358,11 @@ const WORK = {
       const con =
         this.contraNext ||
         (SIM.on ? SIM.contra : this.force === bq && Math.random() < dt / 120 && (Math.random() < 0.5 ? 'run' : 'fire')); // (contraNext: the sheets ask for one)
-      if (con && !c.rogue && c.lyT > 25) {
-        if (SIM.on) SIM.contra = null;
+      const want = this.contraWant();
+      if (con && !c.rogue && c.lyT > 25 && (!want || c.who === want)) {
+        // (she is the owner's the game named — else she goes on, and the next to come is hers)
+        this.contraWho = null;
+        if (SIM.on) SIM.contra = SIM.contraWho = null;
         this.contraNext = null;
         if (con === 'run') {
           Object.assign(c, { rogue: 'run', runT: 0, hold: 0, A: 1.4, TURN: 0.4, coast: 0 });

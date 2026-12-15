@@ -73,6 +73,7 @@ MODELS['captured destroyer'] = '?s=rdestroyer&az=-38&el=22&fill=1';
 MODELS['captured cruiser'] = '?s=rcruiser&az=34&el=28&fill=1';
 MODELS['raider flagship'] = '?s=rflag&az=34&el=28&fill=1';
 MODELS['station fort'] = '?s=fort&az=30&el=24&fill=1';
+MODELS['station fort close'] = '?s=fort&az=24&el=20&d=0.55&fill=1';
 MODELS['covenant citadel'] = '?s=citadel&az=34&el=28&fill=1';
 Object.assign(MODELS, {
   'miner side': '?s=miner&az=92&el=6&d=2.1&fill=1',
@@ -2238,4 +2239,28 @@ for (const [name, f, loc, tier] of [
     );
     fs.mkdirSync('test-results', { recursive: true });
     await wp.page.screenshot({ path: `test-results/${name.replace(/ /g, '-')}.png` });
+  });
+
+/* a hauler caught with contraband, in her owner's paint (the user, 2026-12-16) — -g "contraband owner" */
+for (const who of ['covenant', 'consortium'])
+  test(`contraband owner ${who}`, async ({ wp }) => {
+    test.setTimeout(8 * 60 * 1000);
+    await wp.boot({ query: '?loc=earth&sim=0&tour=0&ui=0&map=0&scene=lane&shotlen=600&maps=full' });
+    await wp.run(who => {
+      WORK.nextDock = 1e9;
+      const hit = () => {
+        const s = CAM.shot && CAM.shot.sub && CAM.shot.sub.ship;
+        return s && !!s.rogue && CAM.shot.t > 3;
+      };
+      for (let i = 0; i < 20 * 900 && !hit(); i++) {
+        if (!WORK.guests.some(c => c.rogue)) {
+          WORK.contraNext = 'run';
+          WORK.contraWho = who;
+        }
+        step(0.05);
+      }
+      __t.render();
+    }, who);
+    fs.mkdirSync('test-results', { recursive: true });
+    await wp.page.screenshot({ path: `test-results/contraband-owner-${who}.png` });
   });

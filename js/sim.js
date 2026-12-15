@@ -1864,10 +1864,11 @@ const SIM = {
       S.ammo = Math.max(0, S.ammo - 2);
       S.hull = Math.max(0, S.hull - 0.6 * this.wear());
     }
+    const who = whose === 'consortium' ? 'A Halden-Vey hauler' : whose === 'covenant' ? 'A Covenant ship' : 'A hauler';
     this.note(
       fire
-        ? 'A hauler opened fire when boarded: disabled, contraband aboard (+25)'
-        : 'A hauler ran from the boarding party: stopped, contraband aboard (+25)'
+        ? `${who} opened fire when boarded: disabled, contraband aboard (+25)`
+        : `${who} ran from the boarding party: stopped, contraband aboard (+25)`
     );
     this.contra = fire ? 'fire' : 'run';
     this.dirty = 1;
@@ -2156,7 +2157,7 @@ const SIM = {
     this.clock = null;
     S.ms = NAV.ms;
     this.lapse();
-    this.contra = null;
+    this.contra = this.contraWho = null;
     if (S.loc !== NAV.loc || NAV.phase !== 'orbit') jumpTo(S.loc);
     this.fill();
     return {

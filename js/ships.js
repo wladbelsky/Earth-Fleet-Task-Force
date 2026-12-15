@@ -28,12 +28,12 @@ const FLEET_PAL = {
   hot: 0xff7a2a,
   deck: 0x3d4249
 }; // hot: what glows with heat (a furnace's vents)
-HULL.slots = new Map([
+HULL.FLEET_SLOTS = HULL.slots = new Map([
   [FLEET_PAL.hull, 1],
   [FLEET_PAL.hull2, 2],
   [FLEET_PAL.plate, 3],
   [FLEET_PAL.accent, 4]
-]); // the fleet's paints a scheme may change (js/hull.js)
+]); // the paints a scheme may change (js/hull.js): the fleet's — and while a ship is written, her own palette's (`shipBegin`, `B.slots`)
 
 /* the others' colours (a builder reads the palette, never a bare hex). boxes: what cargo containers are painted */
 FLEET_PAL.boxes = [0x8c3b2e, 0x2e5c8c, 0x3d6b4a, 0x9a9da1, 0xc9a23a, 0xd8d9da, 0x5a5d63, 0x7a4a2c];
@@ -450,6 +450,18 @@ function shipBegin(key, name, pal, seed) {
   const P = Object.assign({}, FLEET_PAL, pal),
     U = hullUniforms(),
     mat = hullMaterial(U);
+  /* her own palette's four paints are her slots, and her uniforms start as them (2026-12-16): a ship of any palette looks as written until her
+     uniforms are changed (a scheme: the fleet's ships only, js/group.js) */
+  const slots = (HULL.slots = new Map([
+    [P.hull, 1],
+    [P.hull2, 2],
+    [P.plate, 3],
+    [P.accent, 4]
+  ])); // (put back to the fleet's at `shipEnd`; her weapons made later take hers again: `arm`)
+  U.c1.value.set(P.hull);
+  U.c2.value.set(P.hull2);
+  U.c3.value.set(P.plate);
+  U.c4.value.set(P.accent);
   const B = {
     key,
     name,
@@ -463,7 +475,8 @@ function shipBegin(key, name, pal, seed) {
     lampDef: [],
     plume: [],
     dyn: [],
-    rcs: []
+    rcs: [],
+    slots
   };
   RCS_NOW = B.rcs;
   /* a mount: a frame on the hull (+Y out), in the frame being written; `size` S (the default), M or L — or a number: an S mount
@@ -541,6 +554,8 @@ function shipEnd(B, o) {
     armed.length = 0;
     const by = {};
     turrets.forEach(t => (by[t.mount.kind] = by[t.mount.kind] || []).push(t));
+    const keep = HULL.slots;
+    HULL.slots = B.slots || keep; // (her weapons in her own palette's slots, whoever was written last)
     for (const kind in by) {
       const W = WEAPONS[kind],
         pr = parts[kind] || (parts[kind] = W.parts(P, mat)),
@@ -559,6 +574,7 @@ function shipEnd(B, o) {
       });
       armed.push(a);
     }
+    HULL.slots = keep;
     place();
   };
   const _mh = new THREE.Matrix4(),
@@ -883,6 +899,7 @@ function shipEnd(B, o) {
     });
     if (g.parent) g.parent.remove(g);
   }; // keep: a material shared by more than this (the rocks': js/sets.js)
+  HULL.slots = HULL.FLEET_SLOTS; // (what is written next, outside a ship — a flagship's module, a station's kid — is the fleet's again)
   return S;
 }
 
