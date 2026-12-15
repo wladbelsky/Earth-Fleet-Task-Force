@@ -53,7 +53,9 @@ Everything in it is made up but the sky: the ships, stations, factions and compa
 Or leave it to the **XO**: he accepts missions, flies them, mines and resupplies. Off by default.
 
 With music playing (Wallpaper Engine passes it on), a fight's guns fire on the beat, and with no enemy about the group holds a
-live-fire drill to it. There is no keyboard and no scrolling: everything is a click (a list too long for the screen gets ▲ ▼). A tab pressed again puts the
+live-fire drill to it. In a browser the page has music of its own — calm in the quiet hours, another for a fight — and radio chatter in
+the background; it starts at the first click, its switches and volumes are in the settings, and it falls silent when you play a file
+of yours there. There is no keyboard and no scrolling: everything is a click (a list too long for the screen gets ▲ ▼). A tab pressed again puts the
 board away; in Wallpaper Engine the interface fades when the mouse is still and comes back when it moves.
 
 ## Properties (Wallpaper Engine)
@@ -81,6 +83,22 @@ port"), or `?perf=60` in a browser. See `CLAUDE.md` for the rest.
   quality; and every map is stored as a script file (`<name>.js`, the picture's bytes in base64) so that the wallpaper
   can read it when opened from the disk — `tools/pack_maps.ps1 --unpack` gives the pictures back.
 - [three.js](https://threejs.org) r187, MIT License.
+- **The browser's music** (`assets/audio/`, the list in `tracks.js`; levelled and saved again as mp3, and each also stored as a script
+  so that a page opened from the disk can play it):
+  - "Tranquility Base", "Wisps of Whorls", "Floating Cities", "Lightless Dawn", "Mirage", "Five Armies", "Volatile Reaction",
+    "Black Vortex", "Space Fighter Loop", "Clash Defiant" Kevin MacLeod (incompetech.com), licensed under Creative Commons: By
+    Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+  - "Space ambient" by Osmic ([OpenGameArt](https://opengameart.org/)), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/);
+    "Steller Dreams" by Synth-thetic and "Battle Theme A" by cynicmusic (OpenGameArt), CC0.
+  - "Crusader", "Goliath", "Legionnaire", "Vanguard" by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au
+    ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+  - The rest was made for this wallpaper with [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT).
+- **The radio's chatter and the answers to orders** (`radio_*`, `voice_*`): real voices, cut into phrases. Air traffic control from the
+  [Air Traffic Control Communication corpus](https://hdl.handle.net/11858/00-097C-0000-0001-CCA1-0) (University of West Bohemia, Department of
+  Cybernetics), licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/); a recording of the US Air Force's HF
+  network ([archive.org](https://archive.org/details/EAMmessage115.016MHz18Feb2015), CC BY-NC-SA 3.0); NASA's tapes of Gemini, Apollo, the
+  Shuttle and its landing tests (public domain, from [archive.org](https://archive.org/); NASA does not endorse this wallpaper). Changes made: cut,
+  filtered, shuffled, names buried under interference. **These files are therefore under CC BY-NC-SA 4.0 too.**
 - Orbits: JPL's approximate Keplerian elements for the planets; the Moon after the Astronomical Almanac's
   low-precision series; poles and rotation after the IAU's working group reports.
 
@@ -88,4 +106,4 @@ port"), or `?perf=60` in a browser. See `CLAUDE.md` for the rest.
 [PolyForm Noncommercial 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0) (`LICENSE.md`): free to use, change and share
 for any noncommercial purpose — playing it, personal projects, study, hobby, nonprofits; any commercial use needs the author's permission.
 The parts by others keep their own licences: the planet, ring and sky maps in `assets/planets/` (Solar System Scope,
-CC BY 4.0, above) and three.js (MIT, above).
+CC BY 4.0, above), the music by others and the radio packs in `assets/audio/` (above) and three.js (MIT, above).

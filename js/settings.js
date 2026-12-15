@@ -47,10 +47,11 @@ const FILE_AUDIO = { playing: false }; // the browser's music from a file (below
   }
   const DEMO = Object.assign({ on: false, bpm: 124 }, saved.demo || {});
   AUD.demo = DEMO.on ? DEMO.bpm : 0;
+  const OWN = Object.assign(MUSIC.set, saved.sound || {}); // the page's own sound (js/music.js)
   const persist = () => {
       const o = {};
       for (const k in vals) if (vals[k] !== WE_PROPERTIES[k].value) o[k] = vals[k];
-      store.save({ props: o, demo: DEMO });
+      store.save({ props: o, demo: DEMO, sound: OWN });
     },
     apply = obj => window.wallpaperPropertyListener.applyUserProperties(obj, 'web');
   const initial = {};
@@ -92,6 +93,7 @@ const FILE_AUDIO = { playing: false }; // the browser's music from a file (below
   document.body.append(gear, drawer);
   gear.onclick = () => {
     drawer.classList.toggle('open');
+    if (MUSIC.allowed) MUSIC.ask(); // is there anything to play: the switches below know
     app();
   };
   close.onclick = () => drawer.classList.remove('open');
@@ -162,6 +164,62 @@ const FILE_AUDIO = { playing: false }; // the browser's music from a file (below
     box.append(r);
     return r;
   };
+  /* the page's own sound: the music, the radio's chatter, the voice that answers an order. With no files for it (assets/audio left out)
+     nothing here can be switched on */
+  if (MUSIC.allowed) {
+    const ctl = [],
+      note = el('div', 'cfg-note');
+    const tick = (label, k) =>
+      line(
+        label,
+        r => {
+          const c = el('input', 'cfg-ctl');
+          c.type = 'checkbox';
+          c.dataset.s = k;
+          c.checked = OWN[k];
+          c.onchange = () => {
+            OWN[k] = c.checked;
+            MUSIC.unlock();
+            persist();
+            sound();
+          };
+          ctl.push(c);
+          r.append(c);
+        },
+        true
+      );
+    const vol = (label, k) =>
+      line(label, r => {
+        const c = el('input', 'cfg-ctl'),
+          o = el('span', 'cfg-val', String(OWN[k]));
+        Object.assign(c, { type: 'range', min: 0, max: 100, step: 1, value: OWN[k] });
+        c.oninput = () => {
+          OWN[k] = +c.value;
+          o.textContent = c.value;
+          persist();
+        };
+        ctl.push(c);
+        r.append(c, o);
+      });
+    tick('Music', 'music');
+    vol('Music volume', 'musicVol');
+    tick('Radio chatter', 'radio');
+    vol('Radio volume', 'radioVol');
+    tick('Orders answered by voice', 'voice');
+    box.append(note);
+    const sound = () => {
+      const none = MUSIC.state === 'none';
+      for (const c of ctl) {
+        c.disabled = none;
+        if (none && c.type === 'checkbox') c.checked = false;
+      }
+      note.textContent = none
+        ? 'No sound files in this copy.'
+        : 'Starts at the first click on the page. A file of your own, or the demo beat, silences it.';
+    };
+    MUSIC.told = sound;
+    sound();
+  }
   line(
     'Demo beat',
     r => {
@@ -236,11 +294,7 @@ const FILE_AUDIO = { playing: false }; // the browser's music from a file (below
     a.loop = true;
     a.volume = FA.volCtl.value / 100;
     const src = FA.ctx.createMediaElementSource(a);
-    FA.an = FA.ctx.createAnalyser();
-    FA.an.fftSize = 2048;
-    FA.an.smoothingTimeConstant = 0.3;
-    FA.an.minDecibels = -90;
-    FA.an.maxDecibels = -10;
+    FA.an = analyserFor(FA.ctx);
     src.connect(FA.an);
     FA.an.connect(FA.ctx.destination);
     FA.bins = new Uint8Array(FA.an.frequencyBinCount);
@@ -277,19 +331,7 @@ const FILE_AUDIO = { playing: false }; // the browser's music from a file (below
   setInterval(() => {
     if (FA.el && FA.el.duration) progBar.style.width = ((FA.el.currentTime / FA.el.duration) * 100).toFixed(1) + '%';
     if (!FA.playing || !FA.an) return;
-    FA.an.getByteFrequencyData(FA.bins);
-    const bw = FA.ctx.sampleRate / FA.an.fftSize,
-      arr = new Array(128);
-    for (let i = 0; i < 64; i++) {
-      const f0 = 40 * Math.pow(14000 / 40, i / 64),
-        f1 = 40 * Math.pow(14000 / 40, (i + 1) / 64),
-        b0 = Math.floor(f0 / bw),
-        b1 = Math.max(b0 + 1, Math.ceil(f1 / bw));
-      let m = 0;
-      for (let b = b0; b < b1 && b < FA.bins.length; b++) m = Math.max(m, FA.bins[b]);
-      arr[i] = arr[64 + i] = Math.pow(m / 255, 2.2);
-    }
-    AUD.feed(arr);
+    AUD.feed(bandsOf(FA.an, FA.bins, FA.ctx.sampleRate));
   }, 33);
 
   /* the app: installed from here where the browser hands the question over, else from its own menu */

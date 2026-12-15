@@ -3,3 +3,6 @@
 # the planet maps packed as scripts (tools/pack_maps): one long line of base64 each — never converted, never diffed
 assets/planets/*.jpg.js -text -diff
 assets/planets/*.png.js -text -diff
+# the sounds packed the same way (tools/pack_audio.js)
+assets/audio/*.mp3.js -text -diff
+assets/audio/*.mp3 binary
