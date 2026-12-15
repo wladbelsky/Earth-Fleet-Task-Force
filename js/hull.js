@@ -485,7 +485,9 @@ function hullUniforms() {
     c4: C(P.accent),
     cc: C(0x6f7780),
     cd: C(0x3f454c),
-    pat: uniform(0)
+    pat: uniform(0),
+    spin: uniform(new THREE.Vector3()), // the plumes' bend: her turn (rad/s, her own frame) × how long the gas at a plume's tail has flown, ÷ its length
+    cut: uniform(1e6) // the plumes end here, m from the nozzle (a hull in the way: js/work.js `plumeCut`)
   };
 }
 function hullMaterial(U) {
@@ -628,7 +630,11 @@ function glowBlend(m) {
   m.blendDstAlpha = THREE.OneFactor;
   return m;
 }
-function plumeMesh(U, r, len) {
+/* **A plume that bends** (plan item 17, the user, 2026-12-17: a straight line that did not bend as a ship turned): the gas at a plume's tail
+   left her nozzle a while ago, when she pointed elsewhere — in her own frame now it lies turned back by her turn since, and further off by
+   how far her nozzle swung (`at`: the nozzle, her frame). Per vertex: d = −(s · spin) × (at + p), s the way along the plume; capped so
+   it never folds. Cut short where a hull stands in its way (`U.cut`). Uniforms only: still the same two programs for every drive. */
+function plumeMesh(U, r, len, at) {
   const {
       Fn,
       vec4,
@@ -645,9 +651,14 @@ function plumeMesh(U, r, len) {
       cameraPosition,
       positionWorld,
       normalWorld,
-      mx_noise_float
+      mx_noise_float,
+      uniform,
+      cross,
+      min,
+      length
     } = THREE.TSL,
-    g = new THREE.Group();
+    g = new THREE.Group(),
+    AT = uniform(at ? new THREE.Vector3(...at) : new THREE.Vector3());
   const cone = (R, L, k, col) => {
     const geo = new THREE.CylinderGeometry(R, R * 0.05, L, 28, 12, true);
     geo.rotateZ(-Math.PI / 2);
@@ -655,8 +666,16 @@ function plumeMesh(U, r, len) {
     const m = glowBlend(
       new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide })
     );
+    const Lu = uniform(L);
+    m.positionNode = Fn(() => {
+      const s = positionLocal.x.negate().max(0),
+        d = cross(U.spin.mul(s), AT.add(positionLocal)).negate(),
+        k = min(float(1), s.mul(0.85).div(max(length(d), 0.001)));
+      return positionLocal.add(d.mul(k));
+    })();
     m.colorNode = Fn(() => {
       const t = uv().y.oneMinus(),
+        cut = smoothstep(U.cut.sub(Lu.mul(0.04).add(2)), U.cut, t.mul(Lu)).oneMinus(), // (a hull in the way: gone just short of it)
         V = normalize(cameraPosition.sub(positionWorld)),
         edge = pow(max(dot(normalize(normalWorld), V).abs(), 0), 1.6); // soft at its silhouette
       const flick = mx_noise_float(
@@ -671,6 +690,7 @@ function plumeMesh(U, r, len) {
           .mul(edge)
           .mul(flick)
           .mul(U.drive)
+          .mul(cut)
           .mul(k),
         1
       );

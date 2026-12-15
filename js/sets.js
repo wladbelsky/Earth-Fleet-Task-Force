@@ -130,6 +130,7 @@ function rockGeo(f, w, h) {
   g.setAttribute('color', new THREE.BufferAttribute(C, 3)); // the rocks' material reads it: every rock's geometry has it (white but in a quarry)
   g.computeBoundingSphere();
   g.computeBoundingBox();
+  g.userData.shape = f; // (where a boat's plume meets the rock: js/work.js `rockHit`)
   return g;
 }
 /* the rocks' material: **two materials for every rock there will ever be**, made once and never let go (`userData.keep`: the
@@ -321,6 +322,7 @@ const SETS = {
         } else p.set((rnd() - 0.5) * 2 * wide, (rnd() - 0.5) * wide * 0.7, (rnd() - 0.5) * 2 * wide).add(c);
         if (!ok(p, r)) continue;
         const it = {
+          f: geo.userData.shape,
           p: p.clone(),
           s: new V3(r, r * (0.7 + rnd() * 0.3), r * (0.6 + rnd() * 0.4)),
           q0: new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * TAU, rnd() * TAU, rnd() * TAU)),

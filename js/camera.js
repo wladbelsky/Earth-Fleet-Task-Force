@@ -361,13 +361,16 @@ const CAM = {
         board: { sh, p, q: new THREE.Quaternion().setFromRotationMatrix(_cm.makeBasis(B[0], B[1], B[2])), pan: 0.015 },
         sub: { p: sh.slot, R: H.R, ship: sh },
         t: 0,
-        dur: rand(8, 11),
+        dur: rand(11, 15),
         fov
       };
     }
     return null;
   },
-  /* a salvo begins (js/battle.js): now and then the director cuts to her cells — from off her side, above them, the lids and the way out in the frame */
+  /* a salvo begins (js/battle.js): now and then the director cuts to her cells — from off her side, above them, the lids and the way out in the frame.
+     Not often (the user: at a station's defense a launch every forty seconds, each cutting the shot before short): once in a minute
+     and a half at most, a third of the salvos, never into a shot younger than ten seconds */
+  SALVO_GAP: 90,
   salvo(sh, V) {
     if (
       CFG.cam === 'iso' ||
@@ -377,7 +380,9 @@ const CAM = {
       this.want ||
       this.shot.vls ||
       this.shot.chase ||
-      Math.random() > 0.45
+      this.shot.t < 10 ||
+      FLEET.T - (this.salvoT == null ? -1e9 : this.salvoT) < this.SALVO_GAP ||
+      Math.random() > 0.35
     )
       return;
     /* never over a salvo or a missile already being shown */ const H = sh.S,
@@ -411,6 +416,7 @@ const CAM = {
         B = this.basis([d.x, d.y, d.z]),
         fov = 46;
       if (!this.clear(H, [cam.x, cam.y, cam.z], B, fov, Math.min(L, 90))) continue;
+      this.salvoT = FLEET.T;
       V.wait = 2 * this.F + 0.5; // the launch waits for the shot (the user, 2026-12-17: some showed only the lids closing): the shot before fades out, this one in, then the first leaves
       this.cue({
         make: () => ({
@@ -585,7 +591,7 @@ const CAM = {
     const fight = this.fight();
     if (fight && BATTLE.kind !== 'drill') kinds.push(['foe', 7]); // (not at a drill: its targets go in a blink, and the shot over a ship's shoulder swung from one to the next — the user, 2026-12-17)
     if (
-      (fight && !W.kind && !W.ship && !this.hold && !this.force && !this.forceSub && Math.random() < 0.3) ||
+      (fight && !W.kind && !W.ship && !this.hold && !this.force && !this.forceSub && Math.random() < 0.22) ||
       this.force === 'gun'
     ) {
       const g = this.gunShot();
@@ -668,7 +674,7 @@ const CAM = {
         kind,
         sub,
         t: 0,
-        dur: W.dur || (fight ? Math.max(10, CFG.shot * rand(0.35, 0.6)) : CFG.shot * rand(0.7, 1.3)), // in a fight the cuts come quicker (not too quick: the user, 2026-12-17)
+        dur: W.dur || (fight ? Math.max(12, CFG.shot * rand(0.45, 0.7)) : CFG.shot * rand(0.7, 1.3)), // in a fight the cuts come quicker (not too quick: the user, twice)
         fov: W.fov || fov,
         fill: sub.group ? rand(0.85, 1.15) : one ? rand(0.75, 1.0) : rand(1.35, 2.5),
         roll: rand(-6, 6) * DEG,

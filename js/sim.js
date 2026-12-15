@@ -573,8 +573,8 @@ const SIM = {
       base,
       far,
       skip: false,
-      until: (now == null ? Date.now() : now) + Math.max(5, (this.ri(8, 24) * this.RATE) / this.rate()) * 60000
-    }; // an offer stands 16–48 hours of the game (five minutes at least)
+      until: (now == null ? Date.now() : now) + Math.max(5, (this.ri(8, 24) * this.RATE) / 5 / this.rate()) * 60000
+    }; // an offer stands 3–10 hours of the game (the user, 2026-12-17: a fifth of what it was; five minutes at least) — accepted, it no longer lapses
     if (T.kind === 'two') {
       // on to another station, near or far; the grant for the distance is for both legs
       let d = null;
@@ -598,7 +598,11 @@ const SIM = {
   /* a mission's grant: for the work, and for the distance — **the part for the distance is divided by how much the clock was sped up on the way**
      (the user, 2026-12-14): `m.k` = the real seconds the flight there took over the game's (1 flown at ×1, 0.01 at ×100; mixed rates in between) */
   pay(m) {
-    return m.base + (m.skip ? 0 : Math.round(m.far * (m.k == null ? 1 : m.k)));
+    return m.base + m.far - this.cut(m);
+  },
+  /* what was taken off the grant for the distance (a skipped flight, a shortened one); nothing to show when it is nothing — a near mission has none for the distance */
+  cut(m) {
+    return m.skip ? m.far : m.far - Math.round(m.far * (m.k == null ? 1 : m.k));
   },
   /* keep the world and the board stocked: expired offers go; there is rock to mine, near if it can be; DISTANT offers far, the rest local; what was found and is spent or forgotten goes */
   fill(now) {

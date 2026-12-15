@@ -248,7 +248,6 @@ const WE_PROPERTIES = {
   "text": "Time",
   "type": "combo",
   "value": "1",
-  "condition": "timecontrols.value == true",
   "options": [
    {
     "label": "Realistic",

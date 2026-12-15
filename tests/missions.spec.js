@@ -201,6 +201,7 @@ test('clearing the approaches: mines and wreckage drift between the group and th
   const b = await wp.run(() => {
     const S = SIM.S,
       out = { lay: -1, boarded: false, gone: 0, warned: 0, caught: false, rogue: false, dead: false };
+    WORK.noSnap = true; // (the scene from its beginning: not taken up where it would be after a reload)
     jumpTo('yard');
     S.loc = 'yard';
     S.ammo = 100;
@@ -450,6 +451,34 @@ test('found at the berth: the page started (or the group put) at a station resup
   expect(r.tanker, 'the tanker alongside').toBe(true);
   expect(r.docking).toBe(false);
   expect(r.job).not.toContain('DOCKING');
+});
+
+// the user, 2026-12-17: after a reload the asteroid's push began again from the hangar — what goes on at a place is taken up where it was
+test('taken up where it was: the page started at a rock being pushed aside, the drones are on it already and it is moving; the mining ship at her rock', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?sim=1' });
+  const r = await wp.run(() => {
+    const S = SIM.S;
+    let m = null;
+    for (let i = 0; i < 80 && !m; i++) m = SIM.offer(true, null, 'deflect');
+    m.got = m.need * 0.4;
+    S.jobs = [m];
+    S.ammo = S.fuel = 100;
+    jumpTo(m.to);
+    S.loc = m.to;
+    for (let i = 0; i < 20 * 2; i++) step(0.05);
+    const mi = FLEET.ships.find(s => s.key === 'miner');
+    return {
+      push: WORK.craft.filter(c => c.push).length,
+      moving: +(WORK.defV ? WORK.defV.length() : 0).toFixed(2),
+      miner: !!(mi && mi.work && mi.slot.distanceTo(mi.slot0) > 100)
+    };
+  });
+  console.log('taken up', JSON.stringify(r));
+  expect(r.push, 'drones pushing the rock already').toBeGreaterThan(0);
+  expect(r.moving, 'the rock under way').toBeGreaterThan(1);
+  expect(r.miner, 'the mining ship away at her rock').toBe(true);
 });
 
 // stage 16, part two (the user, 2026-12-17): escort traders, carry passengers — two legs, two stations; evacuate a station against the clock

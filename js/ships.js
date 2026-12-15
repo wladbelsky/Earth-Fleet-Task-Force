@@ -646,7 +646,7 @@ function shipEnd(B, o) {
     lamps.push({ s, blink });
   }
   for (const [x, y, z, r, len] of B.plume) {
-    const p = plumeMesh(U, r, len);
+    const p = plumeMesh(U, r, len, [x, y, z]);
     p.position.set(x, y, z);
     g.add(p);
     plumes.push(p);
@@ -704,7 +704,24 @@ function shipEnd(B, o) {
     n.set(e[4], e[5], e[6]).normalize();
     return p;
   };
+  /* her turn, felt from her pose frame to frame (her own frame), eased: the plumes bend by it (plan item 17); a leap — she was put
+     somewhere, or taken aboard — is no turn */
+  const qPrev = g.quaternion.clone(),
+    spin = new V3(),
+    TAIL = 2.2 / Math.max(1, ...B.plume.map(p => p[4]));
   S.tick = (dt, st) => {
+    if (plumes.length && dt > 0) {
+      _qd.copy(qPrev).invert().multiply(g.quaternion);
+      const w = clamp(_qd.w, -1, 1),
+        sn = Math.sqrt(1 - w * w);
+      let ang = 2 * Math.acos(Math.abs(w));
+      if (sn > 1e-7 && ang < 0.4) _vw.set(_qd.x, _qd.y, _qd.z).multiplyScalar(((w < 0 ? -1 : 1) * ang) / sn / dt);
+      else _vw.set(0, 0, 0);
+      qPrev.copy(g.quaternion);
+      if (!(st.drive > 0)) _vw.set(0, 0, 0); // her drive put out: what is left of the plume is no longer fed — it does not bend as she turns (a boat turning at her stop bent it round a rock)
+      spin.lerp(_vw, Math.min(1, dt * 5));
+      U.spin.value.copy(spin).multiplyScalar(TAIL);
+    }
     if (cells.length) {
       let moved = false;
       for (const c of cells)
@@ -3252,6 +3269,8 @@ const SHIPS = {
   monitor: { name: 'Monitor', who: 'Covenant', build: buildMonitor },
   guardship: { name: 'Guardship', who: 'Covenant', build: buildGuardship }
 };
+const _qd = new THREE.Quaternion(),
+  _vw = new V3(); // (her turn felt frame to frame: `tick`)
 function buildShip(key, pal) {
   return (SHIPS[key] || SHIPS.frigate).build(pal);
 }

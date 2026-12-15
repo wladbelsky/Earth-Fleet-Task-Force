@@ -93,6 +93,7 @@ is finished.
     wrong. Wanted: a plume that trails and curves behind a turning ship (for everything with a plume: ships, drones, missiles — the user), cheaply — in the plume's own
     shader if it can be (the vertices bent along the last few headings / the turn rate, no new program after start), and a plume
     cut short where it would pass through a hull (a drone's within the flagship's bounds, at least).
+    **done** (see "Plumes that bend").
 18. **Written on the branch `music` (2026-12-14, the RTX 5080 PC), the tracks being chosen by the user — see "The page's own sound".**
     **Music for the browser (was 17; swapped with the plumes at the user's word)** (the user, 2026-12-17; the user will generate and fetch tracks on the other PC, in a session of its own): calm
     space ambient for the quiet hours, epic orchestral themes in a fight; played in the browser only (Wallpaper Engine has the user's own
@@ -569,7 +570,7 @@ asked for this one (2026-12-14), which replaces it:
   `NAV.setRate` re-times a flight under way without a leap. **A flight is saved and taken up again** (`S.trip` = from,
   to, t0, T; `NAV.resume`): time away is flown at the rate, and only a flight that is over by then ends at its place.
   **A pause of the wallpaper** (thirty seconds and more between frames — it was two minutes; the user, 2026-12-16: a hidden tab must lose no time, the wallpaper lives in the background: a game on the screen, the PC asleep) is played
-  through as time away (`SIM.wall`). Offers stand 16–48 hours of the game. The job card says when the group arrives.
+  through as time away (`SIM.wall`). Offers stand 3–10 hours of the game (16–48 until the user, 2026-12-17, cut it by five). The job card says when the group arrives.
   **Speeding the clock divides the grant for the distance** (the user): `m.k` = the real seconds the flight to a
   mission's place took over the game's (`S.trip.w` / `T`; 1 at ×1, 0.01 at ×100), set on arrival, in `pay`. The
   property `timescale` sets the rate too (given at the start, as `xo`).
@@ -850,9 +851,9 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **The tactical plot** (`CHART.radar`): in a fight the route map is the group's own plot — its way up, rings at round ranges, ours as
   arrows by their bows, the enemy red, the base a square, missiles, the drill's targets (no sweep line: the user).
 - **Markers on the enemy** (`MARKS`, js/battle.js; the property `markers`, on by default, `?marks=0`): brackets, the name and the range.
-- **The director in a fight** (`CAM.fight`): cuts in 14–24 s (the user, 2026-12-17: less quick, yet quicker than the 28–52 outside one; it was 7–17); a ship that fired these four seconds weighs three times, one that did not a
+- **The director in a fight** (`CAM.fight`): cuts in 18–28 s (the user, twice: less quick, yet quicker than the 28–52 outside one; it was 7–17, then 14–24); a ship that fired these four seconds weighs three times, one that did not a
   quarter; the enemy's ships are subjects; the kind `foe` — over a subject's shoulder at what she fights (`aimOf`); **gun cameras**
-  (`gunShot`, three cuts in ten): behind and above a mount that has just fired, along its line of fire, the great mounts likelier; on-board
+  (`gunShot`, a cut in five, 11–15 s): behind and above a mount that has just fired, along its line of fire, the great mounts likelier; on-board
   shots rarer (8 %).
 - **Tracers with a body**: bright at the head, dying along the tail (the bolt material), never thinner than ~2 px nor shorter than a dash
   however far the camera (`put(..., grow)`), a hot head on every shell and tracer; 900 instances.
@@ -879,7 +880,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   class: no mount within its barbette and 2 m of a cell). Each cell's place is kept (`B.cells`), its mouth dark, and **its lid an instance of
   one mesh a ship** (`lids`, hinged on the cell's edge; `S.cells[i].want` opens it over 0.7 s; `S.cellAt`). **A salvo** (js/battle.js `sh.vls`):
   two to four cells open, a missile leaves each in turn along the cell and turns on the target, the lids close; at a base, at a skiff of a
-  raid or an ambush (a ship without cells fires from her side as before). **The director**: now and then (`CAM.salvo`, 45 %) a shot from off
+  raid or an ambush (a ship without cells fires from her side as before). **The director**: now and then (`CAM.salvo`, a third of the salvos, once in `SALVO_GAP` 90 s at most, never into a shot younger than 10 s — the user: at a station's defense a launch every forty seconds, each cutting the shot before short; it was 45 % of every salvo) a shot from off
   her side over her lit cells, the Sun behind the camera, never over a salvo or a missile already shown; 2.4 s in it cuts to **riding one of
   the missiles** (`chase`: behind and above her, the way she goes ahead), away before she strikes (700 m: the flash would fill the frame).
   `CAM.cue({ make })` is a shot made by whoever cued it.
@@ -933,9 +934,10 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   = b; the date then follows the flight's own physics at `NAV.rate` 1); **a flight under way keeps the TIME it began with** (`S.trip.b`), the
   new one counts from the next — so a save taken up mid-flight plans the same flight again. On station the hours go `WORKR` times quicker
   (`SIM.rate()`, `work(dt · R)`), the picture at its own pace. The map shows her real drive and speed (÷ b², ÷ b). A shortened flight earns that many times
-  less for the distance (`m.k` ÷ `tr.b`). The property `timescale` has the words.
+  less for the distance (`m.k` ÷ `tr.b`). The card strikes the grant for the distance through **only for a skipped flight** (the user, 2026-12-17: TIME's
+  cut is not to be told every time; a near mission's "+0" struck through read as a fine). The property `timescale` has the words.
 - **TIME and SKIP THE FLIGHT are hidden** unless asked for (the user, 2026-12-15): `CFG.timectl`, the property `timecontrols` ("Time controls
-  (TIME, SKIP)", off) — in Wallpaper Engine and the browser's drawer alike; `timescale` is shown under it only when it is on.
+  (TIME, SKIP)", off) — in Wallpaper Engine and the browser's drawer alike; `timescale` (the TIME itself) is always shown — the switch hides only the menu's TIME and SKIP cards (the user, 2026-12-17).
 - `tests/sim.spec.js` "the clock is one to one …".
 
 ### New missions, part one (stage 16, 2026-12-17)
@@ -1018,6 +1020,11 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **An offer's time says what it is** (the user): "expires in 16 h 00 min", not a bare clock.
 
 ### Boats and names put right (the user, 2026-12-17)
+- **Taken up where it was** (the user, 2026-12-17: after a reload the asteroid's push began again from the hangar, as the docking did): when
+  the page starts anew with the group at work at its place (a save, a pause played through: `WORK.fresh`), `WORK.update` plays what goes on
+  there through for `WARP` 180 s of the screen at once, unseen (`FLEET.update` and its own, a quarter second a step; some 50 ms) — the boats
+  at their work, the guests come in and lying to, the ships on their errands; the game only (`SIM.on`, not the time-lapse: the tests' scenes
+  start from the beginning). `tests/missions.spec.js` "taken up where it was".
 - **No two boats to one place** (two shuttles went to the same spot by a hull adrift and through each other): `WORK.fly` moves a place
   another boat is bound for or lies at 60 m aside, across the way in (then the other way, then twice as far); so the tugs at a hauler
   to be towed lie at her two sides too.
@@ -1038,6 +1045,23 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   streak behind her; gone past 4 km if she lives. Sheet `-g "drill drone"`.
 - **No log panel under the board** (the user: its lines — "the flight was skipped", "on station" — said nothing): `S.log` is kept for
   the game (the radio, the time away), nothing of it is shown; MISSIONS with none accepted says "None yet." and no more.
+
+### Plumes that bend (plan item 17, 2026-12-17)
+- **A plume bends as she turns under her drive** (`plumeMesh`, js/hull.js): the gas at a plume's tail left her nozzle a while ago, when
+  she pointed elsewhere; in her own frame it lies turned back by her turn since and swung by how far her nozzle moved. Per vertex
+  d = −(s · spin) × (at + p): s the way along the plume, `at` the nozzle (a uniform of its own), `U.spin` her turn rate × 2.2 s ÷ her
+  longest plume (the tail's gas 2.2 s old, whatever her size); capped so it never folds. Her turn is felt in her `tick` from her pose
+  frame to frame (eased; a leap over 0.4 rad — put somewhere, taken aboard — is no turn): ships, boats, skiffs, haulers alike.
+  Uniforms only: every drive is still the same two programs. (A missile's exhaust bent already: points along her flight.)
+- **No plume through the flagship** (`WORK.plumeCut`): a boat's plume ends where its line meets the flagship's box (her hull's
+  bounding box, her own frame), nothing of it from inside the box; faded over the last metres (`U.cut`).
+- **A plume ends where it meets a surface** (the user, 2026-12-17: a drone braking at a rock, then turning to it as her drive died,
+  bent her plume round the rock): `WORK.plumeCut` ends a boat's plume at any of the group's ships (her hull's box) or a rock of the claim
+  (`rockHit`: marched in the rock's own turning shape, `it.f` = the geometry's `userData.shape`). (A glow spread flat where it met was tried
+  and taken out at the user's word.) **A plume bends only while her drive is on**
+  (js/ships.js: put out, what is left is not fed and turns with her); a boat at a rock puts her braking burn out before she turns to it, her
+  cutting beam on once she faces it, a pushing drone lit once her nose is on it.
+- Sheets `-g "plume "` (shape: a corvette's at 0.15 rad/s in the showroom; turn: a drone; cut: a tug by the flagship; rock: a drone braking at a rock, frame by frame).
 
 ### The guns at twice the pace (the user, 2026-12-17)
 - Cannon and the great turrets reload in 1.2–2 s / 3–4.5 s (it was 2.4–4 / 6–9); under music on every kick / every other. Only the pace:
@@ -1239,7 +1263,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=132`.
+  (WE's CEF caches aggressively). Current: `v=139`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before
