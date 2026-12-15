@@ -1197,8 +1197,9 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **`perfReport(sec)`**, `perfFlags({ gputime: true | bloom: false })`, **`?perf=60`** (the numbers on the screen).
 - Not taken (yet): the lens's blur (`LENS`: far background out of focus — to try with the ships, stage 2), cascaded
   shadows (`CSMShadowNode`: the ships will want a shadow map of their own instead), the television wipe between places
-  (`WIPE`: a candidate for the cut into a transfer, stage 3), the save's transfer by file / QR (`SAVEIO`, stage 4),
-  the tests in six shards in CI (when the suite grows). (The app install and the settings drawer came in stage 10.)
+  (`WIPE`: a candidate for the cut into a transfer, stage 3), the save's transfer by file / QR (`SAVEIO`, stage 4).
+  (The app install and the settings drawer came in stage 10; the tests in six shards in CI on 2026-12-15 — one runner
+  went over its 30 min: `.github/workflows/tests.yml`, `--shard=N/6`, a report per shard on failure.)
 
 ## Running & testing
 - Browser preview: `python -m http.server 8773` in this folder (the launch config `eftf` in
