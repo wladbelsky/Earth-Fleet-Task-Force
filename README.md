@@ -4,6 +4,8 @@ An idle game as a live wallpaper for [Wallpaper Engine](https://www.wallpapereng
 open. A task force of Earth's fleet in the Solar System of the near future: real planets and moons where they really are
 today, no artificial gravity, no sound in space, ships that turn on their jets and fly on the physics.
 
+**Play it in a browser: https://wladbelsky.github.io/Earth-Fleet-Task-Force/**
+
 ![The group over the Earth](docs/screens/1-earth.jpg)
 
 Most of the time the screen shows the group: a flagship that is a dock of its own and her escorts, in orbit of a planet, at a
@@ -27,7 +29,7 @@ Everything in it is made up but the sky: the ships, stations, factions and compa
 ## Install
 - **Wallpaper Engine**: copy this folder into `…/wallpaper_engine/projects/myprojects/` (or open `project.json` with the
   editor's "Open from File") and pick *Earth Fleet Task Force* from *Installed*.
-- **A browser**: serve the folder (`python -m http.server 8773`) and open `http://localhost:8773/`. A card that speaks WebGPU is
+- **A browser**: open [the hosted page](https://wladbelsky.github.io/Earth-Fleet-Task-Force/), or serve the folder (`python -m http.server 8773`) and open `http://localhost:8773/`. A card that speaks WebGPU is
   used where there is one; WebGL 2 otherwise. The gear holds the settings (the same as Wallpaper Engine's properties). Over http(s) it
   can be installed as an app (the browser's menu, or the settings' INSTALL button): its own icon, full screen, and it opens without a
   connection once it has run. A telephone gets a layout of its own: held upright, the board is a sheet along the bottom.
