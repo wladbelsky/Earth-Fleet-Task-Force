@@ -1072,11 +1072,10 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   js/settings.js (`eftf.settings`, `sound`). **Only the fight's music feeds `AUD`** — calm music would hold a live-fire drill all day.
 - **The user's own file, or the demo beat, silences all of ours** (the user; `MUSIC.theirs`).
 - **One track after another** (the user, 2026-12-15: the music stopped at some point): every track of a mood once, shuffled, before any again
-  (`MUSIC.bags`); 3–9 s between two on a page in sight. **Hidden — a telephone locked — it goes on with no gap** (`ahead` loads the next in the
-  last half minute, `onended` starts it at once): a page silent in the background has its timers stopped and would never start the next. A
-  `play()` refused (`NotAllowedError`) waits for a click, or for the page to be shown again if it was refused in the background; any other
-  failure is no lock (it was: every sound stopped until a tap). A sleeping audio context is woken (`wake`). The lock screen shows the
-  track (the Media Session: pause, play, next); a tap on the page undoes a pause.
+  (`MUSIC.bags`); 3–9 s between two, the next loaded while one ends (`ahead`). **The page hidden — a telephone locked — is silent** (the user,
+  2026-12-15; `shown`): the music and the voice paused where they are, the audio context (the radio) suspended, nothing new begun; shown
+  again, on from there. A `play()` refused (`NotAllowedError`) waits for a click; any other failure is no lock (it was: every sound stopped
+  until a tap). A context put to sleep by the system is woken (`wake`).
 - **With the sound off nothing is asked for; a file that is not there is no error** (the user): it is crossed off (`miss`), and with none left
   `MUSIC.state` is 'none' and the settings' switches are off and dead ("No sound files in this copy"). The browser itself still writes its
   own line about a file not found to the console: a page cannot stop that.
@@ -1238,7 +1237,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=131`.
+  (WE's CEF caches aggressively). Current: `v=132`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

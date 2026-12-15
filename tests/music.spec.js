@@ -183,7 +183,7 @@ test('a copy without the sounds: no error, nothing to switch on', async ({ wp, e
   expect(own).toEqual([]);
 });
 
-test('one track after another: each once before any again; in the background (a telephone locked) at once, on the lock screen', async ({
+test('one track after another: each once before any again; silent while the page is hidden (a telephone locked), on from there when shown', async ({
   wp
 }) => {
   await wp.boot({ query: '?sim=1&sound=1&cfg=1', we: false });
@@ -210,28 +210,36 @@ test('one track after another: each once before any again; in the background (a 
   });
   await until(wp, () => MUSIC.ch.music && MUSIC.ch.music.el && MUSIC.ch.music.el.currentTime > 0.1);
   expect(await wp.run(() => MUSIC.locked)).toBeFalsy();
-  // hidden: the next follows the end at once, loaded while the last ended
-  await wp.run(() => {
-    Object.defineProperty(document, 'hidden', { get: () => true, configurable: true });
-    document.dispatchEvent(new Event('visibilitychange'));
-  });
-  for (let i = 0; i < 2; i++) {
-    const a = await wp.run(() => {
-      const e = MUSIC.ch.music.el;
-      e.currentTime = e.duration - 2;
-      return MUSIC.ch.music.f.f;
-    });
-    await until(wp, a => !MUSIC.ch.music || MUSIC.ch.music.f.f !== a, 20000, a);
-    const t0 = Date.now();
-    await until(wp, () => MUSIC.ch.music && MUSIC.ch.music.el && MUSIC.ch.music.el.currentTime > 0.05, 5000);
-    expect(Date.now() - t0, 'no silence between two tracks in the background').toBeLessThan(1500);
-  }
-  expect(await wp.run(() => navigator.mediaSession.metadata.title)).toBe(await wp.run(() => MUSIC.ch.music.f.title));
-  // paused from the lock screen: silent; a tap on the page brings it back
-  await wp.run(() => {
-    MUSIC.paused = true;
-  });
-  await until(wp, () => !MUSIC.ch.music && !MUSIC.dying.length);
-  await wp.page.mouse.click(400, 300);
-  await until(wp, () => MUSIC.ch.music && MUSIC.ch.music.el && MUSIC.ch.music.el.currentTime > 0.05);
+  // hidden (a telephone locked): silent, paused where it was, nothing new begun; shown: on from there
+  const hide = h =>
+    wp.run(h => {
+      Object.defineProperty(document, 'hidden', { get: () => h, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, h);
+  await hide(true);
+  await wp.page.waitForTimeout(400);
+  const was = await wp.run(() => [
+    MUSIC.ch.music.f.f,
+    MUSIC.ch.music.el.paused,
+    MUSIC.ch.music.el.currentTime,
+    MUSIC.ctx.state
+  ]);
+  expect(was[1], 'the music paused').toBe(true);
+  expect(was[3], 'the radio asleep').toBe('suspended');
+  await wp.page.waitForTimeout(2500);
+  expect(await wp.run(() => [MUSIC.ch.music.f.f, MUSIC.ch.music.el.paused, MUSIC.ch.music.el.currentTime])).toEqual([
+    was[0],
+    true,
+    was[2]
+  ]);
+  await wp.run(() => MUSIC.say('course'));
+  expect(await wp.run(() => !!MUSIC.ch.voice), 'no voice while hidden').toBe(false);
+  await hide(false);
+  await until(
+    wp,
+    a => MUSIC.ch.music && MUSIC.ch.music.f.f === a && !MUSIC.ch.music.el.paused && MUSIC.ctx.state === 'running',
+    5000,
+    was[0]
+  );
+  expect(await wp.run(() => MUSIC.ch.music.el.currentTime)).toBeGreaterThanOrEqual(was[2]);
 });
