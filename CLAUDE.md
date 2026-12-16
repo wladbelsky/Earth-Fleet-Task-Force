@@ -626,6 +626,10 @@ asked for this one (2026-12-14), which replaces it:
   takes near missions, so what he earns for distance stays next to nothing (0 a day at Realistic, 5–8 at Brisk, where it is ÷ 10). The
   command's grant (1440 a day) is most of the income; the XO's missions add some 640 (Realistic) to 1000–1500 (Brisk) a day; spending is
   40–140 a day (resupply, repairs, crews) — the budget piles up unless ships are asked for.
+- **Under way the board is the place's it is bound for** (`SIM.here()`; the user, 2026-12-16: halfway to Neptune the local offers were still the
+  Earth's): once the burn has begun (not while forming up) what is local, what is offered and found near, the pay for the distance and the
+  board's distances are reckoned from `S.next || S.dest`; the heads say "near Neptune"; far offers past `DISTANT` go, the latest kept; the board
+  is filled under way too (it was only in orbit). The flight's own sums (reaction mass, an ambush's odds) stay from where it set out. No call with a deadline by air (distress, evacuation) is offered or kept under way: weeks off, it could not be met. PLACES under way keeps the places near the one left too (under DISTANT: to turn back to).
 - **A new course while under way** (`SIM.reroute`, `NAV.halt` / `back`; the user, 2026-12-15, of a TURN BACK button made
   first: "better not a button to turn back — once a course is set the other places' buttons are not BUSY but override,
   with an 'are you sure', and the group re-routes"). The places' and the missions' buttons read REROUTE under way, then
@@ -1479,7 +1483,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=164`.
+  (WE's CEF caches aggressively). Current: `v=167`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

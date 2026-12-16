@@ -1192,3 +1192,44 @@ test('the review of 2026-12-16: interception on arrival, the second place kept, 
   expect(r.quiet).toEqual([0, true]);
   expect(r.tanker).toEqual([false, 0]);
 });
+
+/* the user, 2026-12-16: halfway to Neptune the local offers were still the Earth's — under way the board is reckoned from where the group is bound */
+test('under way the board is the place it is bound for: local offers near it, the place left as far as any, refreshed on the way', async ({
+  wp
+}) => {
+  test.setTimeout(4 * 60 * 1000);
+  await wp.boot({ query: Q });
+  const r = await wp.run(() => {
+    const S = SIM.S,
+      out = {};
+    S.fuel = 100;
+    const near0 = S.offers.filter(m => SIM.isLocal(m.to)).map(m => m.to);
+    out.start = [SIM.here(), near0.length];
+    out.go = SIM.go('neptune');
+    out.forming = SIM.here();
+    for (let i = 0; i < 20 * 120 && !(SIM.leaving && SIM.leaving.gone); i++) step(0.05);
+    for (let i = 0; i < 20 * 20; i++) step(0.05);
+    out.under = [SIM.here(), NAV.phase];
+    const nf = m => SIM.far(m.to, 'neptune').days * (NAV.boost || 1);
+    out.local = S.offers.filter(m => SIM.isLocal(m.to)).map(m => [m.to, nf(m) < SIM.LOCAL_DAYS]);
+    out.away = S.offers.filter(m => !SIM.isLocal(m.to)).length;
+    out.air = S.offers.filter(m => m.air).length;
+    out.earth = S.offers.filter(m => near0.includes(m.to) && !SIM.isLocal(m.to)).length;
+    UI.tab = 'missions';
+    UI.key = null;
+    UI.draw();
+    out.head = document.querySelector('#board') ? document.querySelector('#board').textContent : '';
+    return out;
+  });
+  console.log('board under way', JSON.stringify(r));
+  expect(r.start[0]).toBe('earth');
+  expect(r.start[1]).toBeGreaterThan(0);
+  expect(r.go).toBe(true);
+  expect(r.forming, 'forming up it is still where it lies').toBe('earth');
+  expect(r.under[0]).toBe('neptune');
+  expect(r.local.length, 'offers near Neptune').toBeGreaterThan(0);
+  expect(r.local.every(a => a[1])).toBe(true);
+  expect(r.away, 'no more than DISTANT far ones').toBeLessThanOrEqual(2);
+  expect(r.head).toContain('near Neptune');
+  expect(r.air, 'no deadline by air while under way').toBe(0);
+});

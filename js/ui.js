@@ -337,7 +337,8 @@ const UI = {
           : Math.ceil(s) + ' s';
   }, // under an hour minutes, not a clock (the user's screenshot: "expires in 28:15")
   far(to, from) {
-    if (to === (from || SIM.S.loc)) return 'here';
+    from = from || SIM.here(); // (under way: from the place the group is bound for, as the board is reckoned)
+    if (to === from) return from === SIM.S.loc ? 'here' : 'bound there';
     const f = SIM.far(to, from);
     return (
       (f.au < 0.02 ? this.n((f.au * AU) / 1000) + ' 000 km' : f.au.toFixed(2) + ' AU') +
@@ -604,7 +605,8 @@ const UI = {
         head = (a, b) => `<h4>${a} <em>${b}</em></h4>`,
         near = a => a.filter(k => SIM.isLocal(k.to || k)),
         away = a => a.filter(k => !SIM.isLocal(k.to || k)),
-        byFar = (a, b) => SIM.far(a.to || a).au - SIM.far(b.to || b).au;
+        byFar = (a, b) => SIM.far(a.to || a, SIM.here()).au - SIM.far(b.to || b, SIM.here()).au,
+        nearOf = busy && SIM.here() !== S.loc ? 'near ' + name(SIM.here()) : ''; // (under way: near the place it is bound for)
       /* the button that sends the group to a place; under way it gives a new course instead (REROUTE, then SURE?) */
       const goBtn = k => {
         if (!busy) {
@@ -632,7 +634,7 @@ const UI = {
         B.innerHTML =
           head('ACCEPTED', `${S.jobs.length} of ${SIM.JOBS}`) +
           (S.jobs.map(m => card(m, true)).join('') || '<p class="none">None yet.</p>') +
-          (N.length ? head('OFFERS · LOCAL', '') + N.map(m => card(m)).join('') : '') +
+          (N.length ? head('OFFERS · LOCAL', nearOf) + N.map(m => card(m)).join('') : '') +
           (F.length ? head('OFFERS · DISTANT', '') + F.map(m => card(m)).join('') : '');
       } else if (this.tab === 'places') {
         const want = new Set(S.jobs.map(m => m.to)),
@@ -643,8 +645,14 @@ const UI = {
               .sort(byFar)
               .slice(0, 3)
           ),
-          keep = k => SIM.isLocal(k) || want.has(k) || LOCATIONS[k].set || SIM.op(k) === 'supply' || bare.has(k);
-        /* (the user, 2026-12-17: Venus and Mercury never showed) every place with something at it, near or far; of the empty orbits, the three nearest — from the Earth, Venus and Mars */
+          keep = k =>
+            SIM.isLocal(k) ||
+            (busy && SIM.isLocal(k, S.loc)) ||
+            want.has(k) ||
+            LOCATIONS[k].set ||
+            SIM.op(k) === 'supply' ||
+            bare.has(k);
+        /* (the user, 2026-12-17: Venus and Mercury never showed) every place with something at it, near or far; of the empty orbits, the three nearest — from the Earth, Venus and Mars; under way the places near the one left too (to turn back to) */
         const row = k => {
           const L = LOCATIONS[k];
           return `<div class="row"><b>${L.name}</b><small>${SIM.tag(k)}${L.rich ? ' · ' + Math.round(L.rich) + ' t' : ''}${L.hp ? ' · ' + Math.round(L.hp) + ' %' : ''}${(L.hp > 0 || L.raid) && SIM.op(k) !== 'watch' ? ' · <i class="dots">' + this.dots(L.tier || 1) + '</i>' : ''}${want.has(k) ? ' · <i>mission</i>' : ''} · ${this.far(k)}</small>${goBtn(k)}</div>`;
@@ -663,7 +671,7 @@ const UI = {
         B.innerHTML =
           call +
           (pin.length ? head('NEAREST', 'shipyard · supply') + pin.map(row).join('') : '') +
-          (N.length ? head('LOCAL', '') + N.map(row).join('') : '') +
+          (N.length ? head('LOCAL', nearOf) + N.map(row).join('') : '') +
           (F.length ? head('DISTANT', '') + F.map(row).join('') : '');
       } else if (this.tab === 'group') {
         const yard = SIM.atYard(),

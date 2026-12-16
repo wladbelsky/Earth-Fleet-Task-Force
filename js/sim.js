@@ -645,8 +645,16 @@ const SIM = {
     const f = this.far(to, from);
     return f.days * 24 * (this.cine ? 1 : (NAV.boost || 1) / (this.S.rate || 1));
   },
-  isLocal(to) {
-    return to === this.S.loc || this.far(to).days * (NAV.boost || 1) < this.LOCAL_DAYS;
+  /* **where the board is reckoned from** (the user, 2026-12-16: halfway to Neptune the local offers were still the Earth's): the place the
+     group lies at, and once it is under way the place it is bound for — what is near, what is offered near, what a mission pays for the
+     distance; forming up it is still where it lies */
+  here() {
+    const S = this.S;
+    return S.dest && S.trip && !(this.leaving && !this.leaving.gone) ? S.next || S.dest : S.loc;
+  },
+  isLocal(to, from) {
+    const h = from || this.here();
+    return to === h || this.far(to, h).days * (NAV.boost || 1) < this.LOCAL_DAYS;
   }, // by the flight as the physics has it, whatever TIME shortens it to (local offers, an ambush's odds)
   burn(au) {
     const S = this.S,
@@ -688,7 +696,7 @@ const SIM = {
   /* ---- places found: a new one of a set ('orbit': a bare orbit), near (under LOCAL_DAYS from here) or far. Returns its key, or null where none can be ---- */
   spawn(set, local, raid, hv) {
     const S = this.S,
-      here = LOCATIONS[S.loc],
+      here = LOCATIONS[this.here()],
       rocky = ['rocks', 'den', 'lair', 'fort'].includes(set),
       root = here && here.body ? BODIES[here.body].parent || here.body : null,
       fam = b => (BODIES[b].parent || b) === root;
@@ -775,7 +783,7 @@ const SIM = {
         this.alive(k) &&
         this.sort(k) === at &&
         this.isLocal(k) === local &&
-        !(at === 'orbit' && k === S.loc),
+        !(at === 'orbit' && k === this.here()),
       known = Object.keys(LOCATIONS).filter(ok);
     if (at === 'station') {
       const ok2 = known.filter(k => !this.hostile(k)); // (no mission at a station at war with the group, but its own and the command's fights)
@@ -837,10 +845,10 @@ const SIM = {
     let w = this.rnd() * keys.reduce((a, k) => a + wt(k), 0);
     type = type || keys.find(k => (w -= wt(k)) < 0) || 'patrol';
     const T = this.TYPES[type];
-    if (T.air && !local) return null;
+    if (T.air && (!local || this.here() !== S.loc)) return null; // (a deadline by her air: not while under way — weeks off, the board's place or not)
     const to = this.find(T.at, local);
     if (!to) return null;
-    const f = this.far(to),
+    const f = this.far(to, this.here()),
       need = T.count
         ? this.ri(T.count[0], T.count[1])
         : T.tons
@@ -920,6 +928,14 @@ const SIM = {
     const S = this.S;
     now = now == null ? Date.now() : now;
     S.offers = S.offers.filter(m => m.until > now && this.alive(m.to));
+    /* under way the board is the place's it is bound for: what was near the place left is now as far as anything else — more than
+       `DISTANT` of those go, the latest offered kept */
+    if (this.here() !== S.loc) S.offers = S.offers.filter(m => !m.air); // (a call by her air from the place left: not to be met from the way)
+    const away = S.offers.filter(m => !this.isLocal(m.to));
+    if (away.length > this.DISTANT) {
+      const drop = new Set(away.sort((a, b) => b.until - a.until).slice(this.DISTANT));
+      S.offers = S.offers.filter(m => !drop.has(m));
+    }
     const rocks = () =>
       Object.keys(S.places).filter(
         k => S.places[k].set === 'rocks' && S.places[k].rich > 0 && !S.places[k].raid && !S.places[k].hv
@@ -1001,6 +1017,7 @@ const SIM = {
   go(to) {
     const S = this.S;
     if (S.dest || this.tanking() || !LOCATIONS[to] || to === S.loc || !this.can(to)) return false;
+    const near = this.isLocal(to); // (from where it lies: once it is under way the board is reckoned from `to`)
     S.fuel = Math.max(0, S.fuel - this.burn(this.far(to).au));
     S.dest = to;
     S.trip = {
@@ -1012,13 +1029,12 @@ const SIM = {
       w: 0,
       amb:
         this.rnd() <
-        (this.isLocal(to) ? 0.1 : 0.35) +
-          (S.jobs.some(m => m.type === 'escort' && m.leg === 1 && m.to === to) ? 0.2 : 0)
+        (near ? 0.1 : 0.35) + (S.jobs.some(m => m.type === 'escort' && m.leg === 1 && m.to === to) ? 0.2 : 0)
           ? 0.15 + 0.7 * this.rnd()
           : 0,
       icp: S.jobs.some(m => m.type === 'intercept' && m.to === to && m.got < m.need) ? 0.42 + 0.12 * this.rnd() : 0
     };
-    if (S.trip.amb) S.trip.at = Math.min(this.pickTier() || 1, this.isLocal(to) ? 2 : 3); // the ambush's tier: a long way, a heavier one
+    if (S.trip.amb) S.trip.at = Math.min(this.pickTier() || 1, near ? 2 : 3); // the ambush's tier: a long way, a heavier one
     this.leaving = { to, t: 0 };
     this.note(`Under way for ${LOCATIONS[to].name}`);
     this.dirty = 1;
@@ -2233,6 +2249,7 @@ const SIM = {
       g.w = (g.w || 0) + dt;
       if (!g.gone && (g.w > 1.6 || (typeof CAM !== 'undefined' && CAM.fade < 0.1))) {
         g.gone = true;
+        this.wait = 5; // (the board for where it is bound, at once)
         NAV.ms += S.extra;
         S.extra = 0;
         if (typeof WORK !== 'undefined') WORK.recall(true, true);
@@ -2253,6 +2270,10 @@ const SIM = {
     } // the hours worked go onto the sky's date in the dark between two shots
     if (!S.dest && !this.cine && NAV.boost !== (S.rate || 1)) this.drive(); // arrived: the TIME chosen meanwhile is the drive's now
     if (S.dest && S.trip && S.trip.b == null) S.trip.b = NAV.boost || 1; // (the trip as the burn was planned keeps the TIME it was planned at)
+    if ((this.wait += dt) > 5) {
+      this.wait = 0;
+      this.fill();
+    } // (under way too: the board is the place's it is bound for — the user, 2026-12-16)
     if (S.dest) {
       if (S.trip && NAV.trip) S.trip.w = (S.trip.w || 0) + dt;
       if (this.leaving && this.leaving.gone && NAV.loc === S.dest && NAV.phase === 'orbit') this.arrive();
@@ -2260,10 +2281,6 @@ const SIM = {
       const R = this.rate();
       this.work((dt * R) / 3600);
       if (this.cine) S.extra += dt * (R - 1) * 1000;
-      if ((this.wait += dt) > 5) {
-        this.wait = 0;
-        this.fill();
-      }
       if (S.xo && (this.xoT += dt) > this.XO_WAIT) {
         this.xoT = 0;
         this.act();
