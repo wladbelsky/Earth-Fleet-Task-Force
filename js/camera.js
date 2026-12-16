@@ -14,6 +14,30 @@
    in 'iso' it may tilt further down to keep a far-off planet in the frame (an orthographic view has no horizon).
    `CAM.focus` (a place in the near scene and a radius) is what the Sun's shadow map is fitted to (js/main.js). */
 const LOCAL = new THREE.Group();
+/* **The isometric view's camera: three's perspective one by its kind, orthographic by its matrix** (the user, 2026-12-16: "a great lag as it
+   changes to isometric"). three keeps everything it draws apart by the camera's kind: at the first change every object was made ready anew,
+   some ninety shaders written again — one frame of 3.2 s. The matrix is all the picture needs */
+class IsoCamera extends THREE.PerspectiveCamera {
+  constructor(near, far) {
+    super(50, 1, near, far);
+    Object.assign(this, { left: -1, right: 1, top: 1, bottom: -1 });
+    this.updateProjectionMatrix();
+  }
+  updateProjectionMatrix() {
+    if (this.left === undefined) return; // (called by three's own constructor)
+    this.projectionMatrix.makeOrthographic(
+      this.left,
+      this.right,
+      this.top,
+      this.bottom,
+      this.near,
+      this.far,
+      this.coordinateSystem,
+      this.reversedDepth
+    );
+    this.projectionMatrixInverse.copy(this.projectionMatrix).invert();
+  }
+}
 const CAM = {
   persp: null,
   ortho: null,
@@ -31,7 +55,7 @@ const CAM = {
   isoT: 0,
   init() {
     this.persp = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 1, 2e6); // far: a station of kilometres is seen from a thousand off (depth is spent near the near plane: `clip`)
-    this.ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 10, 60000);
+    this.ortho = new IsoCamera(10, 60000);
     this.view = CFG.cam === 'iso' ? this.ortho : this.persp;
     if (QS0.get('shot') === 'board') this.force = 'board';
   },

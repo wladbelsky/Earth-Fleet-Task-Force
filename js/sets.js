@@ -187,6 +187,46 @@ function rockMaterial(col, rough) {
   return (ROCKMAT[key] = m);
 }
 
+/* **Made ready unseen** (2026-12-16): the first frame a thing is in, three makes every part of it ready at once — 15–90 ms, a frame seen to
+   stick. Here its parts are drawn before it is wanted, at a size nobody sees (`S` of the group's scale), a few a frame (`tick`, once a frame:
+   js/main.js; in the dark between two shots all of them); then everything is put back and `then` called. For the next ships of a fight
+   (js/work.js) and for the place at the other end of a flight (below) */
+const UNSEEN = {
+  S: 1e-5,
+  jobs: [],
+  add(g, then) {
+    const j = { g, then, k: g.scale.x, was: [], parts: [], on: [], age: 0, done: false };
+    g.scale.setScalar(this.S);
+    g.traverse(o => {
+      if (!(o.isMesh || o.isSprite || o.isPoints || o.isLine)) return;
+      j.was.push([o, o.visible, o.frustumCulled]);
+      j.parts.push(o); // (what is hidden too: a drive's plume is first seen at the first burn)
+      o.visible = o.frustumCulled = false;
+    });
+    this.jobs.push(j);
+    return j;
+  },
+  end(j) {
+    if (j.done) return;
+    j.done = true;
+    this.jobs = this.jobs.filter(x => x !== j);
+    j.g.scale.setScalar(j.k);
+    for (const [o, v, c] of j.was) {
+      o.visible = v;
+      o.frustumCulled = c;
+    }
+    if (j.then) j.then();
+  },
+  tick(n) {
+    for (const j of [...this.jobs]) {
+      if (n < 10 && j.age++ < 5) continue; // (not in the frame it was built in)
+      for (const o of j.on) o.visible = false;
+      j.on = j.parts.splice(0, n);
+      for (const o of j.on) o.visible = true;
+      if (!j.on.length) this.end(j);
+    }
+  }
+};
 const SETS = {
   root: null,
   kind: null,
@@ -244,7 +284,12 @@ const SETS = {
     this.warm = [w, w2];
   },
   /* the set of the place the group is at, or is bound for (none: the last one goes) */
-  at(loc) {
+  /* slow: on a flight, with time to spare — the hull at once, then what is moored to it and its gun platforms one a frame (`todo`), then all of it made
+     ready unseen: the greatest place took 450 ms of one frame, hidden by the dark between two shots and plain to see where there is none (the
+     isometric view; the user, 2026-12-16) */
+  todo: [],
+  job: null,
+  at(loc, slow) {
     const kind = (LOCATIONS[loc] && LOCATIONS[loc].set) || null;
     if (loc === this.loc && kind === this.kind) return;
     this.clear();
@@ -254,20 +299,28 @@ const SETS = {
     const fr0 = typeof FLEET !== 'undefined' && FLEET.ships.length ? FLEET.R : 300,
       D = this.DIR[kind] || [0.15, -0.05, 0.985],
       key = kind === 'rocks' ? 'mine' : kind;
+    const later = (MOOR.later = slow ? this.todo : null);
     const S = STATIONS[key].build(null, this.SEED[loc] || LOCATIONS[loc].seed || 1),
       c = new V3(D[0], D[1], D[2]).normalize().multiplyScalar(S.R + fr0 + 380);
     this.add(S, c, 2.5); // js/stations.js, js/bases.js: clear of the formation by its own size
     if (kind === 'rocks') this.rocks(c, S.R / 1.3, 7); // the claim: the mine and the rubble round it
     /* its outworks: gun platforms standing off it, above and below, along its length */
     const np = kind === 'fort' ? LOCATIONS[loc].plats || 2 : (S.plan && S.plan.plats) || 0; // (a stronghold: as many as its tier)
-    for (let i = 0; i < np; i++) {
+    const plat = i => {
       const G = buildPlatform(S.plan.pal, i),
         u = np > 1 ? i / (np - 1) - 0.5 : 0.2,
         up = (i % 2 ? -1 : 1) * (Math.max(S.R * 0.28, 240) + 120);
       this.add(G, c.clone().add(new V3(u * S.R * 1.3, up, -Math.sign(c.z) * S.R * 0.12 * ((i % 3) - 1))), 0.5).plat =
         true;
       G.group.rotation.y = (i % 2 ? 0.5 : -0.4) + i;
-    }
+    };
+    MOOR.later = null;
+    if (later) later.push(() => {}); // (nothing moored, no platforms: made ready all the same)
+    for (let i = 0; i < np; i++) later ? later.push(() => plat(i)) : plat(i);
+    this.measure();
+  },
+  /* how far it all reaches */
+  measure() {
     const far = this.list.reduce((m, s) => Math.max(m, s.p.length() + s.R), 0),
       fr = typeof FLEET !== 'undefined' ? FLEET.R : 300;
     if (this.list.length) {
@@ -358,6 +411,9 @@ const SETS = {
     for (const t of this.tumble) t.o.quaternion.setFromAxisAngle(t.ax, t.w * T);
   },
   clear() {
+    this.todo.length = 0;
+    if (this.job) UNSEEN.end(this.job);
+    this.job = null;
     for (const s of this.list) if (s.S) s.S.dispose();
     const geos = new Set(),
       mats = new Set();
@@ -387,8 +443,15 @@ const SETS = {
   update(dt, T) {
     const tr = NAV.trip,
       ph = NAV.phase;
+    if (this.todo.length) {
+      this.todo.shift()();
+      if (!this.todo.length) {
+        this.measure();
+        this.job = UNSEEN.add(this.root, () => (this.job = null));
+      }
+    }
     if (tr && ph === 'flip' && this.loc !== tr.to && (CAM.fade < 0.06 || NAV.tp > 3))
-      this.at(tr.to); // … in the dark between two shots (the flip cuts to its own): building takes a moment                              // what is at the other end is built at the midpoint, well before it is seen
+      this.at(tr.to, true); // … in the dark between two shots (the flip cuts to its own): building takes a moment                              // what is at the other end is built at the midpoint, well before it is seen
     else if (!tr && ph === 'orbit' && this.loc !== NAV.loc) this.at(NAV.loc);
     if (!this.kind) return;
     const R = this.root;
@@ -404,7 +467,7 @@ const SETS = {
       R.position.set(0, 0, 0);
       R.quaternion.copy(LOCAL.quaternion);
     }
-    R.visible = show;
+    R.visible = show || !!this.job; // (made ready unseen, its size next to nothing)
     if (!show) return;
     this.spin(T);
     for (const s of this.list)

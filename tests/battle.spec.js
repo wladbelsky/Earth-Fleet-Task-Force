@@ -1352,3 +1352,69 @@ test('raiders left behind at the departure: the fight goes on while forming up, 
   expect(r.firedOnThem, 'our guns at them').toBeGreaterThan(0);
   expect(r.astern, 'falling astern').toBeGreaterThan(500);
 });
+
+test('the next ships of a fight are made in the dark between two shots and come out of there; let go with the fight', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?loc=den&scene=battle&tier=4&shotlen=600' });
+  await wp.sim(1);
+  const r = await wp.run(() => {
+    const out = {},
+      fade = v => Object.defineProperty(CAM, 'fade', { value: v, writable: true, configurable: true });
+    const go = (n, v) => {
+      for (let i = 0; i < n; i++) {
+        fade(v);
+        WORK.prepare(true, 'raiders');
+        UNSEEN.tick(v < 0.03 ? 1e9 : 4); // (once a frame: no frames in the tests)
+      }
+    };
+    WORK.dropSpares();
+    go(5, 1);
+    out.light = WORK.spares.size;
+    WORK.lightT = 0;
+    go(12, 0);
+    out.dark = [...WORK.spares.keys()].sort();
+    out.hidden = [...WORK.spares.values()].every(x => x.job.done && !x.S.group.visible);
+    let culled = true;
+    for (const x of WORK.spares.values())
+      x.S.group.traverse(o => o.name === 'hull' && !(o.visible && o.frustumCulled) && (culled = false));
+    out.culled = culled;
+    const S = WORK.spares.get('skiff').S,
+      c = WORK.guest('skiff', RAIDER_PAL, new V3(0, 0, 4000));
+    out.taken = [c.S === S, S.group.visible, WORK.spares.has('skiff')];
+    out.heavy = WORK.heavies(4, 'raid').map(h => h.S.armed);
+    out.left = WORK.spares.size;
+    // cut beforehand, and broken up into just those pieces
+    Object.assign(c, { prowler: true });
+    c.parts = BATTLE.cutShip(c);
+    const p = c.parts.map(x => x.m);
+    BATTLE.breakShip(c);
+    out.pieces = p.every(m => m.parent === c.S.group) && c.parts === null;
+    go(12, 0);
+    out.again = WORK.spares.size;
+    for (let i = 0; i < 700; i++) WORK.prepare(false, 'raiders');
+    out.gone = WORK.spares.size;
+    // the isometric view has no dark: they are made all the same, a few parts a frame, one after another
+    const cam = CFG.cam;
+    CFG.cam = 'iso';
+    let most = 0;
+    for (let i = 0; i < 900; i++) {
+      go(1, 1);
+      for (const x of WORK.spares.values()) if (!x.job.done) most = Math.max(most, x.job.on.length);
+    }
+    CFG.cam = cam;
+    out.iso = [WORK.spares.size, [...WORK.spares.values()].every(x => x.job.done && x.S.group.scale.x === 1), most];
+    return out;
+  });
+  expect(r.light).toBe(0);
+  expect(r.dark).toHaveLength(3);
+  expect(r.dark).toContain('skiff');
+  expect(r.dark).toContain('rflag');
+  expect([r.hidden, r.culled]).toEqual([true, true]);
+  expect(r.taken).toEqual([true, true, false]);
+  expect(r.heavy).toEqual([true, true]);
+  expect(r.left).toBe(0);
+  expect(r.pieces).toBe(true);
+  expect([r.again, r.gone]).toEqual([3, 0]);
+  expect(r.iso).toEqual([3, true, 4]);
+});

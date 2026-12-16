@@ -407,7 +407,9 @@ function frame(ms) {
   RES.tick(el);
   AUTOQ.tick(raw);
   MARKS.update();
+  UNSEEN.tick(CFG.cam !== 'iso' && CAM.fade < 0.03 ? 1e9 : 1);
   renderFrame();
+  AUTOQ.probe(performance.now() - t0);
   if (PERF.recs.length) PERF.sample(ms, t1 - t0, performance.now() - t1);
   GPU.read(ms);
 }
@@ -452,8 +454,10 @@ const VSYNC = {
     if (d > 2 && d < 50) {
       this.d.push(d);
       if (this.d.length >= 90) {
-        const s = this.d.sort((a, b) => a - b);
-        this.hz = 1000 / s[s.length >> 1];
+        // the mean of the usual ones, not their median: the browser gives tenths of a millisecond, and a frame of 16.67 measured as 16.7
+        const m = [...this.d].sort((a, b) => a - b)[this.d.length >> 1],
+          u = this.d.filter(x => Math.abs(x - m) < m * 0.25);
+        this.hz = 1000 / (u.reduce((a, x) => a + x, 0) / u.length);
         this.d = [];
       }
     }
@@ -463,8 +467,15 @@ const VSYNC = {
     const vs = 1000 / this.hz,
       want = 1000 / fpsLimit,
       snap = Math.max(1, Math.round(want / vs)) * vs,
-      step = !CFG.we && snap >= want * 0.95 && snap <= want * 1.25 ? snap : want;
+      whole = !CFG.we && snap >= want * 0.95 && snap <= want * 1.25,
+      step = whole ? snap : want;
     if (ms < this.due - vs * 0.5) return true;
+    // whole frames of the screen are counted from the one just shown: added up, the least error in `hz` came to a frame left out every eight
+    // seconds (measured 2026-12-16: 33 ms at 60 Hz, 24 at 164)
+    if (whole) {
+      this.due = ms + step;
+      return false;
+    }
     this.due += step;
     if (this.due <= ms) this.due = ms + step;
     return false;
@@ -527,8 +538,11 @@ const RES = {
 };
 /* `auto` measured (../pit-wall): a card `weakGPU` does not know starts on the full picture; `AFTER` s in, the frames of `WIN` s are
    looked at, `WARM` s on (the page hidden, paused or a frame over `STALL` s start them again). Over `LATE` of them longer than 1.5 of
-   the limit's step, or RES at 0.8 or less all that time → low from then on, kept for that card in eftf.autoq, and the page starts
-   again. On time: the full picture kept for it. Not under the tests but ?autoq. */
+   the limit's step, or RES at 0.8 or less all that time → slow. On time: the full picture kept for that card in eftf.autoq.
+   **Slow is not yet low** (2026-12-16: tests running beside it, and an RTX 5080 was put on low for good): late frames are laid to this game
+   only if the card needs over `OWN` of the step for a frame (`probe`: from the order to its end, WebGPU) or the page's own work does — else
+   the PC is busy with something else, and it is looked at again `AGAIN` s later. Slow `TIMES` windows running → low, the page starts again;
+   and that is tried afresh after three days (js/core.js). Not under the tests but ?autoq. */
 const AUTOQ = {
   d: [],
   k: [],
@@ -538,6 +552,13 @@ const AUTOQ = {
   STALL: 0.5,
   LATE: 0.15,
   AFTER: 60,
+  OWN: 0.6,
+  TIMES: 3,
+  AGAIN: 60,
+  bad: 0, // slow windows running
+  card: [], // ms the card took for a frame, now and then
+  work: [], // ms the page did
+  n: 0,
   on() {
     return (
       CFG.quality === 'auto' && !CFG.low && !CFG.autoq && (!navigator.webdriver || QS.has('autoq')) && T > this.AFTER
@@ -545,7 +566,16 @@ const AUTOQ = {
   },
   reset() {
     this.age = 0;
-    this.d.length = this.k.length = 0;
+    this.d.length = this.k.length = this.card.length = this.work.length = 0;
+  },
+  /* a frame drawn: what it cost here, and every tenth time what it takes the card */
+  probe(ms) {
+    if (this.done || this.age < this.WARM || !this.on()) return;
+    this.work.push(ms);
+    const d = renderer.backend.device;
+    if (!d || this.n++ % 10) return;
+    const t = performance.now();
+    d.queue.onSubmittedWorkDone().then(() => this.card.push(performance.now() - t));
   },
   tick(dt) {
     if (this.done || !this.on()) return;
@@ -560,9 +590,29 @@ const AUTOQ = {
     if (this.age < this.WARM + this.WIN) return;
     const step = 1 / (fpsLimit > 0 ? fpsLimit : 60),
       late = this.d.filter(x => x > step * 1.5).length / this.d.length,
-      slow = late > this.LATE || (RES.auto && Math.max(...this.k) <= 0.8);
+      // (the fifth of the least of the card's: a busy processor stretches the rest — Pit Wall's measure)
+      part = (a, k) => [...a].sort((x, y) => x - y)[Math.floor(a.length * k)] || 0,
+      card = part(this.card, 0.2),
+      work = part(this.work, 0.5),
+      own = !this.card.length || Math.max(card, work) > step * 1000 * this.OWN,
+      slow = (late > this.LATE && own) || (RES.auto && Math.max(...this.k) <= 0.8);
+    if (slow ? ++this.bad < this.TIMES : late > this.LATE) {
+      if (!slow) this.bad = 0;
+      this.reset();
+      this.age = -this.AGAIN;
+      return;
+    }
     this.done = true;
-    const rec = { gpu: CFG.gpu, q: slow ? 'low' : 'high', late: +late.toFixed(3), res: RES.k };
+    const rec = {
+      v: 2,
+      gpu: CFG.gpu,
+      q: slow ? 'low' : 'high',
+      late: +late.toFixed(3),
+      card: +card.toFixed(1),
+      work: +work.toFixed(1),
+      res: RES.k,
+      at: Date.now()
+    };
     console.log('auto quality: ' + JSON.stringify(rec));
     try {
       localStorage.setItem('eftf.autoq', JSON.stringify(rec));

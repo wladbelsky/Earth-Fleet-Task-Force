@@ -181,6 +181,19 @@ function surface(key, p, q) {
 
 /* a body's surface material. U: { C (centre, world), R (equatorial radius, world), pole (world) } uniforms from
    js/space.js; ring: the ring data (shadow of the rings on the planet) */
+/* the city lights' colour by how bright they are (v, linear: SPACE.lights), fitted to the map's own: near by each light is itself — orange where
+   faint, nearly white in a city's heart (far 0) —, from afar a point is a whole town, yellower the brighter (far 1: the map at a quarter of 8k
+   and under) */
+const LIGHTS = (v, far) => {
+  const { float, vec3, mix } = T_,
+    u2 = v.oneMinus().mul(v.oneMinus()),
+    v4 = v.mul(v).mul(v).mul(v),
+    g0 = v.mul(0.15).add(v4.mul(0.4)).add(0.43),
+    b0 = u2.mul(u2).mul(u2).mul(0.05).add(v4.mul(v4).mul(v4).mul(v).mul(0.65)).add(0.1),
+    g1 = v.max(1e-4).pow(float(0.33)).mul(0.54).add(0.43),
+    b1 = g1.mul(1.05).sub(0.49).max(0.1);
+  return vec3(v, v.mul(mix(g0, g1, far)), v.mul(mix(b0, b1, far)));
+};
 function bodyMaterial(key, U, ring) {
   const {
     Fn,
@@ -279,17 +292,13 @@ function bodyMaterial(key, U, ring) {
         dots = smoothstep(0.42, 0.1, T_.mx_worley_noise_float(q))
           .mul(mx_noise_float(p.mul(700).add(9.1)).mul(0.4).add(0.8))
           .mul(2.6),
-        grain = mix(float(1), dots, fade);
-      c = c.add(
-        nodes.night.rgb
-          .sub(vec3(0.004, 0.006, 0.012))
-          .max(0)
-          .mul(night)
-          .mul(grain)
-          .mul(1.5)
-      );
-    } // the map's night is dark blue, not black: taken off, so only the lights glow
-    else if (S.glow) c = c.add(S.glow.mul(night));
+        grain = mix(float(1), dots, fade),
+        // how much of the 8k map a pixel takes in: by the map's own size, or by the distance
+        texel = float(8192).div(T_.textureSize(nodes.night, 0).x.toFloat()),
+        seen = length(T_.fwidth(p)).mul(8192 / TAU),
+        far = T_.log2(max(texel, seen).max(1)).mul(0.5).clamp(0, 1);
+      c = c.add(LIGHTS(nodes.night.r, far).mul(night).mul(grain).mul(1.5));
+    } else if (S.glow) c = c.add(S.glow.mul(night));
     const A = ATMOS[key];
     if (A)
       c = mix(

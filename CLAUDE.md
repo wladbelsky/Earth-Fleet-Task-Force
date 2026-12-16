@@ -879,6 +879,25 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   their samples 395, the sky 128, the shadow map 128; every ship's geometry 50–70. **176 MB taken off with the picture the same**: the clouds' map in one channel
   (js/space.js), the shadow map's unread colour in one channel (js/main.js). Tried and not possible: the far pass in `rg11b10ufloat` — three gives a target without alpha
   no alpha in the shader, and every additive material of the far scene fails. Left, at a small loss: the night map at 4k (−128).
+- **The second round, on the RTX 5080** (the user, 2026-12-16; measured in headless Chrome, WebGPU, 1440p, the high preset):
+  - **A map's picture is let go once it is on the card** (`MAPDATA`: an `ImageBitmap`, `loadMap`'s `onUpdate` closes it and keeps its size alone): an
+    `<img>`'s unpacked copy stayed with the browser, 120 MB of video memory over the Earth. **The city lights in one channel** (`SPACE.lights`): the map's
+    red, linear, in half floats, its smaller copies made here from the linear light (averaged in sRGB a town from afar had half its light) — 86 MB for
+    171; the colour by the brightness and the distance (`LIGHTS`, js/planets.js), fitted to the map's own.
+  - **The far pass keeps its samples on the high preset**: without them the Moon's and Saturn's edges are steps at 1080p and 1440p, hardly at 4K (−155 MB at
+    1440p, −350 at 4K). The low preset has none anyway.
+  - **`VSYNC` left a frame out every eight seconds** (33 ms at 60 Hz, 24 at 164): the browser gives tenths of a millisecond, the median of 90 of them was
+    off by as much, and the error added up. The mean now, and whole frames counted from the one just shown.
+  - **`AUTOQ` put an RTX 5080 on low for good** while tests ran beside it. Late frames are the game's only if the card or the page needs over 0.6 of the step;
+    three slow windows running; tried afresh after three days; an old verdict of low is not believed.
+  - **Made ready unseen** (`UNSEEN`, js/sets.js): the first frame a thing is in takes 15–90 ms. Its parts are drawn beforehand at a size nobody sees, one a frame, in
+    the dark between two shots all at once. For **the next ships of a fight** (`WORK.prepare`, `spares`: built in the dark, the wrecks' pieces cut there too) and
+    **the place at the other end of a flight** (`SETS.at(loc, true)`: the hull at once, what is moored to it and its platforms one a frame).
+  - **Whatever the dark between two shots hides needs a way without it** (the user: "you have not forgotten the isometric camera?"): the isometric view, a ship
+    held by the player and a long shot have no dark. There: one thing every three seconds, early.
+  - **The isometric camera is three's perspective one with an orthographic matrix** (`IsoCamera`, js/camera.js): by the camera's kind three made everything ready
+    anew at the first change of view — one frame of 3.2 s; none now. Never put an `OrthographicCamera` in the near pass.
+  - Not done: a great station's own hull is still one frame of up to 270 ms, once a flight (unseen but where there is no dark).
 - **A ship let go from the interface** (the user: after a ship picked for an upgrade the camera stayed on her once the menu was left — the
   held shot ran its 40 s): letting go cues a new shot at once (js/ui.js). `tests/group.spec.js`.
 - **Measured on the RTX 5080 PC** (2026-12-14, headless Chrome, WebGPU, 2560 × 1440 at 164 Hz, the high preset, a light game using 16 % of the card
@@ -1479,7 +1498,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=164`.
+  (WE's CEF caches aggressively). Current: `v=165`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

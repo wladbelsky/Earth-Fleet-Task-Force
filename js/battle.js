@@ -540,19 +540,30 @@ const BATTLE = {
   },
   /* a ship's hull cut across where it is longest (two pieces, three for one over 120 m) and flung apart from her middle, each turning; what
      stood on her gone in the blast. The same material (no new shader); the pieces go with her when she is let go */
-  breakShip(c) {
+  /* her hull cut across into two or three: { m, mx } each, not yet in the scene — cut beforehand in the dark between two shots (WORK.prepare)
+     where there was time: it takes 5–20 ms */
+  cutShip(c) {
     const R = (a, b) => a + Math.random() * (b - a),
-      g = c.S.group,
-      hull = g.children.find(o => o.name === 'hull');
-    if (!hull) return;
+      hull = c.S.group.children.find(o => o.name === 'hull');
+    if (!hull) return null;
     const geo = hull.geometry;
     if (!geo.boundingBox) geo.computeBoundingBox();
     const x0 = geo.boundingBox.min.x,
       x1 = geo.boundingBox.max.x,
       L = x1 - x0,
       cuts = L > 120 ? [x0 + L * R(0.3, 0.4), x0 + L * R(0.6, 0.7)] : [x0 + L * R(0.4, 0.6)],
-      mid = (x0 + x1) / 2,
-      parts = this.splitGeo(hull, cuts);
+      P = this.splitGeo(hull, cuts);
+    P.mid = (x0 + x1) / 2;
+    P.L = L;
+    return P;
+  },
+  breakShip(c) {
+    const R = (a, b) => a + Math.random() * (b - a),
+      g = c.S.group,
+      parts = c.parts || this.cutShip(c);
+    if (!parts) return;
+    c.parts = null;
+    const { mid, L } = parts;
     for (const o of g.children) o.visible = false;
     for (const { m, mx } of parts) {
       g.add(m);
