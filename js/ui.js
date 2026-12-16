@@ -218,31 +218,32 @@ const UI = {
     const ok = t => L.push(['ok', t]),
       bad = t => L.push(['bad', t]),
       next = t => L.push(['next', t]);
+    /* (the user, 2026-12-16: no "it" / "its" — each line stands under the faction's name, so it is said without one) */
     if (war) {
-      if (cov) bad('it fires on you in its zones');
+      if (cov) bad('Guns fire on you in the territories');
       else {
-        bad('its stations serve you no more');
-        bad('its security attacks at its stations and claims');
+        bad('Stations closed to you');
+        bad('Security attacks at stations and claims');
       }
-      bad('it offers only its own missions');
-      next('each of them done: +10, until there is peace');
+      bad('Only peace-making missions offered');
+      next('Each one done: +10, until there is peace');
     } else if (cov) {
       if (v >= 15) {
-        ok('its zones are open to you');
-        ok('a guardship may fight beside you');
-      } else bad('every hour in its zones is held against you');
-      if (v >= 30) ok('its settlements resupply you');
-      if (v < 15) next('at +15: its zones open to you');
-      else if (v < 30) next('at +30: its settlements resupply you');
+        ok('Territories open to you');
+        ok('A guardship may fight beside you');
+      } else bad('Every hour in the territories held against you');
+      if (v >= 30) ok('Settlements resupply you');
+      if (v < 15) next('At +15: territories open to you');
+      else if (v < 30) next('At +30: settlements resupply you');
     } else {
       if (v >= 15) {
-        ok('more of its missions, better paid');
-        ok('its cutters stand by you at rich claims');
-      } else if (v > 0) ok('its missions pay a little more');
-      else if (v < 0) bad('fewer of its missions');
-      if (v < 15) next('at +15: its cutters stand by you');
+        ok('More missions, better paid');
+        ok('Cutters stand by you at rich claims');
+      } else if (v > 0) ok('Missions pay a little more');
+      else if (v < 0) bad('Fewer missions offered');
+      if (v < 15) next('At +15: cutters stand by you');
     }
-    if (!war && v < 0) next(`at ${SIM.WAR}: war`);
+    if (!war && v < 0) next(`At ${SIM.WAR}: war`);
     return (
       `<div class="stand">${cov ? 'Covenant of the Long Watch' : 'Halden-Vey Consortium'} <i class="${war ? 'low' : v >= 15 ? 'up' : ''}">${this.sgn(v)}${war ? ' · AT WAR' : v >= 15 ? ' · TRUSTED' : ''}</i></div>` +
       `<ul class="stand-l">${L.map(([k, t]) => `<li class="${k}">${t}</li>`).join('')}</ul>`
@@ -483,7 +484,7 @@ const UI = {
           : op === 'watch'
             ? SIM.hostile(S.loc)
               ? 'THE COVENANT FIRES ON YOU'
-              : "IN THE COVENANT'S ZONE · it is held against you"
+              : 'IN COVENANT TERRITORY · held against you'
             : 'ON STATION';
   },
   draw() {

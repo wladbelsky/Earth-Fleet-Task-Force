@@ -48,7 +48,7 @@ Everything in it is made up but the sky: the ships, stations, factions and compa
    improved; the flagship builds modules under her dock hull. Crews are numbers: a complement, how many are aboard, their
    experience.
 5. **The factions.** Raiders are always hostile. The Halden-Vey Consortium hires the group and trusts it more each time. The
-   Covenant of the Long Watch keeps zones round its settlements all over the system — linger in them and it closes them to you.
+   Covenant of the Long Watch keeps territories round its settlements all over the system — linger in them and it closes them to you.
 6. **Looks.** Paint for the whole group or one ship; a hull number and a name on every hull; citations from Earth for what the
    group has done, worn as ribbons, each opening a paint.
 

@@ -538,7 +538,7 @@ test('damage shows: the same ships take the most, lights fail, vents stream, a s
   expect(a.ally).toEqual(['cutter']);
   expect(a.foes).toBe(true);
   expect(a.card).toContain('STANDING');
-  expect(a.card).toContain('its cutters stand by you');
+  expect(a.card).toContain('Cutters stand by you');
 });
 
 /* the user, 2026-12-16: in a fight the map shows the plot round the group; markers on the enemy (a property); the director cuts quicker to what

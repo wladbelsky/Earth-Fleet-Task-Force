@@ -62,7 +62,13 @@ const SIM = {
     vigil: 'watch',
     watch: 'watch'
   },
-  OPNAME: { mine: 'MINING', supply: 'RESUPPLY', strike: 'RAIDERS', watch: 'COVENANT ZONE · KEEP OUT', idle: 'ORBIT' },
+  OPNAME: {
+    mine: 'MINING',
+    supply: 'RESUPPLY',
+    strike: 'RAIDERS',
+    watch: 'COVENANT TERRITORY · KEEP OUT',
+    idle: 'ORBIT'
+  },
   /* **Shipyards are only where the fleet holds the ground** (the user, 2026-12-14): the Earth's and Mars's. Supply is commoner — the
      yards, the port, the depots and outposts, and now and then a depot found at some moon — but whole regions have none
      (Venus, Mercury, Neptune, the Trojans). The list of places always names the nearest of each (`nearestOf`). */
@@ -168,7 +174,7 @@ const SIM = {
       per: 26,
       w: 0.8,
       against: 'covenant',
-      text: "Stand off the Covenant's zone and be seen."
+      text: "Stand off the Covenant's territory and be seen."
     },
     /* a rich claim (the user, 2026-12-14: "guarding the mining ships from raiders — the same as a mining place, but with enemies and a higher yield:
        valuable asteroids draw pirates"): `raid` on a place of rocks — twice the ore an hour, munitions spent for as long as the group lies there, and no mining without them */
@@ -1465,7 +1471,7 @@ const SIM = {
       this.radio(
         'THE COVENANT',
         cov
-          ? 'You were warned. Our zones are closed to you, and our guns will answer yours.'
+          ? 'You were warned. Our territories are closed to you, and our guns will answer yours.'
           : 'The Watch has let it rest. Keep your distance and we keep ours.'
       );
     }

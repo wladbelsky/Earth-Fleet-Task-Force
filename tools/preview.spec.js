@@ -1133,7 +1133,7 @@ const UIS = {
       SIM.clock = t - 3 * 3600e3;
       SIM.radio('ANCHORAGE YARD', 'Your frigate is ready. She is yours when you come for her.');
       SIM.clock = t - 40 * 60e3;
-      SIM.radio('COVENANT OF THE LONG WATCH', 'You are inside our zone. Leave it.');
+      SIM.radio('COVENANT OF THE LONG WATCH', 'You are inside our territory. Leave it.');
       SIM.clock = null;
       SIM.radio(
         'EARTH COMMAND',

@@ -1219,7 +1219,9 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   claim held is a `raid`. **A trusted Covenant's guardship fights beside the group** (+15, in any real fight not against it), as the
   Consortium's cutter does at a rich claim. The plot's head HALDEN-VEY or COVENANT, the markers the faction's names. The STANDING card (the user, 2026-12-16: a list, not a
   sentence): each faction's name, number and AT WAR / TRUSTED, then a list — what it gives now (+, green), what it costs now (−, red), what
-  comes next and where war is (›, dim) (`UI.standLine`, `ul.stand-l`); a mission's card its effect ("Covenant +3",
+  comes next and where war is (›, dim) (`UI.standLine`, `ul.stand-l`); the lines say no "it" / "its" (the user: under the faction's name
+  each is said without one — "Stations closed to you", "Cutters stand by you at rich claims"), and **the Covenant keeps territories, not
+  zones** (the user, 2026-12-16: in every word the player reads — the code keeps `zone`); a mission's card its effect ("Covenant +3",
   "Halden-Vey −4", `UI.standOf`). `tests/battle.spec.js` "the factions …"; sheets `-g "faction |covenant citadel|ui desk standing"`.
 - **The contraband hauler in her owner's paint** (the user, 2026-12-16): `SIM.contraband` says whose she is (`contraWho`; the note "A Halden-Vey
   hauler …", "A Covenant ship …"). **Every hauler inspected has an owner from the start** (`c.who`: as the game deals them, a quarter the
@@ -1362,7 +1364,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=156`.
+  (WE's CEF caches aggressively). Current: `v=157`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before
