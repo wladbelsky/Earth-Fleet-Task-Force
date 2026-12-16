@@ -51,6 +51,7 @@ function analyserFor(ctx) {
 const MUSIC = {
   DIR: 'assets/audio/',
   FADE: 4, // s, from one mood's music to the other's
+  CROSS: { calm: 6, tense: 5, fight: 4 }, // s, a track's end over the next one's beginning (the user, 2026-12-15: no silence between two, in a fight above all)
   LINGER: 18, // s the fight's music goes on after the fight
   DUCK: 0.45, // the music and the chatter under a voice that answers an order
   state: 'idle', // 'idle' → 'asking' → 'ready' | 'none' (nothing to play)
@@ -61,6 +62,13 @@ const MUSIC = {
   last: {}, // the file last played, by its list
   bags: {}, // what is left to play of each list before any is heard again
   mood: 'calm',
+  /* **two strengths of a fight's music** (the user, 2026-12-15): `AUDIO_FILES.tense` while little goes on, `fight` when it is hot. By the heat
+     smoothed over half a minute up and over a minute down, so one raider a minute does not swing it to and fro */
+  press: 0,
+  hot: false,
+  swT: 0, // s since the last change of the two
+  LULL: 6, // s with nobody to fight, and the radio is calm again
+  lull: 99,
   calmT: 99,
   ch: { music: null, voice: null }, // what plays on each channel (the radio: js/radio.js)
   dying: [], // fading out
@@ -231,7 +239,8 @@ const MUSIC = {
   mix(c) {
     if (!c.el) return;
     const v = c.chan === 'music' ? this.set.musicVol : Math.max(40, this.set.radioVol * 2);
-    c.el.volume = clamp((v / 100) * c.vol * (c.chan === 'voice' ? 1 : this.duck), 0, 1);
+    // (the sine: two that cross are as loud together as one alone)
+    c.el.volume = clamp((v / 100) * Math.sin((c.vol * Math.PI) / 2) * (c.chan === 'voice' ? 1 : this.duck), 0, 1);
   },
   silence(fade = 0) {
     for (const k in this.ch) this.stop(k, fade);
@@ -241,6 +250,9 @@ const MUSIC = {
     return (
       typeof BATTLE !== 'undefined' && BATTLE.on && BATTLE.kind && BATTLE.kind !== 'drill' && BATTLE.kind !== 'sweep'
     );
+  },
+  heat() {
+    return typeof BATTLE !== 'undefined' ? BATTLE.heat() : 0;
   },
   /* an order's answer, or a mission done: one of the voice's lines of that kind ('course', 'reroute', 'accept', 'done') */
   say(kind) {
@@ -285,15 +297,26 @@ const MUSIC = {
     } else {
       if (mood !== this.mood) {
         this.mood = mood;
+        this.press = mood === 'fight' ? 0.35 : 0;
+        this.hot = false;
+        this.swT = 0;
         this.stop('music', this.FADE);
         this.wait.music = mood === 'fight' ? 0 : this.FADE * 0.6;
       }
-      this.ahead(mood);
-      this.channel('music', this.set.music, mood, dt, 3, 9);
+      if (mood === 'fight') this.strength(dt);
+      const list = mood === 'fight' && !this.hot && this.list('tense').length ? 'tense' : mood;
+      this.ahead(list);
+      this.cross(list);
+      this.channel('music', this.set.music, list, dt, 0.2, 0.8);
     }
     const under = this.ch.voice && this.ch.voice.el ? this.DUCK : 1;
     this.duck += clamp(under - this.duck, -dt * 3, dt * 1.2);
-    RADIO.tick(dt, !hush && this.set.radio, mood, (this.set.radioVol / 100) * this.duck, !!this.ch.voice);
+    // the radio goes by what there is to fight: a lull, and the talk is calm again (the music stays the fight's)
+    const heat = mood === 'fight' ? this.heat() : 0;
+    this.lull = heat ? 0 : this.lull + dt;
+    RADIO.heat = heat || 0.5;
+    const talk = mood === 'fight' && this.lull < this.LULL ? 'fight' : 'calm';
+    RADIO.tick(dt, !hush && this.set.radio, talk, (this.set.radioVol / 100) * this.duck, !!this.ch.voice);
     for (const c of [...Object.values(this.ch), ...this.dying]) {
       if (!c) continue;
       c.vol += clamp(c.to - c.vol, -dt * c.rate, dt * c.rate);
@@ -317,8 +340,8 @@ const MUSIC = {
     const f = pre && pre.mood === list ? pre.f : this.pick(list);
     if (f)
       this.start(k, f, {
-        fade: this.FADE,
-        heard: list === 'fight',
+        fade: pre && pre.ready ? this.CROSS[list] : this.FADE,
+        heard: list !== 'calm',
         blob: pre && pre.f === f ? pre.p : null
       });
   },
@@ -329,7 +352,32 @@ const MUSIC = {
     if (p && p.mood !== mood) this.pre.music = null;
     if (this.pre.music || !m || !m.el || !(m.el.duration > 0) || m.el.duration - m.el.currentTime > 30) return;
     const f = this.pick(mood);
-    if (f) this.pre.music = { f, mood, p: this.load(f) };
+    if (!f) return;
+    const n = (this.pre.music = { f, mood, p: this.load(f) });
+    n.p.then(b => (n.ready = !!b));
+  },
+  /* how hard the fight's music is to drive: a change of the two cuts the track short, one dying away under the other */
+  strength(dt) {
+    const h = this.heat();
+    this.press += (h - this.press) * (1 - Math.exp(-dt / (h > this.press ? 30 : 70)));
+    this.swT += dt;
+    const hot = this.hot ? this.press > 0.25 || this.swT < 30 : this.press > 0.55;
+    if (hot === this.hot) return;
+    this.hot = hot;
+    this.swT = 0;
+    if (!this.list('tense').length) return;
+    this.stop('music', this.CROSS.tense);
+    this.wait.music = 0;
+  },
+  /* the last seconds of a track: it dies away as the next comes in, once that one is here (else it plays to its end) */
+  cross(mood) {
+    const m = this.ch.music,
+      p = this.pre.music;
+    if (!m || !m.el || !p || !p.ready || !(m.el.duration > 20)) return;
+    const left = m.el.duration - m.el.currentTime;
+    if (left > this.CROSS[mood]) return;
+    this.stop('music', Math.max(0.5, left));
+    this.wait.music = 0;
   },
   /* the audio context put to sleep by the system (a call) is woken */
   wake(dt) {
@@ -348,6 +396,7 @@ const MUSIC = {
       const now = performance.now(),
         dt = Math.min(1, (now - last) / 1000);
       last = now;
+      if (document.readyState === 'loading') return; // the scripts after this one (the radio, the settings kept) are still on their way
       this.tick(dt);
     }, 33);
   }

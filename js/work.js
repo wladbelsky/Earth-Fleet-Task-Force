@@ -719,6 +719,7 @@ const WORK = {
           back(sh)
         ]);
         this.show(sh, 30);
+        BATTLE.note('patrol', { wait: 2, see: sh });
       }
     }
     /* **the flagship herself docks where the station has a pier for her** (js/stations.js `stPier`; the user, 2026-12-14): off the landing first, then sideways in on
@@ -788,6 +789,7 @@ const WORK = {
           back(sh)
         ]);
         sh.work.dock = true;
+        BATTLE.note('escort', { wait: 6, see: sh });
       }
     }
     if (op !== 'supply' || sit) this.fresh = false; // (once the station stands: the first pass at it)
@@ -1127,6 +1129,8 @@ const WORK = {
       if (from) s.from = from.n;
       if (def && BATTLE.job('defend')) s.tough = 1e9;
       this.guests.push(s);
+      const n = BATTLE.foes().length;
+      if (!cov) BATTLE.note('contact', { wait: 1, sub: n === 2 ? 'two' : n === 3 ? 'three' : '' });
     } // (at a station the game says when each is knocked out)
     if (!fight && !raid)
       for (const c of this.guests)
@@ -1263,6 +1267,7 @@ const WORK = {
             stops: []
           });
         this.show(c, 16, true); // she runs, or fires: always shown
+        BATTLE.note(con === 'run' ? 'runner' : 'rogue', { wait: 0.8 });
         continue;
       }
       if (c.lyT > 110 || !bq) {
@@ -1419,6 +1424,20 @@ const WORK = {
           c.atW = !!L.to.wreck;
           c.atB = L.to.board || null;
           c.atS = !!L.to.survey;
+          const says = c.atW
+            ? 'wreck'
+            : c.atB
+              ? 'board'
+              : c.push
+                ? 'push'
+                : c.atS
+                  ? 'survey'
+                  : c.role === 'shadow' && L.to.hold > 1e8
+                    ? 'covenant'
+                    : c.key === 'shuttle' &&
+                      c.out &&
+                      (this.scene('evac') ? 'evac' : this.scene('ferry') && 'passengers');
+          if (says) BATTLE.note(says, { wait: 1, see: c });
           if (c.role === 'shadow' && L.to.hold > 1e8) this.show(c, 25, true); // the Covenant's guardship has come: shown
           if (c.push && !this.defShown && this.defRock) {
             this.defShown = true;

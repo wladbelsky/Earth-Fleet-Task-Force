@@ -93,7 +93,10 @@ port"), or `?perf=60` in a browser. See `CLAUDE.md` for the rest.
   - "Crusader", "Goliath", "Legionnaire", "Vanguard" by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au
     ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
   - The rest was made for this wallpaper with [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT).
-- **The radio's chatter and the answers to orders** (`radio_*`, `voice_*`): real voices, cut into phrases. Air traffic control from the
+- **The answers to orders and the mission's end** (`voice_*`) **and part of the chatter** (`radio_*_ours_*`, `radio_*_on_*`): synthetic voices of our own,
+  the game's lines spoken by voices made with [Ming-3.0-tts](https://github.com/inclusionAI/Ming-3.0-tts) (MIT); no real person's voice
+  was cloned.
+- **The rest of the radio's chatter** (`radio_*`): real voices, cut into phrases. Air traffic control from the
   [Air Traffic Control Communication corpus](https://hdl.handle.net/11858/00-097C-0000-0001-CCA1-0) (University of West Bohemia, Department of
   Cybernetics), licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/); a recording of the US Air Force's HF
   network ([archive.org](https://archive.org/details/EAMmessage115.016MHz18Feb2015), CC BY-NC-SA 3.0); NASA's tapes of Gemini, Apollo, the

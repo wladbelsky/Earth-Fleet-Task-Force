@@ -95,6 +95,7 @@ test('after a click: calm music and chatter, the fight its own, an order answere
   // a fight: its music, and the guns hear it
   await wp.run(() => {
     MUSIC.fighting = () => true;
+    MUSIC.heat = () => 1;
     window.fed = 0;
     const f = AUD.feed;
     AUD.feed = function (a) {
@@ -111,6 +112,11 @@ test('after a click: calm music and chatter, the fight its own, an order answere
       RADIO.mood === 'fight' &&
       RADIO.pack.fight
   );
+  // nobody to fight for a while (guarding the miners, a raider a minute): the talk is calm, the music still the fight's; one comes, and it is a fight's again
+  await wp.run(() => (MUSIC.heat = () => 0));
+  await until(wp, () => RADIO.mood === 'calm' && MUSIC.mood === 'fight');
+  await wp.run(() => (MUSIC.heat = () => 0.5));
+  await until(wp, () => RADIO.mood === 'fight' && RADIO.heat === 0.5);
   // the user's own music: ours dies away
   await wp.run(() => (AUD.demo = 124));
   await until(wp, () => !MUSIC.ch.music && !MUSIC.dying.length && RADIO.bus.gain.value < 0.01);
@@ -121,7 +127,9 @@ test('after a click: calm music and chatter, the fight its own, an order answere
   await until(wp, () => !MUSIC.ch.music && !MUSIC.dying.length && RADIO.bus.gain.value < 0.01);
 });
 
-test('the net is livelier at times, quiet at others; every run of a pack once before another pack', async ({ wp }) => {
+test('the net is livelier at times, quiet at others; no run twice till every pack of its kind is read; ours mixed in, voices over voices', async ({
+  wp
+}) => {
   await wp.boot({ query: '?sim=1&sound=1&cfg=1', we: false });
   const r = await wp.run(() => {
     // its own clock, nothing sounding: an hour in a blink
@@ -131,34 +139,41 @@ test('the net is livelier at times, quiet at others; every run of a pack once be
     R.ctx = { currentTime: 0 };
     R.bus = { gain: { setTargetAtTime() {} } };
     R.tone = () => {};
-    const seen = new Set();
-    let twice = 0;
-    R.say = p => {
+    const seen = new Set(),
+      n = {};
+    let twice = 0,
+      ours = 0,
+      over = 0;
+    R.say = (p, g, key, slot) => {
       at.push(t);
-      const k = R.pack[R.mood].f.f + p[0];
+      const k = `${slot} ${R.pack[slot].round} ${R.pack[slot].f.f} ${p[0]}`; // a round: every pack of the slot once
       if (seen.has(k)) twice++;
       seen.add(k);
+      if (R.pack[slot].f.ours) ours++;
+      if (!key) over++;
       return p[1] / 1000;
     };
     R.fetch = function (m) {
       if (this.next[m]) return;
-      const all = AUDIO_FILES[m === 'fight' ? 'radioFight' : 'radioCalm'];
-      this.n = (this.n || 0) + 1;
-      const f = all[this.n % all.length];
-      this.next[m] = { f, bag: f.runs.slice() };
+      const all = this.files(m); // the real voices' packs or ours
+      if (!all.length) return;
+      n[m] = (n[m] || 0) + 1;
+      const f = all[n[m] % all.length];
+      this.next[m] = { f, bag: f.runs.slice(), round: Math.floor(n[m] / all.length) };
     };
     return MUSIC.ask().then(() => {
       const out = {};
-      for (const m of ['calm', 'fight']) {
+      for (const k of ['calm', 'fight', 'far']) {
+        const m = k === 'far' ? 'fight' : k; // far: a fight with the enemy far off
+        R.heat = k === 'far' ? 0.5 : 1;
         at.length = 0;
-        seen.clear();
-        twice = 0;
+        twice = ours = over = 0;
         R.far = 1e9; // the far net says phrases over again on purpose
         for (let i = 0; i < 36000; i++) (R.tick(0.1, true, m, 1, false), (t += 0.1));
         const min = new Array(60).fill(0);
         for (const x of at) min[Math.min(59, Math.floor((x - at[0]) / 60))]++;
         min.sort((a, b) => a - b);
-        out[m] = { n: at.length, lo: min[6], hi: min[53], twice };
+        out[k] = { n: at.length, lo: min[6], hi: min[53], twice, ours: ours / at.length, over: over / at.length };
       }
       return out;
     });
@@ -166,7 +181,174 @@ test('the net is livelier at times, quiet at others; every run of a pack once be
   console.log(JSON.stringify(r));
   expect(r.calm.hi, 'calm: a busy minute against a quiet one').toBeGreaterThan(r.calm.lo * 2);
   expect(r.fight.n, 'a fight talks more').toBeGreaterThan(r.calm.n * 1.5);
-  expect([r.calm.twice, r.fight.twice], 'an hour without a repeat').toEqual([0, 0]);
+  expect(r.far.n, 'the enemy far off: sparser').toBeLessThan(r.fight.n * 0.7);
+  expect([r.calm.twice, r.fight.twice], 'no repeat within a round').toEqual([0, 0]);
+  for (const m of [r.calm, r.fight]) {
+    expect(m.ours, 'ours and the real voices, both').toBeGreaterThan(0.3);
+    expect(m.ours).toBeLessThan(0.8);
+  }
+  expect(r.calm.over, 'calm: a voice over a voice').toBeGreaterThan(0.1);
+  expect(r.fight.over, 'a fight: more often').toBeGreaterThan(0.2);
+});
+
+test('what is seen is spoken of: a salvo, a hit on this ship, the burn; not twice running; on the screen more often; what matters first', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?sim=1&sound=1&cfg=1', we: false });
+  const r = await wp.run(() => {
+    const R = RADIO,
+      out = {};
+    R.ctx = { currentTime: 0 };
+    R.bus = { gain: { setTargetAtTime() {} } };
+    R.off = 0;
+    R.fetch = () => {};
+    R.tone = () => {};
+    const spoken = [];
+    R.say = (p, g, key, k) => {
+      spoken.push(k + p[0]);
+      R.busy = p[1] / 1000;
+      return p[1] / 1000;
+    };
+    const on = {
+      'fight!': ['launch', 'launch', 'hit', 'hit:tanker', 'hit:corvette', 'base', 'splash'],
+      'calm!': ['burn', 'drone', 'runner']
+    };
+    for (const k in on)
+      R.pack[k] = {
+        f: { on: on[k], runs: on[k].map((_, i) => [[i, 1000]]) },
+        bag: [],
+        left: new Set(on[k].keys())
+      };
+    const run = s => {
+      for (let i = 0; i < s * 20; i++) R.tick(0.05, true, 'fight', 1, false);
+    };
+    const last = () => R.said1[R.said1.length - 1];
+    R.tick(0.05, true, 'fight', 1, false);
+    out.salvo = R.note('launch', { wait: 2, see: true });
+    run(1.5);
+    out.early = spoken.length;
+    run(1.5);
+    out.launch = [last(), spoken.length];
+    run(5);
+    out.again = R.note('launch', { see: true }); // too soon after the last
+    // a hit on the tanker: never another ship's line
+    out.hits = [];
+    for (let i = 0; i < 12; i++) {
+      run(15);
+      if (R.note('hit', { see: true, sub: 'tanker' })) (run(2), out.hits.push(last()));
+    }
+    // what matters more takes the place of what matters less, not the other way
+    run(60);
+    R.note('splash', { see: true, wait: 1 });
+    out.over = R.note('base', { wait: 1 });
+    out.under = R.note('launch', { wait: 1, see: true });
+    run(3);
+    out.first = last();
+    // not on the screen: a drone at its cutting is not spoken of at all; shown, it is
+    run(10);
+    out.unseen = [...Array(50)].some(() => R.note('drone'));
+    out.seen = R.note('drone', { see: true });
+    run(3);
+    // the flight's phases are seen by themselves
+    R.see = {};
+    run(30);
+    R.watch();
+    const ph = NAV.phase;
+    NAV.phase = 'burn1';
+    R.watch();
+    NAV.phase = ph;
+    out.call = R.call && R.call.kind;
+    return out;
+  });
+  expect(r.salvo).toBe(true);
+  expect(r.early, 'not before its time').toBe(0);
+  expect(r.launch).toEqual(['launch', 1]);
+  expect(r.again).toBe(false);
+  expect(r.hits.length).toBeGreaterThan(5);
+  expect(new Set(r.hits)).toEqual(new Set(['hit', 'hit:tanker']));
+  expect([r.over, r.under, r.first]).toEqual([true, false, 'base']);
+  expect([r.unseen, r.seen]).toEqual([false, true]);
+  expect(r.call).toBe('burn');
+});
+
+test('one track dies away as the next comes in: no silence between two', async ({ wp }) => {
+  await wp.boot({ query: '?sim=1&sound=1&cfg=1', we: false });
+  await wp.page.mouse.click(400, 300);
+  await until(wp, () => MUSIC.ch.music && MUSIC.ch.music.el && MUSIC.ch.music.el.currentTime > 0.3);
+  const name = await wp.run(() => {
+    const el = MUSIC.ch.music.el;
+    el.currentTime = el.duration - 12;
+    return MUSIC.ch.music.f.f;
+  });
+  await until(wp, () => MUSIC.pre.music && MUSIC.pre.music.ready);
+  await until(
+    wp,
+    n =>
+      MUSIC.dying.some(c => c.f.f === n && c.el && !c.el.paused) &&
+      MUSIC.ch.music &&
+      MUSIC.ch.music.f.f !== n &&
+      MUSIC.ch.music.el &&
+      MUSIC.ch.music.el.currentTime > 0.2,
+    20000,
+    name
+  );
+});
+
+test('two strengths of a fight: tense while a raider comes a minute, the full one when it is hot, tense again in a long lull', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?sim=1&sound=1&cfg=1', we: false });
+  const r = await wp.run(() => {
+    let h = 0,
+      swings = 0;
+    MUSIC.heat = () => h;
+    MUSIC.stop = () => swings++;
+    MUSIC.list = () => [1];
+    const run = (s, heat) => {
+      h = heat;
+      for (let i = 0; i < s * 10; i++) MUSIC.strength(0.1);
+      return MUSIC.hot;
+    };
+    Object.assign(MUSIC, { press: 0.35, hot: false, swT: 0 });
+    const out = { begin: run(1, 0.5) };
+    for (let i = 0; i < 15; i++) (run(12, 0.5), run(6, 1), run(45, 0));
+    out.guard = [MUSIC.hot, swings];
+    out.hot = run(30, 1);
+    out.still = run(20, 0);
+    out.lull = run(70, 0);
+    out.swings = swings;
+    return out;
+  });
+  expect(r).toEqual({ begin: false, guard: [false, 0], hot: true, still: true, lull: false, swings: 2 });
+});
+
+test('how hot a fight is: nothing with nobody there, a half far off, whole close in or under missiles', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?loc=belt&scene=raid' });
+  await wp.sim(2);
+  const r = await wp.run(() => {
+    const foes = d => (BATTLE.foes = () => d.map(x => ({ pos: new THREE.Vector3(x, 0, 0) }))),
+      out = { on: BATTLE.on, kind: BATTLE.kind };
+    BATTLE.on = true;
+    BATTLE.kind = 'raid';
+    BATTLE.over = 0;
+    BATTLE.miss = [];
+    foes([]);
+    out.none = BATTLE.heat();
+    foes([5000]);
+    out.far = BATTLE.heat();
+    foes([5000, 2000]);
+    out.near = BATTLE.heat();
+    foes([]);
+    BATTLE.miss = [{ side: 1 }];
+    out.missile = BATTLE.heat();
+    BATTLE.miss = [];
+    BATTLE.kind = 'strike';
+    out.base = BATTLE.heat();
+    return out;
+  });
+  expect(r).toMatchObject({ none: 0, far: 0.5, near: 1, missile: 1, base: 0.5 });
 });
 
 test('a copy without the sounds: no error, nothing to switch on', async ({ wp, errors }) => {

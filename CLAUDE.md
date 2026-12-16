@@ -1092,12 +1092,13 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 ## The page's own sound (`js/music.js`, `js/radio.js`, `assets/audio/`) — stage 18
 - **A browser only** (`MUSIC.allowed`: not in Wallpaper Engine, not under the tests; `?sound=1` / `?sound=0` decides it anywhere): calm music in the
   quiet hours, the fight's own in a real fight (not a drill, not a sweep) and 18 s after it, radio chatter behind it, a voice that answers an order
-  (a course, a re-route, a mission accepted: `MUSIC.say`) and says a mission is done (`SIM.S.done` grown: fourteen real phrases — "Good work,
-  thanks", "Okay, well done"…, NASA's tapes, `D:\ace_step\voice_done.py`, each heard again by Whisper). The first click of the page starts it (a browser's rule). Switches and volumes in
+  (a course, a re-route, a mission accepted: `MUSIC.say`) and says a mission is done (`SIM.S.done` grown). **The voice of the player's
+  actions is ours alone** (the user, 2026-12-15: synthetic, see "Our own voices"; it was real phrases from NASA's tapes). The first click of the page starts it (a browser's rule). Switches and volumes in
   js/settings.js (`eftf.settings`, `sound`). **Only the fight's music feeds `AUD`** — calm music would hold a live-fire drill all day.
 - **The user's own file, or the demo beat, silences all of ours** (the user; `MUSIC.theirs`).
 - **One track after another** (the user, 2026-12-15: the music stopped at some point): every track of a mood once, shuffled, before any again
-  (`MUSIC.bags`); 3–9 s between two, the next loaded while one ends (`ahead`). **The page hidden — a telephone locked — is silent** (the user,
+  (`MUSIC.bags`); the next is loaded while one ends (`ahead`) and **comes in under it as it dies away** (`cross`, `CROSS` 4–6 s: no
+  silence between two, in a fight above all). **The page hidden — a telephone locked — is silent** (the user,
   2026-12-15; `shown`): the music and the voice paused where they are, the audio context (the radio) suspended, nothing new begun; shown
   again, on from there. A `play()` refused (`NotAllowedError`) waits for a click; any other failure is no lock (it was: every sound stopped
   until a tap). A context put to sleep by the system is woken (`wake`).
@@ -1107,12 +1108,28 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **Every sound is kept twice** (the user): `<name>.mp3` and `<name>.mp3.js` = `AUDIODATA(…)`, for `file://` as the maps (`tools/pack_audio.js`, run
   after any change of an mp3). `assets/audio/tracks.js` lists them (`AUDIO_FILES`: calm, fight, radioCalm, radioFight, voice; `AUDIO_V` their
   cache-buster: raise it when a file changes under its name). The authors are credited in README.md — keep it there.
+- **Two strengths of a fight's music** (the user, 2026-12-15): `AUDIO_FILES.tense` — while little goes on — and `fight`, by the heat smoothed (`MUSIC.strength`:
+  a raider a minute does not swing it). Which tracks are tense: `D:\ace_step\tense.json` (measured by `intensity.py`), read by mktracks.py.
+- **What is seen is spoken of** (the user, 2026-12-15): the game tells the radio what happens (`BATTLE.note` → `RADIO.note(kind, { wait, see, sub })`: a salvo —
+  timed to the first missile when the director shows it —, a contact, a hit on this ship, a raider down, the base's end, a boat at a wreck, a ship that joins),
+  `RADIO.watch` sees the rest for itself (the flight's phases, a dock, a tow, the last raider gone, **what the director has cut to**: `shown`), and one of ours kept
+  for it answers (`NOTES`: the mood, the gap, how often off the screen, how much it matters; `AUDIO_FILES.radioOnCalm` / `radioOnFight`, `on` beside `runs`). The lines:
+  `tts_cast/event_lines.py`, the old ones that fit `tags.py`. **A new event: a kind in `NOTES`, lines of that tag, a `note` where it happens.**
 - **The chatter is strung together in the game** (the user asked which, 2026-12-14): the packs hold separate phrases (a hundred seconds each, already
   filtered and driven like a radio) and their places (runs: a question and its answer stay together). `RADIO.pace` swells and dies away over
-  minutes; in a fight missiles in the air and a hit on one of ours make it livelier. No run twice until every pack has been read: two
+  minutes; in a fight missiles in the air and a hit on one of ours make it livelier. **It goes by the enemy that is there** (`BATTLE.heat`; the user,
+  2026-12-15: guarding the miners they talked as in a great battle, with a raider a minute): far off, or only a base under the guns — sparse; nobody
+  for 6 s — the calm talk, the music still the fight's. No run twice until every pack has been read: two
   to three hours of each mood. The hiss, rare beeps, a far second net and jamming are made in the page;
   **a voice comes in and goes out softly, no click of a key** (the user: the crack at both ends was harsh).
-- **Where it comes from — real voices only** (the user, 2026-12-15: synthesised ones stand out beside them; the first fight had Kokoro's): about an hour of speech
+- **Our own voices** (the user, 2026-12-15, after five rounds of listening): the game's own lines (`D:\ace_step\tts_cast\lines.json`: chatter runs of
+  two speakers, the answers to an order, the mission done) spoken by a cast of eleven voices made with **Ming-3.0-tts-0.5B** (MIT; five calm, six
+  for a fight; each speaker cloned from one take of the model's own — never a real person's), each line heard again by Whisper and made again
+  when it is wrong (`gen.py`), **given the channel of a real phrase** (`air.py`, the user: ours stood out for want of interference — its band and the noise of its
+  pauses, crackle, fading, static, a whistle, a voice far off; `compare.py` holds ours against the real ones), laid into packs as the real ones (`pack.py` → `radio_<mood>_ours_NN`, `ours: true` in `AUDIO_FILES`). **The
+  answers to the player's actions are ours only; the chatter is mixed run by run with the real voices, ours the louder** (`RADIO.OURS`,
+  `THEIRS`), and **a second voice often steps on the first** (`RADIO.OVER`: one phrase in five, in a fight one in three — the user: more than at first; never three at once). How it is made: `D:\ace_step\MUSIC_WORKFLOW.md`.
+- **Where the real voices come from** (the user, 2026-12-15, at first: synthesised ones stand out beside them; the first fight had Kokoro's — a small TTS of 2025): about an hour of speech
   a mood, half air traffic control, half space. The UWB-ATCC corpus (CC BY-NC-SA 4.0 — **so the radio and the voice files are too**): every word found in the
   sound by a CTC model; an airline's or a town's name, a greeting, a word cut short is cut off at a phrase's ends and **buried under interference** in its
   middle (the user's idea). NASA's tapes from archive.org (public domain): calm — Apollo 10 / 11 loops, STS-1, Gemini 8; fight — the Apollo 11 landing, Apollo 12's
@@ -1265,7 +1282,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=141`.
+  (WE's CEF caches aggressively). Current: `v=144`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before
