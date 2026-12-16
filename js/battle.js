@@ -526,7 +526,82 @@ const BATTLE = {
     c.spin = new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize();
     c.deadT = 0;
     this.kills++;
-    this.boom(c.pos, 90, this.COL.theirs, 8);
+    this.boom(c.pos, Math.max(90, c.S.R * 1.3), this.COL.theirs, 14);
+    /* (the user, 2026-12-16) blown apart: blasts along her for a second or two, her hull in pieces flung from her middle, turning — a hauler
+       disabled for her contraband is not (she is boarded after) */
+    if (!c.rogue) {
+      this.breakShip(c);
+      (this.chains = this.chains || []).push({ c, t: 0, k: 0, n: c.heavy ? 5 : 2 });
+    }
+  },
+  /* a ship's hull cut across where it is longest (two pieces, three for one over 120 m) and flung apart from her middle, each turning; what
+     stood on her gone in the blast. The same material (no new shader); the pieces go with her when she is let go */
+  breakShip(c) {
+    const R = (a, b) => a + Math.random() * (b - a),
+      g = c.S.group,
+      hull = g.children.find(o => o.name === 'hull');
+    if (!hull) return;
+    const geo = hull.geometry;
+    if (!geo.boundingBox) geo.computeBoundingBox();
+    const x0 = geo.boundingBox.min.x,
+      x1 = geo.boundingBox.max.x,
+      L = x1 - x0,
+      cuts = L > 120 ? [x0 + L * R(0.3, 0.4), x0 + L * R(0.6, 0.7)] : [x0 + L * R(0.4, 0.6)],
+      mid = (x0 + x1) / 2,
+      parts = this.splitGeo(hull, cuts);
+    for (const o of g.children) o.visible = false;
+    for (const { m, mx } of parts) {
+      g.add(m);
+      (this.pieces = this.pieces || []).push({
+        m,
+        v: new V3(
+          (Math.sign(mx - mid) || (Math.random() < 0.5 ? -1 : 1)) * R(9, 18) * (0.5 + L / 200),
+          R(-5, 5),
+          R(-5, 5)
+        ),
+        ax: new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(),
+        w: R(0.25, 0.8),
+        until: FLEET.T + 80
+      });
+    }
+    this.brokenShips = (this.brokenShips || 0) + 1;
+  },
+  /* a hull's triangles cut at x = cuts (its own frame) into meshes of the same material, each about the middle of its own (`mx`) */
+  splitGeo(hull, cuts) {
+    const src = hull.geometry.index ? hull.geometry.toNonIndexed() : hull.geometry,
+      P = src.attributes.position,
+      names = Object.keys(src.attributes),
+      bins = cuts.map(() => []).concat([[]]),
+      out = [];
+    for (let t = 0; t < P.count; t += 3) {
+      const x = (P.getX(t) + P.getX(t + 1) + P.getX(t + 2)) / 3,
+        b = cuts.findIndex(cx => x < cx);
+      bins[b < 0 ? cuts.length : b].push(t);
+    }
+    bins.forEach(tri => {
+      if (!tri.length) return;
+      const geo = new THREE.BufferGeometry();
+      let mx = 0;
+      for (const t of tri) mx += (P.getX(t) + P.getX(t + 1) + P.getX(t + 2)) / 3;
+      mx /= tri.length;
+      for (const n of names) {
+        const A = src.attributes[n],
+          k = A.itemSize,
+          o2 = new A.array.constructor(tri.length * 3 * k);
+        let o = 0;
+        for (const t of tri) for (let v = 0; v < 3; v++) for (let q = 0; q < k; q++) o2[o++] = A.array[(t + v) * k + q];
+        geo.setAttribute(n, new THREE.BufferAttribute(o2, k, A.normalized));
+      }
+      geo.translate(-mx, 0, 0);
+      const m = new THREE.Mesh(geo, hull.material);
+      m.position.copy(hull.position).add(new V3(mx, 0, 0));
+      m.quaternion.copy(hull.quaternion);
+      m.castShadow = m.receiveShadow = true;
+      m.name = 'shard';
+      out.push({ m, mx });
+    });
+    if (src !== hull.geometry) src.dispose();
+    return out;
   },
   /* a shot across a runner's bow (stage 16: a hauler ran from the boarding party): a slug from a railgun ship, past her a hundred metres ahead */
   warn(c) {
@@ -628,6 +703,8 @@ const BATTLE = {
       } /* on a flight: the game's ambush; or, with music (the user, 2026-12-16), a drill or raiders shadowing the burn — even odds, drawn once a flight, for the eye only (nothing spent) */
       /* **in bouts** (the review, 2026-12-17: a flight is hours, a skiff knocked out is not replaced): one of two or three minutes, drawn afresh each time,
          then a lull of two to five; an ambush of the eye is over when its skiffs are; the game's ambush over, a lull first */
+      if (typeof WORK !== 'undefined' && WORK.guests.some(c => c.left && !c.dead && !c.gone && c.pos.length() < 9000))
+        return 'raid'; // (the raiders left behind at a place, while they are near: the user, 2026-12-16)
       if (!AUD.armed) return null;
       const T = FLEET.T,
         F = this.fl && this.fl.seq === NAV.seq ? this.fl : (this.fl = { seq: NAV.seq, on: T + 4, off: 0, pick: null });
@@ -646,11 +723,11 @@ const BATTLE = {
       this.eye = true;
       return F.pick;
     }
-    if (NAV.phase !== 'orbit') return null;
+    if (NAV.phase !== 'orbit' && NAV.phase !== 'align') return null;
     const S = SIM.on && SIM.S,
       L = LOCATIONS[NAV.loc],
       it = SETS.loc === NAV.loc && SETS.list[0];
-    if (S && S.dest) return null;
+    if (S && S.dest && NAV.phase === 'orbit' && !(L && (L.raid || L.hp > 0))) return null; // (forming up to leave a fight's place: the fight goes on — the user, 2026-12-16)
     const ammo = (!S || S.ammo > 0) && !(S && SIM.broken()); // (plan item 19: under BREAK % of the hulls the group stands off — no fight)
     if (typeof WORK !== 'undefined') {
       if (WORK.rogue()) return 'rogue';
@@ -777,6 +854,7 @@ const BATTLE = {
       this.over = 0;
       this.wreck = null;
       this.shards = null;
+      this.chains = this.pieces = null;
       this.fortT = 0;
       this.fortTg = this.fortB = null;
       this.csLeft = null;
@@ -1487,6 +1565,34 @@ const BATTLE = {
           im.setMatrixAt(im.count++, _bm.compose(d.p, _bq, _bs.setScalar(d.s)));
         }
       }
+    /* a ship blown apart: blasts along her, one after another (`down`) */
+    if (this.chains)
+      this.chains = this.chains.filter(ch => {
+        ch.t += dt;
+        if (ch.k < ch.n && ch.t > 0.3 + ch.k * 0.4) {
+          ch.k++;
+          const c = ch.c;
+          this.boom(
+            _bd
+              .set(_bR2(), _bR2(), _bR2())
+              .multiplyScalar(c.S.R * 0.35)
+              .add(c.pos)
+              .clone(),
+            Math.max(50, c.S.R * 0.8),
+            this.COL.theirs,
+            6
+          );
+        }
+        return ch.k < ch.n && !ch.c.gone;
+      });
+    /* a ship's pieces (apart from a base's shards: those are counted for its rock) */
+    if (this.pieces) {
+      this.pieces = this.pieces.filter(s => FLEET.T < s.until && s.m.parent);
+      for (const s of this.pieces) {
+        s.m.position.addScaledVector(s.v, dt);
+        s.m.rotateOnAxis(s.ax, s.w * dt);
+      }
+    }
     if (this.shards)
       for (const s of this.shards)
         if (s.m.visible) {

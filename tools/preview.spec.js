@@ -1421,6 +1421,19 @@ const FIGHT = {
     }
   ],
   'fight raid': ['?loc=belt&sim=0&tour=0&ui=0&map=1&scene=raid&shot=stars&sub=group', () => {}],
+  /* the user, 2026-12-16: a battleship's great guns as they fire; an enemy blown apart */
+  'fight turret': [
+    '?loc=earth&sim=0&tour=0&ui=0&map=1&scene=battle&group=flagship,battleship,destroyer,frigate',
+    () => {
+      CAM.force = 'turret';
+      for (let i = 0; i < 20 * 60 && !(CAM.shot && CAM.shot.turret); i++) {
+        if (!(CAM.shot && CAM.shot.turret)) CAM.shot = null;
+        step(0.05);
+      }
+      for (let i = 0; i < 20 * 3; i++) step(0.05);
+      for (let i = 0; i < 200 && !BATTLE.flashes.some(f => f.s.visible && f.t > 0.06 && f.size >= 28); i++) step(0.02);
+    }
+  ],
   /* plan item 19, part one: what a heavier tier brings — a captured warship close, the raiders' flagship, the whole of it */
   'fight tier3 ship': [
     '?loc=den&sim=0&tour=0&ui=0&map=1&tier=3',
@@ -1616,7 +1629,7 @@ for (const [name, [query, fn]] of Object.entries(FIGHT))
       __t.sim(50);
     });
     await wp.run(fn);
-    await wp.sim(name === 'fight boom' ? 0 : 0.3);
+    await wp.sim(name === 'fight boom' || name === 'fight turret' ? 0 : 0.3);
     await wp.run(() => {
       CHART.draw();
       MARKS.update();
@@ -2264,3 +2277,55 @@ for (const who of ['covenant', 'consortium'])
     fs.mkdirSync('test-results', { recursive: true });
     await wp.page.screenshot({ path: `test-results/contraband-owner-${who}.png` });
   });
+
+/* an enemy blown apart (the user, 2026-12-16): the camera put by hand off her, the pieces flying — -g "fight apart" */
+test('fight apart', async ({ wp }) => {
+  await wp.boot({ query: '?loc=den&sim=0&tour=0&ui=0&map=0&tier=3&shotlen=600&maps=full' });
+  await wp.run(() => {
+    for (const c of WORK.craft) c.wait = 1e9;
+    WORK.nextDock = 1e9;
+    __t.sim(50);
+    const c = BATTLE.foes().find(f => f.heavy) || BATTLE.foes()[0];
+    BATTLE.down(c);
+    __t.sim(3.5);
+    const at = c.pos.clone(),
+      p = at
+        .clone()
+        .add(
+          new V3()
+            .copy(at)
+            .negate()
+            .normalize()
+            .multiplyScalar(c.S.R * 3.2)
+        )
+        .add(new V3(0, c.S.R * 0.8, 0));
+    LOCAL.localToWorld(p);
+    LOCAL.localToWorld(at);
+    CAM.persp.position.copy(p);
+    CAM.persp.lookAt(at);
+    CAM.persp.updateMatrixWorld();
+    __t.render();
+  });
+  fs.mkdirSync('test-results', { recursive: true });
+  await wp.page.screenshot({ path: 'test-results/fight-apart.png' });
+});
+
+/* a short hop out in the belt (the user, 2026-12-16: on the whole system's chart it was a dot and its two names one smudge) — -g "chart hop" */
+test('chart hop', async ({ wp }) => {
+  test.setTimeout(6 * 60 * 1000);
+  await wp.boot({ query: '?sim=1&pace=0.3&loc=belt&ui=0&map=1&shotlen=600&maps=full' });
+  await wp.run(() => {
+    const S = SIM.S;
+    jumpTo('belt');
+    S.loc = 'belt';
+    const k = SIM.spawn('rocks', true);
+    for (const c of WORK.craft) c.wait = 1e9;
+    WORK.nextDock = 1e9;
+    SIM.go(k);
+    for (let i = 0; i < 20 * 600 && !(NAV.phase === 'burn1' && NAV.tp > 8); i++) step(0.05);
+    CHART.draw();
+    __t.render();
+  });
+  fs.mkdirSync('test-results', { recursive: true });
+  await wp.page.screenshot({ path: 'test-results/chart-hop.png', clip: { x: 0, y: 360, width: 460, height: 360 } });
+});

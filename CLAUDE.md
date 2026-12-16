@@ -841,7 +841,8 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   Engine's; only what differs from the default is kept (`eftf.settings`) and given at the start, so the XO and the clock
   chosen in the game are not undone at every start. They go through `applyUserProperties(p, 'web')`, which does not set `CFG.we`. Install
   and reset at its foot. `tests/app.spec.js`.
-- **The board scrolls** under a wheel or a finger wherever there is one (▲ ▼ stay for Wallpaper Engine); the picture alone takes no
+- **The board scrolls** under a wheel or a finger wherever there is one (▲ ▼ for Wallpaper Engine only — not shown in a browser, the user,
+  2026-12-16); the picture alone takes no
   gestures (`#c { touch-action: none }` — it was the whole page's, and the user's telephone would not scroll the board). The tests swipe
   with the touch screen's own events (`Input.dispatchTouchEvent`): a synthesized scroll gesture scrolls nothing in their Chromium.
 - **The page starts once every script has run** (`init` on `DOMContentLoaded`): the settings are in before the game starts.
@@ -884,6 +885,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **A ship let go from the interface** cues a new shot at once (the held close shot ran on for its 40 s).
 - **The tactical plot** (`CHART.radar`): in a fight the route map is the group's own plot — its way up, rings at round ranges, ours as
   arrows by their bows, the enemy red, the base a square, missiles, the drill's targets (no sweep line: the user).
+  Our boats out (shuttles, tugs, drones) small blue dots (the user, 2026-12-16).
 - **Markers on the enemy** (`MARKS`, js/battle.js; the property `markers`, on by default, `?marks=0`): brackets, the name and the range.
 - **The director in a fight** (`CAM.fight`): cuts in 18–28 s (the user, twice: less quick, yet quicker than the 28–52 outside one; it was 7–17, then 14–24); a ship that fired these four seconds weighs three times, one that did not a
   quarter; the enemy's ships are subjects; the kind `foe` — over a subject's shoulder at what she fights (`aimOf`); **gun cameras**
@@ -1232,6 +1234,29 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   back, `HULL.FLEET_SLOTS`, for what is written outside a ship; `HULL.c` keeps a colour with a slot apart from the same without).
 - Not done: a Covenant settlement is never destroyed (its defenses are) — the user is content with that.
 
+## Ships blown apart, and the great guns seen firing (the user, 2026-12-16)
+- **An enemy ship destroyed is blown apart** (`BATTLE.down` → `breakShip`): a blast her size and a chain of two (five for a heavy) more along
+  her over a second or two (`chains`); her hull cut across into two pieces (three past 120 m: `splitGeo`, the triangles by x, the same
+  material — no new shader), what stood on her gone, the pieces flung from her middle at 9–18 m/s (more for a long hull) and turning, while
+  the wreck tumbles away as before; kept in `BATTLE.pieces` (apart from a base's rock shards, which are counted) and let go with her (80 s).
+  Not a hauler disabled for contraband (she is boarded). Sheet `-g "fight apart"`.
+- **A camera on the great guns as they fire** (`CAM.turretShot`, `?shot=`… `CAM.force = 'turret'`): fixed to her hull ahead of a great turret,
+  off its sunlit flank and above, looking back along the barrels at the house — the muzzles and each shot's flash in the frame; a
+  battleship's main battery three times as likely, a mount on her sunlit side three times; the size from the mount's own scale (`k`: a
+  battleship's are larger). In a fight one cut in five or six with a battleship in the group (one in twelve without). Sheet `-g "fight turret"`.
+  `tests/battle.spec.js` "an enemy ship blown apart …".
+
+## Raiders left behind, and a short hop on the map (the user, 2026-12-16)
+- **Leaving a fight's place** (a rich claim, a base): the fight goes on while the group forms up and turns (`BATTLE.kindAt` in `orbit` and
+  `align` with `S.dest` set at a place with raiders or a base standing); once the burn begins no more are put out (`WORK` `fight` only in
+  orbit / align), and **those still out are left behind** (`c.left`, role `left`: their place in the place's frame kept, `rp` / `rq`, carried
+  into the group's own frame every frame — `others` — so they fall astern as the group draws away); the guns on both sides at work while
+  any is within 9 km (`kindAt` → `raid` on a flight); past 12 km they are let go. `tests/battle.spec.js` "raiders left behind …".
+- **A short hop on the route map** (`CHART.draw`): the chart's middle (the Sun, the planet) is kept in the frame only when the trip is not
+  small beside how far it is from it — else the trip fills the chart; the ends are marked where the group meets them (left at the start,
+  found at the arrival: a place in the belt moves on faster than a short hop flies); names that would lie one over another are moved apart.
+  Sheet `-g "chart hop"`.
+
 ## The route map (`js/chart.js`) — stage 3
 - A 2-D canvas in a corner (`#chart`; the property `routemap`, `?map=0`), drawn four times a second: looking down on
   the ecliptic, the orbits, the bodies on the game's date, **the trajectory as it will be flown** (each point on the
@@ -1322,7 +1347,8 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   Wallpaper Engine gives its properties once, so the choice is kept in `eftf.quality` and read at the start.
 - **`VSYNC`**: the frame limit — Wallpaper Engine's own, else 60 (`?fps=`, 0: none); in a browser a whole number of the
   screen's frames when that is near the limit, so frames stay even.
-- **`RES`**: the picture's resolution follows the frame rate (the median frame of a second; `?res=0.7` fixes it).
+- **`RES`**: the picture's resolution follows the frame rate (the median frame of a second; `?res=0.7` fixes it) — **on the low preset only**
+  (the user, 2026-12-16: the high one is drawn whole; a card too slow for it is put on low by `AUTOQ`).
 - **`warm` + `settle`**: every shader before the splash goes — hidden things shown, empty instanced meshes given one,
   frustum culling off while it compiles, the passes one after the other, then a whole frame drawn (the bloom and the
   output are only made by drawing), then four frames more each waited for by the card (WebGPU). `tests/boot.spec.js`
@@ -1364,7 +1390,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=157`.
+  (WE's CEF caches aggressively). Current: `v=161`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

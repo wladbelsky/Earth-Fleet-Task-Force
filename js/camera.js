@@ -316,7 +316,9 @@ const CAM = {
       },
       sub: { p: sh.slot, R: H.R, ship: sh },
       t: 0,
-      dur: (this.want && this.want.dur) || CFG.shot * rand(0.6, 1.1),
+      dur:
+        (this.want && this.want.dur) ||
+        (this.fight() ? Math.max(12, CFG.shot * rand(0.45, 0.7)) : CFG.shot * rand(0.6, 1.1)), // quicker in a fight, as the rest
       fov
     };
   },
@@ -364,6 +366,69 @@ const CAM = {
         sub: { p: sh.slot, R: H.R, ship: sh },
         t: 0,
         dur: rand(11, 15),
+        fov
+      };
+    }
+    return null;
+  },
+  /* **the great guns as they fire** (the user, 2026-12-16): a camera fixed to her hull beside one of her great turrets — off its flank, a little
+     ahead of its muzzles and above them — looking back at the house and the barrels, so each shot's flash is in the frame; a battleship's
+     main battery three times as likely as another's great mount; the turret trained on a target, the ship firing; the view open (`clear`) */
+  turretShot() {
+    const C = [];
+    for (const sh of FLEET.ships) {
+      if (sh.dmg > 70 || !sh.tL) continue;
+      for (const t of sh.S.turrets)
+        if (t.on && t.mount && t.mount.size === 'L' && t.arm && t.arm.W.role === 'guns') C.push([sh, t]);
+    }
+    /* a mount on her sunlit side the likelier (a belly turret is in her shadow); a battleship's three times */
+    const sunIn = sh =>
+        this.local(SPACE.dirTo('sun', _w), new V3()).applyQuaternion(_q.copy(sh.S.group.quaternion).invert()),
+      wt = c =>
+        (c[0].key === 'battleship' ? 3 : 1) *
+        (new V3().setFromMatrixColumn(c[1].mount.m, 1).normalize().dot(sunIn(c[0])) > -0.2 ? 3 : 0.3);
+    for (let k = 0; k < 6 && C.length; k++) {
+      let w = Math.random() * C.reduce((a, c) => a + wt(c), 0);
+      const c = C.find(c => (w -= wt(c)) < 0) || C[0],
+        [sh, t] = c,
+        H = sh.S,
+        sz = 3.2 * (t.mount.k || 1), // (a battleship's main battery is made larger with her: its mount's k)
+        base = new V3().setFromMatrixPosition(t.mount.m),
+        up = new V3().setFromMatrixColumn(t.mount.m, 1).normalize(),
+        d = H.muzzle(t, new V3()).sub(base);
+      d.addScaledVector(up, -d.dot(up));
+      if (d.lengthSq() < 1e-6) {
+        C.splice(C.indexOf(c), 1);
+        continue;
+      }
+      d.normalize();
+      const side0 = new V3().crossVectors(up, d),
+        sn = side0.dot(sunIn(sh)),
+        side = side0.multiplyScalar(Math.abs(sn) > 0.15 ? Math.sign(sn) : Math.random() < 0.5 ? -1 : 1), // (from her sunlit flank)
+        p = base
+          .clone()
+          .addScaledVector(d, rand(7, 10) * sz)
+          .addScaledVector(side, rand(6.5, 9) * sz)
+          .addScaledVector(up, rand(3.5, 5) * sz),
+        look = base
+          .clone()
+          .addScaledVector(d, 3.6 * sz)
+          .addScaledVector(up, 0.8 * sz),
+        f = look.clone().sub(p),
+        B = this.basis([f.x, f.y, f.z]),
+        fov = rand(46, 56); // (the muzzles in the frame: their flash at each shot)
+      if (!this.clear(H, [p.x, p.y, p.z], B, fov, Math.min(f.length() * 1.6, H.len))) {
+        C.splice(C.indexOf(c), 1);
+        continue;
+      }
+      return {
+        kind: 'board',
+        gun: true,
+        turret: true,
+        board: { sh, p, q: new THREE.Quaternion().setFromRotationMatrix(_cm.makeBasis(B[0], B[1], B[2])), pan: 0.008 },
+        sub: { p: sh.slot, R: H.R, ship: sh },
+        t: 0,
+        dur: rand(10, 14),
         fov
       };
     }
@@ -592,6 +657,24 @@ const CAM = {
     if (others.length) kinds.push(['body', 2]);
     const fight = this.fight();
     if (fight && BATTLE.kind !== 'drill') kinds.push(['foe', 7]); // (not at a drill: its targets go in a blink, and the shot over a ship's shoulder swung from one to the next — the user, 2026-12-17)
+    /* the great guns as they fire (the user, 2026-12-16): a battleship's main battery the likelier */
+    if (
+      (fight &&
+        !W.kind &&
+        !W.ship &&
+        !this.hold &&
+        !this.force &&
+        !this.forceSub &&
+        Math.random() < (FLEET.ships.some(s => s.key === 'battleship') ? 0.18 : 0.08)) ||
+      this.force === 'turret'
+    ) {
+      const g = this.turretShot();
+      if (g) {
+        this.shot = g;
+        this.shotN++;
+        return;
+      }
+    }
     if (
       (fight && !W.kind && !W.ship && !this.hold && !this.force && !this.forceSub && Math.random() < 0.22) ||
       this.force === 'gun'

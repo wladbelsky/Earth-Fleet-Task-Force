@@ -485,7 +485,7 @@ const RES = {
     if (ready) resize();
   },
   tick(dt) {
-    if (!this.auto || !(dt > 0)) return;
+    if (!this.auto || !CFG.low || !(dt > 0)) return; // (the high preset is drawn whole, never lowered — the user, 2026-12-16; a card too slow for it is put on low by AUTOQ)
     dt = Math.min(dt, 0.25);
     this.age += dt;
     if (this.age < 4) return;

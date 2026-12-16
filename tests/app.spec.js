@@ -115,3 +115,23 @@ test.describe('a telephone held upright', () => {
     );
   });
 });
+
+/* the user, 2026-12-16: ▲ ▼ to page the board in Wallpaper Engine only — a browser has a wheel and a finger (the harness sets the mode once a
+   page: one test each) */
+for (const we of [true, false])
+  test(`the board’s ▲ ▼ ${we ? 'in Wallpaper Engine' : 'not in a browser'}`, async ({ wp }) => {
+    await wp.page.setViewportSize({ width: 1280, height: 620 });
+    await wp.boot({ query: '?sim=1', we });
+    const r = await wp.run(() => {
+      UI.tab = 'missions';
+      UI.key = '';
+      UI.draw();
+      const B = document.getElementById('board');
+      return {
+        long: B.scrollHeight > B.clientHeight + 4,
+        shown: [...document.querySelectorAll('#tabs .pg')].map(b => getComputedStyle(b).display !== 'none')
+      };
+    });
+    expect(r.long, 'a long board').toBe(true);
+    expect(r.shown).toEqual(we ? [true, true] : [false, false]);
+  });

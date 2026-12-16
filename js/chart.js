@@ -218,6 +218,9 @@ const CHART = {
         g.fill();
       }
     }
+    /* our boats out (the user, 2026-12-16: a shuttle seen alongside a hauler was nobody on the plot): small blue dots, a drone the smallest */
+    if (typeof WORK !== 'undefined')
+      for (const c of WORK.craft) if (c.out && !c.towHid) dot(c.pos, c.key === 'drone' ? 1.3 : 2.2, blue);
     for (const sh of ships) {
       const [x, y] = P(sh.slot),
         f = _rf.set(1, 0, 0).applyQuaternion(sh.q),
@@ -317,13 +320,31 @@ const CHART = {
       L = tr ? this.line(tr, F) : null;
     let x0, x1, z0, z1;
     if (L) {
-      x0 = x1 = 0;
-      z0 = z1 = 0;
+      x0 = z0 = Infinity;
+      x1 = z1 = -Infinity;
       for (const p of L) {
         x0 = Math.min(x0, p[0]);
         x1 = Math.max(x1, p[0]);
         z0 = Math.min(z0, p[1]);
         z1 = Math.max(z1, p[1]);
+      }
+      /* the chart's middle (the Sun, the planet) in the frame — unless the trip is small beside how far it is from it (the user, 2026-12-16:
+         a hop in the belt on the whole system's chart was a dot, its two names one smudge): then the trip itself fills the chart */
+      const span = Math.max(x1 - x0, z1 - z0),
+        off = Math.hypot((x0 + x1) / 2, (z0 + z1) / 2);
+      if (span > 0.25 * off) {
+        x0 = Math.min(x0, 0);
+        x1 = Math.max(x1, 0);
+        z0 = Math.min(z0, 0);
+        z1 = Math.max(z1, 0);
+      } else {
+        const h = Math.max(span * 0.7, 2e4),
+          mx = (x0 + x1) / 2,
+          mz = (z0 + z1) / 2;
+        x0 = mx - h;
+        x1 = mx + h;
+        z0 = mz - h;
+        z1 = mz + h;
       }
     } else {
       const r = Math.max(1.5 * AU, Math.hypot(me[0], me[2]) * 1.25);
@@ -364,12 +385,21 @@ const CHART = {
     g.arc(X(0), Y(0), Math.min(R, fs * 2), 0, TAU);
     g.fill();
     const centre = F === 'sun' ? null : BODIES[F].name.toUpperCase();
+    const put = [];
     const label = (x, y, s, col) => {
       g.fillStyle = col || 'rgba(190,225,245,0.85)';
       const w = g.measureText(s).width,
         lx = clamp(x + 6 + w > pad + pw ? x - 6 - w : x + 6, pad + 2, pad + pw - w - 2);
+      let ly = clamp(y - fs * 0.7, top + fs * 0.6, top + ph - fs * 0.6);
+      for (let i = 0; i < 4 && put.some(r => lx < r[0] + r[2] && r[0] < lx + w && Math.abs(ly - r[1]) < fs * 1.1); i++)
+        ly = clamp(
+          ly + (ly + fs * 1.3 < top + ph - fs * 0.6 ? fs * 1.3 : -fs * 1.3),
+          top + fs * 0.6,
+          top + ph - fs * 0.6
+        ); // (one over another: moved apart)
+      put.push([lx, ly, w]);
       g.textAlign = 'left';
-      g.fillText(s, lx, clamp(y - fs * 0.7, top + fs * 0.6, top + ph - fs * 0.6));
+      g.fillText(s, lx, ly);
     }; // a name stays inside the chart
     for (const k of kids) {
       const [x, y] = at(k, ms),
@@ -391,9 +421,11 @@ const CHART = {
     }
     if (centre) label(X(0), Y(0) + fs * 1.9, centre);
     for (const E of tr ? [tr.A, tr.B] : []) {
-      // an end that is a body's moon on the Sun's chart, or a place of its own: a mark and its name
+      // an end that is a body's moon on the Sun's chart, or a place of its own: a mark and its name — where the group meets it (left at the
+      // start, found at the arrival: the ends of the line; a place in the belt moves on faster than a short hop flies — the user, 2026-12-16)
       if (E.free) {
-        const p = vsub(SOL.orbit(E.loc, ms).pos, fp),
+        const te = E === tr.B ? tr.t1 : tr.t0,
+          p = vsub(SOL.orbit(E.loc, te).pos, SOL.posAt(F, te)),
           x = X(p[0]),
           y = Y(p[2]);
         g.strokeStyle = '#e8f4fb';

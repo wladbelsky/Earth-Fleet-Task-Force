@@ -1240,3 +1240,115 @@ test('a contraband hauler in her owner’s paint; a stronghold patched and jury-
   expect(r.other, 'no hauler of another owner made the runner').toBe(false);
   expect(r.rig[0], 'the stronghold carries more than the plain station').toBeGreaterThan(r.rig[1] * 1.03);
 });
+
+/* the user, 2026-12-16: an enemy ship destroyed is blown apart — blasts along her, her hull in pieces flung apart; a camera on a battleship's
+   great guns as they fire */
+test('an enemy ship blown apart into pieces; a camera on the great guns as they fire', async ({ wp }) => {
+  test.setTimeout(5 * 60 * 1000);
+  await wp.boot({ query: '?loc=den&scene=battle&tier=3&group=flagship,battleship,frigate' });
+  const r = await wp.run(() => {
+    for (const c of WORK.craft) c.wait = 1e9;
+    WORK.nextDock = 1e9;
+    let c = null;
+    for (let i = 0; i < 20 * 60 && !c; i++) {
+      step(0.05);
+      c = BATTLE.foes().find(f => f.heavy) || null;
+    }
+    const out = { foe: c && c.key };
+    if (c) {
+      BATTLE.down(c);
+      const P = BATTLE.pieces.filter(s => s.m.parent === c.S.group),
+        d0 = P.length > 1 ? P[0].m.position.distanceTo(P[1].m.position) : 0;
+      for (let i = 0; i < 20 * 6; i++) step(0.05);
+      out.pieces = P.length;
+      out.apart = P.length > 1 ? P[0].m.position.distanceTo(P[1].m.position) - d0 : 0;
+      out.hull = c.S.group.children.find(o => o.name === 'hull').visible;
+    }
+    /* the great guns */
+    CAM.force = 'turret';
+    let s = null;
+    for (let i = 0; i < 20 * 60 && !(s && s.turret); i++) {
+      CAM.shot = null;
+      step(0.05);
+      s = CAM.shot;
+    }
+    out.turret = !!(s && s.turret);
+    out.on = s && s.board ? s.board.sh.key : null;
+    return out;
+  });
+  expect(r.foe).toBeTruthy();
+  expect(r.pieces, 'her hull in pieces').toBeGreaterThanOrEqual(2);
+  expect(r.apart, 'flung apart').toBeGreaterThan(20);
+  expect(r.hull, 'the whole hull gone').toBe(false);
+  expect(r.turret).toBe(true);
+  expect(r.on).toBe('battleship');
+});
+
+/* the user, 2026-12-16: leaving a rich claim, the raiders no longer vanish — they fight on while the group forms up, and once the burn begins
+   those still out are left behind: not chasing, falling astern, the guns on both sides at work while they are near */
+test('raiders left behind at the departure: the fight goes on while forming up, then they fall astern under fire', async ({
+  wp
+}) => {
+  test.setTimeout(8 * 60 * 1000);
+  await wp.boot({ query: '?sim=1&pace=0.3' });
+  const r = await wp.run(() => {
+    const S = SIM.S,
+      k = SIM.spawn('rocks', true, true) || SIM.spawn('rocks', false, true);
+    LOCATIONS[k].rich = 900;
+    jumpTo(k);
+    S.loc = k;
+    for (const c of WORK.craft) c.wait = 1e9;
+    WORK.nextDock = 1e9;
+    const keep = () => {
+      for (const c of BATTLE.foes()) c.tough = 1e9;
+    }; // (none knocked out meanwhile: a raider is to be there when the burn begins)
+    for (let i = 0; i < 20 * 40 || (i < 20 * 300 && BATTLE.foes().length < 2); i++) {
+      keep();
+      step(0.05);
+    }
+    const to = Object.keys(LOCATIONS).find(x => x !== k && SIM.can(x) && LOCATIONS[x].body);
+    const out = { before: BATTLE.kind, to, go: SIM.go(to) };
+    let formUp = null,
+      left = 0,
+      spawned = 0,
+      fired0 = null,
+      d0 = null,
+      d1 = 0,
+      flightRaid = false;
+    const raidN = () => WORK.guests.filter(c => c.role === 'raid' && c.prowler && !c.ally && !c.gone).length; // (raiders at the place: not the Consortium's miners)
+    for (let i = 0; i < 20 * 600 && !(NAV.phase === 'burn1' && NAV.tp > 40); i++) {
+      if (NAV.phase !== 'burn1') keep();
+      step(0.05);
+      if (S.dest && NAV.phase === 'orbit' && formUp == null) formUp = BATTLE.kind;
+      if (NAV.phase === 'burn1') {
+        const L = WORK.guests.filter(c => c.left && !c.gone && !c.dead);
+        left = Math.max(left, L.length);
+        if (fired0 == null && L.length) {
+          fired0 = BATTLE.fired;
+          d0 = L[0].pos.length();
+        }
+        if (L.length) d1 = Math.max(d1, L[0].pos.length());
+        spawned = Math.max(spawned, raidN());
+        flightRaid = flightRaid || BATTLE.kind === 'raid';
+      }
+    }
+    Object.assign(out, {
+      formUp,
+      left,
+      spawned,
+      flightRaid,
+      firedOnThem: BATTLE.fired - (fired0 || BATTLE.fired),
+      astern: d1 - (d0 || 0),
+      phase: NAV.phase
+    });
+    return out;
+  });
+  expect(r.before).toBe('raid');
+  expect(r.go).toBe(true);
+  expect(r.formUp, 'forming up, the fight goes on').toBe('raid');
+  expect(r.left, 'raiders left behind').toBeGreaterThan(0);
+  expect(r.spawned, 'none put out once the burn has begun').toBe(0);
+  expect(r.flightRaid, 'fought under the burn').toBe(true);
+  expect(r.firedOnThem, 'our guns at them').toBeGreaterThan(0);
+  expect(r.astern, 'falling astern').toBeGreaterThan(500);
+});

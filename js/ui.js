@@ -540,7 +540,7 @@ const UI = {
       B.style.display = this.tab ? '' : 'none';
       document.body.classList.toggle('sheet', !!this.tab);
       const long = !!this.tab && B.scrollHeight > B.clientHeight + 4;
-      for (const b of this.el.querySelectorAll('#tabs .pg')) b.style.display = long ? '' : 'none';
+      for (const b of this.el.querySelectorAll('#tabs .pg')) b.style.display = long && CFG.we ? '' : 'none'; // (▲ ▼ in Wallpaper Engine only: a browser has a wheel and a finger — the user, 2026-12-16)
     }
     if (this.sure && Date.now() - this.sureT > 6000) this.sure = null;
     /* the radio log: on a desktop a panel under the books, on a small screen a card on MENU (no room over the picture) */

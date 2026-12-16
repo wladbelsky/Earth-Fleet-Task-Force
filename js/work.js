@@ -1003,6 +1003,32 @@ const WORK = {
       R.quaternion.copy(LOCAL.quaternion);
       if (this.rootLoc && this.rootLoc !== NAV.loc) this.clearGuests();
     }
+    /* **the raiders left behind** (the user, 2026-12-16: at a rich claim they no longer vanished at the departure, but do not chase the
+       group): when the burn begins those still out stay where they were, in the place's frame (`rp`, `rq`), carried into the group's own each
+       frame so the guns on both sides see them, and fall astern as the group draws away; let go past 12 km (js/battle.js fights them while near) */
+    if (this.rootLoc && tr && this.rootLoc === tr.from && (ph === 'burn1' || ph === 'flip' || ph === 'burn2'))
+      for (const c of this.guests)
+        if (c.role === 'raid' && c.prowler && !c.ally && !c.dead && !c.gone && !c.left) {
+          Object.assign(c, {
+            left: true,
+            role: 'left',
+            rp: c.pos.clone(),
+            rq: c.q.clone(),
+            leg: null,
+            stops: [],
+            hold: 1e9
+          });
+          LOCAL.add(c.S.group);
+        }
+    for (const c of this.guests)
+      if (c.left && !c.gone) {
+        LOCAL.worldToLocal(c.pos.copy(c.rp).applyQuaternion(R.quaternion).add(R.position));
+        c.q.copy(LOCAL.quaternion).invert().multiply(R.quaternion).multiply(c.rq);
+        if (c.pos.length() > 12000) {
+          c.gone = true;
+          if (c.S.group.parent) c.S.dispose();
+        }
+      }
     if (!quiet) return;
     // a border watch (the pass over the missions, 2026-12-17): one of the Covenant's guardships comes out and lies off the group, watching
     // it watch; it goes when the watch is over (a Covenant that fires sends its own: js/battle.js)
@@ -1195,7 +1221,8 @@ const WORK = {
     /* a fight (js/battle.js): the raiders' skiffs come out, two at a time; one knocked out is followed by another after a while */
     const fight =
         typeof BATTLE !== 'undefined' &&
-        (BATTLE.kind === 'strike' || BATTLE.kind === 'raid' || BATTLE.kind === 'defend'),
+        (NAV.phase === 'orbit' || NAV.phase === 'align') &&
+        (BATTLE.kind === 'strike' || BATTLE.kind === 'raid' || BATTLE.kind === 'defend'), // (none put out once the burn has begun: those left behind are left)
       fac = fight ? BATTLE.faction() : 'raiders',
       cov = fac === 'covenant',
       def = fight && BATTLE.kind === 'defend',
