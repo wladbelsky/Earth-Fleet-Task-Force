@@ -92,21 +92,23 @@ const UI = {
           SIM.setPaint(i, f[0], f[1]);
         }
       } else if (d.name) SIM.rename(this.pp);
-      else if (d.accept) SIM.accept(+d.accept);
-      else if (d.drop) {
+      else if (d.accept) {
+        if (SIM.accept(+d.accept)) MUSIC.say('accept');
+      } else if (d.drop) {
         const k = 'd' + d.drop;
         if (this.sure === k && Date.now() - this.sureT < 6000) {
           this.sure = null;
-          SIM.drop(+d.drop);
+          if (SIM.drop(+d.drop)) MUSIC.say('drop');
         } else {
           this.sure = k;
           this.sureT = Date.now();
         }
       } /* asked twice (the user, 2026-12-17) */ else if (d.go) {
-        if (!SIM.S.dest) SIM.go(d.go);
-        else if (this.sure === d.go && Date.now() - this.sureT < 6000) {
+        if (!SIM.S.dest) {
+          if (SIM.go(d.go)) MUSIC.say('course');
+        } else if (this.sure === d.go && Date.now() - this.sureT < 6000) {
           this.sure = null;
-          SIM.reroute(d.go);
+          if (SIM.reroute(d.go)) MUSIC.say('reroute');
         } else {
           this.sure = d.go;
           this.sureT = Date.now();
@@ -115,7 +117,7 @@ const UI = {
       else if (d.act === 'tanker') {
         if (this.sure === 'tanker' && Date.now() - this.sureT < 6000) {
           this.sure = null;
-          SIM.callTanker();
+          if (SIM.callTanker()) MUSIC.say('tanker');
         } else {
           this.sure = 'tanker';
           this.sureT = Date.now();
@@ -289,6 +291,7 @@ const UI = {
         P.innerHTML = `<b>PROMOTED</b>${this.badge(k)}<i>${R.name.toUpperCase()}</i><small>By order of the command.</small>`;
         P.classList.add('on');
         this.prT = this.PROMO;
+        MUSIC.say('promoted', true);
       }
     }
     if (this.prT > 0 && ((this.prT -= dt) <= 0 || SIM.S.xo)) {

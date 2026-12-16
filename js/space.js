@@ -118,6 +118,8 @@ const SPACE = {
         const t = new THREE.Texture(img);
         t.needsUpdate = true;
         t.colorSpace = kind === 'clouds' ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+        // the clouds are a grey map: one channel of it on the card, a quarter of the memory (8k: 43 MB, not 171)
+        if (kind === 'clouds') t.format = THREE.RedFormat;
         t.anisotropy = CFG.low ? 4 : 16;
         t.wrapS = THREE.RepeatWrapping;
         t.userData.file = file;

@@ -3,7 +3,7 @@
    the scripts). Everything else — the page itself above all — comes from the network first, and from the kept copy when there is no
    connection or none answers within WAIT ms. One copy a file: a new ?v=N puts the old one out. The game is not here: it is in
    localStorage, as ever. The planets' maps (assets/planets/*.js, ?v=MAP_V) are kept as they are asked for: the far ones at once, a
-   fine one when the group first comes to its body. */
+   fine one when the group first comes to its body. The sound's large files are not kept (see the fetch). */
 const CACHE = 'eftf',
   WAIT = 4000;
 self.addEventListener('install', () => self.skipWaiting());
@@ -21,6 +21,9 @@ self.addEventListener('fetch', e => {
   const r = e.request,
     u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin) return;
+  /* the music and the radio's packs are not kept (some 200 MB of them: the review, 2026-12-16) — only the list and the short voice lines;
+     the browser's own cache has the rest */
+  if (/\/assets\/audio\//.test(u.pathname) && !/\/(tracks\.js|voice_[^/]*)$/.test(u.pathname)) return;
   e.respondWith(
     (async () => {
       const c = await caches.open(CACHE),

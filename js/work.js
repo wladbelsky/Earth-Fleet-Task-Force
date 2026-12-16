@@ -513,6 +513,18 @@ const WORK = {
       .addScaledVector(L.p2, 3 * v * u * u)
       .addScaledVector(L.p3, u * u * u);
   },
+  /* **a heavy turns her deck to what she fights** (the review's test, 2026-12-16: a hulk with our ships under her keel fired twice in two
+     minutes — her guns stand on her back): the attitude `q` she is to take rolled about her own length, her back towards her target; her
+     course and her burn are as they were */
+  deck(c, q) {
+    if (!c.heavy || c.dead || !c.aimL) return q;
+    _dkX.set(1, 0, 0).applyQuaternion(q);
+    _dkT.subVectors(c.aimL, c.pos);
+    _dkT.addScaledVector(_dkX, -_dkT.dot(_dkX));
+    if (_dkT.lengthSq() < 1) return q;
+    _dkT.normalize();
+    return q.setFromRotationMatrix(_dkM.makeBasis(_dkX, _dkT, _dkZ.crossVectors(_dkX, _dkT)));
+  },
   tan(L, u, out) {
     const v = 1 - u;
     out
@@ -633,6 +645,12 @@ const WORK = {
       coast: Math.PI / K[2] + 2,
       hold: 2 + Math.random() * 4
     });
+    /* the raiders' heavies armed to fight (the review's test, 2026-12-16: a captured frigate came out with point defense on every mount and the
+       hulk with one gun — the fire of the tier hung on it): guns on every group of mounts but the stern's, which keeps the point defense */
+    if (['hulk', 'rfrigate', 'rdestroyer', 'rcruiser', 'rflag'].includes(key)) {
+      const G = s.S.groups || [];
+      for (let g = 0; g < G.length; g++) s.S.fitGroup(g, g < G.length - 1 || G.length === 1 ? 'guns' : 'pd');
+    }
     this.guests.push(s);
     return s;
   },
@@ -644,6 +662,14 @@ const WORK = {
       p.setLength((r || FLEET.R + 5600) + i * 700);
       out.push(this.heavy(g[Math.floor(Math.random() * g.length)], p, role, local));
     });
+    // told to the radio: the greatest of them (the last)
+    const big = out[out.length - 1];
+    if (big && role === 'raid')
+      BATTLE.note('heavy', {
+        wait: 1.5,
+        see: big,
+        sub: ['rfrigate', 'rdestroyer', 'rcruiser'].includes(big.key) ? 'warship' : big.key
+      });
     return out;
   },
   /* an ambush on a flight (js/battle.js): n skiffs that fly with the group — in its own frame — until they are beaten off or break away */
@@ -803,6 +829,7 @@ const WORK = {
           back(sh)
         ]);
         this.show(sh, 30);
+        BATTLE.note('patrol', { wait: 2, see: sh });
       }
     }
     /* **the flagship herself docks where the station has a pier for her** (js/stations.js `stPier`; the user, 2026-12-14): off the landing first, then sideways in on
@@ -872,6 +899,7 @@ const WORK = {
           back(sh)
         ]);
         sh.work.dock = true;
+        BATTLE.note('escort', { wait: 6, see: sh });
       }
     }
     if (op !== 'supply' || sit) this.fresh = false; // (once the station stands: the first pass at it)
@@ -1242,6 +1270,11 @@ const WORK = {
       if (from) s.from = from.n;
       if (def && BATTLE.job('defend')) s.tough = 1e9;
       this.guests.push(s);
+      const n = BATTLE.foes().length;
+      BATTLE.note('contact', {
+        wait: 1,
+        sub: F[0] !== 'skiff' ? F[0] : n === 2 ? 'two' : n === 3 ? 'three' : ''
+      });
     } // (at a station the game says when each is knocked out)
     /* the heavier of a tier (plan item 19): put out once the fight is on, another after a while when they are beaten */
     if (
@@ -1288,12 +1321,14 @@ const WORK = {
         hold: 0
       });
       this.guests.push(s);
+      BATTLE.note('ally', { wait: 4, see: s, sub: 'guardship' });
     } // (plan item 19, part three: a Covenant that trusts the group sends a guardship to fight beside it)
     if (friend && !al.some(c => c.key === 'cutter')) {
       this.rootLoc = NAV.loc;
       const s = this.guest('cutter', CONSORTIUM_PAL, this.prowl().p);
       Object.assign(s, { role: 'ally', ally: true, prowler: true, A: 1.0, TURN: 0.6, coast: 0, hold: 0 });
       this.guests.push(s);
+      BATTLE.note('ally', { wait: 4, see: s, sub: 'cutter' });
     }
     if (!fight || (!friend && !cfriend))
       for (const c of al)
@@ -1393,6 +1428,7 @@ const WORK = {
           const ah = _wa.set(1, 0, 0).applyQuaternion(c.q);
           Object.assign(c, { rogue: 'caught', leg: null, hold: 0, lyT: 0, A: 0.6 });
           c.stops = [{ p: c.pos.clone().addScaledVector(ah, 90), n: ah.clone(), hold: 1e9 }];
+          BATTLE.note('stopped', { wait: 3, see: c });
         }
         continue;
       } // stopped where she is
@@ -1422,9 +1458,12 @@ const WORK = {
             stops: []
           });
         this.show(c, 16, true); // she runs, or fires: always shown
+        BATTLE.note(con === 'run' ? 'runner' : 'rogue', { wait: 0.8 });
         continue;
       }
       if (c.lyT > 110 || !bq) {
+        if (bq && (c.boarded || c.rogue === 'caught'))
+          BATTLE.note(c.rogue === 'caught' ? 'found' : 'cleared', { wait: 1, see: c });
         c.hold = 0;
         c.done = true;
         c.stops = c.st
@@ -1553,7 +1592,7 @@ const WORK = {
         else {
           this.tan(L, u, _wa);
           if (!first) _wa.negate();
-          _wq.setFromUnitVectors(_wX, _wa);
+          this.deck(c, _wq.setFromUnitVectors(_wX, _wa));
         }
         c.q.rotateTowards(_wq, c.TURN * (land ? 0.5 : c.rush ? 2.5 : 1) * dt);
         lit =
@@ -1578,6 +1617,20 @@ const WORK = {
           c.atW = !!L.to.wreck;
           c.atB = L.to.board || null;
           c.atS = !!L.to.survey;
+          const says = c.atW
+            ? 'wreck'
+            : c.atB
+              ? 'board'
+              : c.push
+                ? 'push'
+                : c.atS
+                  ? 'survey'
+                  : c.role === 'shadow' && L.to.hold > 1e8
+                    ? 'covenant'
+                    : c.key === 'shuttle' &&
+                      c.out &&
+                      (this.scene('evac') ? 'evac' : this.scene('ferry') && 'passengers');
+          if (says) BATTLE.note(says, { wait: 1, see: c });
           if (c.role === 'shadow' && L.to.hold > 1e8) this.show(c, 25, true); // the Covenant's guardship has come: shown
           if (c.push && !this.defShown && this.defRock) {
             this.defShown = true;
@@ -1616,6 +1669,8 @@ const WORK = {
         else _wq.identity();
         c.q.rotateTowards(_wq, c.TURN * dt);
       } // lying off the station, bows as the group's
+      else if (c.heavy && !c.dead && c.aimL && c.hold > 0 && c.q.angleTo(this.deck(c, _wq.copy(c.q))) > 0.02)
+        c.q.rotateTowards(_wq, c.TURN * 0.6 * dt); // lying between her passes: rolled, her back to her target
       else if (c.prowler && !c.stops.length && c.hold <= 0) {
         let p = null,
           best = -1;
@@ -1878,4 +1933,8 @@ const _wa = new V3(),
   _wm = new THREE.Matrix4(),
   _wgA = new V3(),
   _wgB = new V3(),
-  _wgQ = new THREE.Quaternion(); // (a guest's guns: what they train on, in her own frame)
+  _wgQ = new THREE.Quaternion(), // (a guest's guns: what they train on, in her own frame)
+  _dkM = new THREE.Matrix4(),
+  _dkX = new V3(),
+  _dkT = new V3(),
+  _dkZ = new V3();

@@ -1421,10 +1421,11 @@ function buildDestroyer(pal) {
   secRadiators(B, -62, -22, 6.6, 54, 5, 6, Math.PI / 6, -68, 3.6);
   const xr = secReactor(B, -65.5, 1.35);
   HULL.cyl(xr - 1.4, xr, 12.5, 12.5, 24, P.hull2, HK.paint);
-  HULL.cyl(xr - 2.2, xr - 1.4, 11, 12.5, 24, P.metal, HK.metal, 0, 1); // the thrust plate the three drives stand on
+  HULL.cyl(xr - 2.2, xr - 1.4, 12, 12.5, 24, P.metal, HK.metal, 0, 1); // the thrust plate the three drives stand on
+  /* the bells clear of each other, a metre and more between their rims (the user, 2026-12-16: they ran into each other) */
   for (let k = 0; k < 3; k++) {
     const a = Math.PI / 2 + (k * TAU) / 3;
-    secDrive(B, xr - 2.2, 0.72, Math.cos(a) * 8.4, Math.sin(a) * 8.4);
+    secDrive(B, xr - 2.2, 0.66, Math.cos(a) * 9, Math.sin(a) * 9);
   }
   B.dishAt(HULL.side(H, 58, 2));
   B.dishAt(HULL.side(H, 58, 4));

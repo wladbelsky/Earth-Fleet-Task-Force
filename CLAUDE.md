@@ -18,7 +18,7 @@ are game objects drawn for the look.
 set the mood — no names, ships, factions, logos, slang or recognisable silhouettes. **Real planets and moons, yes**;
 every station, ship, faction and company is our own.
 
-Status: **stages 1–17 and 19 done, committed and pushed (19 — fights with teeth, in three parts — on 2026-12-16; stage 12 closed by the user after a code review's fixes — the RTX 5080 was not measured). 18 (music) is in the `music` branch, made on the other PC. Next: on the user's word.**
+Status: **stages 1–17 and 19 done, committed and pushed (19 — fights with teeth, in three parts — on 2026-12-16; stage 12 closed by the user after a code review's fixes — the RTX 5080 measured in a browser, not yet in Wallpaper Engine). 18 (music, voices, the radio) is closed by the user (2026-12-16) and merged into main the same day. Next: on the user's word.**
 
 ## Plan (stages) — keep this list, it is the source of truth
 **Stop rule: after each stage show the screenshots and STOP. Move to the next stage only when the user says so.**
@@ -94,7 +94,8 @@ is finished.
     shader if it can be (the vertices bent along the last few headings / the turn rate, no new program after start), and a plume
     cut short where it would pass through a hull (a drone's within the flagship's bounds, at least).
     **done** (see "Plumes that bend").
-18. **Music for the browser (was 17; swapped with the plumes at the user's word)** (the user, 2026-12-17; the user will generate and fetch tracks on the other PC, in a session of its own): calm
+18. **Done on the branch `music` (2026-12-14 – 16, the RTX 5080 PC; closed by the user) — see "The page's own sound".**
+    **Music for the browser (was 17; swapped with the plumes at the user's word)** (the user, 2026-12-17; the user will generate and fetch tracks on the other PC, in a session of its own): calm
     space ambient for the quiet hours, epic orchestral themes in a fight; played in the browser only (Wallpaper Engine has the user's own
     music), packed as scripts like the maps. Sources found (2026-12-17, nothing downloaded; licences marked [idx] only seen in a search
     snapshot — check them on the page first):
@@ -873,9 +874,17 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   of 3598; the processor 0.8 ms of steps and 9.8 of drawing; **the card 4.5 ms** (p95 5.7); 128 draw calls, 0.26 M triangles — drawn at
   1.25, a third of the screen's pixels. So **on a telephone the low preset is drawn at 2** (`CFG.phone`: a coarse pointer and a small
   screen); `RES` takes it down where one cannot keep up. To measure again at 2.
+- **Video memory** (the user, 2026-12-16: "is it not a lot? there are hardly any textures"), measured by what WebGPU is asked for and the process's own, the high preset, 1440p: over the
+  Earth 1.3 GB of textures (2.0 the process), at Titan 0.8 (1.3), the low preset 0.3 (0.6, without the fine maps). The Earth's three 8k maps 510 MB, the two passes with
+  their samples 395, the sky 128, the shadow map 128; every ship's geometry 50–70. **176 MB taken off with the picture the same**: the clouds' map in one channel
+  (js/space.js), the shadow map's unread colour in one channel (js/main.js). Tried and not possible: the far pass in `rg11b10ufloat` — three gives a target without alpha
+  no alpha in the shader, and every additive material of the far scene fails. Left, at a small loss: the night map at 4k (−128).
 - **A ship let go from the interface** (the user: after a ship picked for an upgrade the camera stayed on her once the menu was left — the
   held shot ran its 40 s): letting go cues a new shot at once (js/ui.js). `tests/group.spec.js`.
-- Still to measure: the RTX 5080 (high, a steady 60), in Wallpaper Engine itself.
+- **Measured on the RTX 5080 PC** (2026-12-14, headless Chrome, WebGPU, 2560 × 1440 at 164 Hz, the high preset, a light game using 16 % of the card
+  beside it): with the 60 limit 54.7 fps steady (every third frame of the screen), p95 18.3 ms, no hitches, the resolution whole. Unlimited: the
+  anchorage 309 fps (p95 4.8 ms), Titan 398, a battle at the Trojans 356, the Earth 325; the processor 0.2–0.35 ms of steps and 1.9–2.9 of drawing.
+  Right after the start a battle had 12 hitches, the longest 133 ms. Still to measure: in Wallpaper Engine itself.
 
 ### The fight seen better, and other fixes (the user, 2026-12-16)
 - **On-board cameras clear of the hull** (the user's screenshot: a camera inside the tanker's tanks): heights and offsets from her whole
@@ -1158,6 +1167,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   where the group is outmatched. An ambush has a tier of its own (`S.trip.at`: a long way, up to ●●●).
 - **The screen** (`WORK.HEAVY`, `heavies`, `HEAVY_K`; `BATTLE.tier`, `?tier=` without the game): ● skiffs as before; ●● a hulk too; ●●● a
   hulk and a captured frigate or destroyer; ●●●● a captured destroyer or cruiser and **the raiders' flagship** (a captured battleship).
+  The raiders' heavies carry guns on every group of mounts but the stern's (point defense) — a captured frigate came out all point defense and the tier's fire hung on the hulk's one gun (2026-12-16) — and **roll their backs to their target** (`WORK.deck`: about their own length, course and burn kept).
   They hang 5.6 km and more off, come about slowly, another is put out a minute or two after the last is beaten; an interception and an
   ambush bring them by their tier. **Their own turrets train and fire** (`BATTLE.heavyFire`; the guest's tick takes `aimS` / `aimL`):
   tracers, shells that burst on our hulls (a flash, now and then a blast: `hitsOnUs`), missiles. Markers and the plot name them.
@@ -1257,6 +1267,81 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   found at the arrival: a place in the belt moves on faster than a short hop flies); names that would lie one over another are moved apart.
   Sheet `-g "chart hop"`.
 
+## The page's own sound (`js/music.js`, `js/radio.js`, `assets/audio/`) — stage 18
+- **A browser only** (`MUSIC.allowed`: not in Wallpaper Engine, not under the tests; `?sound=1` / `?sound=0` decides it anywhere): calm music in the
+  quiet hours, the fight's own in a real fight (not a drill, not a sweep) and 18 s after it, radio chatter behind it, a voice that answers an order
+  (a course, a re-route, a mission accepted: `MUSIC.say`) and says a mission is done (`SIM.S.done` grown). **The voice of the player's
+  actions is ours alone** (the user, 2026-12-15: synthetic, see "Our own voices"; it was real phrases from NASA's tapes). The first click of the page starts it (a browser's rule). Switches and volumes in
+  js/settings.js (`eftf.settings`, `sound`). **Only the fight's music feeds `AUD`** — calm music would hold a live-fire drill all day.
+- **The user's own file, or the demo beat, silences all of ours** (the user; `MUSIC.theirs`). **Only theirs calls a live-fire drill** (`BATTLE.theirMusic`; the user,
+  2026-12-16: a smuggler disabled at an inspection, and a drill at once — our fight's track was still playing).
+- **One track after another** (the user, 2026-12-15: the music stopped at some point): every track of a mood once, shuffled, before any again
+  (`MUSIC.bags`); the next is loaded while one ends (`ahead`) and **comes in under it as it dies away** (`cross`, `CROSS` 4–6 s: no
+  silence between two, in a fight above all). **The page hidden — a telephone locked — is silent** (the user,
+  2026-12-15; `shown`): the music and the voice paused where they are, the audio context (the radio) suspended, nothing new begun; shown
+  again, on from there. A `play()` refused (`NotAllowedError`) waits for a click; any other failure is no lock (it was: every sound stopped
+  until a tap). A context put to sleep by the system is woken (`wake`).
+- **With the sound off nothing is asked for; a file that is not there is no error** (the user): it is crossed off (`miss`), and with none left
+  `MUSIC.state` is 'none' and the settings' switches are off and dead ("No sound files in this copy"). The browser itself still writes its
+  own line about a file not found to the console: a page cannot stop that.
+- **Every sound is kept twice** (the user): `<name>.mp3` and `<name>.mp3.js` = `AUDIODATA(…)`, for `file://` as the maps (`tools/pack_audio.js`, run
+  after any change of an mp3). `assets/audio/tracks.js` lists them (`AUDIO_FILES`: calm, fight, radioCalm, radioFight, voice; `AUDIO_V` their
+  cache-buster: raise it when a file changes under its name). The authors are credited in README.md — keep it there.
+- **Two strengths of a fight's music** (the user, 2026-12-15): `AUDIO_FILES.tense` — while little goes on — and `fight`, by the heat smoothed (`MUSIC.strength`:
+  a raider a minute does not swing it). Which tracks are tense: `D:\ace_step\tense.json` (measured by `intensity.py`), read by mktracks.py. Ten now, five of them
+  ours made for it and chosen by the user (2026-12-16): Dark watch, Long silence, On the scope, Prowler, Slow approach. **By the threat tier**: a fight of ●●●
+  and over begins with the full music, a light one takes longer to come to it; a heavy far off is hot by her tier (`BATTLE.heat`). **`grand`** — mighty
+  tracks with a choir (the user: a choir only for a great threat, and always with the instruments, never alone): all of ●●●●, every other track of ●●●
+  (`MUSIC.which`; `D:\ace_step\grand.json`). **None was taken** (the user, 2026-12-16, after three rounds: "we will not add them, and that is it with the music"), so the list is
+  empty and the full tracks play.
+- **What is seen is spoken of** (the user, 2026-12-15): the game tells the radio what happens (`BATTLE.note` → `RADIO.note(kind, { wait, see, sub })`: a salvo —
+  timed to the first missile when the director shows it —, a contact, a hit on this ship, a raider down, the base's end, a boat at a wreck, a ship that joins),
+  `RADIO.watch` sees the rest for itself (the flight's phases, a dock, a tow, the last raider gone, **what the director has cut to**: `shown`), and one of ours kept
+  for it answers (`NOTES`: the mood, the gap, how often off the screen, how much it matters; `AUDIO_FILES.radioOnCalm` / `radioOnFight`, `on` beside `runs`). The lines:
+  `tts_cast/event_lines.py`, the old ones that fit `tags.py`. **A new event: a kind in `NOTES`, lines of that tag, a `note` where it happens.**
+  What came with the threat tiers and the factions (2026-12-16, `merge_lines.py`): a heavy by what she is, a heavy down, a gun platform, the batteries, an ally, the
+  group too damaged, the target hulk, the called tanker, war / peace / trust with either faction, talks, a Covenant ship escorted. **A line true of some only** has a
+  condition after its tag (`launch@raiders`, `@skiff`, `@rock`: `RADIO.holds`); the chatter's own that name the raiders (`rd`) are left out while the enemy is
+  somebody else (`RADIO.draw`).
+  **No templates over and over** (the user, 2026-12-16: "contact N raiders bearing XXX" and "railgun firing" came too often — a third of our own chatter in a fight):
+  the lines made from a pattern are capped at two to four of a kind (`tags.py` `CAPS`, `FEW`), 74 runs each its own in their place (`variety_lines.py`), a contact spoken
+  of once in 40 s, a railgun once in 110, and the real voices the more of the two (`RADIO.OURS` 0.4). An inspection has its end spoken too (`insp_lines.py`: let go,
+  a runner stopped, contraband found, a hauler that fired disabled — not "a raider down"). The voice answers DROP, CALL A TANKER and a promotion too (`MUSIC.say(kind, after)`: after the one being said).
+- **The chatter is strung together in the game** (the user asked which, 2026-12-14): the packs hold separate phrases (a hundred seconds each, already
+  filtered and driven like a radio) and their places (runs: a question and its answer stay together). `RADIO.pace` swells and dies away over
+  minutes; in a fight missiles in the air and a hit on one of ours make it livelier. **It goes by the enemy that is there** (`BATTLE.heat`; the user,
+  2026-12-15: guarding the miners they talked as in a great battle, with a raider a minute): far off, or only a base under the guns — sparse; nobody
+  for 6 s — the calm talk, the music still the fight's. No run twice until every pack has been read: two
+  to three hours of each mood. The hiss, rare beeps, a far second net and jamming are made in the page;
+  **a voice comes in and goes out softly, no click of a key** (the user: the crack at both ends was harsh).
+- **Our own voices** (the user, 2026-12-15, after five rounds of listening): the game's own lines (`D:\ace_step\tts_cast\lines.json`: chatter runs of
+  two speakers, the answers to an order, the mission done) spoken by a cast of eleven voices made with **Ming-3.0-tts-0.5B** (MIT; five calm, six
+  for a fight; each speaker cloned from one take of the model's own — never a real person's), each line heard again by Whisper and made again
+  when it is wrong (`gen.py`), **given the channel of a real phrase** (`air.py`, the user: ours stood out for want of interference — its band and the noise of its
+  pauses, crackle, fading, static, a whistle, a voice far off; `compare.py` holds ours against the real ones), laid into packs as the real ones (`pack.py` → `radio_<mood>_ours_NN`, `ours: true` in `AUDIO_FILES`). **The
+  answers to the player's actions are ours only; the chatter is mixed run by run with the real voices, ours the louder** (`RADIO.OURS`,
+  `THEIRS`), and **a second voice often steps on the first** (`RADIO.OVER`: one phrase in five, in a fight one in three — the user: more than at first; never three at once). How it is made: `D:\ace_step\MUSIC_WORKFLOW.md`.
+- **Where the real voices come from** (the user, 2026-12-15, at first: synthesised ones stand out beside them; the first fight had Kokoro's — a small TTS of 2025): about an hour of speech
+  a mood, half air traffic control, half space. The UWB-ATCC corpus (CC BY-NC-SA 4.0 — **so the radio and the voice files are too**): every word found in the
+  sound by a CTC model; an airline's or a town's name, a greeting, a word cut short is cut off at a phrase's ends and **buried under interference** in its
+  middle (the user's idea). NASA's tapes from archive.org (public domain): calm — Apollo 10 / 11 loops, STS-1, Gemini 8; fight — the Apollo 11 landing, Apollo 12's
+  launch on board, the Shuttle's landing tests (test pilots), launches; read by Whisper so that narrators and the press stay out; a phrase that does not fit comes
+  through badly. A recording of the US Air Force's HF net. Orders are answered with pilots' and controllers' own "roger, copy".
+  Looked at and not used: LiveATC (its terms forbid third-party products), ATCOSIM and ATCO2 (their agreements forbid redistribution), the FAA's recordings on archive.org (they are of 11 September
+  2001), Freesound (closed to robots; the user may fetch by hand), recordings of real fighting.
+  Music: Kevin MacLeod, OpenGameArt, Scott Buckley (CC BY 4.0: Crusader, Goliath, Legionnaire, Vanguard — the user likes the open ones best), and
+  our own by ACE-Step 1.5 (the XL-SFT model, 50 steps) — the calm ones; of the battle ones six the user chose (2026-12-15): Broadside, Long range,
+  Closing speed (prog-metal and trailer orchestra, 156–165 bpm) and Hard burn, Flagship, Iron line (the same asked for heavy low brass —
+  trombones, tuba), and of the next round (ranked by the CLAP music model, converted afresh in `D:\ace_step\clapconv.py`: the Hub's
+  `laion/larger_clap_music` is an untrained model, every bias zero) Full broadside, Cold iron, Main battery, Extreme range; a variation is
+  made by ACE-Step's `cover` of a track of ours (never of anyone else's). Calm of the next round: Dark belt, High orbit, Titan dusk (the user: the others too quick or too cheerful). In all: calm 14
+  (85 min), fight 15 and tense 10 (73 min). The makers' scripts are not in the repository: `D:\ace_step` on the RTX 5080 PC (serve.py, aes.py, atc2.py, packs3.py,
+  master.py, mktracks.py). **No copyrighted track is given to a model or kept here**; the user's examples were described in words.
+- **Every channel goes through the audio context** (the review, 2026-12-16): element → (the guns' analyser, before the loudness) → a gain → out;
+  the element's own volume stays 1 (read-only on iOS, and it weakened what `AUD` heard at a low volume). The service worker does not keep the
+  music and the radio's packs (`sw.js`: only `tracks.js` and the voice lines). With every switch off the settings ask for nothing (a switch put on asks).
+- `tests/music.spec.js`.
+
 ## The route map (`js/chart.js`) — stage 3
 - A 2-D canvas in a corner (`#chart`; the property `routemap`, `?map=0`), drawn four times a second: looking down on
   the ecliptic, the orbits, the bodies on the game's date, **the trajectory as it will be flown** (each point on the
@@ -1306,7 +1391,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   output transform (ACES, sRGB) after it. **The canvas has no multisampling and no depth** — each pass multisamples
   itself (`CFG.samples`). **Shaders are warmed one pass after the other** (two `compileAsync` at once break three's state and,
   on WebGPU, left the pipeline invalid).
-- Load order: `core → sol → maps → planets → space → hull → ships → sets → stations → bases → nav → sim → fleet → work → audio → battle → group → camera → chart → ui → main → properties → settings` (the showroom: `core → sol → maps → planets → hull → ships → sets → stations → bases → showroom`).
+- Load order: `core → sol → maps → planets → space → hull → ships → sets → stations → bases → nav → sim → fleet → work → audio → music → radio → battle → group → camera → chart → ui → main → properties → settings` (the showroom: `core → sol → maps → planets → hull → ships → sets → stations → bases → showroom`).
 
 | File | Contents |
 |---|---|
@@ -1326,6 +1411,8 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 | `js/fleet.js` | `FLEET`: the group in formation (`init`, `add`, `pose`, `order`, `reset`, `aligned`, `turnTime`, `update`, `draw`, `subjects`) |
 | `js/work.js` | `WORK`: the flagship's boats at work (`span`, `init`, `home` / `ship` / `station` / `rock` / `picket` / `miner` / `wreck`, `opAt`, `scene`, `sortie`, `path` / `fly`, `aboard`, `recall`, `send` / `errand` / `move`, `guest` / `others`, `update`, `subjects`) |
 | `js/audio.js` | `AUD`: the music's level, beats and the latch `armed` (`feed`, `beat`, `update`, `stood`, `demoFrame`) |
+| `js/music.js` | `AUDIODATA`, `bandsOf` / `analyserFor`, `MUSIC`: the page's own music and the voice that answers an order (a browser only) |
+| `js/radio.js` | `RADIO`: the chatter strung together from packs of phrases (`pace`, `fetch`, `say`, `tick`) |
 | `js/battle.js` | `BATTLE`: the fight on the screen (`init`, `kindAt`, `flash`, `shot`, `missile`, `foes`, `update`) |
 | `js/group.js` | `GROW`: the game's group on the screen — ships that join, refits, the flagship's modules, paint (`init`, `update`, `join`, `paint`, `make`); `DECAL`: numbers, names and ribbons on the hulls |
 | `js/chart.js` | `CHART`: the route map (`init`, `show`, `size`, `tick`, `orbit`, `line`, `draw`) |
@@ -1378,6 +1465,8 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   location, the isometric view, the other shot kinds, the probe in the light, the low quality, the Earth's night), with
   the fine maps. Stage 3: `-g trip` (a transfer frame by frame, three of them), `-g set` (what stands at the places),
   `-g group` (the formation), `-g station` (the built things in the showroom). **A plain test run empties `test-results/`**: render the sheets after it.
+- **Without Docker** (the RTX 5080 PC): a portable Node 26 and Playwright's browsers lie in `D:\ace_step` (`node\…`, `pwbrowsers`); with that Node on `PATH` and
+  `PLAYWRIGHT_BROWSERS_PATH` set, `npx playwright test …` and `npx prettier --write …` run in the repository as they are.
 - `tools/format.ps1`: Prettier over the project's own JavaScript (in Docker, as the tests).
 - `tools/filecheck.ps1`: the wallpaper opened from the disk (`file://`) under a browser's strict rules — what maps came,
   whether their pictures may go into textures, what the console said. Run it after touching how anything is loaded.
@@ -1390,7 +1479,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=161`.
+  (WE's CEF caches aggressively). Current: `v=164`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

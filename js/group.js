@@ -162,6 +162,7 @@ const GROW = {
     FLEET.pose(sh);
     WORK.send(sh, [{ to: sh.slot0.clone(), a: 0.4, hold: 0, ret: true }]);
     sh.work.join = true;
+    if (typeof BATTLE !== 'undefined') BATTLE.note('join', { wait: 2 });
     if (typeof CAM !== 'undefined' && CAM.shot) CAM.cue({ ship: sh, dur: 45 });
   },
   /* the module k in the state st (0 none, 1 a frame, 2 built): its mesh under the flagship's hull */

@@ -249,6 +249,7 @@ const BATTLE = {
     };
     this.miss.push(m);
     this.launched++;
+    if (side) this.note('inbound', { wait: 0.4 });
     return m;
   },
   /* what kind of fight is on where the group is (null: none) */
@@ -440,9 +441,11 @@ const BATTLE = {
     p.w = R(0.05, 0.15);
     if (p.S.U) p.S.U.lights.value = 0.05;
     this.platKills = (this.platKills || 0) + 1;
+    this.note('plat', { wait: 1 });
   },
   batDown(it) {
     it.batDown = true;
+    this.note('bat', { wait: 1.5 });
     for (let i = 0; i < 2; i++) {
       const b = this.batPt(it, i);
       if (b)
@@ -527,6 +530,7 @@ const BATTLE = {
     c.deadT = 0;
     this.kills++;
     this.boom(c.pos, Math.max(90, c.S.R * 1.3), this.COL.theirs, 14);
+    this.note(c.rogue ? 'disabled' : c.heavy ? 'bigkill' : 'splash', { wait: 0.8, see: c });
     /* (the user, 2026-12-16) blown apart: blasts along her for a second or two, her hull in pieces flung from her middle, turning — a hauler
        disabled for her contraband is not (she is boarded after) */
     if (!c.rogue) {
@@ -617,6 +621,7 @@ const BATTLE = {
     this.flash(p, 46, this.COL.slug, 0.16);
     this.shot(p, d, 7000, L + 2500, 240, 1.1, this.COL.slug, null);
     sh.busyT = FLEET.T;
+    this.note('warn', { wait: 0.3 });
     this.warned = (this.warned || 0) + 1;
   },
   /* **a hulk for the great guns** (the user: the drill's targets go so quickly that the destroyers never turn to them): an old freighter's
@@ -646,6 +651,7 @@ const BATTLE = {
       hulk: true
     };
     this.hulks = (this.hulks || 0) + 1;
+    this.note('hulkout', { wait: 2 });
   },
   HULK_HP: [220, 320], // some 45–60 s under the default group's guns and three railguns
   hulkGo() {
@@ -670,6 +676,7 @@ const BATTLE = {
         t: 0
       });
     this.kills++;
+    this.note('hulkend', { wait: 1.5 });
     this.hulkGo();
     this.clk.hulk = R(15, 30);
   },
@@ -680,6 +687,36 @@ const BATTLE = {
   real() {
     return this.on && !this.eye && this.kind !== 'drill';
   },
+  /* how hot the fight is now, 0..1 (the radio's: the user, 2026-12-15: "guarding the miners they talk as in a great battle, and one raider
+     comes a minute"): 0 — nobody to fight at the moment; a half — they are far off, or only a base is under the guns; 1 — close in, or
+     missiles in the air */
+  heat() {
+    if (this.over > 0) return 1;
+    if (!this.on) return 0;
+    const near = this.near();
+    if (near < 3200 || this.miss.some(m => m.side)) return 1;
+    if (!(near < 9000 || this.kind === 'strike')) return 0;
+    // far off, or only a base: by the threat tier while a heavy or a base stands (the skiffs alone: a half)
+    const big = this.kind === 'strike' || this.foes().some(c => c.heavy);
+    return big ? Math.min(0.9, 0.5 + 0.13 * ((this.tier || 1) - 1)) : 0.5;
+  },
+  /* what the guns lay on, in the radio's words: a raider's ship, a base on a rock, a gun platform, a station */
+  what(tg) {
+    if (tg && tg.prowler) return 'skiff';
+    if (this.fortTg && !this.fortTg.dead) return 'plat';
+    const it = SETS.list[0];
+    return it && it.S && it.S.mods && !it.S.rock ? 'station' : 'base';
+  },
+  /* the nearest of the enemy's ships, m from the group's middle */
+  near() {
+    let d = Infinity;
+    for (const c of this.foes()) d = Math.min(d, c.pos.length());
+    return d;
+  },
+  /* told to the radio (js/radio.js `note`): what our voices speak of */
+  note(kind, o) {
+    if (typeof RADIO !== 'undefined') RADIO.note(kind, o);
+  },
   /* the Covenant's own zone breached too often: a strike, but on its settlement (not a raiders' base) */
   cov() {
     return (
@@ -689,6 +726,11 @@ const BATTLE = {
       this.faction() !== 'raiders'
     );
   }, // (a faction's own place fought: its name on the marker and the plot, not "raider base")
+  /* the music heard is the user's (Wallpaper Engine's, a file, the demo beat), not the page's own (js/music.js): the fight's own track goes on a
+     while after it and is no call to a drill (the user, 2026-12-17: a smuggler disabled at an inspection, and a live-fire drill at once) */
+  theirMusic() {
+    return AUD.armed && (typeof MUSIC === 'undefined' || !MUSIC.allowed || MUSIC.theirs);
+  },
   kindAt() {
     this.eye = false;
     if (!FLEET.ships.length) return null;
@@ -705,7 +747,7 @@ const BATTLE = {
          then a lull of two to five; an ambush of the eye is over when its skiffs are; the game's ambush over, a lull first */
       if (typeof WORK !== 'undefined' && WORK.guests.some(c => c.left && !c.dead && !c.gone && c.pos.length() < 9000))
         return 'raid'; // (the raiders left behind at a place, while they are near: the user, 2026-12-16)
-      if (!AUD.armed) return null;
+      if (!this.theirMusic()) return null;
       const T = FLEET.T,
         F = this.fl && this.fl.seq === NAV.seq ? this.fl : (this.fl = { seq: NAV.seq, on: T + 4, off: 0, pick: null });
       if (
@@ -740,7 +782,7 @@ const BATTLE = {
     if (S && L && it && ammo && SIM.hostile(NAV.loc)) return 'strike'; // the Covenant's zone, breached once too often
     if (this.force === 'battle') return it ? 'strike' : 'raid';
     if (L && L.raid && ammo && (!S || L.rich > 0)) return 'raid';
-    if (AUD.armed && SIM.op(NAV.loc) !== 'strike') return 'drill'; // music and no enemy: a live-fire drill for as long as it plays (the user: all the time, not in rounds)
+    if (this.theirMusic() && SIM.op(NAV.loc) !== 'strike') return 'drill'; // music and no enemy: a live-fire drill for as long as it plays (the user: all the time, not in rounds)
     return null;
   },
   /* **a heavy's own guns** (plan item 19, part one): her turrets train on the nearest of ours (js/work.js passes the point) and those laid fire —
@@ -797,7 +839,10 @@ const BATTLE = {
           hit
             ? () => {
                 this.flash(hitP, sz, this.COL.theirs, 0.4);
-                if (L && Math.random() < 0.35) this.boom(hitP, sz * 0.8, this.COL.theirs, 4);
+                if (L && Math.random() < 0.35) {
+                  this.boom(hitP, sz * 0.8, this.COL.theirs, 4);
+                  this.note('hit', { wait: 0.4, see: sh, sub: sh.key }); // (the great ones only: their shells land all the time)
+                }
                 this.hitsOnUs = (this.hitsOnUs || 0) + 1;
               }
             : null
@@ -885,16 +930,19 @@ const BATTLE = {
     if (kind !== this.kind) {
       if (this.kind === 'strike' && !kind && SIM.on && SIM.S && LOCATIONS[NAV.loc] && LOCATIONS[NAV.loc].hp <= 0) {
         this.over = this.END;
+        this.note('base', { wait: 2.5 });
         // the director to the base, the whole of it, for its end
         if (typeof CAM !== 'undefined' && CAM.shot && !CAM.hold) CAM.cue({ kind: 'stars', dur: 22, wide: true });
       }
       if (typeof WORK !== 'undefined' && WORK.craft.length) {
         if (kind === 'ambush') {
           WORK.ambush(3, this.tier);
+          this.note('ambush', { wait: 1 });
           if (typeof CAM !== 'undefined' && CAM.shot) CAM.cue({ kind: 'stars', dur: 40, wide: true });
         } else if (this.kind === 'ambush') WORK.ambushOff();
         if (kind === 'intercept') {
           WORK.intercept(this.tier);
+          this.note('caught', { wait: 2 });
           if (typeof CAM !== 'undefined' && CAM.shot) CAM.cue({ kind: 'stars', dur: 40, wide: true });
         } else if (this.kind === 'intercept') WORK.interceptOff();
       }
@@ -1188,6 +1236,8 @@ const BATTLE = {
             hitP = sh.aimL.clone(),
             tg = sh.tL;
           this.flash(_ba, 46, this.COL.slug, 0.16);
+          if (tg ? tg.prowler || base : base)
+            this.note('rail', { wait: 0.2, see: sh, sub: this.what(tg).replace('plat', 'station') });
           this.shot(_ba, _bb, 7000, d, 240, 1.1, this.COL.slug, () => {
             this.flash(hitP, base ? R(110, 180) : 50, this.COL.slug, 0.5);
             if (tg && tg.prowler) tg.hurt = (tg.hurt || 0) + 30;
@@ -1210,6 +1260,7 @@ const BATTLE = {
             for (const c of pick) C[c].want = 1;
             sh.vls = { pick, t: 0, k: 0, tg: vt, first: null };
             if (typeof CAM !== 'undefined') CAM.salvo(sh, sh.vls);
+            this.note('launch', sh.vls.wait ? { wait: sh.vls.wait - 0.4, see: true } : { wait: 0.8, see: sh }); // (on the screen: as the first one leaves)
           } else {
             _ba.copy(sh.slot).add(_bd.set(0, sh.i % 2 ? -18 : 18, 0));
             this.missile(_ba, _bd.set(0, sh.i % 2 ? -40 : 40, 0), vt, 0);
@@ -1407,12 +1458,15 @@ const BATTLE = {
         this.flash(m.p, 34, col, 0.4);
         this.boom(m.p, 40, col, 4);
         this.shotDown++;
+        if (m.side) this.note('intercept', { wait: 0.5 });
         return false;
       }
       if (dist < (m.side ? 30 + (m.ship ? m.ship.S.len * 0.12 : 0) : 40) || m.t > 40) {
         this.boom(m.p, m.side ? 70 : 150, col);
-        if (m.side) this.hitsOnUs++;
-        else if (m.tgt.prowler) m.tgt.hurt = (m.tgt.hurt || 0) + 14;
+        if (m.side) {
+          this.hitsOnUs++;
+          this.note('hit', { wait: 0.5, see: m.ship, sub: m.ship && m.ship.key });
+        } else if (m.tgt.prowler) m.tgt.hurt = (m.tgt.hurt || 0) + 14;
         else if (m.tgt.under != null) m.tgt.under += 6;
         return false;
       }

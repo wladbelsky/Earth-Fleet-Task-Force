@@ -174,6 +174,18 @@ function init() {
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(CFG.low ? 2048 : 4096, CFG.low ? 2048 : 4096);
     sunLight.shadow.bias = -0.0004;
+    /* three gives the shadow map a colour attachment nobody reads (only `shadowMap.transmitted` would): one channel of it, not four
+       (4096: 16 MB, not 64). Set as three hands the map over, before it is made on the card */
+    {
+      let map = null;
+      Object.defineProperty(sunLight.shadow, 'map', {
+        get: () => map,
+        set(m) {
+          map = m;
+          if (m && !renderer.shadowMap.transmitted) m.texture.format = THREE.RedFormat;
+        }
+      });
+    }
     FLEET.init(GROUP);
     if (QS.get('boats') !== '0') {
       WORK.force = QS.get('scene');

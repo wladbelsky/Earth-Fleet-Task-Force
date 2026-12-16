@@ -70,6 +70,9 @@ MODELS['lineup civil'] = '?lineup=civil&az=30&el=30&d=2.2&fill=1';
 // the warships the raiders took (plan item 19, part one)
 MODELS['captured frigate'] = '?s=rfrigate&az=40&el=26&fill=1';
 MODELS['captured destroyer'] = '?s=rdestroyer&az=-38&el=22&fill=1';
+// the destroyer's three drives from astern, cold and lit (their bells ran into each other: the user, 2026-12-16)
+MODELS['destroyer stern'] = '?s=destroyer&az=168&el=10&d=0.5&look=-75,0,0&fill=1';
+MODELS['destroyer stern lit'] = '?s=destroyer&az=168&el=10&d=0.5&look=-75,0,0&drive=1&t=30';
 MODELS['captured cruiser'] = '?s=rcruiser&az=34&el=28&fill=1';
 MODELS['raider flagship'] = '?s=rflag&az=34&el=28&fill=1';
 MODELS['station fort'] = '?s=fort&az=30&el=24&fill=1';
