@@ -477,10 +477,10 @@ const SIM = {
     return o === 'watch' && !!this.S && this.S.standing.covenant >= 30;
   },
   /* standing moved (the radio speaks of it as it crosses a line: `grow`) */
-  stand(f, d) {
+  stand(f, d, quiet) {
     const S = this.S;
     S.standing[f] = clamp(S.standing[f] + d, -100, 100);
-    this.dirty = 1;
+    if (!quiet) this.dirty = 1; // (quiet: the hours' drift, every frame — saved with the rest every half minute: the review, 2026-12-16)
   },
   /* **a stronghold is fought in steps** (plan item 19, part two): its platforms take the first `FORT.plats` of its 100, its batteries the next
      `FORT.bat`, the station the rest. While they stand they add to what the group suffers (`hit` × `fortK`); the screen follows (js/battle.js) */
@@ -528,7 +528,8 @@ const SIM = {
     if (!S || !L) return 0;
     let t = (L.hp > 0 || L.raid) && this.op(loc) !== 'watch' ? L.tier || 1 : 0;
     if (this.hostile(loc)) t = Math.max(t, this.owner(loc) === 'covenant' ? 3 : 2); // a faction at war at its own place
-    for (const m of S.jobs) if (m.to === loc && this.FIGHT[m.type]) t = Math.max(t, this.tierOf(m));
+    for (const m of S.jobs)
+      if (m.to === loc && this.FIGHT[m.type] && m.type !== 'intercept') t = Math.max(t, this.tierOf(m)); // (an interception is fought on the way)
     return t;
   },
   /* the group's firepower against the enemy's: measured from the group the game began with (`power`: 1 for the default seven ships, firepower 10)
@@ -770,7 +771,10 @@ const SIM = {
         this.isLocal(k) === local &&
         !(at === 'orbit' && k === S.loc),
       known = Object.keys(LOCATIONS).filter(ok);
-    if (at === 'station') return known.length ? this.pk(known) : null;
+    if (at === 'station') {
+      const ok2 = known.filter(k => !this.hostile(k)); // (no mission at a station at war with the group, but its own and the command's fights)
+      return ok2.length ? this.pk(ok2) : null;
+    }
     if (at === 'raider') {
       const old = known.filter(k => LOCATIONS[k].gen);
       return old.length && this.rnd() < 0.5
@@ -933,8 +937,10 @@ const SIM = {
         NAV.trip && NAV.trip.to,
         NAV.trip && NAV.trip.from,
         ...S.offers.map(m => m.to),
-        ...S.jobs.map(m => m.to)
-      ]),
+        ...S.jobs.map(m => m.to),
+        ...S.offers.map(m => m.dest),
+        ...S.jobs.map(m => m.dest)
+      ]), // (a two-leg mission's second place too: the review, 2026-12-16)
       gone = Object.keys(S.places).filter(k => !used.has(k));
     gone.sort((a, b) => S.places[a].born - S.places[b].born);
     let n = Object.keys(S.places).length;
@@ -958,6 +964,10 @@ const SIM = {
     delete m.until;
     if (m.air) m.dl = NAV.ms + m.air * 3600e3;
     S.jobs.push(m);
+    if (m.type === 'intercept' && S.dest === m.to && S.trip && !S.trip.ret && !S.trip.icp) {
+      const done = S.trip.T > 0 ? (NAV.ms - S.trip.t0) / 1000 / S.trip.T : 1;
+      if (done < 0.4) S.trip.icp = 0.42 + 0.12 * this.rnd();
+    } // (accepted on the flight there: caught on it, if it is not past the middle — else as the group arrives: `arrive`)
     this.note(`Accepted: ${this.TYPES[m.type].name}, ${LOCATIONS[m.to].name}`);
     this.fill();
     this.dirty = 1;
@@ -973,6 +983,7 @@ const SIM = {
       p = Math.min(S.rating, T.kind === 'destroy' ? 2 : 1);
     S.rating -= p;
     if (T.who) this.stand(T.who, -5); // a faction's own mission given up is held against the group
+    if (m.type === 'tow') this.drive(); // (a tow given up: the whole thrust again — the review, 2026-12-16)
     this.note(
       `Given up: ${T.name}, ${LOCATIONS[m.to] ? LOCATIONS[m.to].name : 'its place'}${p ? ` (rating −${p})` : ''}`
     );
@@ -1011,6 +1022,8 @@ const SIM = {
   arrive() {
     const S = this.S,
       tr = S.trip;
+    for (const m of S.jobs)
+      if (m.type === 'intercept' && m.to === S.dest && m.got < m.need && !(tr && tr.ret)) this.intercept(false, m); // (missed on the flight — a skip, an acceptance late on it: caught as the group arrives; the review, 2026-12-16)
     if (tr && !this.cine && !tr.ret) {
       const k = (clamp(tr.w / tr.T, 0, 1) > 0.97 ? 1 : clamp(tr.w / tr.T, 0, 1)) / (tr.b || 1);
       for (const m of S.jobs) if (m.to === S.dest) m.k = Math.min(m.k == null ? 1 : m.k, k);
@@ -1099,9 +1112,9 @@ const SIM = {
   },
   // the raider ship of an interception caught: munitions and a little of the hulls spent, the mission's work done (paid on arrival);
   // live, the fight is seen (`interceptT`, js/battle.js)
-  intercept(live) {
+  intercept(live, mm) {
     const S = this.S,
-      m = S.jobs.find(o => o.type === 'intercept' && o.to === S.dest && o.got < o.need);
+      m = mm || S.jobs.find(o => o.type === 'intercept' && o.to === S.dest && o.got < o.need);
     if (!m) return;
     const t = this.tierOf(m);
     S.ammo = Math.max(0, S.ammo - this.ri(6, 12) * this.ammoK(t));
@@ -1115,7 +1128,13 @@ const SIM = {
   /* the Covenant shoots when its zone is breached once too often (standing at −25 or under) */
   hostile(loc) {
     const o = this.owner(loc);
-    return !!o && !!this.S && this.S.standing[o] <= this.WAR;
+    return !!o && !!this.S && this.S.standing[o] <= this.WAR && !this.truce(loc);
+  },
+  /* on its own business at its own place (talks, its ship escorted, its haulers): no fire either way, nothing held against the group (the
+     review, 2026-12-16: a peace-making mission at war was a fight) */
+  truce(loc) {
+    const o = this.owner(loc);
+    return !!o && !!this.S && this.S.jobs.some(m => m.to === loc && this.TYPES[m.type].who === o);
   },
   /* ===== stage 7: the group grows =====
      `S.ships`: who is in the group — class, crew aboard (numbers only), experience 0–100, what each of her three groups of mounts is for (`fit`: guns, missiles, pd; null — as built), her improvements (`up`). `S.fp0`: the firepower the game began with:
@@ -1752,12 +1771,13 @@ const SIM = {
        the Covenant; a Consortium claim mined is held against it; a faction at war fires at its own places; standing above war is forgotten
        slowly elsewhere — at war, only missions make peace */
     const spy = S.jobs.some(m => m.to === S.loc && this.TYPES[m.type].against === 'covenant');
-    if (op === 'watch' && (S.standing.covenant < 15 || spy)) this.stand('covenant', -0.8 * h);
+    if (op === 'watch' && (S.standing.covenant < 15 || spy) && !this.truce(S.loc))
+      this.stand('covenant', -0.8 * h, true);
     else if (op !== 'watch' && S.standing.covenant < 0 && S.standing.covenant > this.WAR)
       S.standing.covenant = Math.min(0, S.standing.covenant + 0.3 * h);
     if (S.standing.consortium < 0 && S.standing.consortium > this.WAR && this.owner(S.loc) !== 'consortium')
       S.standing.consortium = Math.min(0, S.standing.consortium + 0.2 * h);
-    if (L.hv && op === 'mine') this.stand('consortium', -0.5 * h);
+    if (L.hv && op === 'mine') this.stand('consortium', -0.5 * h, true);
     if (this.hostile(S.loc) && S.ammo > 0 && fight) {
       const tw = this.owner(S.loc) === 'covenant' ? 3 : 2;
       S.ammo = Math.max(0, S.ammo - 3 * this.ammoK(tw) * h);
@@ -2158,6 +2178,8 @@ const SIM = {
     S.ms = NAV.ms;
     this.lapse();
     this.contra = this.contraWho = null;
+    this.tanker = false;
+    if (S.tank && NAV.ms >= S.tank) S.tank = 0; // (one called in the time away came and went in it)
     if (S.loc !== NAV.loc || NAV.phase !== 'orbit') jumpTo(S.loc);
     this.fill();
     return {
@@ -2216,8 +2238,10 @@ const SIM = {
             T: (NAV.trip.t1 - NAV.trip.t0) / 1000,
             w: S.trip ? S.trip.w || 0 : 0,
             amb: S.trip ? S.trip.amb || 0 : 0,
+            at: S.trip ? S.trip.at : undefined,
+            b: S.trip ? S.trip.b : undefined,
             icp: S.trip ? S.trip.icp || 0 : 0
-          };
+          }; // (the ambush's tier and the TIME it was planned at kept: the review, 2026-12-16)
         else jumpTo(g.to);
       }
     } // the hours worked go onto the sky's date in the dark between two shots

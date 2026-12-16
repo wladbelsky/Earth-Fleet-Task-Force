@@ -45,7 +45,7 @@ body.small #marks .mk b { font-size: 9px; }
 
 /* the interface (js/ui.js): the books along the top, the board down the right, the word on the time away in the middle */
 #ui { position: fixed; inset: 0; z-index: 6; pointer-events: none; color: #cfe2f4; font: 12px/1.45 Consolas, 'Lucida Console', 'Courier New', monospace; letter-spacing: .06em; transition: opacity 1.2s; }
-#ui.dim { opacity: .3; } #ui.gone { opacity: 0; } #ui.gone #side, #ui.gone #away { pointer-events: none; }
+#ui.dim { opacity: .3; } #ui.gone { opacity: 0; } #ui.gone #side, #ui.gone #away, #ui.gone #radio { pointer-events: none; }
 #ui i { font-style: normal; color: #fff; } #ui i.low { color: #ffb454; }
 #ui .rank { display: inline-flex; align-items: center; gap: 7px; } #ui .rank .badge { display: block; height: 15px; width: auto; } .card .rank { margin: 3px 0 2px; } .card .rank .badge { height: 22px; }
 #hud { position: absolute; left: 26px; top: 20px; display: flex; gap: 22px; padding: 7px 14px; background: rgba(3,9,15,.66); border: 1px solid rgba(150,200,230,.28); }

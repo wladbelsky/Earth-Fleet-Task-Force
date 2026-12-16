@@ -587,6 +587,8 @@ const UI = {
         : 0,
       S.offers.map(m => m.id),
       Math.round(SIM.fp() * 4),
+      SIM.tanking(),
+      typeof WORK !== 'undefined' && WORK.callSay(), // (the tanker cast off: GO again — the review, 2026-12-16)
       S.jobs.map(m => m.id + (m.skip ? 's' : '') + (m.k < 1 ? m.k.toFixed(2) : '')),
       Object.keys(S.places),
       Math.round(S.fuel / 3)
@@ -614,7 +616,7 @@ const UI = {
         const card = (m, mine) => {
           const T = SIM.TYPES[m.type];
           return (
-            `<div class="card"><b>${T.name.toUpperCase()}</b><span>${name(m.to)}${m.dest && m.leg !== 1 ? ' → ' + name(m.dest) : ''}${m.pax ? ' · ' + m.pax : ''}</span>${this.threat(SIM.tierOf(m))}<small>${T.text}</small><small>${this.far(m.to)} · ${T.kind === 'destroy' ? 'until it is gone' : T.kind === 'deliver' ? m.need + ' t of ore' : T.kind === 'clear' ? m.need + ' ' + T.unit : T.kind === 'two' ? (m.leg === 1 ? 'bound there' : 'then on, ' + this.far(m.dest, m.to).split(' · ')[1]) : this.hrs(m.need) + ' on station'}${m.air && !m.dl ? ' · air for ' + m.air + ' h' : ''}${this.standOf(T)}</small><div><i>+${this.n(SIM.pay(m))}${m.skip && m.far > 0 ? ' <s>+' + m.far + '</s>' : ''}</i>` +
+            `<div class="card"><b>${T.name.toUpperCase()}</b><span>${name(m.to)}${m.dest && m.leg !== 1 ? ' → ' + name(m.dest) : ''}${m.pax ? ' · ' + m.pax : ''}</span>${this.threat(SIM.tierOf(m))}<small>${T.text}</small><small>${this.far(m.to)} · ${T.kind === 'destroy' ? 'until it is gone' : T.kind === 'deliver' ? m.need + ' t of ore' : T.kind === 'clear' ? m.need + ' ' + T.unit : T.kind === 'two' ? (m.leg === 1 ? 'bound there' : 'then on, ' + this.far(m.dest, m.to).split(' · ')[1]) : m.type === 'intercept' ? 'caught on the way' : this.hrs(m.need) + ' on station'}${m.air && !m.dl ? ' · air for ' + m.air + ' h' : ''}${this.standOf(T)}</small><div><i>+${this.n(SIM.pay(m))}${m.skip && m.far > 0 ? ' <s>+' + m.far + '</s>' : ''}</i>` +
             (mine
               ? `<time data-m="${m.id}"></time><button data-drop="${m.id}" class="drop${this.sure === 'd' + m.id ? ' sure' : ''}">${this.sure === 'd' + m.id ? 'SURE?' : 'DROP'}</button>${goBtn(m.to)}`
               : `<time data-u="${m.until}"></time><button data-accept="${m.id}"${S.jobs.length < SIM.JOBS ? '' : ' disabled'}>ACCEPT</button>`) +

@@ -18,7 +18,7 @@ are game objects drawn for the look.
 set the mood — no names, ships, factions, logos, slang or recognisable silhouettes. **Real planets and moons, yes**;
 every station, ship, faction and company is our own.
 
-Status: **stages 1–12 and 14 done, committed and pushed (2026-12-17; stage 12 closed by the user after a code review's fixes — the RTX 5080 was not measured). Stages 13 and 15 done the same day (see "TIME made over"). Next: 16, on the user's word.**
+Status: **stages 1–17 and 19 done, committed and pushed (19 — fights with teeth, in three parts — on 2026-12-16; stage 12 closed by the user after a code review's fixes — the RTX 5080 was not measured). 18 (music) is in the `music` branch, made on the other PC. Next: on the user's word.**
 
 ## Plan (stages) — keep this list, it is the source of truth
 **Stop rule: after each stage show the screenshots and STOP. Move to the next stage only when the user says so.**
@@ -1362,7 +1362,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=155`.
+  (WE's CEF caches aggressively). Current: `v=156`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

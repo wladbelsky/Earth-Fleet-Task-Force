@@ -271,7 +271,8 @@ const WORK = {
   /* off one of the rocks beside the claim (js/sets.js: the first field, a few hundred metres each); rock: which, to keep the hot spot on it */
   rocks() {
     const f = SETS.loc === NAV.loc && SETS.fields && SETS.fields[0];
-    return f && f.list.length ? f.list : null;
+    if (!(f && f.list.length)) return null;
+    return this.defRock && !this.scene('deflect') ? f.list.filter(r => r !== this.defRock) : f.list; // (the rock turned aside is gone from the work: the review, 2026-12-16)
   },
   rock(it, off) {
     const L = this.rocks();
@@ -321,8 +322,14 @@ const WORK = {
     return !c ? null : !c.stops.length ? 'CASTING OFF' : c.leg ? 'ON HER WAY IN' : 'ALONGSIDE';
   },
   job(type) {
-    return SIM.on && SIM.S ? SIM.S.jobs.find(m => m.type === type) || null : null;
-  },
+    if (!(SIM.on && SIM.S)) return null;
+    const S = SIM.S;
+    return (
+      S.jobs.find(m => m.type === type && m.leg === 1) ||
+      S.jobs.find(m => m.type === type && (m.to === NAV.loc || (S.dest && m.to === S.dest))) ||
+      null
+    );
+  }, // (one on its second leg — its haulers, its tow, fly with the group wherever it is; else the one of this place or of where the group is bound — not another of its kind elsewhere: the review, 2026-12-16)
   // the escort's haulers: their places in the group's own frame, clear of the formation and of the plumes astern
   ESCORT: [new V3(150, 320, 980), new V3(-250, -300, -980), new V3(-700, 380, 120)],
   rogue() {
@@ -955,6 +962,15 @@ const WORK = {
       if (c.S.group.parent) c.S.dispose();
     }
     this.guests = keep;
+    if (this.towed && !keep.includes(this.towed)) {
+      for (const b of this.craft)
+        if (b.towHid) {
+          b.S.group.visible = true;
+          b.wait = 5 + Math.random() * 20;
+          b.towHid = false;
+        }
+      this.towed = null;
+    } // (she was let go with the place: the tugs no longer bound for her — the review, 2026-12-16)
     if (this.drifter) {
       if (this.drifter.S.group.parent) this.drifter.S.dispose();
       this.drifter = null;
@@ -1077,7 +1093,7 @@ const WORK = {
     // **an asteroid turned aside** (stage 16, part three): the large rock nearest the group is the one; drones sit on its near face and
     // push, the mining ship cuts at it; it moves off slowly as the work goes on (the game's hours), and after keeps going
     const dj = this.scene('deflect'),
-      RL = this.rocks();
+      RL = !this.defRock && this.rocks();
     if (dj && RL && !this.defRock) this.defRock = RL.reduce((b, r) => (r.p.length() < b.p.length() ? r : b));
     if (this.defRock) {
       const it = this.defRock,
@@ -1090,7 +1106,7 @@ const WORK = {
               : 1;
       this.defS = Math.max(this.defS || 0, 6 * k);
       this.defV = (this.defV || new V3()).copy(it.p).normalize().multiplyScalar(this.defS);
-      it.p.addScaledVector(this.defV, dt);
+      if (it.p.length() < 12000) it.p.addScaledVector(this.defV, dt); // (it keeps going — out of sight, and there it is left)
     }
     // **a hauler towed** (stage 16, part three): she lies dark at the place, the tugs go to her; taken (the mission's second leg) she
     // takes a place in the group's own frame with two tugs at her sides (the flagship's, hidden aboard meanwhile), and is brought in;

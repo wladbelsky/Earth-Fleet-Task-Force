@@ -1127,3 +1127,68 @@ test('the card of the time away says where the group is bound when it is on its 
   expect(t).toContain('Now on the way to');
   expect(t).not.toContain('Now at');
 });
+
+/* the review of 2026-12-16 (all since the one before): an interception missed on the flight caught on arrival; a two-leg mission's second place
+   kept; a tow given up gives the thrust back; a peace-making mission at war is a truce; the zone's hours do not save every frame; an
+   interception is no fight at its place; a tanker called in the time away is not seen after it */
+test('the review of 2026-12-16: interception on arrival, the second place kept, a tow given up, a truce, no save a frame', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?sim=1&pace=0.3' });
+  const r = await wp.run(() => {
+    const S = SIM.S,
+      out = {};
+    S.rating = 40;
+    /* an interception with the flight skipped */
+    const icp = { id: 9001, type: 'intercept', to: 'moon', need: 1, got: 0, base: 200, far: 0 };
+    S.jobs = [icp];
+    SIM.go('moon');
+    SIM.skip();
+    SIM.work(0.1);
+    out.icp = [S.loc, S.jobs.includes(icp), S.done >= 1];
+    out.tierAt = SIM.tierAt('moon');
+    /* a two-leg mission's second place outlives the clearing out of places */
+    const d = SIM.spawn('depot', false) || SIM.spawn('depot', true);
+    S.jobs.push({ id: 9002, type: 'escort', to: 'yard', dest: d, leg: 0, need: 1, got: 0, base: 100, far: 0 });
+    for (let i = 0; i < 20; i++) SIM.spawn('orbit', i % 2 === 0);
+    SIM.fill();
+    out.dest = !!LOCATIONS[d];
+    S.jobs = [];
+    /* a tow given up */
+    const a0 = NAV.accel;
+    S.jobs.push({ id: 9003, type: 'tow', to: 'yard', dest: 'yard', leg: 1, need: 1, got: 0, base: 100, far: 0 });
+    SIM.drive();
+    const a1 = NAV.accel;
+    SIM.drop(9003);
+    out.tow = [a1 < a0 * 0.3, Math.abs(NAV.accel - a0) < 1e-9];
+    /* at war, its own mission there: a truce — no fire, nothing held against the group */
+    S.standing.covenant = -40;
+    jumpTo('hold');
+    S.loc = 'hold';
+    S.jobs = [{ id: 9004, type: 'talks', to: 'hold', need: 4, got: 0, base: 100, far: 0 }];
+    S.ammo = S.hull = 100;
+    SIM.dirty = 0;
+    SIM.work(1);
+    out.truce = [SIM.hostile('hold'), S.ammo, S.hull, S.standing.covenant];
+    /* the zone's hours: no save every frame */
+    S.jobs = [];
+    S.standing.covenant = 0;
+    SIM.work(0.01); // (the radio says the war is over: an event, saved)
+    SIM.dirty = 0;
+    SIM.work(0.01);
+    out.quiet = [SIM.dirty, S.standing.covenant < 0];
+    /* a tanker called in the time away */
+    SIM.tanker = 'hold';
+    S.tank = NAV.ms + 1000;
+    SIM.away(3 * 3600);
+    out.tanker = [SIM.tanker, S.tank];
+    return out;
+  });
+  expect(r.icp, 'caught as the group arrived, and done').toEqual(['moon', false, true]);
+  expect(r.tierAt, 'an interception is no fight at its place').toBe(0);
+  expect(r.dest).toBe(true);
+  expect(r.tow).toEqual([true, true]);
+  expect(r.truce).toEqual([false, 100, 100, -40]);
+  expect(r.quiet).toEqual([0, true]);
+  expect(r.tanker).toEqual([false, 0]);
+});
