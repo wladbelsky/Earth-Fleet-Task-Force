@@ -51,7 +51,7 @@ function analyserFor(ctx) {
 const MUSIC = {
   DIR: 'assets/audio/',
   FADE: 4, // s, from one mood's music to the other's
-  CROSS: { calm: 6, tense: 5, fight: 4 }, // s, a track's end over the next one's beginning (the user, 2026-12-15: no silence between two, in a fight above all)
+  CROSS: { calm: 6, tense: 5, fight: 4, grand: 4 }, // s, a track's end over the next one's beginning (the user, 2026-12-15: no silence between two, in a fight above all)
   LINGER: 18, // s the fight's music goes on after the fight
   DUCK: 0.45, // the music and the chatter under a voice that answers an order
   state: 'idle', // 'idle' → 'asking' → 'ready' | 'none' (nothing to play)
@@ -73,6 +73,7 @@ const MUSIC = {
   ch: { music: null, voice: null }, // what plays on each channel (the radio: js/radio.js)
   dying: [], // fading out
   wait: { music: 0 },
+  then: [], // answers that wait for the one being said
   pre: { music: null }, // the next file, loaded while one ends: { f, mood, p }
   duck: 1,
   get allowed() {
@@ -254,8 +255,13 @@ const MUSIC = {
   heat() {
     return typeof BATTLE !== 'undefined' ? BATTLE.heat() : 0;
   },
-  /* an order's answer, or a mission done: one of the voice's lines of that kind ('course', 'reroute', 'accept', 'done') */
-  say(kind) {
+  /* an order's answer, or a mission done: one of the voice's lines of that kind ('course', 'reroute', 'accept', 'drop', 'tanker', 'done', 'promoted') */
+  /* after: not over another answer — once it is said */
+  say(kind, after) {
+    if (after && this.ch.voice) {
+      if (this.then.length < 2) this.then.push(kind);
+      return;
+    }
     if (!this.live || !this.set.voice || this.theirs || document.hidden) return;
     const l = this.list('voice').filter(f => f.on === kind);
     if (!l.length) return;
@@ -285,8 +291,9 @@ const MUSIC = {
     if (document.hidden) return; // silent, everything where it stopped (`shown`)
     // a mission done: a voice says so (one done while the page was hidden is said when it is shown)
     const done = typeof SIM !== 'undefined' && SIM.S ? SIM.S.done : null;
-    if (done != null && this.doneN != null && done > this.doneN) this.say('done');
+    if (done != null && this.doneN != null && done > this.doneN) this.say('done', true);
     this.doneN = done;
+    if (this.then.length && !this.ch.voice) this.say(this.then.shift());
     const hush = this.theirs || !this.wanted || !this.live;
     this.wake(dt);
     if (this.fighting()) this.calmT = 0;
@@ -297,14 +304,15 @@ const MUSIC = {
     } else {
       if (mood !== this.mood) {
         this.mood = mood;
-        this.press = mood === 'fight' ? 0.35 : 0;
+        // a light fight begins with the tense music, a heavy one (●●●, ●●●●) with the full
+        this.press = mood === 'fight' ? 0.35 + 0.15 * ((BATTLE.tier || 1) - 1) : 0;
         this.hot = false;
         this.swT = 0;
         this.stop('music', this.FADE);
         this.wait.music = mood === 'fight' ? 0 : this.FADE * 0.6;
       }
       if (mood === 'fight') this.strength(dt);
-      const list = mood === 'fight' && !this.hot && this.list('tense').length ? 'tense' : mood;
+      const list = mood === 'fight' ? this.which() : mood;
       this.ahead(list);
       this.cross(list);
       this.channel('music', this.set.music, list, dt, 0.2, 0.8);
@@ -338,6 +346,7 @@ const MUSIC = {
     const pre = this.pre[k];
     this.pre[k] = null;
     const f = pre && pre.mood === list ? pre.f : this.pick(list);
+    if (list === 'fight' || list === 'grand') this.turn++;
     if (f)
       this.start(k, f, {
         fade: pre && pre.ready ? this.CROSS[list] : this.FADE,
@@ -356,12 +365,22 @@ const MUSIC = {
     const n = (this.pre.music = { f, mood, p: this.load(f) });
     n.p.then(b => (n.ready = !!b));
   },
+  /* which of the fight's lists: tense while little goes on; hot, the full ones — in a great fight (●●● and over) the mighty ones with a
+     choir (`grand`: the user, 2026-12-16 — a choir only for a great threat): all of ●●●●, every other track of ●●●; none of them: the full */
+  which() {
+    if (!this.hot && this.list('tense').length) return 'tense';
+    const t = BATTLE.tier || 1;
+    return this.list('grand').length && (t >= 4 || (t === 3 && this.turn % 2 === 0)) ? 'grand' : 'fight';
+  },
+  turn: 0, // fight tracks begun (which)
   /* how hard the fight's music is to drive: a change of the two cuts the track short, one dying away under the other */
   strength(dt) {
     const h = this.heat();
     this.press += (h - this.press) * (1 - Math.exp(-dt / (h > this.press ? 30 : 70)));
     this.swT += dt;
-    const hot = this.hot ? this.press > 0.25 || this.swT < 30 : this.press > 0.55;
+    // (a light fight comes to the full music later and leaves it sooner)
+    const light = (BATTLE.tier || 1) < 2;
+    const hot = this.hot ? this.press > (light ? 0.45 : 0.25) || this.swT < 30 : this.press > (light ? 0.75 : 0.55);
     if (hot === this.hot) return;
     this.hot = hot;
     this.swT = 0;

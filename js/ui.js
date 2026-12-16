@@ -99,6 +99,7 @@ const UI = {
         if (this.sure === k && Date.now() - this.sureT < 6000) {
           this.sure = null;
           SIM.drop(+d.drop);
+          MUSIC.say('drop');
         } else {
           this.sure = k;
           this.sureT = Date.now();
@@ -118,6 +119,7 @@ const UI = {
         if (this.sure === 'tanker' && Date.now() - this.sureT < 6000) {
           this.sure = null;
           SIM.callTanker();
+          if (SIM.tanking()) MUSIC.say('tanker');
         } else {
           this.sure = 'tanker';
           this.sureT = Date.now();
@@ -291,6 +293,7 @@ const UI = {
         P.innerHTML = `<b>PROMOTED</b>${this.badge(k)}<i>${R.name.toUpperCase()}</i><small>By order of the command.</small>`;
         P.classList.add('on');
         this.prT = this.PROMO;
+        MUSIC.say('promoted', true);
       }
     }
     if (this.prT > 0 && ((this.prT -= dt) <= 0 || SIM.S.xo)) {

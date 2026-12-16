@@ -313,13 +313,110 @@ test('two strengths of a fight: tense while a raider comes a minute, the full on
     const out = { begin: run(1, 0.5) };
     for (let i = 0; i < 15; i++) (run(12, 0.5), run(6, 1), run(45, 0));
     out.guard = [MUSIC.hot, swings];
-    out.hot = run(30, 1);
+    out.hot = run(40, 1);
     out.still = run(20, 0);
     out.lull = run(70, 0);
     out.swings = swings;
     return out;
   });
   expect(r).toEqual({ begin: false, guard: [false, 0], hot: true, still: true, lull: false, swings: 2 });
+});
+
+test('by the threat: a light fight begins tense, a great one with the full music, the mighty tracks for it alone; a line true of the raiders only is not said of the Covenant', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?sim=1&sound=1&cfg=1', we: false });
+  const r = await wp.run(() => {
+    const out = {};
+    MUSIC.list = k => ({ tense: [1], fight: [1], grand: [1] })[k] || [];
+    const at = (tier, hot, turn = 0) => ((BATTLE.tier = tier), Object.assign(MUSIC, { hot, turn }), MUSIC.which());
+    out.lists = [at(1, false), at(1, true), at(3, true, 0), at(3, true, 1), at(4, true), at(4, false)];
+    MUSIC.list = k => ({ tense: [1], fight: [1] })[k] || [];
+    out.none = at(4, true);
+    // the words and whom they fit
+    BATTLE.on = true;
+    const F = BATTLE.faction,
+      foes = BATTLE.foes;
+    const holds = (f, heavy) => {
+      BATTLE.faction = () => f;
+      BATTLE.foes = () => [{ heavy }];
+      return [RADIO.holds(''), RADIO.holds('raiders'), RADIO.holds('skiff')];
+    };
+    out.raiders = holds('raiders', false);
+    out.big = holds('raiders', true);
+    out.covenant = holds('covenant', false);
+    const runs = [[[0, 1]], [[1, 1]], [[2, 1]]];
+    RADIO.pack['fight+'] = { f: { runs, rd: [0, 2] }, bag: runs.slice() };
+    out.drawn = RADIO.draw('fight+')[0][0];
+    out.no = RADIO.draw('fight+');
+    Object.assign(BATTLE, { faction: F, foes });
+    return out;
+  });
+  expect(r.lists).toEqual(['tense', 'fight', 'grand', 'fight', 'grand', 'tense']);
+  expect(r.none).toBe('fight');
+  expect(r.raiders).toEqual([true, true, true]);
+  expect(r.big).toEqual([true, true, false]);
+  expect(r.covenant).toEqual([true, false, false]);
+  expect([r.drawn, r.no]).toEqual([1, null]);
+});
+
+test('what main brought is spoken of: the called tanker, war and peace, a promotion after the answer being said', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?sim=1&sound=1&cfg=1', we: false });
+  const r = await wp.run(() => {
+    const said = [];
+    RADIO.note = (k, o) => said.push(k + (o && o.sub ? ':' + o.sub : ''));
+    let call = null;
+    WORK.callSay = () => call;
+    const S = SIM.S.standing;
+    S.covenant = S.consortium = 0;
+    RADIO.see = {};
+    RADIO.watch();
+    for (const c of ['ON HER WAY IN', 'ALONGSIDE', 'CASTING OFF', null]) ((call = c), RADIO.watch());
+    for (const [f, v] of [
+      ['covenant', -30],
+      ['covenant', 0],
+      ['consortium', 20],
+      ['consortium', -40],
+      ['consortium', 0]
+    ])
+      ((S[f] = v), RADIO.watch());
+    MUSIC.ch.voice = { f: { on: 'done' } };
+    MUSIC.say('promoted', true);
+    const then = MUSIC.then.slice();
+    MUSIC.ch.voice = null;
+    return { said, then, list: ['tanker', 'drop', 'promoted'] };
+  });
+  expect(r.said).toEqual([
+    'called',
+    'calledin',
+    'calledoff',
+    'war:covenant',
+    'peace:covenant',
+    'trust:consortium',
+    'war:consortium',
+    'peace:consortium'
+  ]);
+  expect(r.then).toEqual(['promoted']);
+  const list = fs.readFileSync('assets/audio/tracks.js', 'utf8');
+  for (const k of r.list) expect(list, k + ' has lines').toContain(`on: '${k}'`);
+});
+
+test('the fight’s own music is no call to a drill: after a fight at an inspection none is held; under the user’s music one is', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?sim=1&sound=1&cfg=1', we: false });
+  const r = await wp.run(() => {
+    Object.defineProperty(AUD, 'armed', { value: true, configurable: true, writable: true });
+    const out = { allowed: MUSIC.allowed, ours: BATTLE.kindAt() };
+    AUD.demo = 124;
+    out.theirs = BATTLE.kindAt();
+    AUD.demo = 0;
+    out.after = BATTLE.kindAt();
+    return out;
+  });
+  expect(r).toEqual({ allowed: true, ours: null, theirs: 'drill', after: null });
 });
 
 test('how hot a fight is: nothing with nobody there, a half far off, whole close in or under missiles', async ({
@@ -346,9 +443,19 @@ test('how hot a fight is: nothing with nobody there, a half far off, whole close
     BATTLE.miss = [];
     BATTLE.kind = 'strike';
     out.base = BATTLE.heat();
+    BATTLE.tier = 4;
+    out.baseBig = BATTLE.heat();
+    BATTLE.kind = 'raid';
+    BATTLE.foes = () => [{ pos: new THREE.Vector3(6200, 0, 0), heavy: true }];
+    out.heavy = BATTLE.heat();
+    BATTLE.foes = () => [{ pos: new THREE.Vector3(6200, 0, 0) }];
+    out.skiff = BATTLE.heat();
+    BATTLE.tier = 1;
     return out;
   });
-  expect(r).toMatchObject({ none: 0, far: 0.5, near: 1, missile: 1, base: 0.5 });
+  expect(r).toMatchObject({ none: 0, far: 0.5, near: 1, missile: 1, base: 0.5, skiff: 0.5 });
+  expect(r.baseBig, 'a great threat is hot from afar').toBeGreaterThan(0.8);
+  expect(r.heavy).toBeGreaterThan(0.8);
 });
 
 test('a copy without the sounds: no error, nothing to switch on', async ({ wp, errors }) => {

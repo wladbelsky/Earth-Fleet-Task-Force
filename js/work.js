@@ -644,6 +644,14 @@ const WORK = {
       p.setLength((r || FLEET.R + 5600) + i * 700);
       out.push(this.heavy(g[Math.floor(Math.random() * g.length)], p, role, local));
     });
+    // told to the radio: the greatest of them (the last)
+    const big = out[out.length - 1];
+    if (big && role === 'raid')
+      BATTLE.note('heavy', {
+        wait: 1.5,
+        see: big,
+        sub: ['rfrigate', 'rdestroyer', 'rcruiser'].includes(big.key) ? 'warship' : big.key
+      });
     return out;
   },
   /* an ambush on a flight (js/battle.js): n skiffs that fly with the group — in its own frame — until they are beaten off or break away */
@@ -1218,7 +1226,10 @@ const WORK = {
       if (def && BATTLE.job('defend')) s.tough = 1e9;
       this.guests.push(s);
       const n = BATTLE.foes().length;
-      if (!cov) BATTLE.note('contact', { wait: 1, sub: n === 2 ? 'two' : n === 3 ? 'three' : '' });
+      BATTLE.note('contact', {
+        wait: 1,
+        sub: F[0] !== 'skiff' ? F[0] : n === 2 ? 'two' : n === 3 ? 'three' : ''
+      });
     } // (at a station the game says when each is knocked out)
     /* the heavier of a tier (plan item 19): put out once the fight is on, another after a while when they are beaten */
     if (
@@ -1265,12 +1276,14 @@ const WORK = {
         hold: 0
       });
       this.guests.push(s);
+      BATTLE.note('ally', { wait: 4, see: s, sub: 'guardship' });
     } // (plan item 19, part three: a Covenant that trusts the group sends a guardship to fight beside it)
     if (friend && !al.some(c => c.key === 'cutter')) {
       this.rootLoc = NAV.loc;
       const s = this.guest('cutter', CONSORTIUM_PAL, this.prowl().p);
       Object.assign(s, { role: 'ally', ally: true, prowler: true, A: 1.0, TURN: 0.6, coast: 0, hold: 0 });
       this.guests.push(s);
+      BATTLE.note('ally', { wait: 4, see: s, sub: 'cutter' });
     }
     if (!fight || (!friend && !cfriend))
       for (const c of al)
@@ -1370,6 +1383,7 @@ const WORK = {
           const ah = _wa.set(1, 0, 0).applyQuaternion(c.q);
           Object.assign(c, { rogue: 'caught', leg: null, hold: 0, lyT: 0, A: 0.6 });
           c.stops = [{ p: c.pos.clone().addScaledVector(ah, 90), n: ah.clone(), hold: 1e9 }];
+          BATTLE.note('stopped', { wait: 3, see: c });
         }
         continue;
       } // stopped where she is
@@ -1403,6 +1417,8 @@ const WORK = {
         continue;
       }
       if (c.lyT > 110 || !bq) {
+        if (bq && (c.boarded || c.rogue === 'caught'))
+          BATTLE.note(c.rogue === 'caught' ? 'found' : 'cleared', { wait: 1, see: c });
         c.hold = 0;
         c.done = true;
         c.stops = c.st

@@ -24,7 +24,7 @@ const RADIO = {
   run: [],
   runK: null, // the slot the run is read from
   over: null, // a second voice to step on this one: { t, k }
-  OURS: 0.55, // a run is ours this often, where a pack of ours is to be had
+  OURS: 0.4, // a run is ours this often, where a pack of ours is to be had (0.55 at first; the user: more of the real ones between)
   THEIRS: 0.65, // the real voices this loud against ours (the user: ours louder)
   OVER: { calm: 0.2, fight: 0.35 }, // a phrase has another voice over it this often (the user: more of it than at first)
   heat: 1, // how hot the fight is (BATTLE.heat, given by js/music.js)
@@ -32,19 +32,26 @@ const RADIO = {
   /* what can be spoken of: the voices' mood, s between two of a kind, how often when it is not on the screen, how much it matters */
   NOTES: {
     launch: ['fight', 22, 0.45, 3],
-    contact: ['fight', 15, 0.75, 3],
+    contact: ['fight', 40, 0.6, 3],
     close: ['fight', 30, 0.6, 3],
     inbound: ['fight', 35, 0.3, 2],
     intercept: ['fight', 30, 0.35, 2],
-    hit: ['fight', 12, 0.85, 4],
+    hit: ['fight', 22, 0.85, 4],
     splash: ['fight', 4, 0.9, 4],
-    rail: ['fight', 45, 0.25, 2],
+    rail: ['fight', 110, 0.15, 2],
     guns: ['fight', 60, 0, 2],
     base: ['fight', 5, 1, 7],
     clear: ['fight', 40, 1, 3],
     warn: ['fight', 10, 1, 5],
     rogue: ['fight', 30, 1, 6],
+    disabled: ['fight', 5, 1, 5],
     ambush: ['fight', 60, 1, 6],
+    heavy: ['fight', 30, 1, 6],
+    bigkill: ['fight', 5, 1, 5],
+    plat: ['fight', 5, 1, 5],
+    bat: ['fight', 5, 1, 6],
+    ally: ['fight', 90, 0.9, 4],
+    broken: ['fight', 60, 1, 7],
     caught: ['fight', 60, 1, 6],
     turn: ['calm', 60, 1, 4],
     burn: ['calm', 30, 1, 4],
@@ -65,6 +72,9 @@ const RADIO = {
     board: ['calm', 80, 0.7, 3],
     hauler: ['calm', 100, 0.4, 2],
     runner: ['calm', 20, 1, 6],
+    stopped: ['calm', 20, 1, 5],
+    found: ['calm', 20, 1, 4],
+    cleared: ['calm', 60, 0.7, 3],
     survey: ['calm', 120, 0.4, 2],
     covenant: ['calm', 60, 1, 4],
     push: ['calm', 100, 0.4, 3],
@@ -75,7 +85,17 @@ const RADIO = {
     join: ['calm', 5, 1, 5],
     drill: ['calm', 60, 1, 3],
     sweep: ['calm', 45, 0.5, 2],
-    station: ['calm', 400, 0, 1]
+    station: ['calm', 400, 0, 1],
+    called: ['calm', 60, 1, 4],
+    calledin: ['calm', 60, 1, 4],
+    calledoff: ['calm', 60, 1, 4],
+    hulkout: ['calm', 120, 0.7, 3],
+    hulkend: ['calm', 30, 1, 4],
+    war: ['calm', 10, 1, 6],
+    peace: ['calm', 10, 1, 6],
+    trust: ['calm', 10, 1, 5],
+    talks: ['calm', 100, 0.7, 3],
+    pilgrim: ['calm', 150, 0, 2]
   },
   call: null, // what is to be spoken of next: { kind, sub, t: s till then, r }
   callT: -99,
@@ -211,6 +231,7 @@ const RADIO = {
   /* something happened: to be spoken of, if it is its turn. wait: s till then; see: the thing itself — on the screen it is spoken of far more
      often (true: it is); sub: which one ('hit' → 'frigate', 'rail' → 'base'), beside what fits any */
   note(kind, { wait = 0, see = null, sub = '' } = {}) {
+    if (kind === 'covenant' && WORK.scene('talks')) kind = 'talks';
     const N = this.NOTES[kind];
     if (!N || !this.bus || this.off || !this.pack[N[0] + '!']) return false;
     const s = typeof CAM !== 'undefined' && CAM.shot && CAM.shot.sub,
@@ -229,7 +250,10 @@ const RADIO = {
       p = this.pack[k];
     this.call = null;
     if (!p) return;
-    const fit = [...p.f.on.keys()].filter(i => p.f.on[i] === kind || (sub && p.f.on[i] === kind + ':' + sub)),
+    const fit = [...p.f.on.keys()].filter(i => {
+        const [tag, only] = p.f.on[i].split('@');
+        return (tag === kind || (sub && tag === kind + ':' + sub)) && this.holds(only);
+      }),
       fresh = fit.filter(i => p.left.has(i)),
       from = fresh.length ? fresh : fit;
     if (fresh.length < 2) p.stale = true; // the next pack, for the time after
@@ -243,6 +267,28 @@ const RADIO = {
     this.noted[kind] = this.callT = this.T;
     this.said1.push(p.f.on[i]);
     if (this.said1.length > 50) this.said1.shift();
+  },
+  /* a line that is true only of some: '@raiders' — the enemy is the raiders, '@skiff' — and only their skiffs, '@rock' — a base on a rock */
+  holds(only) {
+    if (!only) return true;
+    if (only === 'rock') return !!(SETS.list[0] && SETS.list[0].S && SETS.list[0].S.rock);
+    const raiders = !BATTLE.on || BATTLE.faction() === 'raiders';
+    return raiders && (only !== 'skiff' || !BATTLE.foes().some(c => c.heavy));
+  },
+  /* a run out of a slot's bag, by chance — none that names the raiders while the enemy is somebody else (`rd`: those that do) */
+  draw(k) {
+    const p = this.pack[k],
+      ok =
+        p.f.rd && p.f.rd.length && !this.holds('raiders')
+          ? p.bag.filter(r => !p.f.rd.includes(p.f.runs.indexOf(r)))
+          : p.bag;
+    if (!ok.length) {
+      p.bag = [];
+      return null;
+    }
+    const r = ok[Math.floor(Math.random() * ok.length)];
+    p.bag.splice(p.bag.indexOf(r), 1);
+    return r;
   },
   /* what can be seen to happen without being told: the flight's phases, a dock, a tow, the last raider gone, what the director has cut to */
   watch() {
@@ -259,8 +305,14 @@ const RADIO = {
         foes: BATTLE.on ? BATTLE.foes().length : 0,
         near: BATTLE.on ? BATTLE.near() : Infinity,
         tow: !!(WORK.towed && WORK.towed.role === 'towing'),
+        call: WORK.callSay(),
+        broken: !!(SIM.on && SIM.S && SIM.broken()),
         shot: CAM.shot
       };
+    for (const f of ['covenant', 'consortium']) {
+      now['war ' + f] = !!(SIM.on && SIM.S && SIM.atWar(f));
+      now['trust ' + f] = !!(SIM.on && SIM.S && SIM.S.standing[f] >= 15);
+    }
     for (const key of ['tanker', 'miner']) {
       const sh = FLEET.ships.find(s => s.key === key);
       now[key] = !!(sh && sh.work && sh.work.stage === 'hold' && !sh.work.called);
@@ -277,6 +329,15 @@ const RADIO = {
     if (up('tanker') && WORK.op === 'supply') this.note('fuel', { wait: 1 });
     if (up('miner') && WORK.op === 'mine') this.note('mine', { wait: 1 });
     if (up('tow')) this.note('tow', { wait: 1 });
+    if (now.call !== W.call) {
+      const k = { 'ON HER WAY IN': 'called', ALONGSIDE: 'calledin', 'CASTING OFF': 'calledoff' }[now.call];
+      if (k) this.note(k, { wait: 3 });
+    }
+    if (up('broken') && W.kind) this.note('broken', { wait: 1 });
+    for (const f of ['covenant', 'consortium'])
+      if (up('war ' + f)) this.note('war', { wait: 2, sub: f });
+      else if (W['war ' + f] && !now['war ' + f]) this.note('peace', { wait: 2, sub: f });
+      else if (up('trust ' + f)) this.note('trust', { wait: 2, sub: f });
     if (now.kind === 'drill' && W.kind !== 'drill') this.note('drill', { wait: 1 });
     if (now.kind === 'sweep' && now.kills > W.kills) this.note('sweep', { wait: 0.6 });
     if (now.near < 2500 && W.near >= 2500) this.note('close', { wait: 0.2 });
@@ -297,8 +358,7 @@ const RADIO = {
       o = { wait: 1.8, see: true };
     if (shot.vls || shot.chase) return; // (the salvo is told of by itself)
     if (BATTLE.real()) {
-      if (shot.gun && x)
-        this.note('guns', { ...o, sub: BATTLE.kind === 'strike' && !(x.tL && x.tL.prowler) ? 'base' : 'skiff' });
+      if (shot.gun && x) this.note('guns', { ...o, sub: BATTLE.kind === 'strike' ? BATTLE.what(x.tL) : 'skiff' });
       return;
     }
     if (!x) {
@@ -315,7 +375,9 @@ const RADIO = {
             : x.role === 'shadow'
               ? 'covenant'
               : x.role === 'escort'
-                ? 'convoy'
+                ? WORK.job('pilgrim')
+                  ? 'pilgrim'
+                  : 'convoy'
                 : x.role === 'towing'
                   ? 'tow'
                   : x.atW
@@ -437,9 +499,10 @@ const RADIO = {
       if (!ready.length) return; // all read, the next pack still on its way
       const ours = ready.filter(k => k.endsWith('+')),
         k = ours.length && (ours.length === ready.length || Math.random() < this.OURS) ? ours[0] : ready[0],
-        bag = this.pack[k].bag;
+        r = this.draw(k);
+      if (!r) return;
       this.runK = k;
-      this.run = bag.splice(Math.floor(Math.random() * bag.length), 1)[0].slice();
+      this.run = r.slice();
     }
     const d = this.say(this.run.shift(), 1, true, this.runK);
     this.at = d;
