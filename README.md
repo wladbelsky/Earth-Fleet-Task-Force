@@ -4,6 +4,8 @@ An idle game as a live wallpaper for [Wallpaper Engine](https://www.wallpapereng
 open. A task force of Earth's fleet in the Solar System of the near future: real planets and moons where they really are
 today, no artificial gravity, no sound in space, ships that turn on their jets and fly on the physics.
 
+**Play it in a browser: https://wladbelsky.github.io/Earth-Fleet-Task-Force/**
+
 ![The group over the Earth](docs/screens/1-earth.jpg)
 
 Most of the time the screen shows the group: a flagship that is a dock of its own and her escorts, in orbit of a planet, at a
@@ -27,7 +29,7 @@ Everything in it is made up but the sky: the ships, stations, factions and compa
 ## Install
 - **Wallpaper Engine**: copy this folder into `…/wallpaper_engine/projects/myprojects/` (or open `project.json` with the
   editor's "Open from File") and pick *Earth Fleet Task Force* from *Installed*.
-- **A browser**: serve the folder (`python -m http.server 8773`) and open `http://localhost:8773/`. A card that speaks WebGPU is
+- **A browser**: open [the hosted page](https://wladbelsky.github.io/Earth-Fleet-Task-Force/), or serve the folder (`python -m http.server 8773`) and open `http://localhost:8773/`. A card that speaks WebGPU is
   used where there is one; WebGL 2 otherwise. The gear holds the settings (the same as Wallpaper Engine's properties). Over http(s) it
   can be installed as an app (the browser's menu, or the settings' INSTALL button): its own icon, full screen, and it opens without a
   connection once it has run. A telephone gets a layout of its own: held upright, the board is a sheet along the bottom.
@@ -46,7 +48,7 @@ Everything in it is made up but the sky: the ships, stations, factions and compa
    improved; the flagship builds modules under her dock hull. Crews are numbers: a complement, how many are aboard, their
    experience.
 5. **The factions.** Raiders are always hostile. The Halden-Vey Consortium hires the group and trusts it more each time. The
-   Covenant of the Long Watch keeps zones round its settlements all over the system — linger in them and it closes them to you.
+   Covenant of the Long Watch keeps territories round its settlements all over the system — linger in them and it closes them to you.
 6. **Looks.** Paint for the whole group or one ship; a hull number and a name on every hull; citations from Earth for what the
    group has done, worn as ribbons, each opening a paint.
 

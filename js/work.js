@@ -271,7 +271,8 @@ const WORK = {
   /* off one of the rocks beside the claim (js/sets.js: the first field, a few hundred metres each); rock: which, to keep the hot spot on it */
   rocks() {
     const f = SETS.loc === NAV.loc && SETS.fields && SETS.fields[0];
-    return f && f.list.length ? f.list : null;
+    if (!(f && f.list.length)) return null;
+    return this.defRock && !this.scene('deflect') ? f.list.filter(r => r !== this.defRock) : f.list; // (the rock turned aside is gone from the work: the review, 2026-12-16)
   },
   rock(it, off) {
     const L = this.rocks();
@@ -312,11 +313,23 @@ const WORK = {
     return sh ? { p: sh.slot.clone().add(_wa.set(0, 46, 0)), n: new V3(0, 1, 0) } : null;
   },
   insp() {
-    return this.scene('board') ? 'board' : this.scene('lane') ? 'lane' : null;
+    return this.scene('board') ? 'board' : this.scene('lane') || this.scene('hvboard') ? 'lane' : null;
   }, // an inspection held here (the plot shows the haulers)
-  job(type) {
-    return SIM.on && SIM.S ? SIM.S.jobs.find(m => m.type === type) || null : null;
+  called() {
+    return this.guests.find(c => c.call && !c.gone) || null;
+  }, // the command's tanker called (the plot shows her way in: the user, 2026-12-15)
+  callSay(c = this.called()) {
+    return !c ? null : !c.stops.length ? 'CASTING OFF' : c.leg ? 'ON HER WAY IN' : 'ALONGSIDE';
   },
+  job(type) {
+    if (!(SIM.on && SIM.S)) return null;
+    const S = SIM.S;
+    return (
+      S.jobs.find(m => m.type === type && m.leg === 1) ||
+      S.jobs.find(m => m.type === type && (m.to === NAV.loc || (S.dest && m.to === S.dest))) ||
+      null
+    );
+  }, // (one on its second leg — its haulers, its tow, fly with the group wherever it is; else the one of this place or of where the group is bound — not another of its kind elsewhere: the review, 2026-12-16)
   // the escort's haulers: their places in the group's own frame, clear of the formation and of the plumes astern
   ESCORT: [new V3(150, 320, 980), new V3(-250, -300, -980), new V3(-700, 380, 120)],
   rogue() {
@@ -570,8 +583,72 @@ const WORK = {
           sh.slot.copy(sh.slot0);
         }
   },
+  /* **the heavier enemy of a tier** (plan item 19, part one; SIM.THREATS): beside the skiffs, ●● a hulk, ●●● a hulk and a captured frigate or
+     destroyer, ●●●● a captured destroyer or cruiser and the raiders' flagship. Each [key or keys to pick from]; `HEAVY_K` her toughness on the
+     screen, her pace and her turn. They hang farther off than the skiffs and come about slowly; their own guns train and fire (js/battle.js) */
+  HEAVY: {
+    1: [],
+    2: [['hulk']],
+    3: [['hulk'], ['rfrigate', 'rdestroyer']],
+    4: [['rdestroyer', 'rcruiser'], ['rflag']]
+  },
+  /* whose the hauler with contraband must be: the sheets' ask (`contraWho`), the game's (`SIM.contraWho`, null — nobody's in particular), or
+     none (the scene alone: whoever lies there) */
+  contraWant() {
+    if (this.contraWho) return this.contraWho;
+    return SIM.on && SIM.contra ? SIM.contraWho || 'civil' : null;
+  },
+
+  /* (plan item 19, part three) the factions' own: a fight's skiffs and heavies by whose they are */
+  FOE: {
+    raiders: ['skiff', RAIDER_PAL, null],
+    covenant: ['guardship', COVENANT_PAL, { A: 0.5, TURN: 0.25, coast: Math.PI / 0.25 + 2, tough: 170 }],
+    consortium: ['cutter', CONSORTIUM_PAL, { A: 1.4, TURN: 0.5, coast: 0, tough: 80 }]
+  },
+  HEAVY_F: {
+    covenant: { 1: [], 2: [], 3: [['monitor']], 4: [['monitor'], ['citadel']] },
+    consortium: { 1: [], 2: [['warden']], 3: [['warden'], ['warden']], 4: [['warden'], ['warden'], ['warden']] }
+  },
+  HEAVY_K: {
+    monitor: [420, 0.4, 0.15],
+    citadel: [800, 0.35, 0.12],
+    warden: [300, 0.9, 0.3],
+    hulk: [150, 1.0, 0.3],
+    rfrigate: [230, 0.9, 0.3],
+    rdestroyer: [330, 0.8, 0.25],
+    rcruiser: [480, 0.6, 0.2],
+    rflag: [700, 0.5, 0.15]
+  },
+  heavy(key, p, role, local) {
+    const K = this.HEAVY_K[key],
+      s = this.guest(key, key === 'hulk' ? RAIDER_PAL : {}, p); // (the captured, the monitor, the warden carry their own palettes)
+    if (local) LOCAL.add(s.S.group);
+    Object.assign(s, {
+      role,
+      prowler: true,
+      heavy: true,
+      tough: K[0],
+      A: K[1],
+      TURN: K[2],
+      coast: Math.PI / K[2] + 2,
+      hold: 2 + Math.random() * 4
+    });
+    this.guests.push(s);
+    return s;
+  },
+  heavies(tier, role, local, r, fac) {
+    const out = [],
+      H = (fac && this.HEAVY_F[fac]) || this.HEAVY;
+    (H[tier] || []).forEach((g, i) => {
+      const p = this.prowl().p;
+      p.setLength((r || FLEET.R + 5600) + i * 700);
+      out.push(this.heavy(g[Math.floor(Math.random() * g.length)], p, role, local));
+    });
+    return out;
+  },
   /* an ambush on a flight (js/battle.js): n skiffs that fly with the group — in its own frame — until they are beaten off or break away */
-  ambush(n) {
+  ambush(n, tier) {
+    this.heavies(tier || 1, 'ambush', true, FLEET.R + 6500);
     for (let i = 0; i < n; i++) {
       const p = this.prowl().p;
       p.setLength(FLEET.R + 5500 + i * 500);
@@ -582,25 +659,32 @@ const WORK = {
     }
   },
   // an interception (stage 16, part three): the raiders' ship — a hulk — and a skiff with her, met under the burn in the group's own frame
-  intercept() {
-    [
-      ['hulk', 0, 1.0, 0.3, 150],
-      ['skiff', 600, 2.4, 0.8, 0]
-    ].forEach(([key, off, A, TURN, tough]) => {
-      const p = new V3(1, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.8)
-          .normalize()
-          .multiplyScalar(FLEET.R + 4200 + off),
-        s = this.guest(key, RAIDER_PAL, p);
-      LOCAL.add(s.S.group);
-      Object.assign(s, { role: 'icp', prowler: true, A, TURN, coast: 0, hold: off ? 3 : 0 }, tough ? { tough } : null);
-      this.guests.push(s);
-    });
+  intercept(tier) {
+    const t = tier || 2,
+      ship = t >= 4 ? 'rcruiser' : t === 3 ? (Math.random() < 0.5 ? 'rfrigate' : 'rdestroyer') : 'hulk',
+      K = this.HEAVY_K[ship];
+    [[ship, 0, K[1], K[2], K[0]]]
+      .concat(t >= 2 ? [['skiff', 600, 2.4, 0.8, 0]] : [])
+      .concat(t >= 4 ? [['rdestroyer', 900, 0.8, 0.25, 330]] : [])
+      .forEach(([key, off, A, TURN, tough]) => {
+        const p = new V3(1, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.8)
+            .normalize()
+            .multiplyScalar(FLEET.R + 4200 + off),
+          s = this.guest(key, key[0] === 'r' ? {} : RAIDER_PAL, p);
+        LOCAL.add(s.S.group);
+        Object.assign(
+          s,
+          { role: 'icp', prowler: true, A, TURN, coast: key === 'skiff' ? 0 : Math.PI / TURN + 2, hold: off ? 3 : 0 },
+          tough ? { tough, heavy: true } : null
+        );
+        this.guests.push(s);
+      });
   },
   // its fight over: the ship, if she still stands, is disabled (the game has her caught); the skiff breaks away
   interceptOff() {
     for (const c of this.guests)
       if (c.role === 'icp' && !c.dead && !c.gone) {
-        if (c.key === 'hulk') BATTLE.down(c);
+        if (c.heavy) BATTLE.down(c);
         else {
           c.prowler = false;
           c.leg = null;
@@ -880,6 +964,15 @@ const WORK = {
       if (c.S.group.parent) c.S.dispose();
     }
     this.guests = keep;
+    if (this.towed && !keep.includes(this.towed)) {
+      for (const b of this.craft)
+        if (b.towHid) {
+          b.S.group.visible = true;
+          b.wait = 5 + Math.random() * 20;
+          b.towHid = false;
+        }
+      this.towed = null;
+    } // (she was let go with the place: the tugs no longer bound for her — the review, 2026-12-16)
     if (this.drifter) {
       if (this.drifter.S.group.parent) this.drifter.S.dispose();
       this.drifter = null;
@@ -915,7 +1008,8 @@ const WORK = {
     if (!quiet) return;
     // a border watch (the pass over the missions, 2026-12-17): one of the Covenant's guardships comes out and lies off the group, watching
     // it watch; it goes when the watch is over (a Covenant that fires sends its own: js/battle.js)
-    const wat = this.scene('watch') && !(SIM.on && SIM.S && SIM.hostile(NAV.loc)),
+    const wat =
+        ['watch', 'scout', 'cblock', 'talks'].some(t => this.scene(t)) && !(SIM.on && SIM.S && SIM.hostile(NAV.loc)),
       shad = this.guests.filter(c => !c.gone && c.role === 'shadow');
     if (wat && !this.guests.some(c => c.role === 'shadow')) {
       this.rootLoc = NAV.loc;
@@ -960,7 +1054,7 @@ const WORK = {
     // **escort traders** (stage 16, part two): at the meeting place the haulers come in and lie off the station; once the game says they
     // have formed up (the mission's second leg) they take places in the group's own frame — they fly with it, as an ambush's skiffs do —
     // and burn with it; at the far end, the mission done, they go in to the station and away
-    const ej = this.job('escort'),
+    const ej = this.job('escort') || this.job('pilgrim'),
       traders = this.guests.filter(c => (c.role === 'trader' || c.role === 'escort') && !c.gone);
     if (((ej && ej.leg !== 1 && ej.to === NAV.loc) || this.force === 'escort') && !traders.length && this.station()) {
       this.rootLoc = NAV.loc;
@@ -973,7 +1067,7 @@ const WORK = {
         const at = this.station(110, u, true),
           c = this.guest(
             key,
-            Math.random() < 0.5 ? CIVIL_PAL : CONSORTIUM_PAL,
+            ej && ej.type === 'pilgrim' ? COVENANT_PAL : Math.random() < 0.5 ? CIVIL_PAL : CONSORTIUM_PAL,
             at.p.clone().add(_wa.set(2400 + late * 40, 260 - late * 15, 0))
           );
         Object.assign(c, { role: 'trader', hold: late, A: 0.8 });
@@ -1001,7 +1095,7 @@ const WORK = {
     // **an asteroid turned aside** (stage 16, part three): the large rock nearest the group is the one; drones sit on its near face and
     // push, the mining ship cuts at it; it moves off slowly as the work goes on (the game's hours), and after keeps going
     const dj = this.scene('deflect'),
-      RL = this.rocks();
+      RL = !this.defRock && this.rocks();
     if (dj && RL && !this.defRock) this.defRock = RL.reduce((b, r) => (r.p.length() < b.p.length() ? r : b));
     if (this.defRock) {
       const it = this.defRock,
@@ -1014,7 +1108,7 @@ const WORK = {
               : 1;
       this.defS = Math.max(this.defS || 0, 6 * k);
       this.defV = (this.defV || new V3()).copy(it.p).normalize().multiplyScalar(this.defS);
-      it.p.addScaledVector(this.defV, dt);
+      if (it.p.length() < 12000) it.p.addScaledVector(this.defV, dt); // (it keeps going — out of sight, and there it is left)
     }
     // **a hauler towed** (stage 16, part three): she lies dark at the place, the tugs go to her; taken (the mission's second leg) she
     // takes a place in the group's own frame with two tugs at her sides (the flagship's, hidden aboard meanwhile), and is brought in;
@@ -1104,9 +1198,10 @@ const WORK = {
     const fight =
         typeof BATTLE !== 'undefined' &&
         (BATTLE.kind === 'strike' || BATTLE.kind === 'raid' || BATTLE.kind === 'defend'),
-      cov = fight && SIM.op(NAV.loc) === 'watch',
+      fac = fight ? BATTLE.faction() : 'raiders',
+      cov = fac === 'covenant',
       def = fight && BATTLE.kind === 'defend',
-      cap = def ? Math.min(3, BATTLE.left('defend')) : 2; // cov: the Covenant's own guardships, not skiffs
+      cap = def ? Math.min(3, BATTLE.left('defend')) : 2; // (plan item 19, part three) whose ships: the raiders' skiffs, the Covenant's guardships, the Consortium's cutters
     if (
       fight &&
       this.guests.filter(c => c.prowler && !c.rogue && !c.ally).length < cap &&
@@ -1116,22 +1211,27 @@ const WORK = {
       this.foeT = def ? 6 + Math.random() * 8 : this.foeN < 2 ? 9 : 45 + Math.random() * 70;
       this.rootLoc = NAV.loc;
       const from = BATTLE.kind === 'strike' && this.station(60);
-      const s = this.guest(
-        cov ? 'guardship' : 'skiff',
-        cov ? COVENANT_PAL : RAIDER_PAL,
-        from ? from.p : this.prowl().p
-      );
-      Object.assign(
-        s,
-        { role: 'raid', prowler: true, A: 2.0, TURN: 0.7, coast: 0, hold: 0 },
-        cov ? { A: 0.5, TURN: 0.25, coast: Math.PI / 0.25 + 2, tough: 170 } : null
-      );
+      const F = this.FOE[fac] || this.FOE.raiders,
+        s = this.guest(F[0], F[1], from ? from.p : this.prowl().p);
+      Object.assign(s, { role: 'raid', prowler: true, A: 2.0, TURN: 0.7, coast: 0, hold: 0 }, F[2]);
       if (from) s.from = from.n;
       if (def && BATTLE.job('defend')) s.tough = 1e9;
       this.guests.push(s);
       const n = BATTLE.foes().length;
       if (!cov) BATTLE.note('contact', { wait: 1, sub: n === 2 ? 'two' : n === 3 ? 'three' : '' });
     } // (at a station the game says when each is knocked out)
+    /* the heavier of a tier (plan item 19): put out once the fight is on, another after a while when they are beaten */
+    if (
+      fight &&
+      (BATTLE.tier || 1) >= 2 &&
+      !this.guests.some(c => c.heavy && c.role === 'raid' && !c.dead && !c.gone) &&
+      (this.heavyT = (this.heavyT == null ? 5 : this.heavyT) - dt) <= 0
+    ) {
+      this.heavyT = 70 + Math.random() * 60;
+      this.rootLoc = NAV.loc;
+      this.heavies(BATTLE.tier, 'raid', false, null, fac);
+    }
+    if (!fight) this.heavyT = null;
     if (!fight && !raid)
       for (const c of this.guests)
         if (c.role === 'raid' && c.prowler && !c.ally && !c.dead) {
@@ -1143,18 +1243,38 @@ const WORK = {
     /* a friend: where the Consortium trusts the group (standing 15 and over) one of its cutters stands by it at a rich claim and fights beside it */
     const friend =
         fight &&
+        fac !== 'consortium' &&
         BATTLE.kind === 'raid' &&
         (this.force === 'ally' || (SIM.on && SIM.S && SIM.S.standing.consortium >= 15)),
+      cfriend =
+        fight &&
+        fac !== 'covenant' &&
+        BATTLE.real() &&
+        (this.force === 'covally' || (SIM.on && SIM.S && SIM.S.standing.covenant >= 15)),
       al = this.guests.filter(c => c.ally && !c.gone);
-    if (friend && !al.length) {
+    if (cfriend && !al.some(c => c.key === 'guardship')) {
+      this.rootLoc = NAV.loc;
+      const s = this.guest('guardship', COVENANT_PAL, this.prowl().p);
+      Object.assign(s, {
+        role: 'ally',
+        ally: true,
+        prowler: true,
+        A: 0.5,
+        TURN: 0.25,
+        coast: Math.PI / 0.25 + 2,
+        hold: 0
+      });
+      this.guests.push(s);
+    } // (plan item 19, part three: a Covenant that trusts the group sends a guardship to fight beside it)
+    if (friend && !al.some(c => c.key === 'cutter')) {
       this.rootLoc = NAV.loc;
       const s = this.guest('cutter', CONSORTIUM_PAL, this.prowl().p);
       Object.assign(s, { role: 'ally', ally: true, prowler: true, A: 1.0, TURN: 0.6, coast: 0, hold: 0 });
       this.guests.push(s);
     }
-    if (!fight)
+    if (!fight || (!friend && !cfriend))
       for (const c of al)
-        if (c.prowler) {
+        if (c.prowler && (!fight || (c.key === 'cutter' ? !friend : !cfriend))) {
           c.prowler = false;
           c.leg = null;
           c.hold = 0;
@@ -1192,23 +1312,26 @@ const WORK = {
       for (const l of D.S.lamps) l.s.visible = false;
     } // in distress her lights flicker
     /* the command's tanker called (js/sim.js `callTanker`): she comes in from afar, lies alongside the flagship's port side a minute and a half, and goes */
+    if (SIM.on && SIM.tanker && NAV.phase === 'orbit' && SIM.tanker !== NAV.loc) SIM.tanker = false; // (called where the group is no longer)
     if (SIM.on && SIM.tanker && NAV.phase === 'orbit') {
       SIM.tanker = false;
       this.rootLoc = NAV.loc;
       const F = FLEET.ships[0],
         at = F.slot.clone().add(_wa.set(0, 30, -(F.S.R * 0.5 + 140))),
         c = this.guest('tanker', FLEET_PAL, at.clone().add(_wa.set(-7000, 300, -900)));
-      Object.assign(c, { role: 'call', call: true, A: 1.0 });
+      Object.assign(c, { role: 'call', call: true, A: 1.0, along: at.clone() });
       c.stops = [
         { p: at, n: new V3(1, 0, 0), hold: 90 },
         { p: at.clone().add(_wa.set(8000, 400, -600)), n: new V3(1, 0, 0), hold: 0, home: true }
       ];
       this.guests.push(c);
     }
+    if (SIM.on && SIM.S && SIM.S.tank && !SIM.tanker && !this.guests.some(c => c.call && !c.gone && c.stops.length))
+      SIM.S.tank = 0; // she has cast off (her last stop is the way out): the group may go
     /* **inspections** (stage 16): haulers come one at a time — along the lane past the group, or in to the station — lie to, are boarded (a shuttle
        alongside, js/work.js `sortie`) and go on (to the station first). One with contraband (the game's `SIM.contra`; the scene alone: now and then)
        runs — a shot across her bow from a railgun ship (`BATTLE.warn`) and she stops — or fires, and is fought (`rogue`) until she is disabled */
-    const bq = this.scene('board') ? 'board' : this.scene('lane') ? 'lane' : null,
+    const bq = this.scene('board') ? 'board' : this.scene('lane') || this.scene('hvboard') ? 'lane' : null,
       ins = this.guests.filter(c => c.role === 'insp' && !c.gone && !c.dead && !c.done); // (done: let go — the next may come while she leaves)
     if (bq && !ins.length && (this.inspT = (this.inspT == null ? 3 : this.inspT) - dt) <= 0) {
       this.inspT = 25 + Math.random() * 25;
@@ -1221,12 +1344,18 @@ const WORK = {
               .add(_wa.set(0, 160, 0))
           : new V3(300, 140, -(FLEET.R + 900)),
         from = lie.clone().add(_wa.set(-6000, 300, 500));
-      const c = this.guest(
-        Math.random() < 0.5 ? 'freighter' : 'lighter',
-        Math.random() < 0.5 ? CIVIL_PAL : CONSORTIUM_PAL,
-        from
-      );
-      Object.assign(c, { role: 'insp', st: st ? st.p.clone() : null, lyT: 0, A: 0.8 });
+      /* whose she is, from the start, in her owner's paint (the review, 2026-12-16: not repainted under the eye): a Halden-Vey convoy's; the
+         one the game has found contraband on (`SIM.contraWho`: the next to come is hers); else as the game deals them */
+      const u = Math.random(),
+        own = this.scene('hvboard')
+          ? 'consortium'
+          : this.contraWant() || (u < 0.25 ? 'consortium' : u < 0.35 ? 'covenant' : 'civil'),
+        c = this.guest(
+          Math.random() < 0.5 ? 'freighter' : 'lighter',
+          own === 'covenant' ? COVENANT_PAL : own === 'consortium' ? CONSORTIUM_PAL : CIVIL_PAL,
+          from
+        );
+      Object.assign(c, { role: 'insp', who: own, st: st ? st.p.clone() : null, lyT: 0, A: 0.8 });
       c.stops = [{ p: lie, n: new V3(1, 0, 0), hold: 1e9, lane: true }];
       this.guests.push(c);
     }
@@ -1249,8 +1378,11 @@ const WORK = {
       const con =
         this.contraNext ||
         (SIM.on ? SIM.contra : this.force === bq && Math.random() < dt / 120 && (Math.random() < 0.5 ? 'run' : 'fire')); // (contraNext: the sheets ask for one)
-      if (con && !c.rogue && c.lyT > 25) {
-        if (SIM.on) SIM.contra = null;
+      const want = this.contraWant();
+      if (con && !c.rogue && c.lyT > 25 && (!want || c.who === want)) {
+        // (she is the owner's the game named — else she goes on, and the next to come is hers)
+        this.contraWho = null;
+        if (SIM.on) SIM.contra = SIM.contraWho = null;
         this.contraNext = null;
         if (con === 'run') {
           Object.assign(c, { rogue: 'run', runT: 0, hold: 0, A: 1.4, TURN: 0.4, coast: 0 });
@@ -1499,7 +1631,14 @@ const WORK = {
       g.position.set(-c.S.cx, 0, 0).applyQuaternion(c.q).add(c.pos);
       c.drive = lit;
       c.S.U.cut.value = !c.guest && (lit || c.S.drive > 0.003) ? this.plumeCut(c) : 1e6;
-      c.S.tick(dt, { drive: lit, alert: !!c.prowler && typeof BATTLE !== 'undefined' && BATTLE.on, T });
+      const inG = (P, o) => (P ? o.copy(P).sub(g.position).applyQuaternion(_wgQ.copy(c.q).invert()) : null); // (a heavy's guns train on our ships: js/battle.js)
+      c.S.tick(dt, {
+        drive: lit,
+        alert: !!c.prowler && typeof BATTLE !== 'undefined' && BATTLE.on,
+        T,
+        aimS: c.heavy && !c.dead ? inG(c.aimS, _wgA) : null,
+        aimL: c.heavy && !c.dead ? inG(c.aimL, _wgB) : null
+      });
       if (c.pod) c.pod.visible = c.load;
       if (c.spark) {
         const r = c.cut && c.aim ? c.cut : null;
@@ -1728,4 +1867,7 @@ const _wa = new V3(),
   _wX = new V3(1, 0, 0),
   _wY = new V3(0, 1, 0),
   _w0 = new V3(),
-  _wm = new THREE.Matrix4();
+  _wm = new THREE.Matrix4(),
+  _wgA = new V3(),
+  _wgB = new V3(),
+  _wgQ = new THREE.Quaternion(); // (a guest's guns: what they train on, in her own frame)

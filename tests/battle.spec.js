@@ -168,6 +168,10 @@ test('a drill puts targets out and the guns shoot them down; a rich claim brings
     S.ammo = 100;
     SIM.work(2);
     out.weak = LOCATIONS[d.to].hp;
+    S.hull = 10;
+    const a0 = S.ammo;
+    SIM.work(2);
+    out.broken = [LOCATIONS[d.to].hp, S.ammo === a0, S.hull];
     jumpTo('yard');
     S.loc = 'yard';
     S.hull = 40;
@@ -192,9 +196,11 @@ test('a drill puts targets out and the guns shoot them down; a rich claim brings
   expect(b.raid).toBe('raid');
   expect(b.foes).toBeGreaterThanOrEqual(2);
   expect(b.dry, 'no munitions, no fight').toBe(null);
-  expect(b.hull).toBeCloseTo(96.8, 5);
+  expect(b.hull, '(the crews a little short after the raid: a shade more)').toBeCloseTo(96.8, 1);
   expect(b.hp, '(a crew a little short after the raid: a shade less)').toBeCloseTo(52, 0);
-  expect(b.weak, 'under a quarter: half strength').toBeCloseTo(40, 0);
+  expect(b.hp - b.weak, 'a fifth of the hulls: it still fights, its ships out of action — slowly').toBeGreaterThan(3);
+  expect(b.hp - b.weak).toBeLessThan(12);
+  expect(b.broken, 'under 15 %: the group stands off — nothing done, nothing spent').toEqual([b.weak, true, 10]);
   expect(b.yard).toBeCloseTo(76, 5);
   expect(b.cost, 'the hulls, and the crews made up').toBeGreaterThanOrEqual(54);
   expect(b.cost).toBeLessThan(75);
@@ -464,17 +470,21 @@ test('damage shows: the same ships take the most, lights fail, vents stream, a s
     const cnt = st => {
       S.standing.consortium = st;
       let n = 0,
-        g = 0;
+        g = 0,
+        gs = 0;
       for (let i = 0; i < 300; i++) {
         const m = SIM.offer(true, null);
         if (m && SIM.TYPES[m.type].who === 'consortium') {
           n++;
-          g += m.base / m.need;
+          if (SIM.TYPES[m.type].kind === 'stay') {
+            g += m.base / m.need;
+            gs++;
+          } // (its grant an hour: the hours' missions alone, a two-leg one's is not by the hour)
         }
       }
-      return [n, g / Math.max(1, n)];
+      return [n, g / Math.max(1, gs)];
     };
-    const lo = cnt(-30),
+    const lo = cnt(-20), // (short of war: at war it offers only its peace-making missions)
       hi = cnt(40);
     out.more = hi[0] / Math.max(1, lo[0]);
     out.richer = hi[1] / lo[1];
@@ -510,19 +520,25 @@ test('damage shows: the same ships take the most, lights fail, vents stream, a s
   expect(a.cov, 'ten hours in the zone').toBeCloseTo(-8, 5);
   expect(a.ammoPeace).toBe(100);
   expect(a.war[0]).toBe(true);
-  expect(a.war[1]).toBeCloseTo(30, 5);
-  expect(a.war[2]).toBeCloseTo(8, 5);
+  expect(a.war[1], 'a fight of the third tier (plan item 19): more munitions').toBeGreaterThan(30);
+  expect(a.war[2], 'and more of the hulls').toBeGreaterThan(8);
   expect(a.zone).toBe('strike');
   expect(a.guards.length).toBeGreaterThanOrEqual(1);
-  expect(new Set(a.guards)).toEqual(new Set(['guardship']));
+  expect(a.guards).toContain('guardship');
+  expect(
+    a.guards.every(k => k === 'guardship' || k === 'monitor'),
+    'its own ships only (a monitor at the third tier)'
+  ).toBe(true);
   expect(a.noWatch, 'it asks nothing of a group it fires on').toBe(0);
-  expect(a.forgot).toBeGreaterThan(-23);
+  expect(a.forgot, 'at war it is not forgotten: peace by missions only (plan item 19, part three)').toBeLessThanOrEqual(
+    -25
+  );
   expect(a.more, 'a trusted group is asked more').toBeGreaterThan(2);
   expect(a.richer).toBeGreaterThan(1.1);
   expect(a.ally).toEqual(['cutter']);
   expect(a.foes).toBe(true);
   expect(a.card).toContain('STANDING');
-  expect(a.card).toContain('its cutters stand by you');
+  expect(a.card).toContain('Cutters stand by you');
 });
 
 /* the user, 2026-12-16: in a fight the map shows the plot round the group; markers on the enemy (a property); the director cuts quicker to what
@@ -659,6 +675,66 @@ test('music on a flight: a drill or raiders shadowing the burn, even odds, drawn
   expect(r.real, 'the chart keeps the way').toBe(false);
   expect(r.lull, 'in bouts').toBe(null);
   expect(r.next).toBeGreaterThan(100);
+});
+
+/* the user: the drill's targets went so quickly that the destroyers never turned to them — a hulk for the great guns */
+test('a drill puts out a hulk for the great guns: far off and slow, only the guns and the railguns fire at her, a railgun ship turns to her; she lasts a minute and is broken up; let go with the drill', async ({
+  wp
+}) => {
+  test.setTimeout(6 * 60 * 1000);
+  await wp.boot({ query: '?loc=earth&scene=drill' });
+  const r = await wp.run(() => {
+    for (const c of WORK.craft) c.wait = 1e9;
+    WORK.nextDock = 1e9;
+    const out = { life: [], dist: [], pd: 0, rail: 0, bore: 0, miss: 0, wreck: 0 };
+    let H = null,
+      t0 = 0,
+      u = 0;
+    for (let i = 0; i < 20 * 300; i++) {
+      step(0.05);
+      const t = i * 0.05;
+      if (BATTLE.hulk !== H) {
+        if (H) {
+          out.life.push(Math.round(t - t0));
+          out.wreck = Math.max(out.wreck, (BATTLE.wreck || []).length);
+        }
+        H = BATTLE.hulk;
+        t0 = t;
+        u = 0;
+        if (H) out.dist.push(Math.round(H.p.length()));
+      }
+      if (!H) continue;
+      if (H.under - u >= 19) out.rail++;
+      u = H.under;
+      for (const sh of FLEET.ships) {
+        if (sh.tS === H) out.pd++;
+        if (sh.key === 'destroyer' && sh.aim && sh.tL === H && sh.err < 0.04) out.bore++;
+      }
+      for (const m of BATTLE.miss) if (m.tgt === H) out.miss++;
+    }
+    for (let i = 0; i < 20 * 60 && !BATTLE.hulk; i++) step(0.05);
+    out.marks = MARKS.list().some(m => m.name === 'TARGET HULK');
+    __t.render(); // (a geometry is counted once it is drawn)
+    const g0 = renderer.info.memory.geometries;
+    BATTLE.force = null;
+    WORK.scene = () => false;
+    BATTLE.stop();
+    out.gone = !BATTLE.hulk;
+    out.geo = [g0, renderer.info.memory.geometries];
+    return out;
+  });
+  console.log('hulk', JSON.stringify(r));
+  expect(r.life.length, 'hulks put out and broken up').toBeGreaterThanOrEqual(2);
+  for (const l of r.life) expect(l, 'a minute or so under the guns').toBeGreaterThan(40);
+  for (const d of r.dist) expect(d, 'far off').toBeGreaterThan(2500);
+  expect(r.pd, 'no point defense at her').toBe(0);
+  expect(r.miss, 'no missiles at her').toBe(0);
+  expect(r.bore, 'the destroyer brings her bow round to her').toBeGreaterThan(20 * 10);
+  expect(r.rail, 'railgun hits').toBeGreaterThan(2);
+  expect(r.wreck, 'her wreckage').toBeGreaterThan(0);
+  expect(r.marks, 'marked').toBe(true);
+  expect(r.gone, 'let go with the drill').toBe(true);
+  expect(r.geo[1]).toBeLessThan(r.geo[0]);
 });
 
 /* the user, 2026-12-16: a salvo from the cells — the lids open, the missiles leave them — and the director's two shots: at the cells, then riding a missile */
@@ -798,4 +874,369 @@ test('a drill to the music is said so — the plot with its targets, the status 
   expect(r.kind).toBe('drill');
   expect(r.job).toContain('LIVE-FIRE DRILL');
   expect(r.foe).toBe(false);
+});
+
+/* plan item 19, part one (the user, 2026-12-15): threat tiers — the rank opens them, the card says how the group stands, the fight goes by the
+   two sides' firepower (a heavier one wears the hulls faster and is won slower), the XO takes nothing where the group is outmatched */
+test('threat tiers: opened by the rank, weighed against the group, a heavier fight costs more and pays more, the XO keeps clear of the worst', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?sim=1&pace=0.3' });
+  const r = await wp.run(() => {
+    const S = SIM.S,
+      out = {};
+    out.max = [0, 4, 20, 35].map(x => ((S.rating = x), SIM.maxTier()));
+    S.rating = 0;
+    const tiers = new Set();
+    for (let i = 0; i < 40; i++) {
+      const m = SIM.offer(i % 2 === 0, null, 'defend');
+      if (m) tiers.add(m.tier);
+    }
+    out.low = [...tiers];
+    S.rating = 40;
+    const by = {};
+    for (let i = 0; i < 160; i++) {
+      const m = SIM.offer(i % 2 === 0, null, 'defend');
+      if (m) (by[m.tier] = by[m.tier] || []).push(m.base / m.need);
+    }
+    out.high = Object.keys(by).map(Number).sort();
+    const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+    out.payK = by[3] && by[1] ? avg(by[3]) / avg(by[1]) : 0;
+    out.odds = [1, 2, 3, 4].map(t => SIM.odds(t));
+    /* the same base at tier 1 and tier 3: four hours each */
+    const d = SIM.offer(true, null, 'destroy') || SIM.offer(false, null, 'destroy'),
+      L = LOCATIONS[d.to];
+    jumpTo(d.to);
+    S.loc = d.to;
+    const run = t => {
+      L.tier = t;
+      L.hp = 100;
+      S.hull = S.ammo = 100;
+      SIM.work(4);
+      return [100 - S.hull, 100 - L.hp, 100 - S.ammo];
+    };
+    out.t1 = run(1);
+    out.t3 = run(3);
+    /* the XO: only outmatched offers on the board — he takes none of them */
+    S.xo = true;
+    S.jobs = [];
+    S.offers = [];
+    for (let i = 0; i < 120 && S.offers.length < 3; i++) {
+      const m = SIM.offer(i % 2 === 0, null, 'defend');
+      if (m && m.tier === 4) S.offers.push(m);
+    }
+    out.only4 = S.offers.length;
+    /* a battered group fights worse: ships over 35 % damaged at half their firepower, over 70 % none (and the screen shows the same ships so) */
+    S.hull = 100;
+    const fp100 = SIM.fp();
+    S.hull = 20;
+    out.battered = [SIM.fp() / fp100, FLEET.ships.every(sh => Math.abs(BATTLE.dmg(sh) - SIM.dmgOf(sh.i)) < 1e-9)];
+    out.out = S.ships.filter((_, i) => SIM.dmgOf(i) > 70).length;
+    S.hull = 100;
+    out.xo = SIM.act();
+    out.jobs = S.jobs.length;
+    /* the card */
+    S.jobs = [];
+    S.offers.length = 1;
+    UI.tab = 'missions';
+    UI.key = '';
+    UI.draw();
+    out.card = document.getElementById('board').textContent;
+    return out;
+  });
+  expect(r.max).toEqual([1, 2, 3, 4]);
+  expect(r.low, 'a lieutenant is offered the first tier only').toEqual([1]);
+  expect(r.high).toEqual([1, 2, 3, 4]);
+  expect(r.payK, 'the third tier pays some two and a half times').toBeGreaterThan(2);
+  expect(r.odds).toEqual(['superior', 'even', 'outmatched', 'outmatched']);
+  expect(r.t3[0], 'a heavier fight wears the hulls faster').toBeGreaterThan(r.t1[0] * 2.5);
+  expect(r.t3[1], 'and is won slower').toBeLessThan(r.t1[1] * 0.5);
+  expect(r.t3[2], 'and costs more munitions').toBeGreaterThan(r.t1[2]);
+  expect(r.only4).toBeGreaterThan(0);
+  expect(r.jobs, 'the XO takes no fight he would lose').toBe(0);
+  expect(r.battered[0], 'at a fifth of the hulls the group has under half its firepower').toBeLessThan(0.5);
+  expect(r.battered[1], 'the screen and the game agree on who is damaged').toBe(true);
+  expect(r.out, 'four of seven out of action').toBe(4);
+  expect(r.card).toContain('THREAT ●●●●');
+  expect(r.card).toContain('outmatched');
+});
+
+/* the screen: what a tier brings — a hulk at the second, captured warships at the third, the raiders' flagship at the fourth; their own guns fire */
+test('threat tiers on the screen: hulks, captured warships and the raiders flagship come out by the tier, and their turrets fire', async ({
+  wp
+}) => {
+  test.setTimeout(6 * 60 * 1000);
+  const out = {};
+  for (const t of [1, 3, 4]) {
+    await wp.boot({ query: `?loc=den&scene=battle&tier=${t}` });
+    out[t] = await wp.run(() => {
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      const seen = new Set();
+      let fire = 0;
+      for (let i = 0; i < 20 * (BATTLE.forceTier === 3 ? 120 : 60); i++) {
+        step(0.05);
+        for (const c of BATTLE.foes()) seen.add(c.key);
+        for (const c of BATTLE.foes()) if (c.heavy) for (const tt of c.S.turrets) if (tt.on) fire++;
+      }
+      return {
+        kind: BATTLE.kind,
+        tier: BATTLE.tier,
+        keys: [...seen].sort(),
+        fire,
+        shells: BATTLE.heavyShots || 0,
+        hits: BATTLE.hitsOnUs
+      };
+    });
+  }
+  expect(out[1].kind).toBe('strike');
+  expect(out[1].keys, 'the first tier: skiffs only').toEqual(['skiff']);
+  expect(out[3].tier).toBe(3);
+  expect(out[3].keys).toContain('hulk');
+  expect(
+    out[3].keys.some(k => k === 'rfrigate' || k === 'rdestroyer'),
+    'a captured warship'
+  ).toBe(true);
+  expect(out[3].fire, 'her turrets laid on our ships').toBeGreaterThan(50);
+  expect(out[3].shells, 'her guns firing').toBeGreaterThan(5);
+  expect(out[3].hits, 'and hitting').toBeGreaterThan(0);
+  expect(out[4].keys).toContain('rflag');
+});
+
+/* plan item 19, part two (the user, 2026-12-15): a raiders' stronghold — a station they armed, gun platforms off it (as many as its tier),
+   fought in steps: the platforms, the batteries, the station; its own guns fire; at its end it breaks up */
+test('a raiders stronghold: platforms by its tier, fought in steps, its guns fire back, it breaks up at its end', async ({
+  wp
+}) => {
+  test.setTimeout(6 * 60 * 1000);
+  await wp.boot({ query: '?sim=1&pace=0.3' });
+  const r = await wp.run(() => {
+    const S = SIM.S,
+      out = {};
+    S.rating = 40;
+    const k = SIM.spawn('fort', false) || SIM.spawn('fort', true),
+      L = LOCATIONS[k];
+    out.place = [L.set, L.tier >= 2, L.plats === L.tier, SIM.op(k), SIM.sort(k)];
+    out.steps = [100, 86, 61, 59, 31, 29].map(hp => ((L.hp = hp), SIM.fort(k)));
+    L.hp = 100;
+    out.k = [SIM.fortK(k), ((L.hp = 25), SIM.fortK(k))];
+    L.hp = 100;
+    jumpTo(k);
+    S.loc = k;
+    for (const c of WORK.craft) c.wait = 1e9;
+    WORK.nextDock = 1e9;
+    S.hull = 100;
+    for (let i = 0; i < 20 * 25; i++) step(0.05);
+    const plats = SETS.list.filter(s => s.plat);
+    out.fight = [BATTLE.kind, plats.length, SETS.kind];
+    out.marks = MARKS.list().map(m => m.name);
+    const st = SETS.list[0];
+    out.laid = st.S.turrets.some(t => t.on) || plats.some(p => p.S.turrets.some(t => t.on));
+    out.shells = BATTLE.heavyShots || 0;
+    /* the game takes out a platform: one goes on the screen, drifting away dark */
+    L.hp = 100 - 40 / L.plats - 1;
+    for (let i = 0; i < 20 * 3; i++) step(0.05);
+    const dead = plats.filter(p => p.dead);
+    out.platDown = [dead.length, BATTLE.platKills];
+    const p0 = dead[0] && dead[0].p.clone();
+    for (let i = 0; i < 20 * 4; i++) step(0.05);
+    out.drift = dead[0] ? dead[0].p.distanceTo(p0) : 0;
+    L.hp = 50;
+    for (let i = 0; i < 20 * 2; i++) step(0.05);
+    out.allPlats = plats.every(p => p.dead);
+    L.hp = 25;
+    for (let i = 0; i < 20 * 2; i++) step(0.05);
+    out.bat = !!st.batDown;
+    out.status = document.getElementById('job').textContent;
+    L.hp = 0;
+    for (let i = 0; i < 20 * 16; i++) step(0.05);
+    out.broken = [BATTLE.brokenUp || 0, (BATTLE.shards || []).filter(s => s.m.visible).length];
+    return out;
+  });
+  expect(r.place).toEqual(['fort', true, true, 'strike', 'raider']);
+  expect(r.steps.map(f => [f.plats > 0 ? 'p' + f.plats : f.bat ? 'bat' : 'st'])).toEqual(
+    expect.arrayContaining([['bat'], ['st']])
+  );
+  expect(r.steps[0].plats).toBe(r.steps[0].n);
+  expect(r.steps[2].plats, 'the last platform until 60 %').toBe(1);
+  expect(r.steps[3].plats).toBe(0);
+  expect(r.steps[4].bat).toBe(true);
+  expect(r.steps[5].bat).toBe(false);
+  expect(r.k[0], 'its defences make the fight harder').toBeGreaterThan(r.k[1]);
+  expect(r.fight).toEqual(['strike', r.steps[0].n, 'fort']);
+  expect(r.marks).toContain('RAIDER STRONGHOLD');
+  expect(r.marks.filter(m => m === 'GUN PLATFORM').length).toBe(r.steps[0].n);
+  expect(r.laid, 'its guns laid on our ships').toBe(true);
+  expect(r.shells).toBeGreaterThan(0);
+  expect(r.platDown).toEqual([1, 1]);
+  expect(r.drift, 'the wreck drifts away').toBeGreaterThan(10);
+  expect(r.allPlats).toBe(true);
+  expect(r.bat, 'the batteries put out').toBe(true);
+  expect(r.status).toContain('the station');
+  expect(r.broken, 'the station broken in three').toEqual([1, 3]);
+});
+
+/* plan item 19, part three (the user, 2026-12-15): the factions both ways — standing won and lost with each, war with either, peace by their
+   own missions only, the Covenant trusting the group opens its zones and its settlements */
+test('the factions both ways: their own missions raise it, the command’s against them lower it, war closes their places, peace by missions', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?sim=1&pace=0.3' });
+  const r = await wp.run(() => {
+    const S = SIM.S,
+      out = {};
+    S.rating = 40;
+    /* the Consortium: at war its stations neither serve nor are listed as supply, its missions are gone but the peace-making ones */
+    out.owners = [SIM.owner('depot'), SIM.owner('works'), SIM.owner('hold'), SIM.owner('yard')];
+    S.standing.consortium = -30;
+    SIM.work(0.01); // (the radio speaks as the line is crossed)
+    out.war = [SIM.atWar('consortium'), SIM.hostile('depot'), SIM.supplies('depot'), SIM.tag('depot')];
+    const types = new Set();
+    for (let i = 0; i < 300; i++) {
+      const m = SIM.offer(i % 2 === 0);
+      if (m) types.add(m.type);
+    }
+    out.offered = ['convoy', 'guard', 'escort', 'hvwar'].map(t => types.has(t));
+    const e = { type: 'escort', to: 'yard', need: 1, got: 0, base: 100, far: 0, id: 9999 };
+    S.jobs.push(e);
+    SIM.finish(e);
+    out.peace = S.standing.consortium;
+    /* the Covenant: hours in its zone cost, not when it trusts the group — unless the command's business is against it */
+    S.standing.covenant = 0;
+    jumpTo('hold');
+    S.loc = 'hold';
+    SIM.work(2);
+    out.zone = S.standing.covenant;
+    S.standing.covenant = 16;
+    SIM.work(2);
+    out.trusted = S.standing.covenant;
+    const sc = { type: 'scout', to: 'hold', need: 9, got: 0, base: 100, far: 0, id: 9998 };
+    S.jobs.push(sc);
+    SIM.work(1);
+    out.spying = S.standing.covenant;
+    S.jobs = S.jobs.filter(m => m !== sc);
+    S.standing.covenant = 31;
+    S.fuel = 50;
+    S.budget = 1000;
+    SIM.work(1);
+    out.csupply = [SIM.supplies('hold'), S.fuel > 50];
+    /* a faction's own mission given up; a claim of the Consortium's mined */
+    S.standing.covenant = 20;
+    const t = { type: 'talks', to: 'hold', need: 4, got: 0, base: 100, far: 0, id: 9997 };
+    S.jobs.push(t);
+    SIM.drop(9997);
+    out.dropped = S.standing.covenant;
+    /* the XO keeps out of a war of his own making */
+    S.standing.covenant = -14;
+    S.xo = true;
+    S.jobs = [];
+    S.offers = [{ type: 'cblock', to: 'hold', need: 6, got: 0, base: 9000, far: 0, id: 9996, until: Date.now() + 1e7 }];
+    SIM.act();
+    out.xo = S.jobs.length;
+    out.radio = S.log.filter(l => l.from).map(l => l.from + ': ' + l.s);
+    return out;
+  });
+  expect(r.owners).toEqual(['consortium', 'consortium', 'covenant', null]);
+  expect(r.war).toEqual([true, true, false, 'HALDEN-VEY · AT WAR']);
+  expect(r.offered, 'at war: no convoy, no guard; its escort (peace) and the command’s fight against it').toEqual([
+    false,
+    false,
+    true,
+    true
+  ]);
+  expect(r.peace, 'its own mission at war: +10').toBe(-20);
+  expect(r.zone).toBeCloseTo(-1.6, 5);
+  expect(r.trusted, 'trusted: its zone costs nothing').toBe(16);
+  expect(r.spying, 'unless the command’s business is against it').toBeLessThan(16);
+  expect(r.csupply, 'at +30 its settlements resupply').toEqual([true, true]);
+  expect(r.dropped, 'its own mission given up: −5').toBe(15);
+  expect(r.xo).toBe(0);
+  expect(r.radio.some(l => /HALDEN-VEY: Our stations are closed/.test(l))).toBe(true);
+});
+
+/* the screen: whose ships come out — the Covenant's guardships and monitor at a settlement at war, the Consortium's cutters and wardens at
+   its station at war; a trusted Covenant sends a guardship to fight beside the group */
+test('the factions at war on the screen: their own ships fight, a trusted Covenant’s guardship fights beside the group', async ({
+  wp
+}) => {
+  test.setTimeout(6 * 60 * 1000);
+  const out = {};
+  for (const [f, loc] of [
+    ['covenant', 'hold'],
+    ['consortium', 'works']
+  ]) {
+    await wp.boot({ query: `?sim=1&pace=0.3&loc=${loc}` });
+    out[f] = await wp.run(
+      ([f, loc]) => {
+        const S = SIM.S;
+        S.rating = 40;
+        S.standing = { consortium: 0, covenant: 0 };
+        S.jobs = [];
+        jumpTo(loc);
+        S.loc = loc;
+        S.standing[f] = -40;
+        for (const c of WORK.craft) c.wait = 1e9;
+        WORK.nextDock = 1e9;
+        const seen = new Set();
+        for (let i = 0; i < 20 * 90; i++) {
+          step(0.05);
+          for (const c of BATTLE.foes()) seen.add(c.key);
+        }
+        return { kind: BATTLE.kind, faction: BATTLE.faction(), tier: BATTLE.tier, keys: [...seen].sort() };
+      },
+      [f, loc]
+    );
+  }
+  await wp.boot({ query: '?sim=1&pace=0.3&loc=belt&scene=raid' });
+  out.ally = await wp.run(() => {
+    SIM.S.standing = { consortium: 0, covenant: 20 };
+    for (const c of WORK.craft) c.wait = 1e9;
+    let g = false;
+    for (let i = 0; i < 20 * 20; i++) {
+      step(0.05);
+      g = g || WORK.guests.some(c => c.ally && c.key === 'guardship');
+    }
+    return g;
+  });
+  expect(out.covenant.kind).toBe('strike');
+  expect(out.covenant.faction).toBe('covenant');
+  expect(out.covenant.keys).toContain('guardship');
+  expect(out.covenant.keys).toContain('monitor');
+  expect(out.consortium.faction).toBe('consortium');
+  expect(out.consortium.keys).toContain('cutter');
+  expect(out.consortium.keys).toContain('warden');
+  expect(out.ally).toBe(true);
+});
+
+/* the user, 2026-12-16: a hauler caught with contraband is in her owner's paint; a raiders' stronghold wears what they bolted on */
+test('a contraband hauler in her owner’s paint; a stronghold patched and jury-rigged', async ({ wp }) => {
+  test.setTimeout(4 * 60 * 1000);
+  await wp.boot({ query: '?sim=1&loc=earth&scene=lane' });
+  const r = await wp.run(() => {
+    for (const c of WORK.craft) c.wait = 1e9;
+    WORK.nextDock = 1e9;
+    SIM.contra = 'run';
+    SIM.contraWho = 'covenant';
+    let c = null,
+      other = false;
+    for (let i = 0; i < 20 * 700 && !c; i++) {
+      step(0.05);
+      c = WORK.guests.find(g => g.rogue) || null;
+      other = other || WORK.guests.some(g => g.role === 'insp' && g.rogue && g.who !== 'covenant');
+    } // (one lying there already, of another owner, goes on: the next to come is the Covenant's — in its paint from the start)
+    const want = new THREE.Color(COVENANT_PAL.hull);
+    const out = { who: c && c.who, paint: c ? c.S.U.c1.value.equals(want) : false, other };
+    const R = stationPlan('fort', 1),
+      a = buildStation(R);
+    R.pal = Object.assign({}, CAPTURED_PAL);
+    const b = buildStation(R);
+    out.rig = [a.tris, b.tris];
+    a.dispose();
+    b.dispose();
+    return out;
+  });
+  expect(r.who).toBe('covenant');
+  expect(r.paint, 'her hull in the Covenant’s colour').toBe(true);
+  expect(r.other, 'no hauler of another owner made the runner').toBe(false);
+  expect(r.rig[0], 'the stronghold carries more than the plain station').toBeGreaterThan(r.rig[1] * 1.03);
 });

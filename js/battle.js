@@ -35,6 +35,7 @@ const BATTLE = {
   flashes: [],
   fi: 0,
   targets: [],
+  hulk: null, // a drill's hulk for the great guns (`hulkOut`)
   clk: {},
   aimP: new V3(),
   aimT: 0,
@@ -253,10 +254,23 @@ const BATTLE = {
   },
   /* what kind of fight is on where the group is (null: none) */
   /* the game's mission of a type at this place (stage 16), and how many of its foes or mines are left (99: no game, the scene alone) */
+  CLEARS: ['defend', 'hvwar', 'breach', 'cstrike'], // (plan item 19, part three: the factions' fights counted as a station's defense is)
   job(type) {
+    const ts = type === 'defend' ? this.CLEARS : [type];
     return typeof SIM !== 'undefined' && SIM.on && SIM.S
-      ? SIM.S.jobs.find(m => m.type === type && m.to === NAV.loc) || null
+      ? SIM.S.jobs.find(m => ts.includes(m.type) && m.to === NAV.loc) || null
       : null;
+  },
+  /* whose the enemy is here (plan item 19, part three): a faction at war at its own place, the one a mission of the command's is against,
+     else the raiders; `?faction=` for a scene without the game */
+  faction() {
+    if (!(typeof SIM !== 'undefined' && SIM.on && SIM.S)) return this.forceFaction || 'raiders';
+    const o = SIM.owner(NAV.loc);
+    if (o && SIM.hostile(NAV.loc)) return o;
+    const m = SIM.S.jobs.find(
+      j => j.to === NAV.loc && SIM.FIGHT[j.type] && (SIM.TYPES[j.type].war || SIM.TYPES[j.type].against)
+    );
+    return m ? SIM.TYPES[m.type].war || SIM.TYPES[m.type].against : 'raiders';
   },
   left(type) {
     const m = this.job(type);
@@ -362,9 +376,145 @@ const BATTLE = {
       });
     if (it.S && it.S.group) for (const o of it.S.group.children) o.visible = o.name === 'shard';
     if (it.S && it.S.rock && !(this.shards && this.shards.length)) for (let k = 0; k < 7; k++) this.shard(it, k);
+    if (it.S && it.S.mods && !it.S.rock) this.breakUp(it); // a stronghold: the station breaks up (plan item 19, part two)
     for (const s of this.shards || []) s.m.visible = true;
     it.bare = true;
     this.finales = (this.finales || 0) + 1;
+  },
+  /* **a stronghold, fought in steps** (plan item 19, part two; SIM.fort): its gun platforms first — the one nearest the group under fire, each
+     the game takes out blown up and sent tumbling (`platDown`) — then its batteries (`batDown`: blasts on them, fires after, their guns
+     silent), then the station itself, which breaks up at its end (`breakUp`). Without the game, for the eye: a platform every 40 s, then the
+     batteries. Returns { f (the game's count), alive (the platforms standing), tgt (what the guns lay on) } */
+  fortNow(it, dt) {
+    const L = LOCATIONS[NAV.loc];
+    if (!L || L.set !== 'fort' || !it.S || !it.S.mods) return null;
+    const plats = SETS.list.filter(s => s.plat);
+    let f;
+    if (SIM.on && SIM.S) f = SIM.fort(NAV.loc);
+    else {
+      const t = (this.fortT = (this.fortT || 0) + dt),
+        n = plats.length;
+      f = { n, plats: Math.max(0, n - Math.floor(t / 40)), bat: t < (n + 1) * 40 };
+    }
+    let alive = plats.filter(s => !s.dead);
+    while (alive.length > f.plats) {
+      this.platDown(alive.includes(this.fortTg) ? this.fortTg : alive[0]);
+      alive = plats.filter(s => !s.dead);
+    }
+    if (!f.bat && !it.batDown) this.batDown(it);
+    if (it.batDown && this.due('fire', 1.5, 4)) {
+      const b = this.batPt(it, Math.floor(Math.random() * 2));
+      if (b)
+        this.flash(
+          b.p.clone().add(_bd.set(_bR2(), _bR2(), _bR2()).multiplyScalar(b.R * 0.6)),
+          b.R * 0.4,
+          this.COL.theirs,
+          0.6
+        );
+    } // (the batteries burn a while)
+    if (!alive.includes(this.fortTg)) {
+      const c = FLEET.ships.length ? FLEET.ships[0].slot : _bd.set(0, 0, 0);
+      this.fortTg = alive.sort((a, b) => a.p.distanceTo(c) - b.p.distanceTo(c))[0] || null;
+    }
+    return { f, alive, tgt: this.fortTg || (f.bat ? this.batPt(it, 0) : null) };
+  },
+  /* the middle of a stronghold's battery (i: which of them), in the place's frame — a target the size of the battery */
+  batPt(it, i) {
+    const B = it.S.mods.filter(m => m.mod === 'battery'),
+      m = B[i % Math.max(1, B.length)];
+    if (!m) return null;
+    const o = (it.bp = it.bp || [])[i] || (it.bp[i] = { p: new V3(), R: Math.max(30, m.len * 0.6) });
+    o.p
+      .set(m.x + m.len / 2, 0, 0)
+      .applyQuaternion(it.S.group.quaternion)
+      .add(it.S.group.position);
+    return o;
+  },
+  platDown(p) {
+    const R = (a, b) => a + Math.random() * (b - a);
+    p.dead = true;
+    p.aim = null;
+    this.boom(p.p, p.R * 1.4, this.COL.theirs, 8);
+    this.flash(p.p, p.R * 2.2, [9, 8.4, 7.4], 0.35);
+    p.drift = new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize().multiplyScalar(R(4, 9));
+    p.ax = new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize();
+    p.w = R(0.05, 0.15);
+    if (p.S.U) p.S.U.lights.value = 0.05;
+    this.platKills = (this.platKills || 0) + 1;
+  },
+  batDown(it) {
+    it.batDown = true;
+    for (let i = 0; i < 2; i++) {
+      const b = this.batPt(it, i);
+      if (b)
+        for (let k = 0; k < 3; k++)
+          this.boom(
+            b.p.clone().add(_bd.set(_bR2(), _bR2(), _bR2()).multiplyScalar(b.R * 0.5)),
+            b.R * 0.9,
+            this.COL.theirs,
+            5
+          );
+    }
+  },
+  /* the platforms blown up drift and tumble, dark (their markers with them) */
+  fortDead(dt) {
+    for (const p of SETS.list)
+      if (p.dead && p.drift) {
+        p.S.group.position.addScaledVector(p.drift, dt);
+        p.S.group.rotateOnAxis(p.ax, p.w * dt);
+        p.p.copy(p.S.group.position);
+      }
+  },
+  /* a stronghold's end: its hull cut into three at the joins of its modules nearest its thirds, each piece flung apart and turning slowly;
+     the same material (no new shader) */
+  breakUp(it) {
+    const R = (a, b) => a + Math.random() * (b - a),
+      g = it.S.group,
+      hull = g.children.find(o => o.name === 'hull');
+    if (!hull) return;
+    const M = it.S.mods,
+      tot = M.reduce((a, m) => a + m.len, 0),
+      joins = M.slice(1).map(m => m.x),
+      near = v => joins.reduce((b, x) => (Math.abs(x - v) < Math.abs(b - v) ? x : b), joins[0] || 0),
+      cuts = [near(-tot / 6), near(tot / 6)].sort((a, b) => a - b),
+      src = hull.geometry.index ? hull.geometry.toNonIndexed() : hull.geometry,
+      P = src.attributes.position,
+      names = Object.keys(src.attributes),
+      bins = [[], [], []];
+    for (let t = 0; t < P.count; t += 3) {
+      const x = (P.getX(t) + P.getX(t + 1) + P.getX(t + 2)) / 3;
+      bins[x < cuts[0] ? 0 : x < cuts[1] ? 1 : 2].push(t);
+    }
+    bins.forEach((tri, b) => {
+      if (!tri.length) return;
+      const geo = new THREE.BufferGeometry();
+      for (const n of names) {
+        const A = src.attributes[n],
+          k = A.itemSize,
+          out = new A.array.constructor(tri.length * 3 * k);
+        let o = 0;
+        for (const t of tri)
+          for (let v = 0; v < 3; v++) for (let c = 0; c < k; c++) out[o++] = A.array[(t + v) * k + c];
+        geo.setAttribute(n, new THREE.BufferAttribute(out, k, A.normalized));
+      }
+      const mx = b === 0 ? (-tot / 2 + cuts[0]) / 2 : b === 1 ? (cuts[0] + cuts[1]) / 2 : (cuts[1] + tot / 2) / 2;
+      geo.translate(-mx, 0, 0);
+      const m = new THREE.Mesh(geo, hull.material);
+      m.position.set(mx, 0, 0);
+      m.castShadow = m.receiveShadow = true;
+      m.name = 'shard';
+      g.add(m);
+      (this.shards = this.shards || []).push({
+        m,
+        v: new V3(Math.sign(mx) * R(3, 8) || R(-1, 1), R(-2, 2), R(-2, 2)),
+        ax: new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(),
+        w: R(0.006, 0.025)
+      });
+      const jp = new V3(cuts[Math.min(b, 1)], 0, 0).applyQuaternion(g.quaternion).add(g.position);
+      this.boom(jp, it.S.R * 0.3, this.COL.theirs, 6);
+    });
+    if (src !== hull.geometry) src.dispose();
+    this.brokenUp = (this.brokenUp || 0) + 1;
   },
   /* a skiff knocked out: dark, tumbling away, a blast */
   down(c) {
@@ -397,6 +547,60 @@ const BATTLE = {
     this.note('warn', { wait: 0.3 });
     this.warned = (this.warned || 0) + 1;
   },
+  /* **a hulk for the great guns** (the user: the drill's targets go so quickly that the destroyers never turn to them): an old freighter's
+     hull towed out 2.5–3.5 km off the group, dark, drifting and turning slowly. Only the cannon, the great turrets and the railguns fire at
+     her — not the point defense, not missiles — and she lasts a minute or two, so a railgun ship has time to bring her bow round. Broken up
+     at last: blasts along her, her wreckage tumbling away; another is put out a while later. In orbit only */
+  hulkOut() {
+    const R = (a, b) => a + Math.random() * (b - a),
+      S = buildShip('freighter', RAIDER_PAL), // (rusted, an old hull)
+      a = R(0, TAU),
+      d = new V3(Math.cos(a), R(-0.3, 0.3), Math.sin(a)).normalize();
+    S.U.lights.value = 0;
+    for (const l of S.lamps) l.s.visible = false;
+    LOCAL.add(S.group);
+    this.hulk = {
+      S,
+      p: d.multiplyScalar(FLEET.R + R(2500, 3500)),
+      v: new V3(R(-1, 1), R(-0.3, 0.3), R(-1, 1)).normalize().multiplyScalar(R(1, 3)),
+      q0: new THREE.Quaternion().setFromEuler(new THREE.Euler(R(0, TAU), R(0, TAU), R(-0.4, 0.4))),
+      ax: new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(),
+      w: R(0.01, 0.03),
+      t: 0,
+      R: S.R,
+      len: S.len,
+      hp: R(this.HULK_HP[0], this.HULK_HP[1]),
+      under: 0,
+      hulk: true
+    };
+    this.hulks = (this.hulks || 0) + 1;
+  },
+  HULK_HP: [220, 320], // some 45–60 s under the default group's guns and three railguns
+  hulkGo() {
+    if (this.hulk) this.hulk.S.dispose();
+    this.hulk = null;
+  },
+  /* broken up: blasts along her length, her wreckage tumbling away (the mines' wreckage mesh, made large) */
+  hulkEnd() {
+    const H = this.hulk,
+      R = (a, b) => a + Math.random() * (b - a),
+      ax = _bb.set(1, 0, 0).applyQuaternion(H.S.group.quaternion).clone();
+    for (let k = -2; k <= 2; k++)
+      this.boom(H.p.clone().addScaledVector(ax, k * H.len * 0.2), R(60, 110) * (k ? 1 : 1.6), this.COL.theirs, 6);
+    this.wreck = (this.wreck || []).filter(d => d.t < 60);
+    for (let k = 0; k < 8; k++)
+      this.wreck.push({
+        p: H.p.clone().addScaledVector(ax, R(-0.45, 0.45) * H.len),
+        v: new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize().multiplyScalar(R(6, 25)).add(H.v),
+        ax: new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(),
+        w: R(0.2, 0.9),
+        s: R(3, 7),
+        t: 0
+      });
+    this.kills++;
+    this.hulkGo();
+    this.clk.hulk = R(15, 30);
+  },
   flightDraw() {
     return Math.random() < 0.5 ? 'ambush' : 'drill';
   },
@@ -426,8 +630,13 @@ const BATTLE = {
   },
   /* the Covenant's own zone breached too often: a strike, but on its settlement (not a raiders' base) */
   cov() {
-    return this.kind === 'strike' && typeof SIM !== 'undefined' && SIM.op(NAV.loc) === 'watch';
-  },
+    return (
+      (this.kind === 'strike' || this.kind === 'defend') &&
+      typeof SIM !== 'undefined' &&
+      !!SIM.owner(NAV.loc) &&
+      this.faction() !== 'raiders'
+    );
+  }, // (a faction's own place fought: its name on the marker and the plot, not "raider base")
   kindAt() {
     this.eye = false;
     if (!FLEET.ships.length) return null;
@@ -465,10 +674,11 @@ const BATTLE = {
       L = LOCATIONS[NAV.loc],
       it = SETS.loc === NAV.loc && SETS.list[0];
     if (S && S.dest) return null;
-    const ammo = !S || S.ammo > 0;
+    const ammo = (!S || S.ammo > 0) && !(S && SIM.broken()); // (plan item 19: under BREAK % of the hulls the group stands off — no fight)
     if (typeof WORK !== 'undefined') {
       if (WORK.rogue()) return 'rogue';
-      if (WORK.scene('defend') && ammo) return 'defend';
+      if (this.CLEARS.some(t => WORK.scene(t)) && ammo) return 'defend';
+      if (WORK.scene('claim') && ammo) return 'raid'; // (a Consortium claim held against its guards)
       if (WORK.scene('sweep') && ammo) return 'sweep';
     } // stage 16: a hauler that fired when boarded; raiders at a station; its approaches cleared
     if (this.force === 'drill' || (typeof WORK !== 'undefined' && WORK.scene('drill') && ammo)) return 'drill';
@@ -479,30 +689,75 @@ const BATTLE = {
     if (AUD.armed && SIM.op(NAV.loc) !== 'strike') return 'drill'; // music and no enemy: a live-fire drill for as long as it plays (the user: all the time, not in rounds)
     return null;
   },
+  /* **a heavy's own guns** (plan item 19, part one): her turrets train on the nearest of ours (js/work.js passes the point) and those laid fire —
+     point defense in bursts of tracers, cannon and great guns shells that burst on the hull (a flash on her, now and then a blast), missile
+     mounts a missile now and then. For the eye: what it costs the group is the game's (SIM.hit) */
+  heavyFire(c, sh, nd, music, bt, kind) {
+    const R = (a, b) => a + Math.random() * (b - a),
+      g = c.S.group,
+      dt = this.dt;
+    let pd = 0;
+    for (const t of c.S.turrets) {
+      if (!t.on) continue;
+      const role = t.arm.W.role;
+      if (role === 'pd') {
+        if (pd++ >= 2 || nd > 3200 || (t.cool = (t.cool || 0) - dt) > 0) continue;
+        t.cool = t.burst > 0 ? 0.08 : R(1.2, 3);
+        t.burst = t.burst > 0 ? t.burst - 1 : 10;
+        c.S.muzzle(t, _ba).applyQuaternion(g.quaternion).add(g.position);
+        _bb
+          .subVectors(sh.slot, _ba)
+          .normalize()
+          .add(_bd.set(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(0.03))
+          .normalize();
+        this.shot(_ba, _bb, 1300, _ba.distanceTo(sh.slot) * R(0.85, 1.02), 14, 0.45, this.COL.foe, null);
+      } else if (role === 'missiles') {
+        t.cool = (t.cool == null ? R(4, 16) : t.cool) - dt;
+        if (t.cool > 0 || kind === 'drill' || this.miss.filter(m => m.side === 1).length >= 8) continue;
+        t.cool = R(14, 28);
+        c.S.muzzle(t, _ba).applyQuaternion(g.quaternion).add(g.position);
+        this.missile(_ba, _bd.subVectors(sh.slot, _ba).normalize().multiplyScalar(60), sh, 1, sh);
+        this.flash(_ba, 10, this.COL.theirs, 0.2);
+      } else {
+        const L = t.mount.size === 'L';
+        t.cool = (t.cool == null ? R(0, 5) : t.cool) - dt;
+        if (music ? !bt.low || (this.lowN + t.i) % (L ? 3 : 2) : t.cool > 0) continue;
+        t.cool = L ? R(4.5, 7) : R(2, 3.5);
+        c.S.muzzle(t, _ba).applyQuaternion(g.quaternion).add(g.position);
+        const hitP = sh.slot.clone().add(_bd.set(R(-1, 1), R(-0.5, 0.5), R(-1, 1)).multiplyScalar(sh.S.R * 0.22)),
+          d = _ba.distanceTo(hitP),
+          hit = Math.random() < (L ? 0.55 : 0.4),
+          sz = L ? R(40, 80) : R(16, 32);
+        _bb.subVectors(hitP, _ba).normalize();
+        if (!hit) _bb.add(_bd.set(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(0.02)).normalize();
+        this.flash(_ba, L ? 28 : 12, this.COL.shell, 0.12);
+        this.heavyShots = (this.heavyShots || 0) + 1;
+        this.shot(
+          _ba,
+          _bb,
+          1000,
+          hit ? d : d * R(1.2, 1.6),
+          L ? 30 : 18,
+          L ? 1.3 : 0.8,
+          this.COL.foe,
+          hit
+            ? () => {
+                this.flash(hitP, sz, this.COL.theirs, 0.4);
+                if (L && Math.random() < 0.35) this.boom(hitP, sz * 0.8, this.COL.theirs, 4);
+                this.hitsOnUs = (this.hitsOnUs || 0) + 1;
+              }
+            : null
+        );
+      }
+    }
+  },
   foes() {
     return typeof WORK !== 'undefined' ? WORK.guests.filter(c => c.prowler && !c.ally && !c.dead && !c.gone) : [];
   },
   /* **damage that shows** (stage 6): the game keeps one number for the hulls; what each ship has of it is read from that — the same ships always take the most (by the save's seed;
      the flagship the least). Over 35: lights failing, a vent streaming from her side. Over 70: out of action — dark, her guns still, two vents. Mended with the hulls. */
   dmg(sh) {
-    const S = SIM.on && SIM.S;
-    if (!S || !(S.hull < 100)) return 0;
-    const n = FLEET.ships.length;
-    if (!this.rank || this.rank.length !== n || this.rankSeed !== S.seed) {
-      const r = seeded(S.seed || 1),
-        o = FLEET.ships
-          .map((s, i) => [i ? r() : 9, i])
-          .sort((a, b) => a[0] - b[0])
-          .map(a => a[1]),
-        W = o.map((_, k) => [2.2, 1.3, 1.1, 0.9, 0.7, 0.5, 0.3][k] || 0.3),
-        m = W.reduce((a, b) => a + b, 0) / n;
-      this.rank = [];
-      o.forEach((i, k) => {
-        this.rank[i] = W[k] / m;
-      });
-      this.rankSeed = S.seed;
-    }
-    return clamp((100 - S.hull) * this.rank[sh.i], 0, 100);
+    return SIM.on && SIM.S ? SIM.dmgOf(sh.i, FLEET.ships.length) : 0;
   },
   state() {
     let hurt = 0,
@@ -524,6 +779,7 @@ const BATTLE = {
     this.on = false;
     this.kind = null;
     this.targets = [];
+    this.hulkGo();
     this.clk = {};
     for (const sh of FLEET.ships) {
       if (sh.vls) for (const c of sh.vls.pick) sh.S.cells[c].want = 0;
@@ -544,6 +800,10 @@ const BATTLE = {
       this.over = 0;
       this.wreck = null;
       this.shards = null;
+      this.fortT = 0;
+      this.fortTg = this.fortB = null;
+      this.csLeft = null;
+      this.hulkGo();
     } // the group was put elsewhere: nothing flies on
     for (const sh of FLEET.ships) {
       const d = (sh.dmg = this.dmg(sh));
@@ -552,7 +812,20 @@ const BATTLE = {
     }
     const kind = this.kindAt(),
       music = (this.music = AUD.armed),
-      bt = this.b,
+      SS = SIM.on && SIM.S;
+    /* the fight's threat tier (plan item 19): what the enemy brings (js/work.js HEAVY); `?tier=` for a scene without the game */
+    this.tier =
+      !kind || kind === 'drill' || kind === 'sweep' || this.eye
+        ? 1
+        : this.forceTier ||
+          (!SS
+            ? 1
+            : kind === 'ambush'
+              ? (SS.trip && SS.trip.at) || 1
+              : kind === 'intercept'
+                ? SIM.tierOf(SS.jobs.find(m => m.type === 'intercept' && m.to === SS.dest)) || 2
+                : SIM.tierAt(NAV.loc) || 1);
+    const bt = this.b,
       glow = 1 + (music ? AUD.pulse * 0.8 : 0);
     if (kind !== this.kind) {
       if (this.kind === 'strike' && !kind && SIM.on && SIM.S && LOCATIONS[NAV.loc] && LOCATIONS[NAV.loc].hp <= 0) {
@@ -563,12 +836,12 @@ const BATTLE = {
       }
       if (typeof WORK !== 'undefined' && WORK.craft.length) {
         if (kind === 'ambush') {
-          WORK.ambush(3);
+          WORK.ambush(3, this.tier);
           this.note('ambush', { wait: 1 });
           if (typeof CAM !== 'undefined' && CAM.shot) CAM.cue({ kind: 'stars', dur: 40, wide: true });
         } else if (this.kind === 'ambush') WORK.ambushOff();
         if (kind === 'intercept') {
-          WORK.intercept();
+          WORK.intercept(this.tier);
           this.note('caught', { wait: 2 });
           if (typeof CAM !== 'undefined' && CAM.shot) CAM.cue({ kind: 'stars', dur: 40, wide: true });
         } else if (this.kind === 'intercept') WORK.interceptOff();
@@ -624,9 +897,16 @@ const BATTLE = {
       for (const o of it.S.group.children) if (o.name !== 'shard') o.visible = false;
       if (it.S.U) it.S.U.lights.value = 0;
     }
+    for (const s of SETS.list) s.aim = null; // (a stronghold's guns: set again below while it fights)
+    this.fortDead(dt);
     if (this.on) {
-      const foes = this.foes(),
-        base = kind === 'strike' && it ? it : null;
+      const F = kind === 'strike' && it ? this.fortNow(it, dt) : null,
+        foes = this.foes(),
+        base = kind === 'strike' && it ? (F && F.tgt) || it : null;
+      if (F && base !== this.fortB) {
+        this.fortB = base;
+        this.aimT = 0;
+      } // (a new target: the guns lay on it at once)
       if ((this.aimT -= dt) <= 0 && base) {
         this.aimT = R(3, 7);
         this.aimP
@@ -667,6 +947,19 @@ const BATTLE = {
           if (Math.sin(T * 9 + t.hp * 7) > 0.6) this.flash(t.p, t.run ? 7 : 9, [3, 0.4, 0.3], 0.08);
         }
         this.targets = this.targets.filter(t => !t.run || t.p.length() < FLEET.R + 4200); // (a drone that lived through it: gone into the dark)
+        if (NAV.phase !== 'orbit')
+          this.hulkGo(); // (the group under way: she is left behind)
+        else if (!this.hulk && this.due('hulk', 8, 20)) this.hulkOut();
+        const H = this.hulk;
+        if (H) {
+          H.t += dt;
+          H.p.addScaledVector(H.v, dt);
+          const g = H.S.group;
+          g.quaternion.setFromAxisAngle(H.ax, H.w * H.t).multiply(H.q0);
+          g.position.set(-H.S.cx, 0, 0).applyQuaternion(g.quaternion).add(H.p);
+          H.S.tick(dt, { drive: 0, alert: false, T });
+          if (H.under >= H.hp) this.hulkEnd();
+        }
       }
       /* clearing the approaches (stage 16): as many out as are left (a dozen at most); one is gone each time the game counts one, the most shot at first */
       if (kind === 'sweep') {
@@ -686,8 +979,18 @@ const BATTLE = {
       }
       /* raiders at a station (stage 16): one is knocked out each time the game counts one */
       if (kind === 'defend' && this.job('defend')) {
-        const live = foes.filter(c => !c.dead);
-        if (live.length > this.left('defend')) this.down(live[0]);
+        const live = foes.filter(c => !c.dead),
+          left = this.left('defend'),
+          J = this.job('defend');
+        if (J.type === 'cstrike') {
+          /* a settlement struck (plan item 19, part three): its gun platforms first, then its guardships, one each time the game counts one */
+          if (this.csLeft != null && left < this.csLeft) {
+            const pl = SETS.list.filter(x => x.plat && !x.dead);
+            if (pl.length) this.platDown(pl[0]);
+            else if (live.length) this.down(live[0]);
+          }
+          this.csLeft = left;
+        } else if (live.length > left) this.down(live[0]);
       }
       /* every ship: on alert, what her small and her great mounts train on, where her bow should point */
       for (const sh of ships) {
@@ -733,7 +1036,7 @@ const BATTLE = {
         if (!base || Math.random() < 0) big = null;
         const fo = foes.find(c => c.pos.distanceTo(sh.slot) < 7000);
         if (!big && fo) big = fo;
-        if (!big && kind === 'drill') big = this.targets[sh.i % Math.max(1, this.targets.length)] || null;
+        if (!big && kind === 'drill') big = this.hulk || this.targets[sh.i % Math.max(1, this.targets.length)] || null;
         sh.tL = big;
         sh.aimL = big ? big.pos || big.p : null;
         const rail = sh.key === 'frigate' || sh.key === 'destroyer';
@@ -771,6 +1074,7 @@ const BATTLE = {
             if (tg.under != null) tg.under += 0.07 / 3;
             else if (tg.prowler) tg.hurt = (tg.hurt || 0) + 0.07 / 3;
           } else if (role === 'missiles') {
+            if (tg.hulk) continue; // (the hulk is the guns')
             t.cool = (t.cool == null ? R(0, 12) : t.cool) - dt;
             if (music ? !bt.mid || (this.midN + t.i + sh.i * 3) % 8 : t.cool > 0) continue;
             t.cool = R(10, 22);
@@ -793,7 +1097,11 @@ const BATTLE = {
             this.flash(_ba, (L ? 30 : 13) * glow, this.COL.shell, 0.12);
             const hitP = tp
                 .clone()
-                .add(_bd.set(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(base ? base.R * 0.05 : 12)),
+                .add(
+                  _bd
+                    .set(R(-1, 1), R(-1, 1), R(-1, 1))
+                    .multiplyScalar(base ? base.R * 0.05 : tg.hulk ? tg.R * 0.18 : 12)
+                ),
               col = this.COL.theirs,
               sz = L ? R(60, 110) : R(24, 44);
             this.shot(
@@ -804,7 +1112,11 @@ const BATTLE = {
               L ? 30 : 18,
               L ? 1.3 : 0.8,
               this.COL.shell,
-              tg === big && base ? () => this.flash(hitP, sz, col, 0.45) : null
+              tg === big && base
+                ? () => this.flash(hitP, sz, col, 0.45)
+                : tg.hulk
+                  ? () => this.flash(hitP, sz * 0.45, col, 0.35)
+                  : null
             );
             if (tg.under != null) tg.under += 0.5;
             else if (tg.prowler) tg.hurt = (tg.hurt || 0) + 0.6;
@@ -887,9 +1199,29 @@ const BATTLE = {
         this.missile(_ba, d.multiplyScalar(60), sh, 1, sh);
         this.flash(_ba, 22, this.COL.theirs, 0.25);
       }
+      /* a stronghold's own guns (plan item 19, part two): its platforms while they stand, its batteries until they are put out */
+      const G = F
+        ? F.alive.concat(F.f.bat ? [it] : [])
+        : it && it.S && it.S.mods && (kind === 'strike' || kind === 'defend') && this.faction() !== 'raiders'
+          ? SETS.list.filter(x => (x.plat && !x.dead) || x === it)
+          : null; // (plan item 19, part three: a faction's station fought fires its own guns and its platforms')
+      if (G)
+        for (const g of G) {
+          let sh = null,
+            nd = 9000;
+          for (const s of ships) {
+            const d = g.p.distanceTo(s.slot);
+            if (d < nd && !(s.dmg > 70)) {
+              nd = d;
+              sh = s;
+            }
+          }
+          g.aim = sh ? sh.slot : null;
+          if (sh) this.heavyFire({ S: g.S, pos: g.p }, sh, nd, music, bt, kind);
+        }
       for (const c of foes) {
         let sh = null,
-          nd = 4000;
+          nd = c.heavy ? 9000 : 4000; // (a heavy's great guns reach farther)
         for (const s of ships) {
           const d = c.pos.distanceTo(s.slot);
           if (d < nd) {
@@ -897,7 +1229,10 @@ const BATTLE = {
             sh = s;
           }
         }
-        if (sh && (c.gun = (c.gun || 0) - dt) <= 0) {
+        if (c.heavy) {
+          c.aimS = c.aimL = sh ? sh.slot : null;
+          if (sh) this.heavyFire(c, sh, nd, music, bt, kind);
+        } else if (sh && (c.gun = (c.gun || 0) - dt) <= 0) {
           c.gun = c.burst > 0 ? 0.09 : R(1.5, 4);
           c.burst = c.burst > 0 ? c.burst - 1 : 14;
           _bb
@@ -1238,7 +1573,8 @@ const BATTLE = {
       }
   }
 };
-const _bha2 = [0, 0, 0],
+const _bR2 = () => Math.random() * 2 - 1,
+  _bha2 = [0, 0, 0],
   _bv = new V3(),
   _bt = new V3(),
   _bcam = new V3(),
@@ -1277,11 +1613,19 @@ const MARKS = {
       out.push({
         p: it.p,
         R: it.R * 0.6,
-        name: B.cov() && L ? L.name.split(',')[0].toUpperCase() : 'RAIDER BASE',
+        name:
+          B.cov() && L
+            ? L.name.split(',')[0].toUpperCase()
+            : L && L.set === 'fort'
+              ? 'RAIDER STRONGHOLD'
+              : 'RAIDER BASE',
         foe: true,
         base: true
       });
+    if (it && L && L.set === 'fort')
+      for (const s of SETS.list) if (s.plat && !s.dead) out.push({ p: s.p, R: s.R, name: 'GUN PLATFORM', foe: true });
     if (B.kind === 'drill') for (const t of B.targets) out.push({ p: t.p, R: 6, name: 'TARGET', foe: false });
+    if (B.kind === 'drill' && B.hulk) out.push({ p: B.hulk.p, R: B.hulk.R * 0.3, name: 'TARGET HULK', foe: false });
     return out;
   },
   update() {

@@ -18,7 +18,7 @@ are game objects drawn for the look.
 set the mood — no names, ships, factions, logos, slang or recognisable silhouettes. **Real planets and moons, yes**;
 every station, ship, faction and company is our own.
 
-Status: **stages 1–12 and 14 done, committed and pushed (2026-12-17; stage 12 closed by the user after a code review's fixes — the RTX 5080 was not measured). Stages 13 and 15 done the same day (see "TIME made over"). Next: 16, on the user's word.**
+Status: **stages 1–17 and 19 done, committed and pushed (19 — fights with teeth, in three parts — on 2026-12-16; stage 12 closed by the user after a code review's fixes — the RTX 5080 was not measured). 18 (music) is in the `music` branch, made on the other PC. Next: on the user's word.**
 
 ## Plan (stages) — keep this list, it is the source of truth
 **Stop rule: after each stage show the screenshots and STOP. Move to the next stage only when the user says so.**
@@ -115,6 +115,38 @@ is finished.
     it no longer speeds what happens on the screen: it only shortens the flights and the missions (the hours of a flight and of the work
     at a place are fewer; the picture's own pace stays as it is). In the menu, the page's settings and the Wallpaper Engine property. —
     **done** (see "TIME made over").
+
+19. **Fights with teeth** (the user, 2026-12-15: the raiders' base is "a target that spits out smaller targets", the skiffs no threat even
+    to the group as it starts; nothing against the Covenant or anything heavy). Agreed, in parts with a stop after each:
+    1. **Threat tiers** on the fighting missions (THREAT ●○○○ … ●●●●), and on the card the group's strength against it
+       (*outmatched / even / superior*); the tier sets the grant and what is spent of munitions and hulls (the enemy's own firepower
+       against ours, not a flat rate an hour); the higher tiers offered only from a rank up (a use for ranks and for the battleships);
+       the XO takes nothing where the group is the weaker. ● skiffs (as now); ●● skiffs and hulks; ●●● a raider flotilla with
+       **captured warships** (our frigate / destroyer / cruiser hulls in rust and patches, `juryRig` — the raiders build nothing);
+       ●●●● the Covenant or an enemy flagship. (Ships lost for good: not settled — out of action until mended, as now, unless the user says.)
+       **Done** (2026-12-15; see "Threat tiers").
+    2. **Fortified raider bases**: a raider station from the station generator (their palette, home-made) with batteries, missile cells
+       and 1–4 gun platforms; the fight in steps — the platforms (each a target of its own, blown up), the batteries, the station — and
+       its guns fire at our ships for real (shells, missiles, hits on the hulls); its end as the rock's, the station breaking up.
+       **Done** (2026-12-15; see "Raider strongholds").
+    3. **The factions both ways** (the user, 2026-12-15: the Consortium can be made an enemy too; standing is to be won and lost with both,
+       with something for it). The order of the parts is mine (the user: "as is easier to build"): tiers first (the fight's model), the
+       fortified bases second (a station that fights back — the factions' stations at war use it), the factions last.
+       - **The Consortium lost**: a mission of its dropped; contraband on its hauler at an inspection (she fires, she is disabled); mining on
+         its claims (the rivalry over claims of the first design); the command's missions against it (take a disputed claim, board its
+         convoy) — paid well, at a cost in standing.
+       - **At war with it (−25 and under)**: its stations serve the group no more (most supply depots are its own), its wardens and cutters
+         attack at its stations and claims, its missions are gone, the command gives fights against its security fleet (●●–●●●).
+       - **The Covenant won**: missions of its own (escort its ships, talks under guard) raise it; from +15 the group may lie in its zones
+         on its own business (passing, its missions, supply) at no cost — **the command's missions against it still cost** (border watch,
+         scouting, a blockade of it), and so do firing on its ships, contraband on its ship, a mission of its dropped; from +30 supply at its
+         settlements (Venus, Mercury, the far planets have none of ours); its guardship may fight beside the group.
+       - **The Covenant at war, by degrees** (the user's choice (b)): as the standing falls the command gives missions — break a blockade,
+         escort through a zone under fire, strike a settlement (●●●●). Its battleship: a slab larger than the monitor.
+       - **Peace by missions only** (the user: not a payment): when at war, missions of reconciliation (escort its haulers / ships, talks
+         under guard) bring the standing back.
+       - **STANDING says what a level gives** and what comes next ("at +15: …", "at −25: war").
+       **Done** (2026-12-15; see "The factions both ways").
 
 ### To come out before the release (the release: when the user gives the Steam Workshop's address)
 - `?perf=` (Pit Wall's, the user, 2026-12-16: a telephone's browser has no console): `PERFUI` in js/main.js (`WARM` s after the page is up
@@ -588,6 +620,12 @@ asked for this one (2026-12-14), which replaces it:
   offers, `DISTANT` two of them far, the rest local (the user: about 70–80 % local), wherever the group is; `fill`
   also keeps rock to mine both near (if the family allows: the Moon, Mars, the giants) and far.
 - **The budget is allotted, never earned**: `GRANT` 60 an hour, plus the missions' grants; spent on resupply.
+- **The grant for the distance** (`SIM.farPay`): `FAR_K` × log10(1 + 12 × AU), to the nearest 5 — `FAR_K` 82.5 since the user asked for half as
+  much again (2026-12-15; it was 55). Measured by `-c tools/preview.config.js -g economy` (four games, the XO, seven days; and the offers from
+  the Earth): distant offers 110 → 173 on average (a third to a half of their pay), near ones 8 → 10 (most were 0, now a third); the XO
+  takes near missions, so what he earns for distance stays next to nothing (0 a day at Realistic, 5–8 at Brisk, where it is ÷ 10). The
+  command's grant (1440 a day) is most of the income; the XO's missions add some 640 (Realistic) to 1000–1500 (Brisk) a day; spending is
+  40–140 a day (resupply, repairs, crews) — the budget piles up unless ships are asked for.
 - **A new course while under way** (`SIM.reroute`, `NAV.halt` / `back`; the user, 2026-12-15, of a TURN BACK button made
   first: "better not a button to turn back — once a course is set the other places' buttons are not BUSY but override,
   with an 'are you sure', and the group re-routes"). The places' and the missions' buttons read REROUTE under way, then
@@ -899,6 +937,10 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   (`sh.rec`, matched afresh by place when the list is a new game's), so the one gone is found; she flies off to the yard on her drive and
   is let go there; those after her take the next places in the list and fly to their new slots (an errand that ends away from a slot that
   moved meanwhile flies on to it, no jump). `DECAL.mat` is kept (`userData.keep`): it is every ship's. `tests/group.spec.js`.
+- **A promotion on a card** (the user, 2026-12-15): `SIM.promote` sets `SIM.promoted` (never with the XO on); `UI.promo` shows `#promo` —
+  PROMOTED, the insignia, the rank — outside `#ui` (so it shows when the board has dimmed away), gone by itself after `UI.PROMO` 9 s or at a
+  click, and only once the card of the time away is gone. **That card goes by itself too** (`UI.AWAY` 30 s, fading over the last).
+  `tests/group.spec.js`; sheets `-g promoted`.
 - **The splash on a telephone** (the user: crooked): two lines, EARTH FLEET / TASK FORCE, the spacing balanced; `-g splash`.
 
 ### A code review (2026-12-17; the user: "fix what you think right — it closes stage 12"), and the user's fight requests
@@ -983,6 +1025,11 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   - **Out of reaction mass where there is none** (`SIM.stranded`: not enough to reach any supply station, none here): CALL A TANKER (asked
     twice) on PLACES — a tanker of the command (`callTanker`) brings enough for the nearest supply station and a little over, two points of
     the rating (never below none); the XO calls her himself. On the screen she comes alongside the flagship's port side a minute and a half.
+  - **The group waits for the tanker** (the user, 2026-12-15): once she is called nothing sets out — not the player (GO reads TANKER, PLACES
+    has a card TANKER ON HER WAY IN / ALONGSIDE), not the XO — until she casts off (`SIM.tanking`, `S.tank`: cleared by js/work.js as she leaves
+    the flagship, `TANK_S` 420 s at most; time away counts it out). She comes only where she was called (`SIM.tanker` = the place). **Her way in
+    on the plot**: the tactical plot stands in for the route map while she is with the group (`WORK.called`, `callSay`): TANKER, her range, a
+    dashed line to where she lies alongside. Sheet `-g "tanker plot"`.
   - **Guard the miners**: three of the Consortium's mining ships, each at a rock of her own (`m.miner`).
   - **The plot's colours**: friends (the Consortium's miners and cutter, a convoy's haulers) green squares; a hauler not yet inspected a yellow
     square (UNKNOWN) — the plot stands in for the route map while an inspection is held (`WORK.insp`, the head INSPECTION in yellow).
@@ -1017,7 +1064,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **A little life where there was none**: a patrol sends an escort out on a sweep now and then (two points 1.8–2.6 km off, a while at
   each); a survey sends the drones out far and below the group for a minute or two; a border watch brings one of the Covenant's
   guardships out to lie off the group (`role: 'shadow'`) until it is over. Sheets `-g "life "`. `WORK.contraNext` asks for a runner (sheets).
-- **An offer's time says what it is** (the user): "expires in 16 h 00 min", not a bare clock.
+- **An offer's time says what it is** (the user): "expires in 16 h 00 min", not a bare clock; under an hour "28 min" (`UI.span`: it read "28:15"), so do the arrival and a distress call's air.
 
 ### Boats and names put right (the user, 2026-12-17)
 - **Taken up where it was** (the user, 2026-12-17: after a reload the asteroid's push began again from the hangar, as the docking did): when
@@ -1043,8 +1090,17 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **The drill's targets** (the user): now and then two put out at once; and **a target drone on her drive** every 18–35 s — out of the
   dark 3.5 km off, across the field at 110–150 m/s a kilometre or so from the group, tougher (18–30), a missile's body (theirs) and a
   streak behind her; gone past 4 km if she lives. Sheet `-g "drill drone"`.
-- **No log panel under the board** (the user: its lines — "the flight was skipped", "on station" — said nothing): `S.log` is kept for
-  the game (the radio, the time away), nothing of it is shown; MISSIONS with none accepted says "None yet." and no more.
+- **A hulk for the great guns** (the user: the targets went so quickly the destroyers never turned to them): `BATTLE.hulk` (`hulkOut`,
+  `hulkEnd`, `hulkGo`) — an old freighter's hull (`RAIDER_PAL`, dark) 2.5–3.5 km off, drifting 1–3 m/s and turning slowly, in orbit only.
+  Every ship's great mounts take her before the small targets; the point defense and missiles never fire at her; the railgun ships turn
+  their bows to her. `HULK_HP` 220–320: some 45–60 s under the default group; broken up — blasts along her, eight pieces of wreckage — and
+  another 15–30 s later. TARGET HULK on the markers, a larger cross on the plot, a subject for the camera. `tests/battle.spec.js`; sheet `-g "drill hulk"`.
+- **No log panel under the board** (the user: its lines — "the flight was skipped", "on station" — said nothing); MISSIONS with none
+  accepted says "None yet." and no more. **The radio came back on its own** (the user, 2026-12-15: it had gone with the panel unseen):
+  **RADIO LOG** (`#radio`, `UI.radioLines`) — a panel under the books on a desktop, the last `UI.RADIO` 5 lines, newest first, each with
+  its time (`UI.stamp`: the clock's, local; the day too if not today) and who speaks; only lines with a speaker (`SIM.radio`), never
+  `SIM.note`'s; a line under a minute old bright; its head folds it (`eftf.radio`). On a small screen a card on MENU (8 lines). A line
+  said in the time away is stamped with the hour it was said (`SIM.clock`, set by `away`). Sheets `-g "ui (desk|phone) radio"`.
 
 ### Plumes that bend (plan item 17, 2026-12-17)
 - **A plume bends as she turns under her drive** (`plumeMesh`, js/hull.js): the gas at a plume's tail left her nozzle a while ago, when
@@ -1079,7 +1135,9 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   kept through a move — `clearGuests`), their bows as the flagship's and their drives lit with hers; at the far end they go in to the
   station and away. Passengers: the shuttles between the station and the flagship, the flagship at the pier where there is one. An
   evacuation: the station's lights failing, air streaming from three places, now and then a fire's blast; two escorts at its airlocks; the
-  shuttles across. `?scene=escort|ferry|evac`. `tests/missions.spec.js`; sheets `-g "mission (escort|evac)"`.
+  shuttles across. `?scene=escort|ferry|evac`. The card's second flight is from the first place (`UI.far(dest, to)`; it read "then on, undefined"
+  when the second place was where the group lay). A bare point found among the Trojans or in the belt is "Jupiter's Trojans, open space"
+  (`SIM.open`; it was "… orbit, NaN km" — an old save's is renamed as it is read). `tests/missions.spec.js`; sheets `-g "mission (escort|evac)"`.
 
 ### The enemy farther off (the user, 2026-12-17: "within a kilometre is too near for space")
 - The skiffs lie 3.5–5.5 km off the group (`WORK.prowl`), a pass in a fight 1.6–2.4 km — one in four still right through the formation (the user: now and then close in); an ambush comes in
@@ -1088,6 +1146,95 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **Guns at rest** (the user: they looked about too quickly and too often): a new bearing every 15–45 s (÷ √slew), a short way (±1 rad),
   at a third of the old rate; two mounts in five stay put. On alert with nothing in reach (a rich claim: the skiffs kilometres off) a new
   bearing every 4–10 s (÷ slew), not every second as it was; laid on a target, as quick as ever.
+
+## Threat tiers (plan item 19, part one, 2026-12-15)
+- **The game** (`SIM.THREATS`, `FIGHT`): the fighting missions — destroy, blockade, guard, defend, intercept — have a tier 1–4 (a base's and a
+  rich claim's are their place's, `L.tier`, dealt when it is found; the rest the mission's, `m.tier`; an old save's: 1). Each tier an enemy
+  firepower `E` (5, 7, 14, 24 — the group the game begins with is 10, against the first tier's 5 a `ratio` of 1). **The fight goes by the
+  ratio** (`ratio` = `power()` × E₁ / E, measured from the group the game began with): `gain` (how fast a base is worn down, raiders driven
+  off), `hit` (the hulls' wear × ratio^−1.3, also in an ambush and an interception, with casualties), `ammoK` (√(E/5)). On the card
+  **THREAT ●●○○** and the group's odds (`odds`: superior from 1, even from 0.65, outmatched below). A tier is offered from a rating up
+  (`maxTier`: ●● lieutenant commander, ●●● captain, ●●●● commodore); its grant × `pay` (1, 1.6, 2.5, 3.8); a mission done adds tier − 1 to
+  the rating. **Under `BREAK` 15 % of the hulls the group cannot fight** (`broken`): nothing done, nothing spent, it stands off (the status
+  line: TOO BADLY DAMAGED TO FIGHT) — it must go and be mended (the old "under a quarter, half strength" is gone). The XO takes no offer
+  where the group is outmatched. An ambush has a tier of its own (`S.trip.at`: a long way, up to ●●●).
+- **The screen** (`WORK.HEAVY`, `heavies`, `HEAVY_K`; `BATTLE.tier`, `?tier=` without the game): ● skiffs as before; ●● a hulk too; ●●● a
+  hulk and a captured frigate or destroyer; ●●●● a captured destroyer or cruiser and **the raiders' flagship** (a captured battleship).
+  They hang 5.6 km and more off, come about slowly, another is put out a minute or two after the last is beaten; an interception and an
+  ambush bring them by their tier. **Their own turrets train and fire** (`BATTLE.heavyFire`; the guest's tick takes `aimS` / `aimL`):
+  tracers, shells that burst on our hulls (a flash, now and then a blast: `hitsOnUs`), missiles. Markers and the plot name them.
+- **The captured warships** (`SHIPS` `rfrigate`, `rdestroyer`, `rcruiser`, `rflag`; `CAPTURED_PAL`, rustier than the hulk's): our own hulls
+  built with `P.jury`, which calls `capture` (js/ships.js) over the citadel — `juryRig` (now with the fittings' size `k` and the flats to use,
+  for the slab's six) and plates welded over holes in rust, scorch and odd plate. Sheets `-g "captured|raider flagship"`, `-g "fight tier"`,
+  `-g "ui desk threat"`. `tests/battle.spec.js` "threat tiers …".
+- **A battered group fights worse** (the user, 2026-12-15): each ship's share of the hulls' damage is the game's now (`SIM.dmgOf(i, n)`, moved
+  from js/battle.js — `BATTLE.dmg` asks it, so the screen and the game agree); in `fp` a ship over 35 % damaged counts half, over 70 %
+  nothing. At a fifth of the hulls four of the default seven are out of action and the group has under half its firepower — a long hard
+  fight slows itself.
+- Not done: the slab hulls' patches read less than the spine's; the heavies' hits are for the eye (what they cost is the game's `hit`).
+
+## Raider strongholds (plan item 19, part two, 2026-12-15)
+- **The place** (`set: 'fort'`, "Raider stronghold, …"): found among the raiders' places once the rank allows the second tier (`find('raider')`:
+  two in five then), tier 2–4, as many gun platforms as its tier (`L.plats`); its op `strike`, a mission's sort `raider`; to destroy one pays
+  × 1.3. **Fought in steps** (`SIM.FORT`, `fort(loc)`): the platforms take the first 40 of its 100 (each a share), the batteries the next 30,
+  the station the rest; while they stand the hulls wear faster (`fortK`: + 0.2 a platform, + 0.4 the batteries). The status line says which
+  ("ENGAGING · gun platforms 2 of 3 · 74 %", "the batteries", "the station").
+- **The station** (`stationPlan('fort')`, `STATIONS.fort`): an armoured trunk in `CAPTURED_PAL`, two batteries and a missile drum, a hulk and a
+  captured frigate (or another hulk) at its berths; `buildPlatform` in the same paint off it (js/sets.js: the place's `plats`). Showroom `?s=fort`.
+- **The screen** (`BATTLE.fortNow`): the guns lay on the platform nearest the group, then the batteries (`batPt`: a battery module's middle),
+  then the station; each platform the game takes out is blown up and drifts off dark, turning (`platDown`, `fortDead`); the batteries put
+  out — blasts on them and fires a while after (`batDown`); **its own guns fire** — the platforms' and, while the batteries stand, the
+  station's (`heavyFire`; `SETS` passes each set's `aim` to its turrets, `setEnd` hands it on). Markers RAIDER STRONGHOLD and GUN PLATFORM.
+  **Its end**: the base's chain and great blast, then **it breaks up** (`breakUp`: the hull's triangles cut at the module joins nearest its
+  thirds into three meshes of the same material, flung apart and turning; the moored ships gone in the blast). Without the game (sheets):
+  a platform every 40 s, then the batteries. `tests/battle.spec.js` "a raiders stronghold …"; sheets `-g "fort fight|station fort"`.
+- **Its look** (the user, 2026-12-16): what the raiders bolted on — `capture` (slat armour, strapped drums, a crooked mast with a searchlight,
+  daubs, welded plates) over two plain lengths of trunk of its own (`MOD.junk`, only in its plan; `buildStation` keeps them in `trunks`;
+  `P.jury`, at the size of the station) — on nothing else, so nothing of theirs runs through radiators, gangways, a wheel or a platform's
+  dish (the review, 2026-12-16). Sheet `-g "station fort close"`.
+- Not done: the pieces are dark (no fires on them).
+
+## The factions both ways (plan item 19, part three, 2026-12-15)
+- **Whose a place is** (`SIM.owner`): the Covenant's settlements (op `watch`); the Consortium's depots, works and **claims** (`L.hv`, "Halden-Vey
+  claim N": a plain claim of its own, one always somewhere — `fill`; a mission's sort `hvclaim`). **War** at `WAR` −25 (`atWar`; `deep` −50):
+  `hostile(loc)` is a faction at war at its own place — it fires there (munitions and hulls by tier 3 the Covenant, 2 the Consortium; `tierAt`),
+  its stations serve the group no more (`supplies(loc)`: a supply station not hostile, or a Covenant settlement from +30 — used by the XO,
+  `nearestOf`, `supplyNear`, `stranded`, the repairs and the refills). `SIM.stand(f, d)` moves a standing; the radio speaks as a line is crossed
+  (`grow`'s `S.told`: war and peace with either, the Consortium's +15, the Covenant's +15 and +30). `tag` says HALDEN-VEY · AT WAR, COVENANT ·
+  AT WAR, HALDEN-VEY CLAIM, COVENANT · RESUPPLY.
+- **The missions** (`TYPES`: `who` — its own, +3, **+10 when it is at war with the group**: peace by missions only, `peace` the ones it still
+  offers then; `against` — the command's, its `cost` when done; `war` / `deep` — offered only at war; `tier` — a fight's least and most):
+  - the Covenant's own: `talks` "Talks under guard" (hours at a settlement), `pilgrim` "Escort a Covenant ship" (two legs between settlements,
+    `destAt`, its ship in its paint);
+  - the command's against the Covenant: `watch` (now `against`, −1), `scout` "Scout the border" (−4), `cblock` "Blockade a settlement" (−6);
+    at war `breach` "Break the blockade" (guardships, ●●●–●●●●), and at −50 `cstrike` "Strike a settlement" (its gun platforms blown up one by
+    one as the game counts them, then its guardships — ●●●●);
+  - the Consortium's own peace-maker: `escort` (`peace`); against it: `claim` "Hold a disputed claim" (a fight with its guards, ●●–●●●, −4),
+    `hvboard` "Board a Halden-Vey convoy" (its haulers inspected, −3); at war `hvwar` "Drive off its security" (wardens, at its station).
+  - Offers by standing: at war a faction offers only its `peace` missions (twice as likely), the command's `war` ones come; a trusted
+    Covenant offers more of its own. Its own mission given up: −5. Contraband found on a hauler: a quarter of them the Consortium's, one in
+    ten the Covenant's — −3 (not on the command's own boarding). Mining a Halden-Vey claim: −0.5 an hour. **The Covenant's zone costs only
+    under +15, or while the command's business there is against it.** Standing above war is forgotten slowly elsewhere; at war it is not.
+    The XO takes no mission against a faction that would bring it under −15.
+- **The screen** (`BATTLE.faction()`: a faction at war at its place, else the one a fighting mission here is against, else the raiders;
+  `?faction=`): the fight's ships are that faction's (`WORK.FOE`: skiffs, guardships, cutters; `HEAVY_F`: ●●● a monitor / wardens, ●●●● the
+  monitor and **the Covenant's citadel** — `SHIPS.citadel`, the slab at 340 m, two siege guns above and three below); a faction's station
+  fought fires its own guns and its platforms' (as a stronghold's); the clear-kind fights (`BATTLE.CLEARS`) go as a station's defense; a
+  claim held is a `raid`. **A trusted Covenant's guardship fights beside the group** (+15, in any real fight not against it), as the
+  Consortium's cutter does at a rich claim. The plot's head HALDEN-VEY or COVENANT, the markers the faction's names. The STANDING card (the user, 2026-12-16: a list, not a
+  sentence): each faction's name, number and AT WAR / TRUSTED, then a list — what it gives now (+, green), what it costs now (−, red), what
+  comes next and where war is (›, dim) (`UI.standLine`, `ul.stand-l`); the lines say no "it" / "its" (the user: under the faction's name
+  each is said without one — "Stations closed to you", "Cutters stand by you at rich claims"), and **the Covenant keeps territories, not
+  zones** (the user, 2026-12-16: in every word the player reads — the code keeps `zone`); a mission's card its effect ("Covenant +3",
+  "Halden-Vey −4", `UI.standOf`). `tests/battle.spec.js` "the factions …"; sheets `-g "faction |covenant citadel|ui desk standing"`.
+- **The contraband hauler in her owner's paint** (the user, 2026-12-16): `SIM.contraband` says whose she is (`contraWho`; the note "A Halden-Vey
+  hauler …", "A Covenant ship …"). **Every hauler inspected has an owner from the start** (`c.who`: as the game deals them, a quarter the
+  Consortium's, one in ten the Covenant's; a Halden-Vey convoy's all its), built in its paint; the runner is one of the owner the game named
+  (`WORK.contraWant`) — one of another goes on, and the next to come is that owner's (the review, 2026-12-16: repainting under the eye showed).
+  `WORK.contraWho` for the sheets, `-g "contraband owner"`. **A ship's paint slots are her own palette's while she is written** (`shipBegin`:
+  `HULL.slots` from P, `B.slots`, her uniforms set to P's colours; her weapons made later take hers again, `arm`; `shipEnd` puts the fleet's
+  back, `HULL.FLEET_SLOTS`, for what is written outside a ship; `HULL.c` keeps a colour with a slot apart from the same without).
+- Not done: a Covenant settlement is never destroyed (its defenses are) — the user is content with that.
 
 ## The page's own sound (`js/music.js`, `js/radio.js`, `assets/audio/`) — stage 18
 - **A browser only** (`MUSIC.allowed`: not in Wallpaper Engine, not under the tests; `?sound=1` / `?sound=0` decides it anywhere): calm music in the
@@ -1248,8 +1395,9 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **`perfReport(sec)`**, `perfFlags({ gputime: true | bloom: false })`, **`?perf=60`** (the numbers on the screen).
 - Not taken (yet): the lens's blur (`LENS`: far background out of focus — to try with the ships, stage 2), cascaded
   shadows (`CSMShadowNode`: the ships will want a shadow map of their own instead), the television wipe between places
-  (`WIPE`: a candidate for the cut into a transfer, stage 3), the save's transfer by file / QR (`SAVEIO`, stage 4),
-  the tests in six shards in CI (when the suite grows). (The app install and the settings drawer came in stage 10.)
+  (`WIPE`: a candidate for the cut into a transfer, stage 3), the save's transfer by file / QR (`SAVEIO`, stage 4).
+  (The app install and the settings drawer came in stage 10; the tests in six shards in CI on 2026-12-15 — one runner
+  went over its 30 min: `.github/workflows/tests.yml`, `--shard=N/6`, a report per shard on failure.)
 
 ## Running & testing
 - Browser preview: `python -m http.server 8773` in this folder (the launch config `eftf` in
@@ -1282,7 +1430,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=144`.
+  (WE's CEF caches aggressively). Current: `v=158`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

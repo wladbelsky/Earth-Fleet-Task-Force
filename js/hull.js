@@ -25,10 +25,12 @@ const HULL = {
   },
   c(h) {
     if (typeof h !== 'number') return h;
-    let q = this.hex.get(h);
+    const sl = (this.slots && this.slots.get(h)) || 0,
+      key = h + sl * 0x1000000; // (a colour is a slot's in one palette and none in another: kept apart)
+    let q = this.hex.get(key);
     if (!q) {
-      this.hex.set(h, (q = new THREE.Color(h).toArray()));
-      q.slot = (this.slots && this.slots.get(h)) || 0;
+      this.hex.set(key, (q = new THREE.Color(h).toArray()));
+      q.slot = sl;
     }
     return q;
   }, // slot: a colour of the fleet's paint that a scheme may change (stage 8)
@@ -465,8 +467,9 @@ const _hp = new V3(),
 
 /* ---- the one material of every hull. U: the ship's own uniforms — heat (radiators, 0…1), drive (the nozzle's glow,
    0…1), lights (windows and lamps, 0…1) ---- */
-/* **Paint** (stage 8): a painted face (kind paint or mark) carries in `par` which of the fleet's paints it has — 1 the hull's, 2 the darker hull's, 3 the plates', 4 the stripe's
-   (0: none of them — as written). The ship's uniforms give each its colour (`c1`…`c4`: the fleet's own at first, so nothing changes until a scheme is chosen), and a
+/* **Paint** (stage 8): a painted face (kind paint or mark) carries in `par` which of her palette's paints it has — 1 the hull's, 2 the darker hull's, 3 the plates', 4 the stripe's
+   (0: none of them — as written; the slots are her own palette's, js/ships.js `shipBegin`). The ship's uniforms give each its colour (`c1`…`c4`: her palette's at first, set by
+   `shipBegin`, so nothing changes until a scheme — the fleet's ships only), and a
    camouflage lays two more tones (`cc`, `cd`) over the first three by a pattern in the hull's own space (`pat`: 0 none, 1 splinter, 2 dazzle, 3 blotch). js/group.js sets them. */
 function hullUniforms() {
   const { uniform } = THREE.TSL,

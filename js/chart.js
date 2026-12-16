@@ -109,7 +109,8 @@ const CHART = {
       hi = '#e8f4fb',
       lo = 'rgba(190,225,245,0.7)',
       red = '#ff6a4a',
-      blue = '#8fd0ff';
+      blue = '#8fd0ff',
+      tk = typeof WORK !== 'undefined' && !B.on && !WORK.insp() ? WORK.called() : null; // the called tanker's way in
     const others =
       typeof WORK !== 'undefined'
         ? WORK.guests.filter(c => !c.gone && !c.dead && !foes.includes(c) && c.pos.length() < 15000)
@@ -118,6 +119,7 @@ const CHART = {
     for (const c of foes.concat(others)) far = Math.max(far, c.pos.length());
     if (it) far = Math.max(far, it.p.length() + it.R * 0.5);
     for (const t of B.targets) far = Math.max(far, t.p.length());
+    if (B.hulk) far = Math.max(far, B.hulk.p.length());
     const ring = [500, 1000, 2000, 5000, 10000, 20000, 50000].find(r => r * 3 >= far * 1.1) || 50000,
       R = (Math.min(pw, ph) / 2) * 0.94,
       sc = R / (ring * 3),
@@ -158,15 +160,16 @@ const CHART = {
       g.textAlign = 'left';
       g.fillText('BASE', x + s + 4, y);
     }
-    for (const t of B.targets) {
-      const [x, y] = P(t.p);
+    for (const t of B.hulk ? [...B.targets, B.hulk] : B.targets) {
+      const [x, y] = P(t.p),
+        s = t.hulk ? 7 : 4; // the hulk for the great guns larger
       g.strokeStyle = '#ffb454';
-      g.lineWidth = 1.5;
+      g.lineWidth = t.hulk ? 2 : 1.5;
       g.beginPath();
-      g.moveTo(x - 4, y - 4);
-      g.lineTo(x + 4, y + 4);
-      g.moveTo(x + 4, y - 4);
-      g.lineTo(x - 4, y + 4);
+      g.moveTo(x - s, y - s);
+      g.lineTo(x + s, y + s);
+      g.moveTo(x + s, y - s);
+      g.lineTo(x - s, y + s);
       g.stroke();
     }
     for (const m of B.miss) dot(m.p, 1.6, m.side ? red : blue);
@@ -180,6 +183,23 @@ const CHART = {
       g.lineTo(x - 4, y);
       g.closePath();
       g.fill();
+    }
+    if (tk) {
+      const [x, y] = P(tk.pos);
+      if (tk.stops.length) {
+        const [ax, ay] = P(tk.along);
+        g.strokeStyle = 'rgba(111,224,138,0.75)';
+        g.lineWidth = 1.2;
+        g.setLineDash([4, 4]);
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(ax, ay);
+        g.stroke();
+        g.setLineDash([]);
+      }
+      g.fillStyle = '#6fe08a';
+      g.textAlign = 'left';
+      g.fillText('TANKER', x + 7, y);
     }
     for (const c of others) {
       const [x, y] = P(c.pos),
@@ -230,24 +250,30 @@ const CHART = {
         drill: 'LIVE-FIRE DRILL',
         ambush: 'AMBUSH',
         watch: 'COVENANT',
+        hv: 'HALDEN-VEY',
         defend: 'DEFENSE',
         sweep: 'CLEARING',
         rogue: 'CONTRABAND',
         intercept: 'INTERCEPTION'
-      }[B.cov() ? 'watch' : B.kind] || (B.on ? 'ENGAGED' : 'INSPECTION'),
+      }[B.cov() ? (B.faction() === 'consortium' ? 'hv' : 'watch') : B.kind] ||
+        (B.on ? 'ENGAGED' : tk ? 'TANKER' : 'INSPECTION'),
       fs * 1.1,
-      B.kind === 'drill' ? '#ffb454' : B.on ? red : '#ffd24a',
+      B.kind === 'drill' ? '#ffb454' : B.on ? red : tk ? '#6fe08a' : '#ffd24a',
       true
     );
     {
       const unk = others.filter(c => c.role === 'insp' && !c.done).length,
         fr = others.length - unk;
+      const d = tk && tk.pos.distanceTo(FLEET.ships[0].slot),
+        ds = d >= 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / 10) * 10 + ' m';
       line(
-        (B.kind === 'drill'
-          ? `${B.targets.length} TARGET${B.targets.length === 1 ? '' : 'S'} · PRACTICE`
-          : `${foes.length + (it ? 1 : 0)} CONTACT${foes.length + (it ? 1 : 0) === 1 ? '' : 'S'} · ${B.miss.filter(m => m.side).length} INBOUND`) +
-          (fr ? ` · ${fr} FRIENDLY` : '') +
-          (unk ? ` · ${unk} UNKNOWN` : ''),
+        tk
+          ? WORK.callSay(tk) + ` · ${ds}`
+          : (B.kind === 'drill'
+              ? `${B.targets.length} TARGET${B.targets.length === 1 ? '' : 'S'} · PRACTICE`
+              : `${foes.length + (it ? 1 : 0)} CONTACT${foes.length + (it ? 1 : 0) === 1 ? '' : 'S'} · ${B.miss.filter(m => m.side).length} INBOUND`) +
+              (fr ? ` · ${fr} FRIENDLY` : '') +
+              (unk ? ` · ${unk} UNKNOWN` : ''),
         fs * 2.35,
         lo
       );
@@ -281,7 +307,7 @@ const CHART = {
       typeof BATTLE !== 'undefined' &&
       (BATTLE.real() ||
         (BATTLE.on && BATTLE.kind === 'drill' && NAV.phase === 'orbit') ||
-        (typeof WORK !== 'undefined' && WORK.insp() && NAV.phase === 'orbit'))
+        (typeof WORK !== 'undefined' && (WORK.insp() || WORK.called()) && NAV.phase === 'orbit'))
     )
       return this.radar(g, W, H, fs, top, bot, pad, pw, ph); // in a fight: the plot round the group (the user, 2026-12-16)
     /* which chart: a planet's own when both ends are in its family, else the Sun's */

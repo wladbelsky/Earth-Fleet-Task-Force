@@ -18,6 +18,13 @@ const UI = {
   idle: 0,
   DIM: 20,
   HIDE: 60,
+  PROMO: 9,
+  RADIO: 5,
+  radioOn: true,
+  rk: '',
+  prT: 0,
+  AWAY: 30,
+  awT: 0,
   tab: 'missions',
   sub: 'buy',
   pick: null,
@@ -27,8 +34,30 @@ const UI = {
     el.id = 'ui';
     document.body.appendChild(el);
     el.innerHTML =
-      '<div id="hud"></div><div id="side"><div id="job"></div><div id="tabs"><button data-tab="missions">MISSIONS</button><button data-tab="places">PLACES</button><button data-tab="group">GROUP</button><button data-tab="menu">MENU</button><button data-page="-1" class="pg">▲</button><button data-page="1" class="pg">▼</button></div><div id="board"></div></div><div id="away"></div>';
+      '<div id="hud"></div><div id="radio"></div><div id="side"><div id="job"></div><div id="tabs"><button data-tab="missions">MISSIONS</button><button data-tab="places">PLACES</button><button data-tab="group">GROUP</button><button data-tab="menu">MENU</button><button data-page="-1" class="pg">▲</button><button data-page="1" class="pg">▼</button></div><div id="board"></div></div><div id="away"></div>';
     this.q = id => el.querySelector('#' + id);
+    /* a promotion (the user, 2026-12-15): a card of its own outside the board, so it shows when the board has dimmed away in Wallpaper
+       Engine; gone by itself after PROMO s, or at a click */
+    const P = (this.pr = document.createElement('div'));
+    P.id = 'promo';
+    document.body.appendChild(P);
+    P.onclick = () => {
+      this.prT = 0;
+      P.classList.remove('on');
+    };
+    /* the radio log (the user, 2026-12-15: back, with a head, the time and who speaks): its head folds it */
+    try {
+      this.radioOn = localStorage.getItem('eftf.radio') !== '0';
+    } catch (e) {}
+    this.q('radio').onclick = e => {
+      if (!e.target.closest('h4')) return;
+      this.radioOn = !this.radioOn;
+      try {
+        localStorage.setItem('eftf.radio', this.radioOn ? '1' : '0');
+      } catch (e) {}
+      this.rk = '';
+      this.draw();
+    };
     this.layout();
     addEventListener('resize', () => this.layout());
     if (document.body.classList.contains('phone')) this.tab = null; // upright: the picture first, the board on a tap
@@ -156,12 +185,125 @@ const UI = {
       this.el.classList.toggle('dim', i > this.DIM && i <= this.HIDE);
       this.el.classList.toggle('gone', i > this.HIDE);
     }
+    this.promo(dt);
+    /* the card of the time away goes by itself after AWAY s, fading over the last (the user, 2026-12-15) */
+    const A = this.q('away');
+    if (SIM.summary) {
+      this.awT += dt;
+      A.classList.toggle('out', this.awT > this.AWAY - 1);
+      if (this.awT > this.AWAY) {
+        SIM.summary = null;
+        this.draw();
+      }
+    } else if (this.awT) {
+      this.awT = 0;
+      A.classList.remove('out');
+    }
     if ((this.t += dt) < 0.5) return;
     this.t = 0;
     this.draw();
   },
+  /* what a mission does to a faction's standing (plan item 19, part three): its own raise it (at war, more: peace), the command's against it lower it */
+  standOf(T) {
+    const N = { covenant: 'Covenant', consortium: 'Halden-Vey' };
+    if (T.who) return ` · <i class="up">${N[T.who]} +${SIM.atWar(T.who) && T.peace ? 10 : 3}</i>`;
+    if (T.against) return ` · <i class="low">${N[T.against]} −${T.cost || 1}</i>`;
+    return '';
+  },
+  /* the STANDING card's lines (plan item 19, part three; the user: a list, not a sentence): each faction's name and number, then what it
+     gives now (+), what it costs now (−), and what comes next (›) */
+  standLine(f) {
+    const v = SIM.S.standing[f],
+      war = v <= SIM.WAR,
+      cov = f === 'covenant',
+      L = [];
+    const ok = t => L.push(['ok', t]),
+      bad = t => L.push(['bad', t]),
+      next = t => L.push(['next', t]);
+    /* (the user, 2026-12-16: no "it" / "its" — each line stands under the faction's name, so it is said without one) */
+    if (war) {
+      if (cov) bad('Guns fire on you in the territories');
+      else {
+        bad('Stations closed to you');
+        bad('Security attacks at stations and claims');
+      }
+      bad('Only peace-making missions offered');
+      next('Each one done: +10, until there is peace');
+    } else if (cov) {
+      if (v >= 15) {
+        ok('Territories open to you');
+        ok('A guardship may fight beside you');
+      } else bad('Every hour in the territories held against you');
+      if (v >= 30) ok('Settlements resupply you');
+      if (v < 15) next('At +15: territories open to you');
+      else if (v < 30) next('At +30: settlements resupply you');
+    } else {
+      if (v >= 15) {
+        ok('More missions, better paid');
+        ok('Cutters stand by you at rich claims');
+      } else if (v > 0) ok('Missions pay a little more');
+      else if (v < 0) bad('Fewer missions offered');
+      if (v < 15) next('At +15: cutters stand by you');
+    }
+    if (!war && v < 0) next(`At ${SIM.WAR}: war`);
+    return (
+      `<div class="stand">${cov ? 'Covenant of the Long Watch' : 'Halden-Vey Consortium'} <i class="${war ? 'low' : v >= 15 ? 'up' : ''}">${this.sgn(v)}${war ? ' · AT WAR' : v >= 15 ? ' · TRUSTED' : ''}</i></div>` +
+      `<ul class="stand-l">${L.map(([k, t]) => `<li class="${k}">${t}</li>`).join('')}</ul>`
+    );
+  },
+  /* a fighting mission's threat (plan item 19): its tier as dots, and how the group stands against it */
+  dots(t) {
+    return '●'.repeat(t) + '○'.repeat(4 - t);
+  },
+  threat(t) {
+    if (!t) return '';
+    const o = SIM.odds(t);
+    return `<span class="thr">THREAT <i class="dots">${this.dots(t)}</i> <u class="${o}">${o}</u></span>`;
+  },
+  /* the last n lines of the radio, newest first: when, who, what; a line under a minute old is bright */
+  radioLines(n) {
+    const now = Date.now(),
+      L = SIM.S.log.filter(l => l.from).slice(0, n);
+    return L.length
+      ? L.map(
+          l => `<p class="${now - l.t < 60e3 ? 'new' : ''}"><time>${this.stamp(l.t)}</time> <b>${l.from}</b> ${l.s}</p>`
+        ).join('')
+      : '<p class="none">Nothing on the radio yet.</p>';
+  },
+  /* a radio line's time: the clock's, local; the day too if it was not today */
+  stamp(t) {
+    const d = new Date(t),
+      hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    return d.toDateString() === new Date().toDateString()
+      ? hm
+      : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' + hm;
+  },
+  /* the promotion card: SIM.promoted is set by SIM.promote (never with the XO on); shown once the card of the time away is gone,
+     counted down, put away */
+  promo(dt) {
+    const P = this.pr,
+      k = SIM.promoted;
+    if (!P) return;
+    if (k != null && !SIM.summary) {
+      SIM.promoted = null;
+      if (!SIM.S.xo) {
+        const R = SIM.RANKS[k];
+        P.innerHTML = `<b>PROMOTED</b>${this.badge(k)}<i>${R.name.toUpperCase()}</i><small>By order of the command.</small>`;
+        P.classList.add('on');
+        this.prT = this.PROMO;
+      }
+    }
+    if (this.prT > 0 && ((this.prT -= dt) <= 0 || SIM.S.xo)) {
+      this.prT = 0;
+      P.classList.remove('on');
+    }
+  },
   n(v) {
     return Math.round(v).toLocaleString('en-US');
+  },
+  sgn(v) {
+    v = Math.round(v);
+    return (v > 0 ? '+' : '') + v;
   },
   /* a rank's insignia: its sleeve lace (n a stripe, t a thin one, b a broad one), an orbit above it — inline SVG, no file */
   badge(k) {
@@ -189,22 +331,19 @@ const UI = {
       ? d.toFixed(1) + ' days'
       : h >= 1
         ? `${Math.floor(h)} h ${String(Math.floor(s / 60) % 60).padStart(2, '0')} min`
-        : this.clock(s);
-  },
-  clock(s) {
-    s = Math.max(0, Math.round(s));
-    if (s >= 3600) return `${Math.floor(s / 3600)} h ${String(Math.floor(s / 60) % 60).padStart(2, '0')}`;
-    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  },
-  far(to) {
-    if (to === SIM.S.loc) return 'here';
-    const f = SIM.far(to);
+        : s >= 60
+          ? Math.ceil(s / 60) + ' min'
+          : Math.ceil(s) + ' s';
+  }, // under an hour minutes, not a clock (the user's screenshot: "expires in 28:15")
+  far(to, from) {
+    if (to === (from || SIM.S.loc)) return 'here';
+    const f = SIM.far(to, from);
     return (
       (f.au < 0.02 ? this.n((f.au * AU) / 1000) + ' 000 km' : f.au.toFixed(2) + ' AU') +
       ' · flight ' +
-      this.hrs(SIM.flightH(to), true)
+      this.hrs(SIM.flightH(to, from), true)
     );
-  },
+  }, // `from`: the second leg's flight is from the first place (the user's screenshot: "then on, undefined" — it was measured from here)
   /* hours of the game as they will pass with TIME (the user, 2026-12-17: the setting changes the times the interface shows); `fly`: a flight's, already shortened */
   hrs(h, fly) {
     const s = (h * 3600) / (fly || SIM.cine ? 1 : SIM.rate()),
@@ -258,9 +397,31 @@ const UI = {
     lane: 'INSPECTING HAULERS',
     rescue: 'TAKING THE CREW OFF',
     evac: 'EVACUATING THE STATION',
-    deflect: 'TURNING A ROCK ASIDE'
+    deflect: 'TURNING A ROCK ASIDE',
+    talks: 'GUARDING THE TALKS',
+    scout: 'SCOUTING THE BORDER',
+    cblock: 'BLOCKADING THE SETTLEMENT',
+    breach: 'BREAKING THE BLOCKADE',
+    cstrike: 'STRIKING THE SETTLEMENT',
+    claim: 'HOLDING THE CLAIM',
+    hvboard: 'BOARDING HALDEN-VEY HAULERS',
+    hvwar: 'DRIVING OFF ITS SECURITY'
   },
-  FIRST: ['defend', 'sweep', 'evac', 'rescue', 'blockade', 'guard', 'board', 'lane'],
+  FIRST: [
+    'defend',
+    'hvwar',
+    'breach',
+    'cstrike',
+    'claim',
+    'sweep',
+    'evac',
+    'rescue',
+    'blockade',
+    'guard',
+    'board',
+    'lane',
+    'hvboard'
+  ],
   task() {
     const S = SIM.S,
       here = S.jobs.filter(m => m.to === S.loc && SIM.TYPES[m.type].kind !== 'destroy'),
@@ -317,13 +478,15 @@ const UI = {
         : op === 'strike'
           ? L.hp > 0
             ? S.ammo > 0
-              ? `ENGAGING · the base ${Math.round(L.hp)} %`
+              ? SIM.fort(S.loc)
+                ? `ENGAGING · ${(f => (f.plats ? `gun platforms ${f.plats} of ${f.n}` : f.bat ? 'the batteries' : 'the station'))(SIM.fort(S.loc))} · ${Math.round(L.hp)} %`
+                : `ENGAGING · the base ${Math.round(L.hp)} %`
               : 'OUT OF MUNITIONS'
             : 'THE BASE IS DESTROYED'
           : op === 'watch'
             ? SIM.hostile(S.loc)
               ? 'THE COVENANT FIRES ON YOU'
-              : "IN THE COVENANT'S ZONE · it is held against you"
+              : 'IN COVENANT TERRITORY · held against you'
             : 'ON STATION';
   },
   draw() {
@@ -364,6 +527,8 @@ const UI = {
       : (() => {
           const t = this.task(),
             op = SIM.op(S.loc);
+          if (SIM.tierAt(S.loc) && SIM.broken())
+            return `<b>${name(S.loc).toUpperCase()}</b><em class="low">TOO BADLY DAMAGED TO FIGHT</em><span>hulls under ${SIM.BREAK}% · the group stands off · go and be mended</span>`; // (plan item 19: under BREAK the group cannot fight)
           return t
             ? `<b>${name(S.loc).toUpperCase()}</b><em>${t[0]}</em><span>${t[1]}${op === 'supply' || op === 'mine' || op === 'strike' ? ' · ' + this.doing().toLowerCase() : ''}</span>`
             : typeof BATTLE !== 'undefined' && BATTLE.on && BATTLE.kind === 'drill'
@@ -380,7 +545,19 @@ const UI = {
       for (const b of this.el.querySelectorAll('#tabs .pg')) b.style.display = long ? '' : 'none';
     }
     if (this.sure && Date.now() - this.sureT > 6000) this.sure = null;
+    /* the radio log: on a desktop a panel under the books, on a small screen a card on MENU (no room over the picture) */
+    {
+      const L = S.log.filter(l => l.from),
+        rk = [this.radioOn, L.length && L[0].t, L.length, Math.floor(now / 30e3)].join('|');
+      if (rk !== this.rk) {
+        this.rk = rk;
+        this.q('radio').innerHTML =
+          `<h4>RADIO LOG <span>${this.radioOn ? '▾' : '▸'}</span></h4>` +
+          (this.radioOn ? this.radioLines(this.RADIO) : '');
+      }
+    }
     const key = [
+      S.log.length && document.body.classList.contains('small') ? S.log[0].t : 0,
       CFG.timectl,
       SIM.stranded(),
       this.tab,
@@ -412,6 +589,9 @@ const UI = {
           ]
         : 0,
       S.offers.map(m => m.id),
+      Math.round(SIM.fp() * 4),
+      SIM.tanking(),
+      typeof WORK !== 'undefined' && WORK.callSay(), // (the tanker cast off: GO again — the review, 2026-12-16)
       S.jobs.map(m => m.id + (m.skip ? 's' : '') + (m.k < 1 ? m.k.toFixed(2) : '')),
       Object.keys(S.places),
       Math.round(S.fuel / 3)
@@ -427,8 +607,9 @@ const UI = {
       /* the button that sends the group to a place; under way it gives a new course instead (REROUTE, then SURE?) */
       const goBtn = k => {
         if (!busy) {
-          const ok = k !== S.loc && SIM.can(k);
-          return `<button data-go="${k}"${ok ? '' : ' disabled'}>${k === S.loc ? 'HERE' : ok ? 'GO' : 'TOO FAR'}</button>`;
+          const tk = SIM.tanking(),
+            ok = k !== S.loc && SIM.can(k) && !tk;
+          return `<button data-go="${k}"${ok ? '' : ' disabled'}>${k === S.loc ? 'HERE' : tk ? 'TANKER' : ok ? 'GO' : 'TOO FAR'}</button>`;
         }
         const ok = SIM.canReroute(k);
         return `<button data-go="${k}" class="${this.sure === k ? 'on' : ''}"${ok ? '' : ' disabled'}>${k === S.dest || k === S.next ? 'BOUND' : !ok ? 'BRAKING' : this.sure === k ? 'SURE?' : 'REROUTE'}</button>`;
@@ -438,7 +619,7 @@ const UI = {
         const card = (m, mine) => {
           const T = SIM.TYPES[m.type];
           return (
-            `<div class="card"><b>${T.name.toUpperCase()}</b><span>${name(m.to)}${m.dest && m.leg !== 1 ? ' → ' + name(m.dest) : ''}${m.pax ? ' · ' + m.pax : ''}</span><small>${T.text}</small><small>${this.far(m.to)} · ${T.kind === 'destroy' ? 'until it is gone' : T.kind === 'deliver' ? m.need + ' t of ore' : T.kind === 'clear' ? m.need + ' ' + T.unit : T.kind === 'two' ? (m.leg === 1 ? 'bound there' : 'then on, ' + this.far(m.dest).split(' · ')[1]) : this.hrs(m.need) + ' on station'}${m.air && !m.dl ? ' · air for ' + m.air + ' h' : ''}</small><div><i>+${this.n(SIM.pay(m))}${m.skip && m.far > 0 ? ' <s>+' + m.far + '</s>' : ''}</i>` +
+            `<div class="card"><b>${T.name.toUpperCase()}</b><span>${name(m.to)}${m.dest && m.leg !== 1 ? ' → ' + name(m.dest) : ''}${m.pax ? ' · ' + m.pax : ''}</span>${this.threat(SIM.tierOf(m))}<small>${T.text}</small><small>${this.far(m.to)} · ${T.kind === 'destroy' ? 'until it is gone' : T.kind === 'deliver' ? m.need + ' t of ore' : T.kind === 'clear' ? m.need + ' ' + T.unit : T.kind === 'two' ? (m.leg === 1 ? 'bound there' : 'then on, ' + this.far(m.dest, m.to).split(' · ')[1]) : m.type === 'intercept' ? 'caught on the way' : this.hrs(m.need) + ' on station'}${m.air && !m.dl ? ' · air for ' + m.air + ' h' : ''}${this.standOf(T)}</small><div><i>+${this.n(SIM.pay(m))}${m.skip && m.far > 0 ? ' <s>+' + m.far + '</s>' : ''}</i>` +
             (mine
               ? `<time data-m="${m.id}"></time><button data-drop="${m.id}" class="drop${this.sure === 'd' + m.id ? ' sure' : ''}">${this.sure === 'd' + m.id ? 'SURE?' : 'DROP'}</button>${goBtn(m.to)}`
               : `<time data-u="${m.until}"></time><button data-accept="${m.id}"${S.jobs.length < SIM.JOBS ? '' : ' disabled'}>ACCEPT</button>`) +
@@ -465,7 +646,7 @@ const UI = {
         /* (the user, 2026-12-17: Venus and Mercury never showed) every place with something at it, near or far; of the empty orbits, the three nearest — from the Earth, Venus and Mars */
         const row = k => {
           const L = LOCATIONS[k];
-          return `<div class="row"><b>${L.name}</b><small>${SIM.tag(k)}${L.rich ? ' · ' + Math.round(L.rich) + ' t' : ''}${L.hp ? ' · ' + Math.round(L.hp) + ' %' : ''}${want.has(k) ? ' · <i>mission</i>' : ''} · ${this.far(k)}</small>${goBtn(k)}</div>`;
+          return `<div class="row"><b>${L.name}</b><small>${SIM.tag(k)}${L.rich ? ' · ' + Math.round(L.rich) + ' t' : ''}${L.hp ? ' · ' + Math.round(L.hp) + ' %' : ''}${(L.hp > 0 || L.raid) && SIM.op(k) !== 'watch' ? ' · <i class="dots">' + this.dots(L.tier || 1) + '</i>' : ''}${want.has(k) ? ' · <i>mission</i>' : ''} · ${this.far(k)}</small>${goBtn(k)}</div>`;
         };
         const P = all.filter(keep),
           N = near(P).sort(byFar),
@@ -475,7 +656,9 @@ const UI = {
           pin = [yd, sp].filter(k => k && k !== S.loc); // always in sight: the nearest shipyard, the nearest supply station — however far
         const call = SIM.stranded()
           ? `<div class="card"><b>OUT OF REACTION MASS</b><small>Not enough to reach any supply station. A tanker of the command brings enough for ${LOCATIONS[SIM.supplyNear()].name}. Rating −2.</small><div><i></i><button data-act="tanker" class="${this.sure === 'tanker' ? 'sure' : ''}">${this.sure === 'tanker' ? 'SURE?' : 'CALL A TANKER'}</button></div></div>`
-          : '';
+          : SIM.tanking()
+            ? `<div class="card"><b>TANKER ${(typeof WORK !== 'undefined' && WORK.callSay()) || 'ON HER WAY IN'}</b><small>The group stays until she casts off.</small></div>`
+            : '';
         B.innerHTML =
           call +
           (pin.length ? head('NEAREST', 'shipyard · supply') + pin.map(row).join('') : '') +
@@ -649,7 +832,10 @@ const UI = {
               nx = R[k + 1];
             return `<div class="card"><b>RANK</b><span class="rank">${this.badge(k)}<i>${R[k].name.toUpperCase()}</i></span><small>${nx ? `Next: ${nx.name}, at a rating of ${nx.at} (now ${S.rating}). Missions raise it; a base destroyed, three times as much.` : 'The highest there is.'}</small></div>`;
           })() +
-          `<div class="card"><b>STANDING</b><small>Halden-Vey Consortium: ${Math.round(S.standing.consortium)}${S.standing.consortium >= 15 ? ' — its cutters stand by you' : ''}<br>Covenant of the Long Watch: ${Math.round(S.standing.covenant)}${S.standing.covenant <= -25 ? ' — it fires on you in its zones' : ''}</small></div>` +
+          (document.body.classList.contains('small')
+            ? `<div class="card radio"><b>RADIO LOG</b>${this.radioLines(8)}</div>`
+            : '') +
+          `<div class="card"><b>STANDING</b><small>How the factions take the group. Their own missions raise it; the command's against them lower it.</small>${this.standLine('consortium')}${this.standLine('covenant')}</div>` +
           `<div class="card"><b>EXECUTIVE OFFICER</b><small>When he has the group he resupplies it, accepts missions and flies them. Off: the group does what you tell it and no more.</small><div><i></i><button data-act="xo" class="${S.xo ? 'on' : ''}">XO: ${S.xo ? 'ON' : 'OFF'}</button></div></div>` +
           (CFG.timectl
             ? `<div class="card"><b>TIME</b><small>Shortens the flights, and the work at a place less so; the picture keeps its pace. A shorter flight earns less of a mission's grant for the distance. A flight under way keeps hers.</small><div class="rates">${SIM.RATES.map(r => `<button data-rate="${r}" class="${S.rate === r ? 'on' : ''}"${SIM.cine ? ' disabled' : ''}>${SIM.TIMES[r].toUpperCase()}</button>`).join('')}</div></div>` +

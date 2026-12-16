@@ -28,12 +28,12 @@ const FLEET_PAL = {
   hot: 0xff7a2a,
   deck: 0x3d4249
 }; // hot: what glows with heat (a furnace's vents)
-HULL.slots = new Map([
+HULL.FLEET_SLOTS = HULL.slots = new Map([
   [FLEET_PAL.hull, 1],
   [FLEET_PAL.hull2, 2],
   [FLEET_PAL.plate, 3],
   [FLEET_PAL.accent, 4]
-]); // the fleet's paints a scheme may change (js/hull.js)
+]); // the paints a scheme may change (js/hull.js): the fleet's — and while a ship is written, her own palette's (`shipBegin`, `B.slots`)
 
 /* the others' colours (a builder reads the palette, never a bare hex). boxes: what cargo containers are painted */
 FLEET_PAL.boxes = [0x8c3b2e, 0x2e5c8c, 0x3d6b4a, 0x9a9da1, 0xc9a23a, 0xd8d9da, 0x5a5d63, 0x7a4a2c];
@@ -49,6 +49,14 @@ const RAIDER_PAL = {
   lamp: 0xffb070,
   boxes: [0x7a3526, 0x514b45, 0x6b6257, 0x8a5638, 0x3c4650, 0x9a8c5a]
 };
+/* a warship the raiders took (plan item 19): their colours over a hull left to rust, patched with whatever they had */
+const CAPTURED_PAL = Object.assign({}, RAIDER_PAL, {
+  hull: 0x6f6152,
+  hull2: 0x4b4038,
+  plate: 0x8c4f2e,
+  rust: 0x7a3a1e,
+  scorch: 0x2b2622
+});
 const CONSORTIUM_PAL = {
   hull: 0xe4e7ea,
   hull2: 0xb4bac1,
@@ -442,6 +450,18 @@ function shipBegin(key, name, pal, seed) {
   const P = Object.assign({}, FLEET_PAL, pal),
     U = hullUniforms(),
     mat = hullMaterial(U);
+  /* her own palette's four paints are her slots, and her uniforms start as them (2026-12-16): a ship of any palette looks as written until her
+     uniforms are changed (a scheme: the fleet's ships only, js/group.js) */
+  const slots = (HULL.slots = new Map([
+    [P.hull, 1],
+    [P.hull2, 2],
+    [P.plate, 3],
+    [P.accent, 4]
+  ])); // (put back to the fleet's at `shipEnd`; her weapons made later take hers again: `arm`)
+  U.c1.value.set(P.hull);
+  U.c2.value.set(P.hull2);
+  U.c3.value.set(P.plate);
+  U.c4.value.set(P.accent);
   const B = {
     key,
     name,
@@ -455,7 +475,8 @@ function shipBegin(key, name, pal, seed) {
     lampDef: [],
     plume: [],
     dyn: [],
-    rcs: []
+    rcs: [],
+    slots
   };
   RCS_NOW = B.rcs;
   /* a mount: a frame on the hull (+Y out), in the frame being written; `size` S (the default), M or L — or a number: an S mount
@@ -533,6 +554,8 @@ function shipEnd(B, o) {
     armed.length = 0;
     const by = {};
     turrets.forEach(t => (by[t.mount.kind] = by[t.mount.kind] || []).push(t));
+    const keep = HULL.slots;
+    HULL.slots = B.slots || keep; // (her weapons in her own palette's slots, whoever was written last)
     for (const kind in by) {
       const W = WEAPONS[kind],
         pr = parts[kind] || (parts[kind] = W.parts(P, mat)),
@@ -551,6 +574,7 @@ function shipEnd(B, o) {
       });
       armed.push(a);
     }
+    HULL.slots = keep;
     place();
   };
   const _mh = new THREE.Matrix4(),
@@ -875,6 +899,7 @@ function shipEnd(B, o) {
     });
     if (g.parent) g.parent.remove(g);
   }; // keep: a material shared by more than this (the rocks': js/sets.js)
+  HULL.slots = HULL.FLEET_SLOTS; // (what is written next, outside a ship — a flagship's module, a station's kid — is the fleet's again)
   return S;
 }
 
@@ -1281,6 +1306,7 @@ function buildFrigate(pal) {
   secDrive(B, xr, 1);
   B.dishAt(HULL.side(H, 36, 2));
   secLamps(B, 30, 11.9, -14.5, 14.9, [33, 12.3], [40, -10.0], -47, 6.0);
+  if (P.jury) capture(B, H, 14, 40, { k: 1, all: 8 });
   return shipEnd(B, { len: 152.6, R: 80 });
 }
 /* The corvette, 92 m: a torpedo boat and picket. No railgun: cells, four turrets, two tanks abeam, two radiators above and below — flat where the frigate is round */
@@ -1403,6 +1429,7 @@ function buildDestroyer(pal) {
   B.dishAt(HULL.side(H, 58, 2));
   B.dishAt(HULL.side(H, 58, 4));
   secLamps(B, 44, 16.6, -27, 18.8, [50, 16], [50, -16], -76, 8, 1.25);
+  if (P.jury) capture(B, H, 18, 68, { k: 1.3, all: 8 });
   return shipEnd(B, { len: 228, R: 122 });
 }
 /* The raiders' handiwork (the user, 2026-12-13: they have no money for ships of their own — they take abandoned and captured
@@ -1417,35 +1444,41 @@ function cable(a, b, sag, t, col) {
     p = q;
   }
 }
-function juryRig(B, H, x0, x1) {
+function juryRig(B, H, x0, x1, o) {
+  o = o || {};
   const P = B.P,
     r = HULL.rnd,
     xm = (x0 + x1) / 2,
-    L = (x1 - x0) * 0.82;
-  for (const i of [1, 5])
+    L = (x1 - x0) * 0.82,
+    k = o.k || 1,
+    F = o.flats || { slat: [1, 5], drum: [2, 6], daub: [7, 3, 4], mast: 7 },
+    on = (x, i, fn) => H.on(x, i, () => HULL.at(HULL.sc(0, 0, 0, k), fn)); // (k: the fittings larger on a larger hull — a captured warship's)
+  for (const i of F.slat)
     H.on(xm, i, () =>
       HULL.at(HULL.m4(0, 0, 0, 0, (r() - 0.5) * 0.07, (r() - 0.5) * 0.03), () => {
-        const w = H.w(xm, i) * 0.84;
+        const w = H.w(xm, i) * 0.84,
+          y = 1.05 * k,
+          t = 0.14 * k;
         for (let j = 0; j < 6; j++)
           HULL.box(
             (r() - 0.5) * 0.3,
-            1.05,
+            y,
             -w / 2 + (j * w) / 5,
             L * (0.9 + r() * 0.1),
-            0.14,
-            0.14,
+            t,
+            t,
             j % 3 ? P.plate : P.metal,
             HK.metal
           );
         for (let x = -L / 2; x <= L / 2 + 0.1; x += L / 4) {
-          HULL.box(x, 1.05, 0, 0.16, 0.18, w, P.metal, HK.metal);
+          HULL.box(x, y, 0, 0.16 * k, 0.18 * k, w, P.metal, HK.metal);
           for (const s of [-1, 1])
-            HULL.beam([x, 0, s * w * 0.4], [x + (r() - 0.5) * 0.7, 1.05, s * w * 0.42], 0.14, P.metal);
+            HULL.beam([x, 0, s * w * 0.4], [x + (r() - 0.5) * 0.7 * k, y, s * w * 0.42], t, P.metal);
         }
       })
     );
-  for (const i of [2, 6])
-    H.on(lerp(x0, x1, 0.25 + r() * 0.5), i, () => {
+  for (const i of F.drum)
+    on(lerp(x0, x1, 0.25 + r() * 0.5), i, () => {
       for (let j = 0; j < 3; j++)
         HULL.at(HULL.m4((r() - 0.5) * 0.3, 0.74, j * 1.55 - 1.55, 0, (r() - 0.5) * 0.08, 0), () =>
           HULL.tank(-1.9, 1.9, 0.72, 10, [P.foil, P.plate, P.foilW][j])
@@ -1455,15 +1488,16 @@ function juryRig(B, H, x0, x1) {
         for (const s of [-1, 1]) HULL.box(x, 0.75, s * 2.5, 0.2, 1.5, 0.06, P.dark, HK.dark);
       }
     });
-  for (const i of [7, 3, 4])
+  for (const i of F.daub)
     H.on(lerp(x0, x1, 0.2 + r() * 0.6), i, () => {
       const w = H.w(xm, i);
       for (let j = 0; j < 3; j++)
-        HULL.at(HULL.m4(j * 1.5 - 1.2 + (r() - 0.5) * 0.5, 0.05, (r() - 0.5) * 0.8, 0, (r() - 0.5) * 0.22, 0), () =>
-          HULL.box(0, 0, 0, 0.45 + r() * 0.7, 0.1, w * (0.45 + r() * 0.4), P.accent, HK.mark)
+        HULL.at(
+          HULL.m4((j * 1.5 - 1.2 + (r() - 0.5) * 0.5) * k, 0.05 * k, (r() - 0.5) * 0.8 * k, 0, (r() - 0.5) * 0.22, 0),
+          () => HULL.box(0, 0, 0, (0.45 + r() * 0.7) * k, 0.1 * k, w * (0.45 + r() * 0.4), P.accent, HK.mark)
         );
     });
-  H.on(x1 - 3, 7, () => {
+  on(x1 - 3 * k, F.mast, () => {
     const T = [1.1, 8.2, 0.6];
     for (const [a, b] of [
       [-1.4, -1.2],
@@ -1474,9 +1508,34 @@ function juryRig(B, H, x0, x1) {
     HULL.box(T[0], T[1] + 0.4, T[2], 1.3, 0.9, 1.1, P.hull2);
     HULL.box(T[0] + 0.7, T[1] + 0.4, T[2], 0.1, 0.6, 0.8, P.lamp, HK.glow);
     HULL.beam([T[0], T[1], T[2]], [T[0] - 0.8, T[1] + 3.6, T[2] + 0.3], 0.07, P.dark);
-    cable(T, [-(x1 - x0) * 0.7, 0.3, -1.5], 2.2, 0.08, P.dark);
+    cable(T, [(-(x1 - x0) * 0.7) / k, 0.3, -1.5], 2.2, 0.08, P.dark);
     cable(T, [5, 0.2, 2.2], 1.2, 0.08, P.dark);
   });
+}
+/* **a warship the raiders took** (plan item 19, part one: "rusty, patched, home-made fittings" — they build nothing): her own hull under their
+   paint (RAIDER_PAL), `juryRig` over her citadel at the size of her fittings (`o.k`), and plates welded on where she was holed (`o.all`: her
+   flats). Called by a builder when the palette says so (`P.jury`) */
+function capture(B, H, x0, x1, o) {
+  const P = B.P,
+    r = HULL.rnd,
+    k = o.k || 1;
+  juryRig(B, H, x0, x1, o);
+  for (let i = 0; i < o.all; i++)
+    for (let n = 0; n < (o.n || 9); n++)
+      if (r() < 0.6)
+        H.on(lerp(x0, x1, r()), i, () =>
+          HULL.at(HULL.m4(0, 0, 0, 0, 0, (r() - 0.5) * 0.06), () =>
+            HULL.box(
+              0,
+              0.16 * k,
+              (r() - 0.5) * 2 * k,
+              (3 + r() * 5) * k,
+              0.32 * k,
+              (2 + r() * 3) * k,
+              [P.plate, P.hull2, P.rust, P.plate, P.scorch][Math.floor(r() * 5)]
+            )
+          )
+        ); // armour welded over the holes, never quite square
 }
 
 /* ===== The haulers: a small crew hull, a long spine, cargo in bays of 54 m, the reactor and one drive =====
@@ -3031,6 +3090,13 @@ function buildSlab(o) {
     26 * k,
     Math.max(0.8, k * 1.3)
   );
+  if (P.jury)
+    capture(B, H, -80 * k, 30 * k, {
+      k: 1.3 * k,
+      all: 6,
+      n: 26,
+      flats: { slat: [0, 4], drum: [1, 3], daub: [5, 2, 0], mast: 5 }
+    }); // (the slab's flats: 5 the top, 2 the bottom, 0 and 4 the upper flanks, 1 and 3 the lower)
   return shipEnd(B, { len: o.L * 1.105, R: Math.max(o.L * 0.56, 62 * k) });
 }
 const buildGuardship = pal =>
@@ -3051,6 +3117,30 @@ const buildMonitor = pal =>
     L: 250,
     engines: 4,
     main: { top: [[47, 0]], bottom: [[34, 0]], kind: 'siege' }
+  });
+/* the Covenant's battleship (plan item 19, part three): the slab larger than the monitor, two siege guns above and three below */
+const buildCitadel = pal =>
+  buildSlab({
+    key: 'citadel',
+    name: 'Covenant citadel',
+    pal: Object.assign({}, COVENANT_PAL, pal),
+    seed: 119,
+    L: 340,
+    engines: 4,
+    flank: 'M',
+    cells: false,
+    main: {
+      top: [
+        [30, 0],
+        [56, 0]
+      ],
+      bottom: [
+        [44, 0],
+        [16, 0],
+        [-10, 0]
+      ],
+      kind: 'siege'
+    }
   });
 const buildCruiser = pal =>
   buildSlab({ key: 'cruiser', name: 'Cruiser', pal, seed: 115, L: 320, engines: 3, flank: 'M' });
@@ -3264,9 +3354,31 @@ const SHIPS = {
   lighter: { name: 'Lighter', who: 'Civil', build: buildLighter },
   hulk: { name: 'Raider hulk', who: 'Raiders', build: buildHulk },
   skiff: { name: 'Raider skiff', who: 'Raiders', build: pal => buildTug(Object.assign({}, RAIDER_PAL, pal), true) },
+  /* warships the raiders took (plan item 19): ours under their paint and their patches — rustier than the hulk (CAPTURED_PAL) */
+  rfrigate: {
+    name: 'Captured frigate',
+    who: 'Raiders',
+    build: pal => buildFrigate(Object.assign({}, CAPTURED_PAL, pal, { jury: true }))
+  },
+  rdestroyer: {
+    name: 'Captured destroyer',
+    who: 'Raiders',
+    build: pal => buildDestroyer(Object.assign({}, CAPTURED_PAL, pal, { jury: true }))
+  },
+  rcruiser: {
+    name: 'Captured cruiser',
+    who: 'Raiders',
+    build: pal => buildCruiser(Object.assign({}, CAPTURED_PAL, pal, { jury: true }))
+  },
+  rflag: {
+    name: 'Raider flagship',
+    who: 'Raiders',
+    build: pal => buildBattleship(Object.assign({}, CAPTURED_PAL, pal, { jury: true }))
+  },
   warden: { name: 'Warden', who: 'Consortium', build: buildWarden },
   cutter: { name: 'Cutter', who: 'Consortium', build: buildCutter },
   monitor: { name: 'Monitor', who: 'Covenant', build: buildMonitor },
+  citadel: { name: 'Citadel', who: 'Covenant', build: buildCitadel },
   guardship: { name: 'Guardship', who: 'Covenant', build: buildGuardship }
 };
 const _qd = new THREE.Quaternion(),

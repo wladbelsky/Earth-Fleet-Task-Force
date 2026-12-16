@@ -579,6 +579,111 @@ test('ranks: the rating shown as a rank with its insignia; a class asks for a ra
   expect(r.menu).toContain('Next: Commodore');
 });
 
+/* the user, 2026-12-15: a card says the group's commander was promoted, gone by itself, never with the XO on; the card of the time away
+   goes by itself too, and a promotion waits for it */
+test('a promotion shown on a card that goes by itself, not with the XO; the card of the time away goes by itself', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?sim=1&pace=0.12' });
+  const r = await wp.run(() => {
+    const S = SIM.S,
+      P = document.getElementById('promo'),
+      A = document.getElementById('away'),
+      run = sec => {
+        for (let t = 0; t < sec; t += 0.25) UI.tick(0.25);
+      },
+      out = {};
+    S.xo = false;
+    S.rating = 21;
+    SIM.cite();
+    run(0.5);
+    out.shown = [P.classList.contains('on'), P.textContent];
+    run(10);
+    out.gone = P.classList.contains('on');
+    S.xo = true;
+    S.rating = 36;
+    SIM.cite();
+    run(0.5);
+    out.xo = [P.classList.contains('on'), SIM.promoted, S.rk === SIM.rank()];
+    S.xo = false;
+    SIM.summary = SIM.away(3 * 3600);
+    UI.draw();
+    out.away = getComputedStyle(A).display;
+    S.rating = 61;
+    SIM.cite();
+    run(5);
+    out.wait = P.classList.contains('on');
+    run(30);
+    out.awayGone = [getComputedStyle(A).display, SIM.summary];
+    run(0.5);
+    out.after = [P.classList.contains('on'), P.textContent];
+    return out;
+  });
+  expect(r.shown[0], 'the card is up').toBe(true);
+  expect(r.shown[1]).toContain('PROMOTED');
+  expect(r.shown[1]).toContain('CAPTAIN');
+  expect(r.gone, 'gone by itself').toBe(false);
+  expect(r.xo, 'with the XO on: told on the radio only').toEqual([false, null, true]);
+  expect(r.away).toBe('block');
+  expect(r.wait, 'a promotion waits for the card of the time away').toBe(false);
+  expect(r.awayGone, 'the card of the time away gone by itself').toEqual(['none', null]);
+  expect(r.after[0]).toBe(true);
+  expect(r.after[1]).toContain('REAR ADMIRAL');
+});
+
+/* the user, 2026-12-15: the radio log back (it went with the log panel), with a head, the time and who speaks; the notes stay out of it */
+test('the radio log: a head, the time and who speaks, the newest first; notes left out; its head folds it; a telephone has it on MENU', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?sim=1&pace=0.12' });
+  const r = await wp.run(() => {
+    const S = SIM.S,
+      R = document.getElementById('radio'),
+      out = {};
+    S.log.length = 0;
+    UI.draw();
+    out.empty = R.textContent;
+    SIM.note('the flight was skipped');
+    SIM.radio('EARTH COMMAND', 'First line.');
+    SIM.radio('ANCHORAGE YARD', 'Second line.');
+    UI.draw();
+    out.text = R.textContent;
+    out.lines = [...R.querySelectorAll('p')].map(p => [
+      p.querySelector('time').textContent,
+      p.querySelector('b').textContent
+    ]);
+    R.querySelector('h4').click();
+    out.folded = [R.querySelectorAll('p').length, R.textContent];
+    R.querySelector('h4').click();
+    out.open = R.querySelectorAll('p').length;
+    /* said in the time away: stamped with the hour it was said */
+    SIM.clock = Date.now() - 3 * 3600e3;
+    SIM.radio('EARTH COMMAND', 'Said while away.');
+    SIM.clock = null;
+    out.stamp = (Date.now() - S.log[0].t) / 3600e3;
+    document.body.classList.add('small');
+    UI.tab = 'menu';
+    UI.key = '';
+    UI.draw();
+    out.menu = document.getElementById('board').textContent;
+    out.panel = getComputedStyle(R).display;
+    return out;
+  });
+  expect(r.empty).toContain('RADIO LOG');
+  expect(r.empty).toContain('Nothing on the radio yet.');
+  expect(r.text).not.toContain('skipped');
+  expect(r.text.indexOf('Second line.')).toBeLessThan(r.text.indexOf('First line.'));
+  expect(r.lines[0][1]).toBe('ANCHORAGE YARD');
+  expect(r.lines[0][0]).toMatch(/^\d\d:\d\d$/);
+  expect(r.folded[0], 'folded: the head alone').toBe(0);
+  expect(r.folded[1]).toContain('RADIO LOG');
+  expect(r.open).toBe(2);
+  expect(r.stamp).toBeCloseTo(3, 1);
+  expect(r.menu).toContain('RADIO LOG');
+  expect(r.menu).toContain('Said while away.');
+  expect(r.panel, 'no panel over the picture on a small screen').toBe('none');
+});
+
 /* the user's list for the interface (2026-12-16): stats in place of sentences, citations plain to see, no "hours away", the flight named, the
    rich claim's tag, stations with names of their own, a ship let go when the menu is left */
 test('the interface, read again: stats on the buttons and the systems, citations plain, the flight named, station names, a pick let go', async ({

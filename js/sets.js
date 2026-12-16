@@ -202,6 +202,7 @@ const SETS = {
     hold: 1,
     den: 1,
     lair: 1,
+    fort: 1,
     belt: 1,
     port: 1,
     ring: 1,
@@ -219,6 +220,7 @@ const SETS = {
     works: [0.12, -0.07, 0.99],
     hold: [0.16, 0.07, -0.98],
     den: [0.26, -0.1, 0.96],
+    fort: [0.24, -0.08, 0.97],
     port: [0.1, 0.1, -0.99],
     ring: [0.2, -0.12, 0.97],
     anchorage: [-0.1, 0.1, 0.99],
@@ -257,7 +259,7 @@ const SETS = {
     this.add(S, c, 2.5); // js/stations.js, js/bases.js: clear of the formation by its own size
     if (kind === 'rocks') this.rocks(c, S.R / 1.3, 7); // the claim: the mine and the rubble round it
     /* its outworks: gun platforms standing off it, above and below, along its length */
-    const np = (S.plan && S.plan.plats) || 0;
+    const np = kind === 'fort' ? LOCATIONS[loc].plats || 2 : (S.plan && S.plan.plats) || 0; // (a stronghold: as many as its tier)
     for (let i = 0; i < np; i++) {
       const G = buildPlatform(S.plan.pal, i),
         u = np > 1 ? i / (np - 1) - 0.5 : 0.2,
@@ -405,8 +407,21 @@ const SETS = {
     R.visible = show;
     if (!show) return;
     this.spin(T);
-    for (const s of this.list) if (s.S) s.S.tick(dt, { drive: 0, alert: false, T });
+    for (const s of this.list)
+      if (s.S)
+        s.S.tick(dt, {
+          drive: 0,
+          alert: !!s.aim,
+          T,
+          aimS: s.aim && !s.dead ? this.inS(s, s.aim, _sA) : null,
+          aimL: s.aim && !s.dead ? this.inS(s, s.aim, _sB) : null
+        }); // (a stronghold and its platforms train on our ships: js/battle.js sets `aim`)
     for (const l of this.lamps) l.s.visible = (T / 2.2 + l.ph) % 1 < 0.07;
+  },
+  /* a point of the place's frame in a set's own (its guns' aim) */
+  inS(s, P, o) {
+    const g = s.S.group;
+    return o.copy(P).sub(g.position).applyQuaternion(_sq.copy(g.quaternion).invert());
   },
   /* what the cameras may look at here (the place's frame is the group's while it is there): the things, the whole scene; and what a camera must keep out of */
   subjects() {
@@ -414,4 +429,6 @@ const SETS = {
   }
 };
 const _sm4 = new THREE.Matrix4(),
-  _sq = new THREE.Quaternion();
+  _sq = new THREE.Quaternion(),
+  _sA = new V3(),
+  _sB = new V3();

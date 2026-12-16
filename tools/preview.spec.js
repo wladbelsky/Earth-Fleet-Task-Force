@@ -67,6 +67,14 @@ MODELS['lineup consortium'] = '?lineup=consortium&az=30&el=30&d=2.2&fill=1';
 MODELS['lineup covenant'] = '?lineup=covenant&az=30&el=34&d=2.2&fill=1';
 MODELS['lineup raiders'] = '?lineup=raiders&az=30&el=30&d=2.2&fill=1';
 MODELS['lineup civil'] = '?lineup=civil&az=30&el=30&d=2.2&fill=1';
+// the warships the raiders took (plan item 19, part one)
+MODELS['captured frigate'] = '?s=rfrigate&az=40&el=26&fill=1';
+MODELS['captured destroyer'] = '?s=rdestroyer&az=-38&el=22&fill=1';
+MODELS['captured cruiser'] = '?s=rcruiser&az=34&el=28&fill=1';
+MODELS['raider flagship'] = '?s=rflag&az=34&el=28&fill=1';
+MODELS['station fort'] = '?s=fort&az=30&el=24&fill=1';
+MODELS['station fort close'] = '?s=fort&az=24&el=20&d=0.55&fill=1';
+MODELS['covenant citadel'] = '?s=citadel&az=34&el=28&fill=1';
 Object.assign(MODELS, {
   'miner side': '?s=miner&az=92&el=6&d=2.1&fill=1',
   'miner top': '?s=miner&az=90&el=74&d=2.2&fill=1',
@@ -1090,6 +1098,114 @@ const UIS = {
       UI.tab = 'menu';
     }
   ],
+  'ui desk promoted': [
+    1920,
+    1080,
+    () => {
+      SIM.S.xo = false;
+      SIM.S.rating = 35;
+      document.getElementById('promo').style.transition = 'none';
+      SIM.cite();
+      UI.tick(0.1);
+    }
+  ],
+  'ui phone promoted': [
+    390,
+    844,
+    () => {
+      SIM.S.xo = false;
+      SIM.S.rating = 60;
+      document.getElementById('promo').style.transition = 'none';
+      SIM.cite();
+      UI.tick(0.1);
+    }
+  ],
+  'ui desk radio': [
+    1920,
+    1080,
+    () => {
+      const t = Date.now();
+      SIM.clock = t - 26 * 3600e3;
+      SIM.radio(
+        'EARTH COMMAND',
+        'Task Force 7, the request is granted: a frigate is laid down for you at the anchorage.'
+      );
+      SIM.clock = t - 3 * 3600e3;
+      SIM.radio('ANCHORAGE YARD', 'Your frigate is ready. She is yours when you come for her.');
+      SIM.clock = t - 40 * 60e3;
+      SIM.radio('COVENANT OF THE LONG WATCH', 'You are inside our territory. Leave it.');
+      SIM.clock = null;
+      SIM.radio(
+        'EARTH COMMAND',
+        'By order of the command: Task Force 7 is now commanded by a captain. Congratulations.'
+      );
+    }
+  ],
+  'ui phone radio': [
+    390,
+    844,
+    () => {
+      SIM.radio('ANCHORAGE YARD', 'Your frigate is ready. She is yours when you come for her.');
+      SIM.radio(
+        'EARTH COMMAND',
+        'By order of the command: Task Force 7 is now commanded by a captain. Congratulations.'
+      );
+      UI.tab = 'menu';
+    }
+  ],
+  'ui desk threat': [
+    1920,
+    1080,
+    () => {
+      const S = SIM.S;
+      S.rating = 40;
+      S.offers = [];
+      const want = { 1: 'destroy', 2: 'defend', 3: 'intercept', 4: 'defend' };
+      for (const t of [1, 2, 3, 4])
+        for (let i = 0; i < 200; i++) {
+          const m = SIM.offer(i % 2 === 0, null, want[t]);
+          if (m && m.tier === t) {
+            S.offers.push(m);
+            break;
+          }
+        }
+    }
+  ],
+  'ui desk standing': [
+    1920,
+    1080,
+    () => {
+      const S = SIM.S;
+      S.rating = 40;
+      S.standing = { consortium: -30, covenant: 18 };
+      S.offers = [];
+      for (const t of ['talks', 'hvwar', 'scout', 'escort'])
+        for (let i = 0; i < 300; i++) {
+          const m = SIM.offer(i % 2 === 0, null, t);
+          if (m) {
+            S.offers.push(m);
+            break;
+          }
+        }
+      UI.tab = 'missions';
+    }
+  ],
+  'ui desk standing menu': [
+    1920,
+    1080,
+    () => {
+      SIM.S.standing = { consortium: -30, covenant: 18 };
+      UI.tab = 'menu';
+    }
+  ],
+  'ui phone standing': [
+    390,
+    844,
+    () => {
+      SIM.S.standing = { consortium: -30, covenant: 18 };
+      UI.tab = 'menu';
+    }
+  ],
   'ui desk missions': [
     1920,
     1080,
@@ -1305,6 +1421,26 @@ const FIGHT = {
     }
   ],
   'fight raid': ['?loc=belt&sim=0&tour=0&ui=0&map=1&scene=raid&shot=stars&sub=group', () => {}],
+  /* plan item 19, part one: what a heavier tier brings — a captured warship close, the raiders' flagship, the whole of it */
+  'fight tier3 ship': [
+    '?loc=den&sim=0&tour=0&ui=0&map=1&tier=3',
+    () => {
+      const h = WORK.guests.find(c => c.heavy && !c.dead && c.key !== 'hulk') || WORK.guests.find(c => c.heavy);
+      CAM.cue({ kind: 'stars', ship: h });
+      CAM.shot = null;
+      __t.sim(4);
+    }
+  ],
+  'fight tier4 flag': [
+    '?loc=den&sim=0&tour=0&ui=0&map=1&tier=4',
+    () => {
+      const h = WORK.guests.find(c => c.key === 'rflag' && !c.dead) || WORK.guests.find(c => c.heavy);
+      CAM.cue({ kind: 'stars', ship: h });
+      CAM.shot = null;
+      __t.sim(4);
+    }
+  ],
+  'fight tier4 wide': ['?loc=den&sim=0&tour=0&ui=0&map=1&tier=4&shot=stars&sub=scene', () => {}],
   'fight salvo': [
     '?loc=den&sim=0&tour=0&ui=0&map=1',
     () => {
@@ -1676,6 +1812,36 @@ test('drill said', async ({ wp }) => {
   await wp.page.screenshot({ path: 'test-results/drill-said.png' });
 });
 
+/* the command's tanker called: her way in on the plot, the group held till she casts off (the user, 2026-12-15) — -g "tanker plot" */
+test('tanker plot', async ({ wp }) => {
+  await wp.boot({ query: '?loc=neptune&sim=1&map=1&sub=group&shotlen=600&maps=far' });
+  fs.mkdirSync('test-results', { recursive: true });
+  await wp.run(() => {
+    const S = SIM.S;
+    S.jobs = [];
+    S.loc = 'neptune';
+    step(0.05);
+    S.fuel = 1;
+    S.rating = 3;
+    SIM.callTanker();
+    UI.tab = 'places';
+  });
+  for (const [t, name] of [
+    [60, 'in'],
+    [130, 'along'],
+    [80, 'off']
+  ]) {
+    await wp.run(t => {
+      for (let i = 0; i < t * 20; i++) step(0.05);
+      UI.key = '';
+      UI.draw();
+      CHART.draw();
+      __t.render();
+    }, t);
+    await wp.page.screenshot({ path: `test-results/tanker-plot-${name}.png` });
+  }
+});
+
 /* the drill's targets: two at once now and then, and a target drone on her drive across the field (the user, 2026-12-17) — -g "drill drone" */
 test('drill drone', async ({ wp }) => {
   await wp.boot({
@@ -1707,6 +1873,73 @@ test('drill drone', async ({ wp }) => {
   console.log('drill drone', JSON.stringify(r));
   fs.mkdirSync('test-results', { recursive: true });
   await wp.page.screenshot({ path: 'test-results/drill-drone.png' });
+});
+
+/* a drill's hulk for the great guns (the user: the targets went too quickly for a destroyer to turn) — -g "drill hulk": the hulk under fire,
+   over the destroyer's shoulder at her, and her breaking up */
+test('drill hulk', async ({ wp }) => {
+  test.setTimeout(6 * 60 * 1000);
+  await wp.boot({ query: '?loc=earth&sim=0&tour=0&ui=0&map=1&scene=drill&shot=stars&sub=group&shotlen=600&maps=full' });
+  fs.mkdirSync('test-results', { recursive: true });
+  const frame = async (file, how) => {
+    const r = await wp.run(how => {
+      const H = BATTLE.hulk,
+        D = FLEET.ships.find(s => s.key === 'destroyer');
+      CAM.forceSub = null;
+      CAM.force = null;
+      CAM.shot = null;
+      CAM.want = null;
+      CAM.subjects0 = CAM.subjects0 || CAM.subjects;
+      if (how === 'over') {
+        CAM.subjects = CAM.subjects0; // (the destroyer among them)
+        CAM.cue({ ship: D, kind: 'foe', over: true, dur: 600 });
+      } else {
+        const p = H ? H.p.clone() : new V3();
+        CAM.subjects = () => [{ p, R: how === 'end' ? 260 : 150, w: 1 }];
+      }
+      __t.sim(1.4);
+      CHART.draw();
+      MARKS.update();
+      __t.render();
+      return { hulk: !!BATTLE.hulk, under: H && Math.round(H.under), hp: H && Math.round(H.hp), aim: D && D.err };
+    }, how);
+    console.log('drill hulk', file, JSON.stringify(r));
+    await wp.page.screenshot({ path: 'test-results/' + file });
+  };
+  await wp.run(() => {
+    CAM.boards = false; // (no on-board shot: it would not be of the hulk)
+    for (const c of WORK.craft) c.wait = 1e9;
+    WORK.nextDock = 1e9;
+    for (let i = 0; i < 20 * 120 && !(BATTLE.hulk && BATTLE.hulk.under > 60); i++) step(0.05);
+  });
+  await frame('drill-hulk.png', 'near');
+  await frame('drill-hulk-over.png', 'over');
+  const e = await wp.run(() => {
+    const H = BATTLE.hulk,
+      p = H.p.clone();
+    CAM.shot = null;
+    CAM.want = null;
+    CAM.subjects = () => [{ p, R: 170, w: 1 }];
+    CAM.boards = false;
+    CAM.force = 'stars';
+    __t.sim(1.4);
+    H.under = H.hp;
+    let i = 0;
+    for (; i < 40 && BATTLE.hulk === H; i++) step(0.05);
+    for (let k = 0; k < 2; k++) step(0.05);
+    MARKS.update();
+    __t.render();
+    const cam = LOCAL.worldToLocal(CAM.persp.getWorldPosition(new V3()));
+    return {
+      gone: BATTLE.hulk !== H,
+      wreck: BATTLE.wreck && BATTLE.wreck.length,
+      d: Math.round(cam.distanceTo(p)),
+      kind: CAM.shot.kind,
+      R: CAM.shot.sub.R
+    };
+  });
+  console.log('drill hulk end', JSON.stringify(e));
+  await wp.page.screenshot({ path: 'test-results/drill-hulk-end.png' });
 });
 
 /* plan item 17: a boat's plume bending as she turns under her drive, and one cut at the flagship's hull as she comes in — -g "plume " */
@@ -1840,3 +2073,194 @@ test('plume rock', async ({ wp }) => {
     await wp.page.screenshot({ path: `test-results/plume-rock-${k}.png` });
   }
 });
+
+/* the economy measured (the user, 2026-12-15: before and after a change of the grant for the distance) — -g economy: four games with the XO
+   at the helm for seven days of the game at Realistic and at Brisk (per day: missions, the grant for the work and for the distance, the
+   command's grant, what was spent, the budget's net), and the offers from the start, near and far */
+test('economy', async ({ wp }) => {
+  test.setTimeout(15 * 60 * 1000);
+  await wp.boot({ query: '?sim=1' });
+  const r = await wp.run(() => {
+    const res = {};
+    for (const rate of [1, 10]) {
+      const runs = [];
+      for (let run = 0; run < 4; run++) {
+        SIM.init(null);
+        jumpTo(SIM.S.loc);
+        const S = SIM.S;
+        S.xo = true;
+        SIM.setRate(rate);
+        const acc = { base: 0, far: 0, n: 0, spend: 0, grant: 0 };
+        const fin = SIM.finish.bind(SIM);
+        SIM.finish = m => {
+          const p = SIM.pay(m);
+          acc.base += m.base;
+          acc.far += p - m.base;
+          acc.n++;
+          fin(m);
+        };
+        let b = S.budget;
+        const b0 = S.budget;
+        Object.defineProperty(S, 'budget', {
+          configurable: true,
+          enumerable: true,
+          get: () => b,
+          set: v => {
+            if (v < b) acc.spend += b - v;
+            b = v;
+          }
+        });
+        for (let d = 0; d < 7; d++) {
+          SIM.away(86400);
+          acc.grant += SIM.GRANT * 24;
+        }
+        SIM.finish = fin;
+        delete S.budget;
+        S.budget = b;
+        runs.push({
+          n: acc.n,
+          base: Math.round(acc.base),
+          far: Math.round(acc.far),
+          grant: acc.grant,
+          spend: Math.round(acc.spend),
+          end: Math.round(b - b0)
+        });
+      }
+      const sum = k => runs.reduce((a, x) => a + x[k], 0) / runs.length / 7;
+      res[rate] = {
+        perDay: {
+          missions: +sum('n').toFixed(1),
+          base: Math.round(sum('base')),
+          far: Math.round(sum('far')),
+          grant: Math.round(sum('grant')),
+          spend: Math.round(sum('spend')),
+          net: Math.round(sum('end'))
+        },
+        runs
+      };
+    }
+    /* the offers themselves, from the start: the grant for the work and for the distance, near and far; as paid at each TIME (k = 1 / rate) */
+    SIM.init(null);
+    jumpTo(SIM.S.loc);
+    for (const local of [true, false]) {
+      const o = [];
+      for (let i = 0; i < 400 && o.length < 200; i++) {
+        const m = SIM.offer(local, Date.now());
+        if (m) o.push(m);
+      }
+      const av = f => Math.round(o.reduce((a, m) => a + f(m), 0) / o.length);
+      res[local ? 'near' : 'far'] = {
+        n: o.length,
+        base: av(m => m.base),
+        far: av(m => m.far),
+        farBrisk: av(m => Math.round(m.far / 10)),
+        share: Math.round((100 * av(m => m.far)) / av(m => m.base + m.far)) + '%',
+        zero: Math.round((100 * o.filter(m => m.far === 0).length) / o.length) + '%'
+      };
+    }
+    return res;
+  });
+  console.log('econ', JSON.stringify(r));
+});
+
+/* plan item 19, part two: a raiders' stronghold fought — the whole of it under fire, a platform blown up, the station breaking up — -g "fort " */
+test('fort fight', async ({ wp }) => {
+  await wp.boot({ query: '?sim=1&ui=0&map=1&shot=stars&sub=scene&shotlen=600&maps=full' });
+  const shot = async (name, fn) => {
+    await wp.run(fn);
+    await wp.run(() => {
+      CHART.draw();
+      MARKS.update();
+      __t.render();
+    });
+    await wp.page.screenshot({ path: `test-results/${name}.png` });
+  };
+  fs.mkdirSync('test-results', { recursive: true });
+  await wp.run(() => {
+    const S = SIM.S;
+    S.rating = 40;
+    const k = SIM.spawn('fort', false) || SIM.spawn('fort', true);
+    LOCATIONS[k].tier = LOCATIONS[k].plats = 3;
+    jumpTo(k);
+    S.loc = k;
+    window._fk = k;
+    for (const c of WORK.craft) c.wait = 1e9;
+    WORK.nextDock = 1e9;
+    __t.sim(30);
+  });
+  await shot('fort-wide', () => {
+    CAM.cue({ kind: 'stars', wide: true });
+    CAM.shot = null;
+    __t.sim(3);
+  });
+  await shot('fort-platform', () => {
+    const L = LOCATIONS[window._fk];
+    L.hp = 100 - 40 / L.plats - 1;
+    __t.sim(0.6);
+  });
+  await shot('fort-break', () => {
+    LOCATIONS[window._fk].hp = 0;
+    __t.sim(14);
+  });
+  await shot('fort-pieces', () => {
+    __t.sim(20);
+  });
+});
+
+/* plan item 19, part three: the factions at war — the Covenant's settlement (guardships, a monitor, its citadel), the Consortium's works
+   (cutters, wardens) — -g "faction " */
+for (const [name, f, loc, tier] of [
+  ['faction covenant', 'covenant', 'hold', 4],
+  ['faction consortium', 'consortium', 'works', 3]
+])
+  test(name, async ({ wp }) => {
+    await wp.boot({ query: `?sim=1&ui=0&map=1&shot=stars&sub=scene&shotlen=600&maps=full&loc=${loc}&tier=${tier}` });
+    await wp.run(
+      ([f, loc]) => {
+        const S = SIM.S;
+        S.rating = 40;
+        S.jobs = [];
+        S.standing = { consortium: 0, covenant: 0 };
+        jumpTo(loc);
+        S.loc = loc;
+        S.standing[f] = -40;
+        for (const c of WORK.craft) c.wait = 1e9;
+        WORK.nextDock = 1e9;
+        __t.sim(40);
+        const h = WORK.guests.find(c => c.heavy && !c.dead);
+        CAM.cue(h ? { kind: 'stars', ship: h } : { kind: 'stars', wide: true });
+        CAM.shot = null;
+        __t.sim(4);
+        CHART.draw();
+        MARKS.update();
+        __t.render();
+      },
+      [f, loc]
+    );
+    fs.mkdirSync('test-results', { recursive: true });
+    await wp.page.screenshot({ path: `test-results/${name.replace(/ /g, '-')}.png` });
+  });
+
+/* a hauler caught with contraband, in her owner's paint (the user, 2026-12-16) — -g "contraband owner" */
+for (const who of ['covenant', 'consortium'])
+  test(`contraband owner ${who}`, async ({ wp }) => {
+    test.setTimeout(8 * 60 * 1000);
+    await wp.boot({ query: '?loc=earth&sim=0&tour=0&ui=0&map=0&scene=lane&shotlen=600&maps=full' });
+    await wp.run(who => {
+      WORK.nextDock = 1e9;
+      const hit = () => {
+        const s = CAM.shot && CAM.shot.sub && CAM.shot.sub.ship;
+        return s && !!s.rogue && CAM.shot.t > 3;
+      };
+      for (let i = 0; i < 20 * 900 && !hit(); i++) {
+        if (!WORK.guests.some(c => c.rogue)) {
+          WORK.contraNext = 'run';
+          WORK.contraWho = who;
+        }
+        step(0.05);
+      }
+      __t.render();
+    }, who);
+    fs.mkdirSync('test-results', { recursive: true });
+    await wp.page.screenshot({ path: `test-results/contraband-owner-${who}.png` });
+  });

@@ -374,6 +374,7 @@ test('PLACES: every place with something at it, the three nearest empty orbits; 
     ).length;
     jumpTo('neptune');
     S.loc = 'neptune';
+    step(0.05); // (put somewhere, the place's goings-on are played through at once: before she is called)
     S.fuel = 1;
     S.rating = 1;
     out.stranded = SIM.stranded();
@@ -395,17 +396,35 @@ test('PLACES: every place with something at it, the three nearest empty orbits; 
       stranded: SIM.stranded(),
       log: S.log[0].s
     };
+    out.wait = { go: SIM.go(sp), act: ((S.xo = true), SIM.act()) };
+    S.xo = false;
+    UI.key = '';
+    UI.draw();
+    out.wait.btn = [...document.querySelectorAll('#board button[data-go]')].map(
+      b => b.textContent + (b.disabled ? '-' : '')
+    );
+    out.wait.card = /TANKER (ON HER WAY IN|ALONGSIDE)/.test(document.getElementById('board').textContent);
     let seen = 0,
-      near = 1e9;
-    for (let i = 0; i < 20 * 260; i++) {
+      near = 1e9,
+      free = null,
+      off = null;
+    const said = new Set(),
+      fT = CHART.g.fillText.bind(CHART.g);
+    CHART.g.fillText = (t, ...a) => (said.add(String(t).replace(/ · .*/, '')), fT(t, ...a)); // what the plot writes
+    for (let i = 0; i < 20 * 440; i++) {
       step(0.05);
+      if (i % 40 === 0) CHART.draw();
       const t = WORK.guests.find(c => c.call && !c.gone);
       if (t) {
         seen++;
         near = Math.min(near, t.pos.distanceTo(FLEET.ships[0].slot));
+        if (off == null && !t.stops.length) off = i / 20;
       }
+      if (free == null && !SIM.tanking()) free = i / 20;
     }
-    out.tanker = { seen, near: Math.round(near) };
+    CHART.g.fillText = fT;
+    out.tanker = { seen, near: Math.round(near), free, off, said: [...said] };
+    out.go = SIM.go(sp);
     return out;
   });
   console.log('places', JSON.stringify(Object.assign({}, r, { list: r.list.length })));
@@ -423,6 +442,18 @@ test('PLACES: every place with something at it, the three nearest empty orbits; 
   expect(r.after.log).toContain('tanker');
   expect(r.tanker.seen, 'the tanker comes').toBeGreaterThan(100);
   expect(r.tanker.near, 'alongside the flagship').toBeLessThan(800);
+  // the group waits for her (the user, 2026-12-15): no going until she casts off — not the player, not the XO
+  expect(r.wait.go, 'no setting out while she comes').toBe(false);
+  expect(r.wait.act).toBe('stay');
+  expect(r.wait.card).toBe(true);
+  expect(r.wait.btn.filter(b => b.startsWith('GO')).length, 'no GO').toBe(0);
+  expect(r.wait.btn).toContain('TANKER-');
+  expect(r.tanker.free, 'free once she has cast off').toBeCloseTo(r.tanker.off, 0);
+  expect(r.tanker.free).toBeLessThan(420);
+  expect(r.go, 'then the group may go').toBe(true);
+  // her way in on the plot, in place of the route map (the user, 2026-12-15)
+  for (const w of ['TACTICAL', 'TANKER', 'ON HER WAY IN', 'ALONGSIDE', 'CASTING OFF'])
+    expect(r.tanker.said, `the plot says ${w}`).toContain(w);
 });
 
 /* the user, 2026-12-17: the page closed and opened again at a shipyard, and they were still docking — found at the berth */
@@ -529,6 +560,56 @@ test('the game, part two: an escort and a passage are met at one station and don
   expect(r.evac.air).toBeGreaterThan(2);
   expect(r.evac.sort).toBe('station');
   expect(r.evac.near).toBe(true);
+});
+
+/* the user's screenshot: "then on, undefined" — a passage to the station the group lies at; "Jupiter's Trojans orbit, NaN km" — a bare point found there */
+test("the card of a two-legged mission says the second flight from the first place; a point in open space is named so, an old save's too", async ({
+  wp
+}) => {
+  await wp.boot({ query: '?sim=1' });
+  const r = await wp.run(() => {
+    const S = SIM.S,
+      out = {};
+    let m = null;
+    for (let i = 0; i < 80 && !m; i++) m = SIM.offer(true, null, 'ferry');
+    S.jobs = [];
+    S.offers = [m];
+    jumpTo(m.dest);
+    S.loc = m.dest;
+    UI.tab = 'missions';
+    UI.key = '';
+    UI.draw();
+    out.card = document.querySelector('#board .card').textContent;
+    out.leg2 = UI.far(m.dest, m.to).split(' · ')[1];
+    LOCATIONS.zzT = { lead: 'jupiter', deg: 60 };
+    S.loc = 'zzT';
+    out.names = [];
+    for (let i = 0; i < 40; i++) {
+      const k = SIM.spawn('orbit', true);
+      if (k) out.names.push(SIM.S.places[k] ? SIM.S.places[k].name : LOCATIONS[k].name);
+    }
+    S.loc = m.dest;
+    delete LOCATIONS.zzT;
+    const old = (S.places.zzOld = {
+      lead: 'mars',
+      deg: -60,
+      name: "Mars's Trojans orbit, NaN km",
+      gen: true,
+      born: S.ms,
+      seed: 1
+    });
+    SIM.init(S);
+    out.old = old.name; // (the place itself may be forgotten as the board is filled again)
+    return out;
+  });
+  console.log('names', JSON.stringify(r));
+  expect(r.card).not.toContain('undefined');
+  expect(r.card).toContain('then on, ' + r.leg2);
+  expect(r.leg2).toMatch(/\d/);
+  expect(r.names.length).toBeGreaterThan(0);
+  for (const n of r.names) expect(n).not.toContain('NaN');
+  expect(r.names.some(n => n === "Jupiter's Trojans, open space")).toBe(true);
+  expect(r.old).toBe("Mars's Trojans, open space");
 });
 
 test('escort traders on the screen: the haulers come in, form up in the group and burn with it, and go in to the station at the far end', async ({
