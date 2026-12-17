@@ -96,7 +96,9 @@ CFG.gpu = CFG.quality === 'auto' ? gpuName() : '';
 CFG.autoq = (() => {
   try {
     const a = JSON.parse(localStorage.getItem('eftf.autoq') || 'null');
-    return a && a.gpu === CFG.gpu ? a : null;
+    // low is tried afresh after three days; one of before 2026-12-16 (no `v`) may have been a busy PC's, not the card's (AUTOQ, js/main.js)
+    const old = a && a.q === 'low' && (a.v !== 2 || Date.now() - a.at > 3 * 864e5);
+    return a && a.gpu === CFG.gpu && !old ? a : null;
   } catch (e) {
     return null;
   }

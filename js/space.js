@@ -55,20 +55,41 @@ function MAPDATA(file, mime, b64) {
       n = bin.length,
       u8 = new Uint8Array(n);
     for (let i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
-    const url = URL.createObjectURL(new Blob([u8], { type: mime })),
-      img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      done(w.res, img);
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      done(w.rej, new Error('not a picture'));
-    };
-    img.src = url;
+    const blob = new Blob([u8], { type: mime });
+    /* a bitmap of the page's own, let go once it is on the card (`loadMap`): an <img>'s unpacked copy stayed with the browser, on the card too
+       (measured 2026-12-16: 120 MB of video memory over the Earth). The right way up here: a bitmap is not turned over on its way to the card */
+    if (window.createImageBitmap)
+      createImageBitmap(blob, {
+        imageOrientation: 'flipY',
+        premultiplyAlpha: 'none',
+        colorSpaceConversion: 'none'
+      }).then(
+        bm => done(w.res, bm),
+        () => done(w.rej, new Error('not a picture'))
+      );
+    else
+      pictureOf(
+        blob,
+        img => done(w.res, img),
+        () => done(w.rej, new Error('not a picture'))
+      );
   } catch (e) {
     done(w.rej, e);
   }
+}
+/* where there are no bitmaps: an <img> */
+function pictureOf(blob, ok, bad) {
+  const url = URL.createObjectURL(blob),
+    img = new Image();
+  img.onload = () => {
+    URL.revokeObjectURL(url);
+    ok(img);
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(url);
+    bad();
+  };
+  img.src = url;
 }
 const SPACE = {
   scene: null,
@@ -114,10 +135,21 @@ const SPACE = {
   /* One map as a texture (null if it cannot be had: the body is then drawn procedurally, or keeps its far map) */
   loadMap(file, kind) {
     return this.image(file).then(
-      img => {
-        const t = new THREE.Texture(img);
+      async img => {
+        const bm = !!img.close; // (a bitmap: already turned over, let go when used)
+        const t = kind === 'night' ? await this.lights(img) : new THREE.Texture(img);
+        if (bm && kind === 'night') img.close();
         t.needsUpdate = true;
-        t.colorSpace = kind === 'clouds' ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+        if (bm && kind !== 'night') t.flipY = false;
+        // on the card: what it was made from is let go, its size alone kept
+        t.onUpdate = () => {
+          t.onUpdate = null;
+          const s = t.image;
+          t.image = { width: s.width, height: s.height };
+          t.mipmaps = [];
+          if (s.close) s.close();
+        };
+        t.colorSpace = kind === 'clouds' || kind === 'night' ? THREE.NoColorSpace : THREE.SRGBColorSpace;
         // the clouds are a grey map: one channel of it on the card, a quarter of the memory (8k: 43 MB, not 171)
         if (kind === 'clouds') t.format = THREE.RedFormat;
         t.anisotropy = CFG.low ? 4 : 16;
@@ -134,6 +166,85 @@ const SPACE = {
         return null;
       }
     );
+  },
+  /* **The city lights in one channel** (2026-12-16: 8k in 86 MB of the card's, not 171): how bright, linear, in half floats; their colour goes
+     with the brightness and is put back in the shader (`LIGHTS`, js/planets.js). The map's red is taken (the night's dark blue has next to
+     none), less the little of it the dark has. The smaller copies are made here from the linear light: averaged as the picture has it (by
+     the card, in sRGB) a town seen from afar would have half its light. In strips, the page let breathe between two */
+  async lights(img) {
+    const W = img.width,
+      H = img.height,
+      N = Math.log2(W) + 1,
+      lin = new Float32Array(256),
+      half = THREE.DataUtils.toHalfFloat,
+      lv = [];
+    for (let i = 0; i < 256; i++) {
+      const s = i / 255;
+      lin[i] = Math.max(0, (s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4)) - 0.004);
+    }
+    const hl = Uint16Array.from(lin, half);
+    for (let k = 0; k < N; k++) {
+      const w = Math.max(1, W >> k),
+        h = Math.max(1, H >> k);
+      lv.push({ data: new Uint16Array(w * h), width: w, height: h });
+    }
+    const S = 64, // rows a strip: levels 0–6 are made strip by strip, the rest from the sixth
+      c = document.createElement('canvas');
+    c.width = W;
+    c.height = S;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    let top = new Float32Array((W >> 6) * (H >> 6));
+    const down = (a, w, h) => {
+      const w2 = Math.max(1, w >> 1),
+        h2 = Math.max(1, h >> 1),
+        o = new Float32Array(w2 * h2);
+      for (let y = 0; y < h2; y++)
+        for (let x = 0; x < w2; x++) {
+          const i = Math.min(2 * y, h - 1) * w,
+            j = Math.min(2 * y + 1, h - 1) * w,
+            x1 = Math.min(2 * x + 1, w - 1);
+          o[y * w2 + x] = (a[i + 2 * x] + a[i + x1] + a[j + 2 * x] + a[j + x1]) / 4;
+        }
+      return o;
+    };
+    for (let y = 0; y < H; y += S) {
+      // (an <img> has not been turned over: the strip is read from its other end, upside down)
+      if (img.close) g.drawImage(img, 0, -y);
+      else {
+        g.setTransform(1, 0, 0, -1, 0, S);
+        g.drawImage(img, 0, y + S - H);
+      }
+      const p = g.getImageData(0, 0, W, S).data;
+      let a = new Float32Array(W * S);
+      const d0 = lv[0].data,
+        at = y * W;
+      for (let i = 0; i < a.length; i++) {
+        const r = p[i * 4];
+        a[i] = lin[r];
+        d0[at + i] = hl[r];
+      }
+      for (let k = 1, w = W, h = S; k <= 6; k++) {
+        a = down(a, w, h);
+        w >>= 1;
+        h >>= 1;
+        const d = lv[k].data,
+          o = (y >> k) * w;
+        for (let i = 0; i < a.length; i++) if (a[i]) d[o + i] = half(a[i]);
+      }
+      top.set(a, (y >> 6) * (W >> 6));
+      await new Promise(r => setTimeout(r));
+    }
+    for (let k = 7; k < N; k++) {
+      const p = lv[k - 1];
+      top = down(top, p.width, p.height);
+      for (let i = 0; i < top.length; i++) lv[k].data[i] = half(top[i]);
+    }
+    const t = new THREE.DataTexture(lv[0].data, W, H, THREE.RedFormat, THREE.HalfFloatType);
+    t.mipmaps = lv;
+    t.generateMipmaps = false;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.magFilter = THREE.LinearFilter;
+    return t;
   },
   pending: {},
   files: {},

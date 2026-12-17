@@ -109,6 +109,29 @@ test('the fine maps of the body nearby come with it and go when it is left; noth
 /* Wallpaper Engine has no web server: it opens the wallpaper from the disk. A browser lets such a page load scripts but
    not put image files into textures (CORS), which is why the maps are packed as scripts. Here the page is opened from
    the disk under Chromium's strict rules: the maps must come, their pictures be the page's own, the console stay clean. */
+test('the city lights in one channel: as bright as the map, at every size of it', async ({ wp }) => {
+  await wp.boot();
+  const r = await wp.run(async () => {
+    const img = await SPACE.image('2k_earth_nightmap.jpg'),
+      c = document.createElement('canvas');
+    c.width = img.width;
+    c.height = img.height;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    const p = g.getImageData(0, 0, c.width, c.height).data;
+    let sum = 0;
+    for (let i = 0; i < p.length; i += 4) {
+      const s = p[i] / 255;
+      sum += Math.max(0, (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4) - 0.004);
+    }
+    const t = await SPACE.lights(img),
+      mean = m => m.data.reduce((a, x) => a + THREE.DataUtils.fromHalfFloat(x), 0) / m.data.length;
+    return { map: sum / (p.length / 4), lv: t.mipmaps.map(mean), last: [t.mipmaps.at(-1).width, t.mipmaps.length] };
+  });
+  expect(r.last).toEqual([1, 12]);
+  for (const m of r.lv) expect(m / r.map).toBeCloseTo(1, 1);
+});
+
 test('opened from a file, as Wallpaper Engine opens it: the maps still come', async ({ page }) => {
   const log = [];
   page.on('console', m => {
@@ -127,17 +150,17 @@ test('opened from a file, as Wallpaper Engine opens it: the maps still come', as
     timeout: 120000,
     polling: 50
   });
-  const r = await page.evaluate(() => {
+  const r = await page.evaluate(async () => {
     for (let i = 0; i < 20; i++) step(0.05);
     renderer.info.reset();
     renderer._nodes.nodeFrame.update();
     renderFrame();
-    const own = t => {
+    const own = img => {
       try {
         const c = document.createElement('canvas');
         c.width = c.height = 4;
         const g = c.getContext('2d');
-        g.drawImage(t.image, 0, 0, 4, 4);
+        g.drawImage(img, 0, 0, 4, 4);
         g.getImageData(0, 0, 4, 4);
         return true;
       } catch (e) {
@@ -150,7 +173,13 @@ test('opened from a file, as Wallpaper Engine opens it: the maps still come', as
       fine: Object.values(MAPS.earth.fine || {})
         .map(t => t.userData.file)
         .sort(),
-      own: own(MAPS.earth.day) && own(MAPS.earth.fine.day) && own(MAPS.sky.stars),
+      own: own(await SPACE.image('2k_moon.jpg')),
+      // once on the card what a map was made from is let go, its size alone kept (the Earth's far maps have not been drawn yet)
+      held: [MAPS.earth.fine.day, MAPS.earth.fine.night, MAPS.sky.stars].some(
+        t => t.image.close || t.image.data || t.image.src
+      ),
+      size: MAPS.earth.fine.day.image.width,
+      lights: [MAPS.earth.fine.night.format === THREE.RedFormat, MAPS.earth.fine.night.type === THREE.HalfFloatType],
       gl: renderer.backend.gl.getError()
     };
   });
@@ -159,6 +188,9 @@ test('opened from a file, as Wallpaper Engine opens it: the maps still come', as
     bodies: 10,
     fine: ['4k_earth_clouds.jpg', '4k_earth_daymap.jpg', '4k_earth_nightmap.jpg'],
     own: true,
+    held: false,
+    size: 4096,
+    lights: [true, true],
     gl: 0
   });
   expect(log).toEqual([]);

@@ -80,7 +80,13 @@ function solarWing(P, len, wid, n, back) {
   }
 }
 /* a ship of another class moored to what was built: made by her own builder, her middle put by the matrix m, ticked with it */
+/* later: a list — the ships moored are put in it to be built one a frame (js/sets.js `at`, slow), not at once */
+const MOOR = { later: null };
 function moorKid(S, key, m, pal) {
+  if (MOOR.later) {
+    MOOR.later.push(() => moorKid(S, key, m, pal));
+    return null;
+  }
   const K = buildShip(key, pal),
     h = new THREE.Group();
   K.group.position.set(-K.cx, 0, 0);

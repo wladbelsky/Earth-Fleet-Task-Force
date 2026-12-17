@@ -144,12 +144,97 @@ test('quality: ?q=low is the low preset; weak cards are known by name', async ({
   ).toEqual([true, false, false, true, false]);
 });
 
+test('the frame limit leaves out no frame of its own: ten minutes at 60, 120, 164, 165 and 240 Hz, the time given in tenths', async ({
+  wp
+}) => {
+  await wp.boot();
+  const r = await wp.run(() => {
+    CFG.we = false; // (Wallpaper Engine's own limit is kept to the letter, two frames and three in turn)
+    fpsLimit = 60;
+    const out = {};
+    for (const hz of [60, 59.94, 120, 164, 165, 240]) {
+      Object.assign(VSYNC, { last: 0, d: [], hz: 60, due: 0 });
+      const gaps = {};
+      let last = 0;
+      for (let i = 1; i < hz * 600; i++) {
+        const ms = Math.round(((i * 1000) / hz) * 10) / 10;
+        VSYNC.tick(ms);
+        if (VSYNC.skip(ms)) continue;
+        const k = Math.round(((ms - last) * hz) / 1000);
+        if (i > hz * 5) gaps[k] = (gaps[k] || 0) + 1;
+        last = ms;
+      }
+      out[hz] = Object.keys(gaps).map(Number);
+    }
+    return out;
+  });
+  expect(r).toEqual({ 60: [1], 59.94: [1], 120: [2], 164: [3], 165: [3], 240: [4] });
+});
+
+test('auto quality: a busy PC does not put a good card on low; a slow card three windows running does; an old verdict of low is tried afresh', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?autoq=1' });
+  const r = await wp.run(() => {
+    const A = AUTOQ,
+      out = {};
+    let wrote = null;
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k === 'eftf.autoq') {
+        wrote = JSON.parse(v);
+        throw new Error('no reload'); // (kept, the page would start again)
+      }
+      return set.call(this, k, v);
+    };
+    A.on = () => true;
+    fpsLimit = 60;
+    RES.auto = false;
+    const begin = () => {
+      wrote = null;
+      A.done = false;
+      A.bad = 0;
+      A.reset();
+    };
+    // sec of frames, a share of them late, the card's and the page's ms for one
+    const play = (sec, late, card, work) => {
+      for (let t = 0, i = 0; t < sec && !A.done; i++) {
+        const dt = i % 10 < late * 10 ? 0.04 : 0.0167;
+        t += dt;
+        A.tick(dt);
+        if (A.age > A.WARM) {
+          A.card.push(card);
+          A.work.push(work);
+        }
+      }
+      return wrote && wrote.q;
+    };
+    begin();
+    out.good = play(30, 0, 2, 3);
+    begin();
+    out.busy = play(900, 0.4, 2, 5); // late all along, yet neither the card nor the page is at fault
+    out.after = play(120, 0, 2, 3); // the PC free again
+    begin();
+    out.once = play(28, 0.4, 20, 3);
+    out.slow = play(400, 0.4, 20, 3);
+    begin();
+    out.page = play(400, 0.4, 2, 14);
+    Storage.prototype.setItem = set;
+    return out;
+  });
+  expect(r).toEqual({ good: 'high', busy: null, after: 'high', once: null, slow: 'low', page: 'low' });
+});
+
 test('isometric view boots and turns', async ({ wp }) => {
   await wp.boot({ query: '?cam=iso&iso=orbit&probe=1' });
   await wp.sim(1);
   const a = await wp.run(() => CAM.isoAz);
   await wp.sim(10);
-  const b = await wp.run(() => ({ az: CAM.isoAz, st: __t.stats(), ortho: CAM.view.isOrthographicCamera }));
+  const b = await wp.run(() => ({
+    az: CAM.isoAz,
+    st: __t.stats(),
+    ortho: CAM.view.projectionMatrix.elements[15] === 1
+  }));
   expect(b.ortho).toBe(true);
   expect(b.az - a).toBeGreaterThan(0.1);
   expect(b.st.spread).toBeGreaterThan(60);

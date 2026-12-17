@@ -645,12 +645,7 @@ const WORK = {
       coast: Math.PI / K[2] + 2,
       hold: 2 + Math.random() * 4
     });
-    /* the raiders' heavies armed to fight (the review's test, 2026-12-16: a captured frigate came out with point defense on every mount and the
-       hulk with one gun — the fire of the tier hung on it): guns on every group of mounts but the stern's, which keeps the point defense */
-    if (['hulk', 'rfrigate', 'rdestroyer', 'rcruiser', 'rflag'].includes(key)) {
-      const G = s.S.groups || [];
-      for (let g = 0; g < G.length; g++) s.S.fitGroup(g, g < G.length - 1 || G.length === 1 ? 'guns' : 'pd');
-    }
+    this.arm(s.S, key);
     this.guests.push(s);
     return s;
   },
@@ -660,7 +655,7 @@ const WORK = {
     (H[tier] || []).forEach((g, i) => {
       const p = this.prowl().p;
       p.setLength((r || FLEET.R + 5600) + i * 700);
-      out.push(this.heavy(g[Math.floor(Math.random() * g.length)], p, role, local));
+      out.push(this.heavy(g.find(k => this.spares.has(k)) || g[Math.floor(Math.random() * g.length)], p, role, local));
     });
     // told to the radio: the greatest of them (the last)
     const big = out[out.length - 1];
@@ -951,8 +946,74 @@ const WORK = {
     } else if (W.called || (W.t > M.hold && !(M.until && M.until()))) W.m = null;
   },
   /* ---- who else is there: the convoy's haulers, the hull adrift. In the place's own frame: they stay behind ---- */
+  /* **the next ships of a fight are made in the dark between two shots** (2026-12-16: one built in a frame took 20 ms, her first frame seen
+     another 15–28, all of her parts made ready at once): while the picture is black, one at a time, made ready (UNSEEN, js/sets.js), then
+     hidden till she comes out (`guest`); so are the pieces of those that fight (BATTLE.cutShip). Let go with the fight */
+  spares: new Map(), // by class: { S, job: UNSEEN's }
+  arm(S, key) {
+    /* the raiders' heavies armed to fight (the review's test, 2026-12-16: a captured frigate came out with point defense on every mount and the
+       hulk with one gun — the fire of the tier hung on it): guns on every group of mounts but the stern's, which keeps the point defense */
+    if (S.armed || !['hulk', 'rfrigate', 'rdestroyer', 'rcruiser', 'rflag'].includes(key)) return;
+    S.armed = true;
+    const G = S.groups || [];
+    for (let g = 0; g < G.length; g++) S.fitGroup(g, g < G.length - 1 || G.length === 1 ? 'guns' : 'pd');
+  },
+  prepare(fight, fac) {
+    const cine = typeof CAM !== 'undefined' && CFG.cam !== 'iso' && !!CAM.shot,
+      dark = cine && CAM.fade < 0.03;
+    if (dark) this.lightT = 0;
+    this.wait = (this.wait || 0) - 1;
+    if (!fight) {
+      this.noFight = (this.noFight || 0) + 1;
+      if (this.noFight > 600) this.dropSpares();
+      return;
+    }
+    this.noFight = 0;
+    /* no dark to be had — the isometric view, a ship the player holds, a long shot (the user, 2026-12-16: "you have not forgotten the isometric
+       camera?"): one thing every three seconds, well before it is wanted */
+    if ([...this.spares.values()].some(x => !x.job.done)) return;
+    if (!dark) {
+      if (cine && !CAM.hold && (this.lightT = (this.lightT || 0) + 1) < 1500) return;
+      if (this.wait > 0) return;
+    }
+    const F = this.FOE[fac] || this.FOE.raiders,
+      want = [[F[0], F[1]]];
+    for (const g of (this.HEAVY_F[fac] || this.HEAVY)[BATTLE.tier] || [])
+      if (!g.some(k => this.spares.has(k))) {
+        const k = g[Math.floor(Math.random() * g.length)];
+        want.push([k, k === 'hulk' ? RAIDER_PAL : {}]);
+      }
+    const w = want.find(([k]) => !this.spares.has(k));
+    if (!w) {
+      const c = this.guests.find(c => c.prowler && !c.ally && !c.dead && !c.rogue && !c.parts);
+      if (c) {
+        c.parts = BATTLE.cutShip(c);
+        this.wait = 180;
+      }
+      return;
+    }
+    this.wait = 180;
+    const S = buildShip(w[0], w[1]);
+    this.arm(S, w[0]);
+    this.root.add(S.group);
+    this.spares.set(w[0], { S, job: UNSEEN.add(S.group, () => (S.group.visible = false)) });
+  },
+  dropSpares() {
+    for (const x of this.spares.values()) {
+      UNSEEN.end(x.job);
+      this.root.remove(x.S.group);
+      x.S.dispose();
+    }
+    this.spares.clear();
+  },
   guest(key, pal, p, q) {
-    const S = buildShip(key, pal);
+    const x = this.spares.get(key),
+      S = x ? x.S : buildShip(key, pal);
+    if (x) {
+      UNSEEN.end(x.job);
+      this.spares.delete(key);
+      S.group.visible = true;
+    }
     this.root.add(S.group);
     return {
       key,
@@ -990,6 +1051,7 @@ const WORK = {
       if (c.S.group.parent) c.S.dispose();
     }
     this.guests = keep;
+    this.dropSpares();
     if (this.towed && !keep.includes(this.towed)) {
       for (const b of this.craft)
         if (b.towHid) {
@@ -1276,6 +1338,7 @@ const WORK = {
         sub: F[0] !== 'skiff' ? F[0] : n === 2 ? 'two' : n === 3 ? 'three' : ''
       });
     } // (at a station the game says when each is knocked out)
+    this.prepare(fight, fac);
     /* the heavier of a tier (plan item 19): put out once the fight is on, another after a while when they are beaten */
     if (
       fight &&
