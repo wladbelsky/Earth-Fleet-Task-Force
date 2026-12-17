@@ -219,6 +219,23 @@ const WORK = {
     this.root = new THREE.Group();
     this.root.name = 'guests';
     nearScene.add(this.root);
+    /* the lifters' glows (stage 24): a drive seen from afar coming up out of the air, a heat shield glowing as she goes into it */
+    this.glows = [0, 1].map(() => {
+      const g = new THREE.Sprite(
+        glowBlend(
+          new THREE.SpriteMaterial({
+            map: TEX.glow,
+            color: new THREE.Color(1, 1, 1),
+            depthWrite: false,
+            transparent: true
+          })
+        )
+      );
+      g.visible = false;
+      g.user = null;
+      this.root.add(g);
+      return g;
+    });
   },
   /* ---- places a boat goes to: { p: where its middle stops, n: the way it leaves and comes in } (the group's frame) ---- */
   home(c) {
@@ -241,8 +258,8 @@ const WORK = {
     return this.ship(1 + Math.floor(Math.random() * (FLEET.ships.length - 1)));
   },
   /* beside what stands at the place: off its long axis on the group's side, clear of everything it has (its box, measured once); off: how far clear; u: where along it */
-  station(off, u, back) {
-    // back: on its far side from the group (the haulers: out of the group's way)
+  station(off, u, back, side) {
+    // back: on its far side from the group (the haulers: out of the group's way); side: on that side (a spaceport's haulers: its space side, +Y)
     const it = SETS.loc === NAV.loc && SETS.list[0];
     if (!it || !it.S) return null;
     if (!it.box) {
@@ -265,8 +282,28 @@ const WORK = {
     d.normalize();
     const ext = Math.abs(d.y) * Math.max(-b.min.y, b.max.y) + Math.abs(d.z) * Math.max(-b.min.z, b.max.z),
       x = lerp(b.min.x, b.max.x, u == null ? 0.3 + 0.4 * Math.random() : u);
-    if (back) d.negate();
+    if (side) d.copy(side);
+    else if (back) d.negate();
     return { p: new V3(x, 0, 0).addScaledVector(d, ext + (off || 35)).add(it.p), n: d, long: b.max.x - b.min.x };
+  },
+  /* by a frame of the outpost going up: a point off it on the group's side (not through the station), her bow to be turned on it (`fit`);
+     with no frame (mended): off the hull, as `station` */
+  frameAt(off) {
+    const it = SETS.loc === NAV.loc && SETS.list[0];
+    if (!it || !it.S) return null;
+    const F = it.S.frames || [];
+    if (!F.length) {
+      const s = this.station(off);
+      return s && Object.assign(s, { fit: s.p.clone().addScaledVector(s.n, -off) });
+    }
+    const [x0, len] = F[Math.floor(Math.random() * F.length)],
+      d = new V3(0, -it.p.y, -it.p.z);
+    if (d.lengthSq() < 1) d.set(0, 1, 0);
+    d.normalize().applyAxisAngle(_wX, (Math.random() - 0.5) * 2.4);
+    const fit = new V3(x0 + len * (0.12 + 0.76 * Math.random()), 0, 0)
+      .addScaledVector(d, ((it.S.plan && it.S.plan.r) || 9) * 1.15)
+      .add(it.p);
+    return { p: fit.clone().addScaledVector(d, off), n: d, fit };
   },
   /* off one of the rocks beside the claim (js/sets.js: the first field, a few hundred metres each); rock: which, to keep the hot spot on it */
   rocks() {
@@ -381,8 +418,8 @@ const WORK = {
       const n = bd.pos.clone().negate().normalize();
       stops = [st({ p: bd.pos.clone().addScaledVector(n, bd.S.R * 0.3 + 24), n }, R(40, 60), { board: bd })];
     } // alongside a hauler lying to: the boarding party (stage 16)
-    else if (this.drifter && k === 'shuttle' && Math.random() < 0.8)
-      stops = [st(this.wreck(), R(40, 70), { wreck: true })]; // across to the hull adrift
+    else if (this.drifter && k === 'shuttle' && (this.drifter.distress || Math.random() < 0.8))
+      stops = [st(this.wreck(), R(40, 70), { wreck: true })]; // across to the hull adrift (a distress call: every time — her crew is the mission)
     else if (k === 'drone' && this.defRock && this.scene('deflect')) {
       // thrusters on the rock to be turned aside: on its near face, spread over it, a long while
       const it = this.defRock,
@@ -416,6 +453,17 @@ const WORK = {
     } // a survey (the pass over the missions, 2026-12-17): the drones out far and below the group, looking at the ground, a long while
     else if (k === 'shuttle' && (this.scene('ferry') || this.scene('evac')))
       stops = [st(this.station(), R(25, 45))]; // passengers, or a station's crew, by the shuttles
+    else if (op === 'build' || op === 'mend') {
+      const fr = () => this.frameAt(k === 'tug' ? c.S.len / 2 + 13 : 26);
+      stops =
+        k === 'tug'
+          ? [st(fr(), R(25, 45), { carry: true }), Math.random() < 0.5 && st(fr(), R(14, 26))]
+          : k === 'drone' && Math.random() < 0.6
+            ? [st(fr(), R(20, 40))]
+            : k === 'shuttle' && Math.random() < 0.3
+              ? [st(this.station(), R(25, 40))]
+              : null;
+    } // **an outpost going up, or mended** (the user, 2026-12-17: the tugs round it, as if they built it): a section on a tug's collar to a frame, held there while it is fitted; the drones looking it over
     else if (op === 'mine')
       stops =
         k === 'drone'
@@ -571,13 +619,15 @@ const WORK = {
     c.rush = false;
     c.load = false;
     c.cut = null;
+    c.fit = null;
     c.drive = 0;
     c.w.set(0, 0, 0);
     c.jet.set(0, 0, 0);
     for (const z of c.jets) z.lvl = 0;
     if (c.pod) c.pod.visible = false;
     if (c.spark) c.spark.visible = c.beam.visible = false;
-    c.wait = 20 + Math.random() * 60;
+    c.wait =
+      c.key === 'tug' && (this.op === 'build' || this.op === 'mend') ? 3 + Math.random() * 9 : 20 + Math.random() * 60; // (the tugs at an outpost going up: out again soon)
     const g = c.S.group;
     this.flag.S.group.add(g);
     g.quaternion.identity();
@@ -1066,6 +1116,12 @@ const WORK = {
       this.drifter = null;
     }
     this.rootLoc = null;
+    this.liftT = null;
+    if (this.glows)
+      for (const g of this.glows) {
+        g.visible = false;
+        g.user = null;
+      }
     this.defRock = null;
     this.defShown = false;
     this.defS = 0;
@@ -1549,6 +1605,8 @@ const WORK = {
      shots where there is one, else one thing every three seconds: the isometric view has no dark), so nothing sticks as she comes in. */
   TRAFFIC: {
     port: [70, 3],
+    spaceport: [55, 3],
+    cspaceport: [80, 2],
     anchorage: [100, 2],
     yard: [110, 2],
     ring: [110, 2],
@@ -1609,6 +1667,12 @@ const WORK = {
     return false;
   },
   trafficDrop() {
+    if (this.lnext) {
+      UNSEEN.end(this.lnext.job);
+      if (this.lnext.S.group.parent) this.lnext.S.group.parent.remove(this.lnext.S.group);
+      this.lnext.S.dispose();
+      this.lnext = null;
+    }
     if (!this.tnext) return;
     for (const x of this.tnext) {
       UNSEEN.end(x.job);
@@ -1631,16 +1695,19 @@ const WORK = {
       want = (at && !fight && !busy) || pass;
     if (!want) {
       this.trafT = null;
-      if (this.tnext && (this.tidle = (this.tidle || 0) + dt) > 120) this.trafficDrop();
+      if ((this.tnext || this.lnext) && (this.tidle = (this.tidle || 0) + dt) > 120) this.trafficDrop();
       return;
     }
     this.tidle = 0;
     if (at && !fight && !busy) {
+      if (this.PORTS.includes(LOCATIONS[NAV.loc].set)) this.lifts(dt);
       const now = this.guests.filter(c => c.role === 'trade' && !c.gone && !c.esc).length;
       if (this.trafT == null) this.trafT = Math.min(20, at.per * 0.3) * Math.random();
       if ((this.trafT -= dt) > 0 || now >= at.cap || !this.trafficReady(at.who)) return;
       this.trafT = at.per * (0.5 + Math.random());
-      const st = this.station(90 + Math.random() * 120, Math.random(), true);
+      const st = this.PORTS.includes(LOCATIONS[NAV.loc].set)
+        ? this.station(90 + Math.random() * 120, Math.random(), false, _wY)
+        : this.station(90 + Math.random() * 120, Math.random(), true);
       if (!st) return;
       this.rootLoc = NAV.loc;
       const lat = new V3(0, (Math.random() - 0.5) * 600, (Math.random() - 0.5) * 1800),
@@ -1700,6 +1767,177 @@ const WORK = {
     Object.assign(c, { role: 'pass', A: 6, TURN: 0.3, coast: 0 });
     c.stops = [{ p: new V3(9000, y + (Math.random() - 0.5) * 800, z), n: new V3(1, 0, 0), hold: 0, home: true }];
     this.guests.push(c);
+  },
+  /* ---- **the rockets from the ground** (stage 24, the user: a port between the ground and space) ----
+     At a spaceport, now and then (the fewer the less safe its region) a lifter comes up from the planet: far below and behind, her drive
+     a light climbing out of the air (`glows[0]` while she is kilometres off), a burn to the orbit and one to stop 1.5 km under the station,
+     then up on her jets into a free cradle (`S.cradles`, js/stations.js) to lie there a while; then she lets go, drops clear below the
+     station, turns her nose aft and burns retrograde, and falls away towards the planet stern first, her shield glowing as she goes into the
+     air (`glows[1]`). One coming up at a time; made ready unseen as the haulers are (`lnext`). Her own way: `liftStep` */
+  LIFT_A: 11,
+  PORTS: ['spaceport', 'cspaceport'],
+  liftReady() {
+    if (this.lnext) return this.lnext.job.done;
+    const cine = typeof CAM !== 'undefined' && CFG.cam !== 'iso' && !!CAM.shot,
+      dark = cine && CAM.fade < 0.03;
+    this.lwait = (this.lwait || 0) - 1;
+    if (!dark && (this.lwait > 0 || (cine && !CAM.hold && (this.llight = (this.llight || 0) + 1) < 1500))) return false;
+    this.llight = 0;
+    this.lwait = 180;
+    const S = buildShip(LOCATIONS[NAV.loc].set === 'cspaceport' ? 'clifter' : 'lifter'); // (the Covenant's in its paint)
+    this.root.add(S.group);
+    this.lnext = { S, job: UNSEEN.add(S.group, () => (S.group.visible = false)) };
+    return false;
+  },
+  lifts(dt) {
+    const it = SETS.list[0],
+      C = it && it.S && it.S.cradles;
+    if (!C || !C.length || !this.glows) return;
+    const mine = this.guests.filter(c => c.lift && !c.gone);
+    if (mine.some(c => c.lift.ph === 'up' || c.lift.ph === 'close')) return;
+    if (this.liftT == null) this.liftT = 8 + Math.random() * 25;
+    if ((this.liftT -= dt) > 0) return;
+    const free = C.map((x, i) => i).filter(i => !C[i][2] && !mine.some(c => c.lift.i === i));
+    if (!free.length) {
+      this.liftT = 20;
+      return;
+    }
+    if (!this.liftReady()) return;
+    this.station(0); // (its box measured: where below it is clear)
+    const v = SIM.on && SIM.S ? SIM.sec(SIM.regionOf(NAV.loc)) : 60;
+    this.liftT = (70 + Math.random() * 70) / (0.4 + (0.6 * v) / 100);
+    const i = free[Math.floor(Math.random() * free.length)],
+      D = new V3(C[i][0], C[i][1], 0).add(it.p),
+      A = D.clone().add(new V3(0, -1500, 0)),
+      P0 = D.clone().add(new V3(-26000 - Math.random() * 8000, -52000, (Math.random() - 0.5) * 8000)),
+      n0 = new V3(0.45, 1, 0).normalize(),
+      x = this.lnext;
+    this.lnext = null;
+    this.rootLoc = NAV.loc;
+    const c = this.guest(x.S.key || 'lifter', null, P0, null, x.S);
+    UNSEEN.end(x.job);
+    c.S.group.visible = true;
+    Object.assign(c, {
+      role: 'lift',
+      TURN: 0.35,
+      lift: {
+        ph: 'up',
+        i,
+        D,
+        A,
+        L: this.path(P0.clone(), n0, A, new V3(0, -1, 0), this.LIFT_A, 25, 22000, null, true),
+        t: 0,
+        v: new V3()
+      }
+    });
+    c.q.setFromUnitVectors(_wX, n0);
+    this.guests.push(c);
+  },
+  liftStep(c, dt) {
+    const F = c.lift,
+      it = SETS.list[0];
+    F.t += dt;
+    let lit = 0;
+    const face = (d, k) => c.q.rotateTowards(_wq.setFromUnitVectors(_wX, d), c.TURN * (k || 1) * dt);
+    if (F.ph === 'up') {
+      const L = F.L;
+      L.t += dt;
+      const u = this.uAt(L, this.dist(L)),
+        first = L.t < L.tm + L.c * 0.15;
+      this.bez(L, u, c.pos);
+      this.tan(L, u, _wa);
+      if (!first) _wa.negate();
+      face(_wa);
+      lit = (L.t < L.tm || L.t > L.tm + L.c) && L.t < L.T - 0.3 && c.q.angleTo(_wq) < 0.4 ? 1 : 0;
+      if (L.t >= L.T) {
+        c.pos.copy(F.A);
+        F.ph = 'close';
+        F.t = 0;
+        this.show(c, 26);
+      }
+    } else if (F.ph === 'close') {
+      c.pos.lerpVectors(F.A, F.D, smoothstep(0, 50, F.t));
+      c.q.rotateTowards(_wq.identity(), 0.3 * dt); // (lying along the station, as in her cradle)
+      if (F.t >= 50) {
+        c.pos.copy(F.D);
+        c.q.identity();
+        F.ph = 'dock';
+        F.t = 0;
+        F.hold = 80 + Math.random() * 100;
+      }
+    } else if (F.ph === 'dock') {
+      if (F.t >= F.hold) {
+        F.ph = 'undock';
+        F.t = 0;
+        F.B = F.D.clone();
+        F.B.y = (it && it.box ? it.p.y + it.box.min.y : F.D.y - 200) - 90;
+      }
+    } else if (F.ph === 'undock') {
+      c.pos.lerpVectors(F.D, F.B, smoothstep(0, 30, F.t));
+      if (F.t >= 30) {
+        F.ph = 'turn';
+        F.t = 0;
+        F.v.set(0, -2, 0);
+      }
+    } else {
+      c.pos.addScaledVector(F.v, dt);
+      if (F.ph === 'turn') {
+        face(_wa.set(-1, 0, 0), 0.8);
+        if (c.q.angleTo(_wq) < 0.05) {
+          F.ph = 'burn';
+          F.t = 0;
+          this.show(c, 20);
+        }
+      } else if (F.ph === 'burn') {
+        face(_wa.set(-1, 0, 0), 0.8);
+        lit = 1;
+        F.v.x -= 7 * dt;
+        F.v.y -= 1.2 * dt; // retrograde: her nose aft, her drive towards the way the station goes
+        if (F.t > 24) {
+          F.ph = 'fall';
+          F.t = 0;
+        }
+      } else {
+        F.v.y -= 2.4 * dt;
+        face(_wa.copy(F.v).normalize().negate(), 0.4); // stern first: the shield to the air
+        if (c.pos.distanceTo(F.D) > 60000 || F.t > 300) {
+          for (const g of this.glows) if (g.user === c) g.visible = !!(g.user = null);
+          this.aboard(c);
+          return 0;
+        }
+      }
+    }
+    this.liftGlow(c, lit);
+    return lit;
+  },
+  liftGlow(c, lit) {
+    const F = c.lift,
+      d = c.pos.distanceTo(F.D);
+    let k = 0,
+      g = null,
+      col = null;
+    if (F.ph === 'up' && lit) {
+      k = smoothstep(2500, 9000, d);
+      g = this.glows[0];
+      col = [4.2, 3.5, 2.6];
+    } else if (F.ph === 'fall') {
+      k = smoothstep(5000, 16000, d);
+      g = this.glows[1];
+      col = [5.2, 1.9, 0.95];
+    }
+    for (const o of this.glows)
+      if (o.user === c && o !== g) {
+        o.visible = false;
+        o.user = null;
+      }
+    if (!g) return;
+    g.user = c;
+    g.visible = k > 0.01;
+    if (!g.visible) return;
+    _wb.set(-1, 0, 0).applyQuaternion(c.q);
+    g.position.copy(c.pos).addScaledVector(_wb, 31);
+    g.scale.setScalar(Math.max(60, d * 0.02) * (0.6 + 0.4 * k) * (1 + 0.15 * Math.sin(this.T * 31 + d * 0.01)));
+    g.material.color.setRGB(col[0] * k, col[1] * k, col[2] * k);
   },
   WARP: 180,
   update(dt, T) {
@@ -1774,6 +2012,7 @@ const WORK = {
             g.visible = true;
             c.stops = s;
             c.out = true;
+            c.load = !!s[0].carry; // (a section for the outpost: on her collar from the start)
             c.hold = c.key === 'drone' ? 0.5 : 4;
             c.from = h.n;
             this.launches++;
@@ -1801,7 +2040,8 @@ const WORK = {
       const L = c.leg;
       let lit = 0;
       c.q1.copy(c.q);
-      if (L) {
+      if (c.lift) lit = this.liftStep(c, dt);
+      else if (L) {
         if (L.to.home && !c.guest) {
           const h = this.home(c);
           L.p3.copy(h.p);
@@ -1840,6 +2080,7 @@ const WORK = {
           c.hold = L.to.hold;
           if (L.to.load != null) c.load = L.to.load;
           c.cut = L.to.cut ? L.to.rock : null;
+          c.fit = L.to.fit || null;
           c.push = L.to.push ? L.to.rock : null;
           c.atW = !!L.to.wreck;
           c.atB = L.to.board || null;
@@ -1873,6 +2114,13 @@ const WORK = {
         lit = on ? 1 : 0; // (her braking burn put out before she turns, lit again once her nose is on the rock)
         if (this.defV) c.pos.addScaledVector(this.defV, dt);
         if ((c.hold -= dt) <= 0 || !this.scene('deflect')) c.push = null;
+      } else if (c.fit) {
+        _wq.setFromUnitVectors(_wX, _wa.subVectors(c.fit, c.pos).normalize());
+        if (c.S.drive < 0.05) c.q.rotateTowards(_wq, c.TURN * 0.5 * dt); // her bow (and the section on it) turned to the frame
+        if ((c.hold -= dt) <= 0) {
+          c.fit = null;
+          c.load = false;
+        } // fitted: the section is the frame's
       } else if (c.cut) {
         _wq.setFromUnitVectors(_wX, _wa.subVectors(c.cut.p, c.pos).normalize());
         if (c.S.drive < 0.05) c.q.rotateTowards(_wq, c.TURN * dt); // her braking burn out first, then the turn to the rock
@@ -1916,6 +2164,7 @@ const WORK = {
         c.cut = null;
         this.fly(c, c.stops.shift(), c.A, c.from);
       }
+      if (c.gone) continue; // (a lifter gone into the air)
       const g = c.S.group;
       g.quaternion.copy(c.q);
       g.position.set(-c.S.cx, 0, 0).applyQuaternion(c.q).add(c.pos);
@@ -2135,6 +2384,8 @@ const WORK = {
       const it = this.defRock;
       out.push({ p: it.p, R: Math.max(it.s.x, it.s.y, it.s.z) * 1.8, w: 2.2, ship: it });
     } // the rock being turned aside, its drones on it
+    for (const c of this.craft)
+      if (c.fit && !c.leg && c.hold > 8) out.push({ p: c.pos, R: 40, w: 2, ship: c, boat: true, at: c.fit }); // a tug at a frame of the outpost
     for (const c of this.craft) if (c.cut && c.hold > 20) out.push({ p: c.pos, R: 60, w: 2.2, ship: c, boat: true }); // a drone at its cutting
     for (const c of this.guests)
       if (!c.gone && !c.dead && (c.rogue === 'run' || c.rogue === 'fire'))
@@ -2142,6 +2393,9 @@ const WORK = {
       else if (!c.gone && (c.hold > 1e8 || c.call || (c.prowler && c.leg && c.leg.T - c.leg.t > 20)))
         out.push({ p: c.pos, R: c.S.R, w: c.boarded || c.role === 'shadow' ? 1.5 : 0.8, ship: c, guest: true });
     if (this.drifter) out.push({ p: this.drifter.p, R: this.drifter.R, w: 1.5, ship: { key: 'drifter' }, guest: true });
+    for (const c of this.guests)
+      if (c.lift && !c.gone && ['close', 'undock', 'turn', 'burn'].includes(c.lift.ph))
+        out.push({ p: c.pos, R: 45, w: 1.6, ship: c, guest: true }); // a lifter coming in, or leaving (stage 24)
     return out;
   }
 };

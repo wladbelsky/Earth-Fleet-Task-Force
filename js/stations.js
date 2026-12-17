@@ -116,6 +116,7 @@ function setEnd(B, heat) {
 const _big = k => new THREE.Matrix4().makeScale(k, k, k);
 
 const PORT_PAL = { hull: 0xd9d4c6, hull2: 0x9c978b, plate: 0xbeb9ab, accent: 0xc46a1e, lamp: 0xffe2b0 }; // a civil port: warm white and orange
+const SPACEPORT_PAL = { hull: 0xdedfdb, hull2: 0x8d959b, plate: 0xc5c8c4, accent: 0x2f7f9a, lamp: 0xfff0d2 }; // a spaceport (stage 24): cool white and teal
 
 /* an armoured trunk along x from x0 to x1, r its half-width: bands, strakes, odd plates, lit decks every `win` m, thrusters, guns
    every `gun` m (0: none). Returns the hull, for what sits on its flats */
@@ -756,6 +757,36 @@ const MOD = {
         });
     }
   },
+  /* **cradles for the rockets from the ground** (stage 24): under the trunk — the planet's side, −Y — a lifter lies along the station in each,
+     held by two half-collars on pylons, an umbilical down to her back; `kid`: one lying in the first (being loaded: she stays). Where each
+     lies is kept (`c.cradles`: [x, y, taken]) for the ones that come and go (js/work.js `lifts`) */
+  cradles: {
+    len: (c, o) => (o.n || 2) * 86 + 36,
+    make(c, x, o, L) {
+      const { B, P, r } = c,
+        n = o.n || 2,
+        yc = -(r + 11.5);
+      c.trunk(x, x + L, { gun: 0, win: 43 });
+      for (let i = 0; i < n; i++) {
+        const xc = x + 18 + 86 * (i + 0.5);
+        for (const dx of [-18, 18]) {
+          HULL.box(xc + dx, -(r + 2.4), 0, 3.4, 5.2, 3.4, P.hull2);
+          HULL.at(HULL.m4(xc + dx, yc, 0), () => {
+            HULL.ring(0, 6.9, 0.6, 24, 6, P.metal, HK.metal, 0, 7, -7);
+            for (const s of [-1, 1]) HULL.box(0, 2.2, s * 6.1, 1.6, 3.4, 0.9, P.warn, HK.mark);
+          });
+        }
+        HULL.box(xc, -(r + 3.1), 0, 3.2, 6.2, 3.2, P.plate);
+        HULL.cyl(xc - 3, xc + 3, 0.8, 0.8, 10, P.dark, HK.dark);
+        HULL.box(xc, -r - 0.1, 0, 60, 0.2, 6, P.warn, HK.mark);
+        B.lamp(xc - 26, yc + 7.2, 0, P.warn, 1.6, [1.6, 0.12, i * 0.33]);
+        B.lamp(xc + 26, yc + 7.2, 0, P.warn, 1.6, [1.6, 0.12, i * 0.33 + 0.5]);
+        const kid = !i && o.kid;
+        (c.cradles = c.cradles || []).push([xc, yc, !!kid]);
+        if (kid) c.kids.push([kid, HULL.m4(xc, yc, 0)]);
+      }
+    }
+  },
   /* a terminal: a drum banded with glass */
   terminal: {
     len: c => c.r * 5 + 30,
@@ -1339,7 +1370,8 @@ function buildStation(R, pal) {
     else pier();
   } // (built on a flight, the ships moored come one a frame: the pier is measured after them — the review, 2026-12-17)
   S.mods = at;
-  S.frames = c.frames || []; // (what is still a frame: where the welders are)
+  S.frames = c.frames || []; // (what is still a frame: where the tugs fit its sections)
+  S.cradles = c.cradles || []; // (a spaceport's: where the lifters lie)
   S.plan = R;
   S.defence = at.filter(a => MOD[a.mod].def).length;
   S.R = Math.max(S.R, (tot / 2) * 1.02);
@@ -1479,6 +1511,48 @@ function stationPlan(type, seed, o) {
       ['terminal'],
       ['spire', { collars: ri(2, 3), kids: ['freighter', 'lighter', lite ? null : 'tanker'] }]
     );
+  } else if (type === 'spaceport') {
+    /* **a spaceport** (stage 24, the user: not an elevator — a port between the ground and space): in a low orbit; container yards, a terminal,
+       haulers at its berths and lying to on its space side (+Y), and on the planet's side the rockets' cradles */
+    Object.assign(R, { name: 'Spaceport', r: ri(20, 23), pal: SPACEPORT_PAL, plats: 1 });
+    add(
+      ['aft'],
+      ...sh([
+        ['tanks', { n: 6, rt: 11, banks: ri(1, 2) }],
+        ['solar', { pairs: ri(1, 2), len: ri(240, 300) }],
+        ['power', { n: 2, span: ri(140, 180) }]
+      ]),
+      ['cradles', { n: ri(2, 3), kid: 'lifter' }],
+      ...sh([
+        ['cargo', { two: ch(0.5) }],
+        ['hab', { len: ri(100, 140), tower: 1.2 }],
+        ['battery'],
+        ch(0.6) && ['cargo']
+      ]),
+      ['cradles', { n: 2 }],
+      ['terminal'],
+      ['berths', { n: 2, kids: ['freighter', lite ? null : 'lighter'] }]
+    );
+  } else if (type === 'cspaceport') {
+    /* **the Covenant's spaceport** (stage 24, the user's choice of a third: Titan — its seat; thick air and little weight, an easy climb): its
+       slabs at the ends, a keep, the cradles under armoured trunks in bronze, its lifters in its paint; no pier for our flagship */
+    Object.assign(R, {
+      name: 'Covenant spaceport',
+      style: 'slab',
+      r: ri(28, 32),
+      pal: COVENANT_PAL,
+      heat: 0.3,
+      plats: 1
+    });
+    add(
+      ['blades'],
+      ['cradles', { n: 2, kid: 'clifter' }],
+      ['keep', { short: true }],
+      ['cargo', { two: ch(0.5) }],
+      ['cradles', { n: ri(2, 3) }],
+      ['terminal'],
+      ['prow']
+    );
   } else if (type === 'anchorage') {
     Object.assign(R, { name: 'Fleet anchorage', r: ri(34, 38), heat: 0.34, plats: 4 });
     add(
@@ -1605,7 +1679,8 @@ function stationPlan(type, seed, o) {
       R.mods = R.mods.filter(Boolean);
     }
   }
-  if (['yard', 'anchorage', 'port'].includes(type)) M.splice(Math.max(1, Math.floor(M.length / 2)), 0, ['pier']); // the great stations have a pier for the flagship (put in after the seed's own choices: they stay as they were)
+  if (['yard', 'anchorage', 'port', 'spaceport'].includes(type))
+    M.splice(Math.max(1, Math.floor(M.length / 2)), 0, ['pier']); // the great stations have a pier for the flagship (put in after the seed's own choices: they stay as they were)
   return R;
 }
 
@@ -1666,6 +1741,8 @@ for (const [k, who, plats] of [
   ['works', 'Consortium'],
   ['hold', 'Covenant'],
   ['port', 'Civil'],
+  ['spaceport', 'Civil'],
+  ['cspaceport', 'Covenant'],
   ['ring', 'Earth'],
   ['watch', 'Covenant'],
   ['anchorage', 'Earth'],

@@ -251,7 +251,10 @@ const SETS = {
     depot: 1,
     watch: 1,
     outpost: 1,
-    relay: 1
+    relay: 1,
+    spaceport: 1,
+    marsport: 2,
+    titanport: 1
   }, // which of a type's variants stands at a place (the type's plan, seeded: js/stations.js stationPlan, js/bases.js basePlan)
   DIR: {
     rocks: [0.3, -0.08, 0.95],
@@ -264,7 +267,9 @@ const SETS = {
     port: [0.1, 0.1, -0.99],
     ring: [0.2, -0.12, 0.97],
     anchorage: [-0.1, 0.1, 0.99],
-    watch: [0.14, 0.12, -0.98]
+    watch: [0.14, 0.12, -0.98],
+    spaceport: [0.12, 0.04, 0.99],
+    cspaceport: [0.14, 0.05, -0.99]
   }, // which way a set's middle lies from the group's (the place's frame); how far: by its size
   init() {
     this.root = new THREE.Group();
@@ -327,7 +332,7 @@ const SETS = {
     if (kind === 'post') this.post(loc, S);
   },
   /* **an outpost of the group's** (stage 21): as far as it is built — its look kept (`look`: rebuilt when that changes, in the dark between
-     two shots), lights low while it is damaged, the welders at its frames while the group lies there */
+     two shots), lights low while it is damaged (the tugs at its frames while it goes up: js/work.js `frameAt`; the welders' flashes there are gone — the user, 2026-12-17) */
   look: '',
   lookT: 0,
   lookOf(L) {
@@ -345,20 +350,6 @@ const SETS = {
     this.look = this.lookOf(L);
     this.lookT = 0;
     if (L.dmg) S.U.lights.value = 0.12;
-    const F = S.frames || [];
-    if (!F.length) return;
-    let w = 0;
-    const p = new V3();
-    this.ptick = dt => {
-      if ((w -= dt) > 0 || !this.root.visible || NAV.loc !== loc || NAV.phase !== 'orbit') return;
-      w = 0.12 + Math.random() * 0.45;
-      if (typeof BATTLE === 'undefined' || !BATTLE.flashes) return;
-      const [x, len] = F[Math.floor(Math.random() * F.length)],
-        r = (S.plan.r || 9) * 1.15,
-        a = Math.random() * TAU;
-      p.set(x + Math.random() * len, Math.cos(a) * r, Math.sin(a) * r).applyMatrix4(S.group.matrix);
-      BATTLE.flash(p, 4 + Math.random() * 5, [2.4, 2.8, 4.4], 0.1 + Math.random() * 0.1);
-    }; // the welders
   },
   /* how far it all reaches */
   measure() {

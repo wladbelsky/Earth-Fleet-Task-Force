@@ -51,6 +51,11 @@ Object.assign(SHOTS, {
 // the models, in the showroom (showroom.html): -g model
 const MODELS = {
   'model orecarrier': '?s=orecarrier&az=40&el=16&d=2.2&fill=1',
+  'model lifter': '?s=lifter&az=40&el=14&d=2.4&fill=1',
+  'model lifter stern': '?s=lifter&az=200&el=-20&d=2.2&fill=1&drive=1',
+  'station spaceport': '?s=spaceport&az=56&el=24&d=2.0&fill=1&t=6',
+  'station spaceport below': '?s=spaceport&az=20&el=-35&d=1.4&fill=1&t=6',
+  'station cspaceport': '?s=cspaceport&az=56&el=-18&d=1.8&fill=1&t=6',
   'model barge': '?s=barge&az=35&el=22&d=2.2&fill=1',
   'model frigate bow': '?s=frigate&az=35&el=18&d=2.3&fill=1',
   'model frigate side': '?s=frigate&az=90&el=3&d=2.15&fill=1',
@@ -1422,6 +1427,19 @@ const UIS = {
       MAP.sel = { body: 'mars' };
     }
   ],
+  'ui desk map zoom': [
+    1920,
+    1080,
+    () => {
+      SIM.orbitAt('triton');
+      SIM.orbitAt('neptune');
+      MAP.open();
+      MAP.draw();
+      const h = MAP.hits.find(o => o.body === 'neptune'),
+        r = MAP.cv.getBoundingClientRect();
+      MAP.zoomAt(r.left + h.x, r.top + h.y, 9);
+    } // (the user, 2026-12-17: the marks grow with the zoom)
+  ],
   'ui laptop map uranus': [
     1600,
     900,
@@ -2479,6 +2497,34 @@ test('chart hop', async ({ wp }) => {
   await wp.page.screenshot({ path: 'test-results/chart-hop.png', clip: { x: 0, y: 360, width: 460, height: 360 } });
 });
 
+/* Neptune to Triton (the user, 2026-12-17: the line went across the disc): the way passes three radii under the planet — hidden by it — -g "chart under" */
+test('chart under', async ({ wp }) => {
+  test.setTimeout(6 * 60 * 1000);
+  await wp.boot({ query: '?sim=1&pace=0.12&ui=0&map=1&shotlen=600' });
+  await wp.run(() => {
+    const S = SIM.S;
+    const T = SIM.orbitAt('triton');
+    for (let k = 0; k < 3; k++) {
+      jumpTo('neptune');
+      S.loc = 'neptune';
+      S.dest = S.trip = null;
+      SIM.leaving = null;
+      NAV.ms += 3.3e6 * k;
+      S.fuel = 100;
+      for (let i = 0; i < 5; i++) step(0.1);
+      if (k < 2) continue;
+      for (const c of WORK.craft) c.wait = 1e9;
+      SIM.go(T);
+      for (let i = 0; i < 3000 && NAV.phase !== 'burn1'; i++) step(0.1);
+    } // (the same phase as the probe that found it: the way 0.9 radii off the middle seen from above, 3.3 under it)
+    CHART.key = null;
+    CHART.draw();
+    __t.render();
+  });
+  fs.mkdirSync('test-results', { recursive: true });
+  await wp.page.screenshot({ path: 'test-results/chart-under.png', clip: { x: 0, y: 360, width: 460, height: 360 } });
+});
+
 /* points of interest (the user, 2026-12-17): every kind, the camera on it by hand — -g "poi " */
 for (const kind of [
   'comet',
@@ -2560,7 +2606,7 @@ for (const kind of [
     await wp.page.screenshot({ path: `test-results/poi-${kind.replace(' ', '-')}.png` });
   });
 
-/* outposts (stage 21): the site going up with the welders, built, with every module — the camera on it by hand — -g "outpost " */
+/* outposts (stage 21): the site going up with the tugs at it, built, with every module — the camera on it by hand — -g "outpost " */
 for (const kind of ['site', 'half', 'built', 'full'])
   test('outpost ' + kind, async ({ wp }) => {
     await wp.boot({ query: '?sim=1&ui=0&map=0&shotlen=600&pace=0.12' });
@@ -2599,7 +2645,15 @@ for (const kind of ['site', 'half', 'built', 'full'])
           .clone()
           .addScaledVector(dir, R * 2.3)
           .add(new V3(0, R * 0.5, 0)); // (from beyond it, the Sun behind the camera as far as it may be)
-      for (let i = 0; i < 30; i++) SETS.ptick && SETS.ptick(0.3, 1); // (the welders' flashes in the frame)
+      if (kk !== 'built')
+        for (const t of WORK.craft.filter(c => c.key === 'tug')) {
+          const s = WORK.frameAt(t.S.len / 2 + 13);
+          LOCAL.add(t.S.group);
+          t.S.group.visible = true;
+          Object.assign(t, { out: true, pos: s.p.clone(), fit: s.fit, hold: 1e9, load: true, stops: [], leg: null });
+          t.q.setFromUnitVectors(new V3(1, 0, 0), s.fit.clone().sub(s.p).normalize());
+        } // (the tugs at its frames, a section on each collar)
+      for (let i = 0; i < 4; i++) step(0.05);
       LOCAL.localToWorld(p);
       LOCAL.localToWorld(at);
       CAM.shot = { kind: 'stars', t: 0, dur: 1e9, sub: { p: new V3(), R: 10 } };
@@ -2613,6 +2667,87 @@ for (const kind of ['site', 'half', 'built', 'full'])
     }, kind);
     fs.mkdirSync('test-results', { recursive: true });
     await wp.page.screenshot({ path: `test-results/outpost-${kind}.png` });
+  });
+
+/* the spaceports (stage 24): a lifter coming up out of the air, closing on the station, in her cradle, burning retrograde, falling away — -g "spaceport " */
+for (const kind of ['up', 'close', 'dock', 'burn', 'fall', 'titan'])
+  test('spaceport ' + kind, async ({ wp }) => {
+    test.setTimeout(5 * 60 * 1000);
+    await wp.boot({ query: '?sim=1&ui=0&map=0&shotlen=600&pace=0.12' });
+    await wp.run(kk => {
+      const loc = kk === 'titan' ? 'titanport' : 'spaceport';
+      if (kk === 'titan') SIM.S.standing.covenant = 40;
+      jumpTo(loc);
+      SIM.S.loc = loc;
+      kk = kk === 'titan' ? 'close' : kk;
+      for (let i = 0; i < 120; i++) {
+        NAV.ms += 4e5;
+        step(0.05);
+        const up = SPACE.orbit.up,
+          s = SKY.sun.value;
+        if (SPACE.seen > 0.95 && up[0] * s.x + up[1] * s.y + up[2] * s.z > 0.5) break;
+      }
+      WORK.liftT = 0;
+      let c = null;
+      const at = { up: 30, close: 25, dock: 20, burn: 12, fall: 110 }[kk];
+      for (let i = 0; i < 9000; i++) {
+        step(0.25);
+        UNSEEN.tick(1e9);
+        c = WORK.guests.find(g => g.lift && !g.gone);
+        if (c && c.lift.ph === kk && c.lift.t >= at) break;
+      }
+      if (!c) return;
+      const F = c.lift,
+        g = c.S.group.parent,
+        D = F.D.clone(),
+        sun = SKY.sun.value.clone().applyQuaternion(LOCAL.quaternion.clone().invert()).normalize();
+      let p,
+        look,
+        fov = 45;
+      if (kk === 'up') {
+        p = D.clone().add(new V3(-120, -160, 260));
+        look = c.pos.clone();
+        fov = 40;
+      } else if (kk === 'close') {
+        p = c.pos
+          .clone()
+          .add(new V3(160, -70, 230))
+          .addScaledVector(sun, 60);
+        look = c.pos.clone().add(new V3(0, 40, 0));
+      } else if (kk === 'dock') {
+        p = D.clone()
+          .add(new V3(160, -230, 260))
+          .addScaledVector(sun, 80);
+        look = D.clone().add(new V3(0, 20, 0));
+      } else if (kk === 'burn') {
+        p = c.pos
+          .clone()
+          .add(new V3(240, -40, 320))
+          .addScaledVector(sun, 80);
+        look = c.pos.clone().add(new V3(80, 0, 0));
+      } else {
+        p = D.clone().add(new V3(60, -140, 220));
+        look = c.pos.clone();
+        fov = 40;
+      }
+      g.localToWorld(p);
+      g.localToWorld(look);
+      CAM.shot = { kind: 'stars', t: 0, dur: 1e9, sub: { p: new V3(), R: 10 } };
+      CAM.persp.position.copy(p);
+      CAM.persp.fov = fov;
+      CAM.persp.near = 1;
+      CAM.persp.updateProjectionMatrix();
+      CAM.persp.up.copy(new V3(0, 1, 0).applyQuaternion(LOCAL.quaternion));
+      CAM.persp.lookAt(look);
+      CAM.persp.updateMatrixWorld();
+      SPACE.cam.quaternion.copy(CAM.persp.quaternion);
+      SPACE.cam.fov = fov;
+      SPACE.cam.updateProjectionMatrix(); // (the far scene turned with it: the planet where it is from here)
+      CAM.fade = 1;
+      __t.render();
+    }, kind);
+    fs.mkdirSync('test-results', { recursive: true });
+    await wp.page.screenshot({ path: `test-results/spaceport-${kind}.png` });
   });
 
 /* civilian traffic (stage 23): a hauler lying at the port's far side; a ship met on a flight — -g "traffic " */

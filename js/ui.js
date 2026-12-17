@@ -58,7 +58,7 @@ const UI = {
     el.id = 'ui';
     document.body.appendChild(el);
     el.innerHTML =
-      '<div id="hud"></div><div id="radio"></div><div id="side"><div id="job"></div><div id="tabs"><button data-tab="missions">MISSIONS</button><button data-tab="places">PLACES</button><button data-tab="group">GROUP</button><button data-tab="menu">MENU</button><button data-map="1" class="map">MAP</button><button data-page="-1" class="pg">▲</button><button data-page="1" class="pg">▼</button></div><div id="board"></div></div><div id="away"></div>';
+      '<div id="hud"></div><div id="radio"></div><div id="side"><div id="job"></div><div id="tabs"><button data-tab="missions">MISSIONS</button><button data-tab="places">PLACES</button><button data-tab="group">GROUP</button><button data-tab="menu">MENU</button><button data-page="-1" class="pg">▲</button><button data-page="1" class="pg">▼</button></div><div id="board"></div></div><div id="away"></div>';
     this.q = id => el.querySelector('#' + id);
     /* a promotion (the user, 2026-12-15): a card of its own outside the board, so it shows when the board has dimmed away in Wallpaper
        Engine; gone by itself after PROMO s, or at a click */

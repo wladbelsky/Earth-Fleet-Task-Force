@@ -650,3 +650,35 @@ test('the director looks against the Sun rarely, wherever the group lies (high o
     expect(r[k].sun / r[k].n, k + ': straight into it').toBeLessThan(0.15);
   }
 });
+
+/* the user, 2026-12-17: at Neptune the director filmed the group as if upside down (a shot of a neighbour took its pole for the frame's up) */
+test("the director never shows the group upside down nor on its side (a neighbour's pole, a planet's)", async ({
+  wp
+}) => {
+  test.setTimeout(300000);
+  const r = {};
+  for (const loc of ['earth', 'relay', 'watch']) {
+    await wp.boot({ query: `?loc=${loc}&shotlen=8` });
+    r[loc] = await wp.run(() => {
+      const inv = new THREE.Quaternion();
+      let n = 0,
+        bad = 0;
+      for (let i = 0; i < 60; i++) {
+        CAM.shot = null;
+        step(0.05);
+        const s = CAM.shot;
+        if (!s || s.board) continue;
+        inv.copy(LOCAL.quaternion).invert();
+        const up = new V3(0, 1, 0).applyQuaternion(CAM.persp.quaternion).applyQuaternion(inv),
+          fwd = new V3(0, 0, -1).applyQuaternion(CAM.persp.quaternion).applyQuaternion(inv),
+          g = new V3(0, 1, 0).addScaledVector(fwd, -fwd.y);
+        if (g.lengthSq() < 0.05) continue; // (looking straight down or up: no way is up)
+        n++;
+        if (up.dot(g.normalize()) < 0.5) bad++;
+      }
+      return { n, bad };
+    });
+  }
+  console.log('upright', JSON.stringify(r));
+  for (const k in r) expect(r[k].bad, k + ': shots with the group on its side or upside down').toBe(0);
+});

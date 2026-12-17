@@ -182,7 +182,7 @@ test('an outpost where it is not safe: raided, a defense offered; left alone a d
   expect(r.fall[0], 'slower with a defense').toBeGreaterThan(r.fall[1]);
 });
 
-test('an outpost on the screen: what is built and a frame of the next; welders at it; its modules and platforms; built again as it grows; the cards', async ({
+test('an outpost on the screen: what is built and a frame of the next; the tugs at it; its modules and platforms; built again as it grows; the cards', async ({
   wp
 }) => {
   test.setTimeout(4 * 60 * 1000);
@@ -239,9 +239,16 @@ test('an outpost on the screen: what is built and a frame of the next; welders a
       SETS.list.filter(o => o.plat).length,
       !!st().pier
     ];
-    /* the welders: flashes while the group lies there */
-    for (let i = 0; i < 40; i++) SETS.ptick(0.2, 1);
-    out.welders = typeof SETS.ptick === 'function';
+    /* the tugs at its frames (the user, 2026-12-17: they build it): a section on the collar to a frame, the bow turned on it */
+    const fa = WORK.frameAt(23),
+      it = SETS.list[0],
+      fx = fa.fit.clone().sub(it.p);
+    out.tug = [
+      fa.p.distanceTo(fa.fit) > 22,
+      st().frames.some(([x, len]) => fx.x >= x && fx.x <= x + len),
+      fa.n.dot(it.p.clone().negate().setX(0).normalize()) > 0.3
+    ]; // (a corvette here: no flagship and no tugs — where they go is what is asked)
+    out.welders = SETS.ptick;
     /* the card at the outpost */
     UI.key = null;
     UI.draw();
@@ -263,7 +270,8 @@ test('an outpost on the screen: what is built and a frame of the next; welders a
   expect(r.full[1]).toBe(1);
   expect(r.full[2]).toBe(2);
   expect(r.full[3]).toBe(true);
-  expect(r.welders).toBe(true);
+  expect(r.tug, 'off a frame, on the group’s side').toEqual([true, true, true]);
+  expect(r.welders, 'no flashes at the frames').toBe(null);
   expect(r.card1).toContain('OUTPOST');
   expect(r.card1).toContain('Defense BUILT');
   expect(r.card1).toContain('Repair bay BUILDING 30%');
@@ -370,4 +378,47 @@ test('the upkeep: by the clock whatever TIME, a day of it away; a trade office e
   expect(r.head.some(h => /YOUR OUTPOSTS/.test(h))).toBe(true);
   expect(r.folded).not.toBe('DIV');
   expect(r.sold).toEqual([800, false, null, 'Earth orbit, 2000 km', 0]);
+});
+
+test('the tugs build it: out with a section on the collar to a frame, the bow turned on it, the section fitted; out again soon', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?sim=1&pace=0.12' });
+  const r = await wp.run(() => {
+    const S = SIM.S;
+    S.budget = 9000;
+    S.ore = 200;
+    S.loc = 'earth';
+    const id = SIM.buildPost();
+    jumpTo(id);
+    S.loc = id;
+    S.dest = S.trip = null;
+    SIM.leaving = null;
+    LOCATIONS[id].prog = 0.4;
+    SETS.clear();
+    SETS.at(id);
+    for (let i = 0; i < 4; i++) SETS.update(15, 1);
+    const tug = WORK.craft.find(c => c.key === 'tug');
+    for (const c of WORK.craft) c.wait = c === tug ? 0 : 1e9;
+    let launched = null,
+      held = false,
+      fitted = null,
+      faced = 1;
+    for (let i = 0; i < 4000 && !fitted; i++) {
+      step(0.1);
+      if (tug.out && launched == null) launched = tug.load;
+      if (tug.fit && tug.load && !tug.leg)
+        faced = tug.q.angleTo(
+          new THREE.Quaternion().setFromUnitVectors(new V3(1, 0, 0), tug.fit.clone().sub(tug.pos).normalize())
+        ); // (the last of her hold there: turned to the frame by then)
+      if (tug.fit && tug.load) held = true;
+      if (held && !tug.load) fitted = true; // (held at a frame with the section, then without it)
+    }
+    return { op: WORK.op, launched, fitted, faced };
+  });
+  console.log('tugs', JSON.stringify(r));
+  expect(r.op).toBe('build');
+  expect(r.launched, 'a section on her collar').toBe(true);
+  expect(r.fitted, 'held at a frame and fitted').toBe(true);
+  expect(r.faced, 'her bow on the frame').toBeLessThan(0.3);
 });

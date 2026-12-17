@@ -16,7 +16,10 @@ test('the system map: opened from the tabs; the bodies and places to tap; a plan
     S.fuel = 100;
     UI.key = null;
     UI.draw();
-    document.querySelector('#tabs button[data-map]').click();
+    UI.tab = 'places';
+    UI.open = {};
+    UI.draw();
+    document.querySelector('#board button[data-map]').click(); // (at the foot of PLACES: MAP is no tab now — the user, 2026-12-17)
     const tap = h => {
       const c = MAP.cv.getBoundingClientRect();
       MAP.cv.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: c.left + h.x, clientY: c.top + h.y }));

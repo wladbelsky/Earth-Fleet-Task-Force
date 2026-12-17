@@ -287,6 +287,7 @@ const MAP = {
       cx = bx + this.ox,
       cy = by + this.oy,
       Rm = Math.max(60, Math.min((W - right) / 2, (H - top - bot) / 2) - 24) * this.z,
+      zk = clamp(Math.pow(this.z, 0.6), 1, 3.5), // the marks grow as the map is zoomed (the user, 2026-12-17: Neptune's stayed as small as ever)
       F = this.view,
       fam = F !== 'sun',
       fp = fam ? SOL.posAt(F, ms) : [0, 0, 0],
@@ -307,7 +308,7 @@ const MAP = {
         return [cx + x * q, cy + z * q];
       };
     this.hits = [];
-    g.font = `${fs}px ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace`;
+    g.font = `${Math.round(fs * Math.min(zk, 1.4))}px ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace`;
     g.textBaseline = 'middle';
     const text = (s, x, y, col, al) => {
       g.fillStyle = col;
@@ -374,14 +375,14 @@ const MAP = {
       const [x, y] = k === 'sun' ? [cx, cy] : P(SOL.posAt(k, ms));
       pos[k] = [x, y];
       const big = k === 'sun' || k === F,
-        rr = big ? (k === 'sun' ? 7 : this.disc(R, k)) : 3.2;
+        rr = big ? (k === 'sun' ? 7 * zk : this.disc(R, k)) : 3.2 * zk;
       g.fillStyle = k === 'sun' ? '#ffd27a' : big ? '#9fd0e8' : 'rgba(200,225,240,0.9)';
       g.beginPath();
       g.arc(x, y, rr, 0, TAU);
       g.fill();
       if (k !== 'sun') {
         text(BODIES[k].name.toUpperCase(), x - rr - 6, y, 'rgba(200,228,245,0.85)', 'right'); // (to the left: the places' marks go round from the top, the right first)
-        this.hits.push({ x, y, r: Math.max(14, rr + 6), body: k });
+        this.hits.push({ x, y, r: Math.max(14, rr + 6 * zk), body: k });
       }
       if (this.sel && this.sel.body === k) {
         g.strokeStyle = '#ffffff';
@@ -405,31 +406,32 @@ const MAP = {
       if (h) {
         if (!pos[h]) continue;
         const n = (ring[h] = (ring[h] || 0) + 1) - 1,
-          base = h === F ? this.disc(R, h) + 10 : 13,
+          base = h === F ? this.disc(R, h) + 10 * zk : 13 * zk,
           a = -Math.PI / 2 + n * 0.62,
-          rr = base + Math.floor(n / 10) * 11;
+          rr = base + Math.floor(n / 10) * 11 * zk;
         x = pos[h][0] + Math.cos(a) * rr;
         y = pos[h][1] + Math.sin(a) * rr;
       } else if (!fam) [x, y] = P(SOL.orbit(k, ms).pos);
       else continue;
       const kd = this.kind(k) || 'orbit';
-      this.mark(g, x, y, kd, 4);
+      this.mark(g, x, y, kd, 4 * zk);
       if (jobs.has(k) || offers.has(k)) {
         g.strokeStyle = '#ffb454';
         g.lineWidth = jobs.has(k) ? 1.6 : 0.8;
         g.beginPath();
-        g.arc(x, y, 8, 0, TAU);
+        g.arc(x, y, 8 * zk, 0, TAU);
         g.stroke();
       }
       if (this.sel && this.sel.loc === k) {
         g.strokeStyle = '#ffffff';
         g.lineWidth = 1.4;
-        g.strokeRect(x - 9, y - 9, 18, 18);
+        g.strokeRect(x - 9 * zk, y - 9 * zk, 18 * zk, 18 * zk);
       }
       if ((!h || fam) && !small) {
-        if (!h || L.own) text(L.name.split(',')[0], x + 9, y + fs * 0.9, 'rgba(190,220,240,0.6)');
+        if (!h || L.own)
+          text(L.name.split(',')[0], x + 9 * zk, y + fs * 0.9 * Math.min(zk, 1.4), 'rgba(190,220,240,0.6)');
       } // (on a telephone no names but the bodies': no room)
-      this.hits.push({ x, y, r: 10, loc: k });
+      this.hits.push({ x, y, r: 10 * zk, loc: k });
     }
     /* the route */
     const tr = NAV.trip;
@@ -454,19 +456,19 @@ const MAP = {
       if (!fam) [x, y] = P(me);
       else if (Lh && Lh.body && (BODIES[Lh.body].parent || Lh.body) === F && !S.dest) {
         const h = Lh.body === F ? F : Lh.body;
-        [x, y] = pos[h] ? [pos[h][0], pos[h][1] + (h === F ? this.disc(R, h) + 16 : 14)] : [null, null];
+        [x, y] = pos[h] ? [pos[h][0], pos[h][1] + (h === F ? this.disc(R, h) + 16 * zk : 14 * zk)] : [null, null];
       }
       if (x != null) {
         g.strokeStyle = '#ffffff';
         g.fillStyle = '#ffffff';
         g.lineWidth = 1.6;
         g.beginPath();
-        g.arc(x, y, 6, 0, TAU);
+        g.arc(x, y, 6 * zk, 0, TAU);
         g.stroke();
         g.beginPath();
-        g.arc(x, y, 1.8, 0, TAU);
+        g.arc(x, y, 1.8 * zk, 0, TAU);
         g.fill();
-        text('TF 7', x, y + 15, '#ffffff', 'center');
+        text('TF 7', x, y + 15 * zk, '#ffffff', 'center');
       }
     }
     this.bar();

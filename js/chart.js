@@ -89,7 +89,7 @@ const CHART = {
       const x = tr.d * (0.5 - 0.5 * Math.cos((Math.PI * i) / 72)),
         t = NAV.when(tr, x),
         p = vsub(NAV.pathAt(tr, x, t), SOL.posAt(F, t));
-      out.push([p[0], p[2], x]);
+      out.push([p[0], p[2], x, p[1]]); // (its height above the plane too: what passes under the planet is hidden by its disc)
     }
     return (this.route = out);
   },
@@ -443,18 +443,27 @@ const CHART = {
     }
     /* the trajectory: flown, and to fly; where the target will be */
     if (L) {
+      /* **a way that passes under the planet is hidden by its disc** (the user, 2026-12-17: from Neptune to Triton the line went straight across
+         the disc — the chart looks down from the north, and the way went three radii under it, as a way may: never through a body, js/nav.js) */
+      const Rd = Math.min(R, fs * 2),
+        hid = p => F !== 'sun' && p[3] < 0 && Math.hypot(X(p[0]) - X(0), Y(p[1]) - Y(0)) < Rd;
       const run = (a, b) => {
         g.beginPath();
-        let on = false;
+        let on = false,
+          any = false;
         for (const p of L) {
           if (p[2] < a || p[2] > b) continue;
+          if (hid(p)) {
+            on = false;
+            continue;
+          }
           if (on) g.lineTo(X(p[0]), Y(p[1]));
           else {
             g.moveTo(X(p[0]), Y(p[1]));
-            on = true;
+            on = any = true;
           }
         }
-        return on;
+        return any;
       };
       g.strokeStyle = 'rgba(255,180,84,0.55)';
       g.setLineDash([4, 4]);

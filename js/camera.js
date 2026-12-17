@@ -238,7 +238,7 @@ const CAM = {
     }
     this.look(s, s.t, _l);
     const d = this.dist(s),
-      pole = s.pole ? this.local(_pw.set(...SOL.axes[s.pole].pole), _pl) : null;
+      pole = s.pole ? this.local(_pw.set(...SOL.axes[s.pole].pole), _pl).multiplyScalar(s.psign || 1) : null;
     this.place(this.persp, _l, s.roll + (s.droll * s.t) / s.dur, d, pole, s.sub.p, s.ox, s.oy, s.fov);
     this.persp.fov = s.fov;
     this.persp.near = this.clip(this.persp.position, s);
@@ -839,7 +839,7 @@ const CAM = {
         s.spin = rand(0, TAU);
       } else {
         s.target = W.target || pick(others);
-        s.pole = s.target;
+        s.pole = s.target === 'jupiter' || s.target === 'saturn' ? s.target : null; // (a giant's bands and rings lie level; any other neighbour's pole made the group lie on its side or upside down — the user, 2026-12-17, at Neptune)
         s.rate = 0;
         s.off = rand(0.1, 0.22) * s.fov * DEG;
         s.spin = rand(0, TAU);
@@ -848,6 +848,15 @@ const CAM = {
       this.lit = tries < 5 ? -0.25 : tries < 8 ? 0.15 : 0.5; // the camera on the subject's sunlit side if a place can be found there (the user, 2026-12-15: a well-lit ship)
       if (this.free(s, subs, tries < 10 ? sunUp : null)) break;
     }
+    /* a pole for the frame's up is taken the way that is nearer the group's own up, and only if it is near it: the ships never upside down nor on their sides (the user, 2026-12-17) */
+    if (s.pole) {
+      this.look(s, 0, _l);
+      const p = this.local(_pw.set(...SOL.axes[s.pole].pole), _pl).addScaledVector(_l, -_pl.dot(_l)),
+        g = _up.set(0, 1, 0).addScaledVector(_l, -_l.y),
+        c = p.dot(g) / Math.sqrt(p.lengthSq() * g.lengthSq() || 1);
+      if (Math.abs(c) < 0.6) s.pole = null;
+      else s.psign = c < 0 ? -1 : 1;
+    } // (the pole across the group's up — the group lying on its side, at a moon in its planet's equator: the group's up instead)
     this.shot = s;
     this.shotN++;
   },

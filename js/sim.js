@@ -53,6 +53,7 @@ const SIM = {
     anchorage: 'supply',
     ring: 'supply',
     port: 'supply',
+    spaceport: 'supply',
     depot: 'supply',
     outpost: 'supply',
     den: 'strike',
@@ -61,6 +62,7 @@ const SIM = {
     hold: 'watch',
     vigil: 'watch',
     watch: 'watch',
+    cspaceport: 'watch',
     poi: 'observe'
   },
   OPNAME: {

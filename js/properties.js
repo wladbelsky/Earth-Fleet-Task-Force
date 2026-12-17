@@ -168,6 +168,14 @@ const WE_PROPERTIES = {
     "value": "anchorage"
    },
    {
+    "label": "Meridian Spaceport",
+    "value": "spaceport"
+   },
+   {
+    "label": "Tharsis Spaceport",
+    "value": "marsport"
+   },
+   {
     "label": "Dawn Vigil",
     "value": "vigil"
    },

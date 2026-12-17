@@ -296,7 +296,10 @@ test('who else is there: a convoy brings two haulers to lie off the station and 
     WORK.force = null;
     for (t = 0; t < 20 * 900 && WORK.guests.length; t++) step(0.05);
     out.left = WORK.guests.length;
-    out.kids = WORK.root.children.length - (WORK.tnext ? WORK.tnext.length : 0) - WORK.spares.size; // (made ready unseen: the next of the traffic, a fight's)
+    out.kids =
+      WORK.root.children.filter(o => !WORK.glows.includes(o)).length -
+      (WORK.tnext ? WORK.tnext.length : 0) -
+      WORK.spares.size; // (made ready unseen: the next of the traffic, a fight's; the lifters' two glows stay)
     return out;
   });
   expect(a.n).toBe(2);
@@ -330,7 +333,7 @@ test('who else is there: a convoy brings two haulers to lie off the station and 
     WORK.force = null;
     jumpTo('earth');
     step(0.05);
-    out.gone = !WORK.drifter && WORK.root.children.length === 0;
+    out.gone = !WORK.drifter && WORK.root.children.filter(o => !WORK.glows.includes(o)).length === 0;
     return out;
   });
   expect(b.has).toBe(true);
@@ -379,7 +382,7 @@ test('a rich claim on the screen: the Consortium mining ship at a rock of her ow
     WORK.force = null;
     jumpTo('earth');
     step(0.05);
-    out.left = WORK.guests.length + WORK.root.children.length;
+    out.left = WORK.guests.length + WORK.root.children.filter(o => !WORK.glows.includes(o)).length;
     return out;
   });
   expect(r.keys, "three of the Consortium's mining ships, two skiffs").toBe('miner,miner,miner,skiff,skiff');

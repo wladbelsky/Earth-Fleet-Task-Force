@@ -190,8 +190,6 @@ body.small #sysmap .mapcard { left: 8px; right: 8px; top: auto; bottom: 8px; wid
 body.small #sysmap .bar { left: var(--sx); right: var(--sr); top: calc(var(--st) + 6px); flex-wrap: nowrap; } body.small #sysmap .bar > b { display: none; }
 body.small #sysmap .bar .views { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } body.small #sysmap .bar .views::-webkit-scrollbar { display: none; }
 body.small #sysmap button { padding: .65em .6em; white-space: nowrap; flex: none; } body.small #sysmap { font-size: 11px; }
-body.phone #tabs button.map { display: none; }
-#tabs button.map { flex: 0 0 auto; }
 body.mapon #ui, body.mapon #chart { visibility: hidden; }
 #sysmap .mapcard small { display: block !important; } #sysmap .mapcard b, #sysmap .mapcard span { display: inline; } #sysmap .mapcard span { margin-left: 8px; }
 #sysmap .mapcard .row small + small { grid-column: 1; }

@@ -19,7 +19,7 @@ set the mood — no names, ships, factions, logos, slang or recognisable silhoue
 every station, ship, faction and company is our own.
 
 Status: **the first plan (stages 1–19) is done, committed and pushed** (2026-12-17; the RTX 5080 measured in a browser, not yet in Wallpaper Engine).
-**The second plan (stages 20–29, below) is agreed with the user (2026-12-17). Stages 20–23 done and pushed (2026-12-17). Next: stage 24 on the user's word.**
+**The second plan (stages 20–29, below) is agreed with the user (2026-12-17). Stages 20–24 done and pushed (2026-12-17). Next: stage 25.**
 
 ## Done: the first plan (stages 1–19) — what each was; the sections below say how it is built
 1 space, the planets and their maps · 2 the ships and the showroom · 3 transfers, the formation, the places · 4 `SIM`, the budget, the board,
@@ -51,7 +51,7 @@ The order is mine (the user may change it): security first — the outposts, the
 21. **Outposts** (the user: not a home port — many of them, a coverage of the system, the group tied to none). **One at a body at most**
     (the user: a planet one, each of its moons one more; in the belt one at Ceres and one at Vesta, among the Trojans one at each point —
     to settle), built by the group in the body's orbit: the budget and **ore from the holds** (a use for ore at last), and hours of the
-    group's lying there (the tender, the drones and the welders seen at work; TIME shortens it as any work).
+    group's lying there (the tender, the drones and the tugs seen at work; TIME shortens it as any work).
     - **Seen growing** of the stations' modules: a frame of girders first, then the trunk, tanks, a habitat, power; it is a `STATIONS` recipe
       of its own (`stationPlan('outpost', seed)` made small and plain), its seed its own.
     - **It supplies**: reaction mass, munitions, spares and crews where there was nothing (Venus, Mercury, the far planets — the gaps of
@@ -81,6 +81,7 @@ The order is mine (the user may change it): security first — the outposts, the
     the space side, the traffic of stage 23 — and on the other **rockets from the ground**: one comes up from below (a plume out of the
     atmosphere, the burn to the orbit, coming alongside), docks and is unloaded; another undocks, burns retrograde and falls away towards
     the planet, glowing as she goes into the air. A supply and trade station, much traffic.
+    **Written** (see "Spaceports").
 25. **New ships.** **Earth's electronic-warfare ship** (dishes and arrays, a mast of emitters; in the game the enemy's hits fewer — a share off
     `hit` a ship, with a cap; on the screen their missiles lured off by decoys, some go astray) — asked for at a yard as any class. **The
     raiders' minelayer** (a converted hauler with a mine rail astern): **mines on a lane** — a flight may meet a field (the point defense
@@ -901,6 +902,9 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   side) is taken for the stars, a neighbour with the Sun behind it is no background, and straight into the Sun (a sunrise over the limb too)
   is rarer (`sun` 0.9 / 0.4) — the lit test used to fail every try of such a kind and take the last. `tests/fleet.spec.js`: under 15 %
   against the Sun and under 15 % into it, at the yard, over the Earth, at the Moon.
+- **The group never upside down nor on its side** (the user, 2026-12-17, at Neptune): a shot of a neighbouring body took that body's pole for
+  the frame's up — now only Jupiter's and Saturn's (their bands and rings level), and any pole (a planet's whole disc too) is taken the way
+  nearer the group's own up, and not at all when it lies across it (`s.psign`; a moon in its planet's equator). `tests/fleet.spec.js`.
 - A base gets no diamond (plain enough to see): its name and range only.
 - **Ranks** (`SIM.RANKS`, `rank`, `rankFor`, `promote`; the user: the rating a number underneath, a rank in the interface, each with its
   insignia, from an officer's): Lieutenant 0, Lieutenant Commander 4, Commander 10, Captain 20, Commodore 35, Rear Admiral 60, Vice Admiral
@@ -1428,7 +1432,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **On the screen** (`STATIONS.post`, `stationPlan('post', seed, { prog, mods, mk })`): small and plain — a reactor, tanks, radiators, a
   habitat, a solar wing, then what was added (more tanks, a battery, a repair bay — a small building dock —, a pier). Going up: what is built
   of the five and **a frame** of the next (`MOD.frame`: a cage of girders the module's length); a module being added a frame at its end.
-  **The welders** (`SETS.post`: flashes at the frames while the group is there). **Built again as it grows** (`SETS.lookOf`: the fifths of
+  **The tugs build it** (the user, 2026-12-17: the welders' flashes looked poor and are gone): while it goes up or is mended (`op` build / mend) the flagship's tugs fly out again and again with a section on the collar to a frame (`WORK.frameAt`: off it on the group's side, the bow turned on it, `fit`), hold it there while it is fitted (the section then gone: the frame's), now and then on to a second frame; the drones look it over; the director has a tug at a frame as a subject. **Built again as it grows** (`SETS.lookOf`: the fifths of
   the building, the modules, the one in hand, damage) — in the dark between two shots (or after 45 s), the boats taken aboard first.
 - Interface: PLACES' OUTPOST card (its state, each module: what it does, its price, BUILD); the status line (BUILDING THE OUTPOST · N%,
   BUILDING THE TANKS, REPAIRING THE OUTPOST, RAIDERS AT THE OUTPOST).
@@ -1436,7 +1440,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - Not done (stage 22's map): building one from afar; the XO builds none and mends none.
 
 ## The system map (stage 22, `js/map.js` `MAP`, 2026-12-17)
-- **Opened** by MAP on the tabs (a desktop; a telephone has four tabs only — the user: it looked cramped) or a tap on the route map (on a telephone
+- **Opened** by OPEN THE MAP at the foot of PLACES (no MAP tab: the user, 2026-12-17, it looked out of place there) or a tap on the route map (on a telephone
   it says TAP FOR THE MAP where the distance from the Sun was); CLOSE, or Escape in a browser. `#sysmap` over everything (`body.mapon` puts the
   board and the route map away under it); a canvas drawn four times a second while open (`MAP.tick` from `frame`).
 - **The whole system** (`view` 'sun'): the ecliptic from its north, the Sun in the middle, **the distance on a logarithm** (`R(r)` = Rm ×
@@ -1465,7 +1469,10 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   with no bare orbit offers one — "Io orbit", GO lays it out (`SIM.orbitAt(b)`, as `spawn` does a found orbit) and sends the group.
 - **Security's colours as MENU's** (the user: 30–70 read as red): red under 30, green over 70, between a ring in the bars' blue and a word white
   (`secCol`, `secTxt`).
-- `tests/map.spec.js`; sheets `-g "ui (desk|phone|laptop) map"`.
+- **The marks grow as the map is zoomed** (the user, 2026-12-17: Neptune's marks stayed as small): `zk` = z^0.6 up to 3.5 — the planets' dots,
+  the places' marks and their ring round a body, the group, the hit areas, the words up to 1.4×. **No MAP tab** (the user: out of place among the
+  tabs): OPEN THE MAP at the foot of PLACES, or a tap on the route map.
+- `tests/map.spec.js`; sheets `-g "ui (desk|phone|laptop) map"`, `-g "ui desk map zoom"`.
 - **PLACES' DISTANT only what matters** (the user, 2026-12-17: with the map there is no need of the rest): the missions' places, the stations that
   supply, the shipyards, the outposts; every other far place is gone to from the map (OPEN THE MAP at the list's foot — the user). LOCAL keeps everything near. **The map's
   place rows say whose it is and whether it supplies** (Earth fleet · RESUPPLY · resupply here; the user: at Uranus one could not tell); the
@@ -1498,6 +1505,31 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   fading — `PIPE.fade` = `CAM.fade`, 0 black): the traffic sheets set `CAM.fade = 1` before they draw. Not a fault of the game.
 - Not done: the traffic is not drawn on the system map; a hauler that lies off a station does not dock to it.
 
+## Spaceports (stage 24, `js/stations.js` `spaceport` / `cradles`, `js/work.js` `lifts`, `js/ships.js` `buildLifter`, 2026-12-17)
+- **Two places** (js/sol.js): **Meridian Spaceport**, low Earth orbit (450 km, `spaceport`), and **Tharsis Spaceport**, low Mars orbit (400 km,
+  `marsport`), both `set: 'spaceport'` (`SETS.SEED` 1 / 2), the civil's, a supply station (`OPS`); start places among the properties. Not a space
+  elevator (the user: the Earth's would want a cable stronger than anything made) — a port between the ground and space.
+  **A third, the Covenant's** (the user's choice of three offered: the Moon, Titan, Callisto): **the Kraken Gate**, low Titan orbit (700 km,
+  `titanport`, `set: 'cspaceport'`) — its seat, thick air and little weight. A Covenant settlement in the game (`OPS` 'watch': its territory,
+  supplies from +30, its missions, at war it fights); `stationPlan('cspaceport')` its slabs (`blades`, a keep, `prow`) with the cradles under
+  armoured trunks in bronze, no pier; its lifters `SHIPS.clifter` (the lifter in `COVENANT_PAL`), its haulers the Covenant's (`WORK.PORTS`).
+- **The station** (`stationPlan('spaceport')`, `SPACEPORT_PAL` cool white and teal, 1.2–1.5 km): container yards (`cargo`), a habitat, a battery,
+  a terminal, berths with a freighter and a lighter, the flagship's pier, one gun platform (above it) and **two runs of cradles** (`MOD.cradles`):
+  under the trunk — the planet's side, −Y — a lifter lies along the station in each, held by two half-collars on pylons, an umbilical down to
+  her; the first has one moored for good (being loaded, `kid`). Where each lies: `S.cradles` = [x, y, taken].
+- **The lifter** (`SHIPS.lifter`, civil, 62 m; `LIFTER_PAL`): a stout round hull, a dark heat shield across her stern with seven bells set into
+  it — **she comes down stern first** —, four legs folded along her, a docking collar on a blunt nose, windows, a cargo door. Our own: no fins,
+  no grid, no wings.
+- **The rockets from the ground** (`WORK.lifts` / `liftStep`, at a spaceport, in its traffic's time — not in a fight or a boarding): one comes up
+  at a time, every 70–140 s ÷ (0.4 + 0.6 × security / 100), into a free cradle — `up`: from 52 km below and 26–34 km behind, her drive a light
+  climbing out of the air (`glows[0]`, a sprite made at the start, kept a few pixels across while she is kilometres off), a burn to the orbit
+  and a burn to stop 1.5 km under the station (`path`, 11 m/s², a coast between) · `close`: up on her jets in 50 s, turned to lie along the
+  station · `dock`: 80–180 s · `undock`: down clear of the station's box · `turn`: her nose aft · `burn`: 24 s retrograde · `fall`: stern
+  first towards the planet, **her shield glowing as she goes into the air** (`glows[1]`, from 5 km off), gone past 60 km. The director is
+  cued to her coming in and to her burn; she is a subject then. Made ready unseen as the haulers are (`lnext`, `liftReady`).
+- **The haulers lie on its space side** (`WORK.station(…, side)`: +Y): in from above, out the same way.
+- `tests/spaceport.spec.js`; sheets `-g "spaceport "` (`titan`: at the Kraken Gate), `-g "model lifter|station c?spaceport"`.
+
 ## MENU's cards fold (the user, 2026-12-17: on a telephone the menu had grown long)
 - RANK, RADIO LOG (a small screen's), STANDING, SECURITY, SIGHTS: the head a button (`UI.fold(key, title, summary, body, cls)`, `data-fold`) with what
   matters in a line (the rank and the rating; the last speaker; both standings; the region the group is in and its security — not the lowest: the user; N of 14 seen), the body only when open;
@@ -1517,6 +1549,9 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   factions both ways, points of interest, scrolling, every property) and American spelling (defense, leveled, kilometers).
 
 ## The route map (`js/chart.js`) — stage 3
+- **A way that passes under the planet is hidden by its disc** (the user, 2026-12-17: Neptune to Triton went straight across it): the chart looks
+  down from the ecliptic's north, and a way may pass radii under a planet (never through it: js/nav.js); `line` keeps each point's height, and a
+  point under the planet inside its disc is not drawn. Sheet `-g "chart under"`.
 - A 2-D canvas in a corner (`#chart`; the property `routemap`, `?map=0`), drawn four times a second: looking down on
   the ecliptic, the orbits, the bodies on the game's date, **the trajectory as it will be flown** (each point on the
   date the group is there, so the line ends where the target *will be*), the flown part solid, the rest dashed, the
@@ -1655,7 +1690,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=198`.
+  (WE's CEF caches aggressively). Current: `v=204`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

@@ -1776,6 +1776,92 @@ const buildHulk = pal =>
     rough: true
   });
 
+/* **The lifter**, 62 m (stage 24, the user: rockets between the ground and a spaceport): a ground-to-orbit ship of nobody's in particular —
+   a stout round hull, a dark heat shield across her stern with seven bells set into it (she comes down stern first: the shield takes the
+   air, the bells behind it), four landing legs folded along her, a docking collar on her blunt nose, a band of windows, a cargo door. Not
+   a fin, a grid or a wing: our own. Her frame is a ship's (+X the nose) */
+const LIFTER_PAL = {
+  hull: 0xe4e2dc,
+  hull2: 0x50555c,
+  plate: 0xcdcbc4,
+  accent: 0x2f7f9a,
+  dark: 0x15171a
+};
+function buildLifter(pal) {
+  const B = shipBegin('lifter', 'Lifter', Object.assign({}, LIFTER_PAL, pal), 131),
+    P = B.P,
+    R = 5,
+    xs = -27,
+    xn = 18;
+  HULL.cyl(xs, xn, R, R, 36, P.hull, HK.paint, 0, 0);
+  HULL.lathe(
+    [
+      [xn, R],
+      [xn + 4, R * 0.93],
+      [xn + 7.5, R * 0.74],
+      [xn + 9.6, R * 0.46],
+      [xn + 10.4, 1.9]
+    ],
+    36,
+    P.hull,
+    HK.paint
+  ); // the nose: blunt
+  HULL.cyl(xn + 10.4, xn + 11.4, 1.9, 1.7, 20, P.metal, HK.metal, 0, 0);
+  HULL.cyl(xn + 11.4, xn + 11.6, 1.7, 1.7, 20, P.dark, HK.dark, 0, 2);
+  HULL.ring(xn + 11.2, 1.8, 0.14, 20, 6, P.warn, HK.mark);
+  /* the heat shield and the scorched skin above it */
+  HULL.cyl(xs - 1.4, xs, R + 0.7, R + 0.55, 40, P.dark, HK.dark, 0, 1);
+  HULL.cyl(xs, xs + 7, R + 0.03, R + 0.03, 36, P.hull2, HK.paint, 0, 0);
+  HULL.ring(xs - 0.7, R + 0.7, 0.3, 40, 6, P.metal, HK.metal);
+  for (const [x, w, c] of [
+    [xs + 7.6, 0.9, P.accent],
+    [xn - 2, 0.5, P.accent],
+    [xn + 0.4, 0.25, P.warn]
+  ])
+    HULL.cyl(x - w / 2, x + w / 2, R + 0.05, R + 0.05, 36, c, c === P.warn ? HK.mark : HK.paint, 0, 0);
+  /* seven bells in the shield */
+  const bell = (y, z, k) =>
+    HULL.at(HULL.m4(xs - 1.4, y, z), () => {
+      HULL.lathe(
+        [
+          [-2.6 * k, 1.05 * k],
+          [-1.6 * k, 0.95 * k],
+          [-0.7 * k, 0.62 * k],
+          [0, 0.42 * k]
+        ],
+        16,
+        P.dark,
+        HK.dark
+      );
+      HULL.cyl(-2.5 * k, -0.1, 0.9 * k, 0.4 * k, 16, P.dark, HK.nozzle, 0.6, 0, true);
+    });
+  bell(0, 0, 1.25);
+  for (let i = 0; i < 6; i++) bell(Math.cos((i / 6) * TAU) * 3.4, Math.sin((i / 6) * TAU) * 3.4, 1);
+  B.plume.push([xs - 3.6, 0, 0, 4.4, 300]);
+  /* four legs folded along her, their pads against the shield */
+  for (let i = 0; i < 4; i++)
+    HULL.at(HULL.m4(0, 0, 0, (i / 4) * TAU + Math.PI / 4, 0, 0), () => {
+      HULL.box(xs + 6, R + 0.55, 0, 13, 0.9, 1.3, P.hull2);
+      HULL.box(xs + 12.4, R + 0.35, 0, 1.6, 0.6, 2.2, P.metal, HK.metal);
+      HULL.box(xs + 0.2, R + 0.7, 0, 1.4, 1.2, 2.6, P.metal, HK.metal);
+      HULL.beam([xs + 9, R, 0.5], [xs + 3, R + 0.9, 0.5], 0.22, P.metal);
+    });
+  /* windows near the nose, a cargo door, the thrusters */
+  for (let i = 0; i < 14; i++)
+    HULL.at(HULL.m4(0, 0, 0, (i / 14) * TAU, 0, 0), () =>
+      HULL.box(xn + 1.6, R + 0.02, 0, 0.7, 0.06, 0.9, P.lamp, HK.glow)
+    );
+  HULL.at(HULL.m4(-2, 0, 0, Math.PI / 2, 0, 0), () => HULL.at(HULL.m4(0, R, 0), () => hatch(P, 8, 2.4)));
+  HULL.at(HULL.m4(-2, 0, 0, -Math.PI / 2, 0, 0), () => HULL.at(HULL.m4(0, R, 0), () => hatch(P, 3, 1.8)));
+  for (const x of [xn + 3, xs + 9])
+    for (let i = 0; i < 4; i++)
+      HULL.at(HULL.m4(x, 0, 0, (i / 4) * TAU, 0, 0), () =>
+        HULL.at(HULL.m4(0, R - 0.2, 0), () => HULL.at(HULL.sc(0, 0, 0, 0.6), () => rcsBlock(P)))
+      );
+  secLamps(B, xn - 4, R + 0.2, xs + 9, R + 0.2, [xn + 5, R * 0.9], [xs + 4, -R - 0.2], xs + 2, R * 0.6, 0.8);
+  return shipEnd(B, {});
+}
+
 /* The tug, 46 m: all engine and arms. Four grapple arms round a pushing collar, a drive too big for its hull */
 function buildTug(pal, skiff) {
   // skiff: the raiders' — the same hull, guns for arms
@@ -3410,6 +3496,7 @@ const SHIPS = {
   drone: { name: 'Drone', who: 'Earth', build: buildDrone },
   freighter: { name: 'Freighter', who: 'Civil', build: buildFreighter },
   lighter: { name: 'Lighter', who: 'Civil', build: buildLighter },
+  lifter: { name: 'Lifter', who: 'Civil', build: buildLifter }, // (stage 24: between the ground and a spaceport)
   hulk: { name: 'Raider hulk', who: 'Raiders', build: buildHulk },
   skiff: { name: 'Raider skiff', who: 'Raiders', build: pal => buildTug(Object.assign({}, RAIDER_PAL, pal), true) },
   /* warships the raiders took (plan item 19): ours under their paint and their patches — rustier than the hulk (CAPTURED_PAL) */
@@ -3439,7 +3526,8 @@ const SHIPS = {
   barge: { name: 'Repair barge', who: 'Consortium', build: buildBarge },
   monitor: { name: 'Monitor', who: 'Covenant', build: buildMonitor },
   citadel: { name: 'Citadel', who: 'Covenant', build: buildCitadel },
-  guardship: { name: 'Guardship', who: 'Covenant', build: buildGuardship }
+  guardship: { name: 'Guardship', who: 'Covenant', build: buildGuardship },
+  clifter: { name: 'Covenant lifter', who: 'Covenant', build: pal => buildLifter(Object.assign({}, COVENANT_PAL, pal)) } // (stage 24: the Titan spaceport's)
 };
 const _qd = new THREE.Quaternion(),
   _vw = new V3(); // (her turn felt frame to frame: `tick`)
