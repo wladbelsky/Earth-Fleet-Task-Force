@@ -75,3 +75,94 @@ test('the system map: opened from the tabs; the bodies and places to tap; a plan
   expect(r.closed).toEqual([false, 'none']);
   expect(r.chart).toBe(true);
 });
+
+/* the user, 2026-12-17: zoom — a must on a telephone: + − ⟲, the wheel about the pointer, a drag that pans and is no tap, a pinch */
+test('the system map zooms: + − ⟲ on the bar, the wheel about the pointer, a drag pans (no tap), a pinch', async ({
+  wp
+}) => {
+  await wp.boot({ query: Q });
+  const r = await wp.run(() => {
+    const out = {};
+    MAP.open();
+    const where = k => {
+        const h = MAP.hits.find(x => x.body === k);
+        return [Math.round(h.x), Math.round(h.y)];
+      },
+      mid = () => [Math.round(MAP.bx + MAP.ox), Math.round(MAP.by + MAP.oy)],
+      far = k => Math.hypot(where(k)[0] - mid()[0], where(k)[1] - mid()[1]);
+    out.d0 = far('mars');
+    document.querySelector('#sysmap button[data-zoom="1"]').click();
+    out.plus = [MAP.z, far('mars')];
+    document.querySelector('#sysmap button[data-zoom="0"]').click();
+    out.reset = [MAP.z, MAP.ox, MAP.oy];
+    /* the wheel about a point: that point stays */
+    const c = MAP.cv.getBoundingClientRect(),
+      [mx, my] = where('mars');
+    MAP.cv.dispatchEvent(
+      new WheelEvent('wheel', {
+        deltaY: -400,
+        clientX: c.left + mx,
+        clientY: c.top + my,
+        bubbles: true,
+        cancelable: true
+      })
+    );
+    out.wheel = [MAP.z > 1.5, where('mars'), [mx, my]];
+    /* a drag pans, and is no tap */
+    const ev = (t, id, x, y) =>
+      MAP.cv.dispatchEvent(
+        new PointerEvent(t, { pointerId: id, clientX: c.left + x, clientY: c.top + y, bubbles: true })
+      );
+    const o0 = MAP.ox;
+    ev('pointerdown', 1, 300, 300);
+    ev('pointermove', 1, 340, 310);
+    ev('pointermove', 1, 380, 320);
+    ev('pointerup', 1, 380, 320);
+    MAP.cv.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: c.left + 380, clientY: c.top + 320 }));
+    out.drag = [Math.round(MAP.ox - o0), MAP.sel];
+    /* a pinch */
+    MAP.unzoom();
+    MAP.dragT = 0;
+    ev('pointerdown', 2, 400, 400);
+    ev('pointerdown', 3, 500, 400);
+    ev('pointermove', 3, 600, 400);
+    ev('pointerup', 2, 400, 400);
+    ev('pointerup', 3, 600, 400);
+    out.pinch = Math.round(MAP.z * 10) / 10;
+    MAP.close();
+    return out;
+  });
+  console.log('zoom', JSON.stringify(r));
+  expect(r.plus[0]).toBeCloseTo(1.6, 2);
+  expect(r.plus[1]).toBeGreaterThan(r.d0 * 1.2);
+  expect(r.reset).toEqual([1, 0, 0]);
+  expect(r.wheel[0]).toBe(true);
+  expect(Math.abs(r.wheel[1][0] - r.wheel[2][0])).toBeLessThan(3);
+  expect(Math.abs(r.wheel[1][1] - r.wheel[2][1])).toBeLessThan(3);
+  expect(r.drag[0]).toBe(80);
+  expect(r.drag[1], 'a drag is no tap').toBe(null);
+  expect(r.pinch, 'two fingers twice as far apart').toBeCloseTo(2, 1);
+});
+
+/* the user, 2026-12-17: a telephone's back button closed the page — it closes the map */
+test('the back button closes the system map, not the page; CLOSE takes its step back', async ({ wp }) => {
+  await wp.boot({ query: Q });
+  const r = await wp.run(async () => {
+    const out = {},
+      n0 = history.length;
+    MAP.open();
+    out.pushed = [MAP.pushed, history.length > n0 || (history.state && history.state.eftfMap)];
+    history.back();
+    await new Promise(r => setTimeout(r, 300));
+    out.back = [MAP.on, location.href.includes('127.0.0.1')];
+    MAP.open();
+    MAP.close();
+    await new Promise(r => setTimeout(r, 300));
+    out.close = [MAP.on, MAP.pushed, !(history.state && history.state.eftfMap)];
+    return out;
+  });
+  console.log('back', JSON.stringify(r));
+  expect(r.pushed[0]).toBe(true);
+  expect(r.back).toEqual([false, true]);
+  expect(r.close).toEqual([false, false, true]);
+});

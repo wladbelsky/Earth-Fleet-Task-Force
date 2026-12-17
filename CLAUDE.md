@@ -19,7 +19,7 @@ set the mood — no names, ships, factions, logos, slang or recognisable silhoue
 every station, ship, faction and company is our own.
 
 Status: **the first plan (stages 1–19) is done, committed and pushed** (2026-12-17; the RTX 5080 measured in a browser, not yet in Wallpaper Engine).
-**The second plan (stages 20–29, below) is agreed with the user (2026-12-17). Stages 20–22 done and pushed (2026-12-17). Next: stage 23.**
+**The second plan (stages 20–29, below) is agreed with the user (2026-12-17). Stages 20–23 done and pushed (2026-12-17). Next: stage 24 on the user's word.**
 
 ## Done: the first plan (stages 1–19) — what each was; the sections below say how it is built
 1 space, the planets and their maps · 2 the ships and the showroom · 3 transfers, the formation, the places · 4 `SIM`, the budget, the board,
@@ -75,6 +75,7 @@ The order is mine (the user may change it): security first — the outposts, the
     Consortium's own ships**: an ore carrier (sealed pods, the lines of the haulers) with an escort between its claims and its works, a repair
     barge (cranes, arms) at its stations. Seen, not traded (no economy of goods: the user wants it to look alive, not a market); what is
     there comes from the places and the regions, not a timer by chance.
+    **Written** (see "Civilian traffic").
 24. **Spaceports** (the user, 2026-12-17: not a space elevator — the Earth's needs a cable stronger than anything made today — but a port
     between the ground and space). A great station in a low orbit of the Earth and of Mars: container yards, haulers moored on one side —
     the space side, the traffic of stage 23 — and on the other **rockets from the ground**: one comes up from below (a plume out of the
@@ -294,6 +295,7 @@ records. A tactical overlay on a button (icons, vectors, bearing ellipses, gun z
   | civil | freighter / lighter | 254 / 146 | 22 k / 13 k | 9 | containers in three bays / one |
   | raiders | hulk / skiff | 200 / 45 | 21 k / 13 k | 9 / 5 | rust, red, guns bolted on, home-made fittings (`juryRig`) |
   | Consortium | warden / cutter | 197 / 72 | 19 k / 14 k | 21 / 11 | white and teal, smooth, three pods / two |
+| Consortium | ore carrier / repair barge | 256 / 202 | — | — | the haulers' lines (stage 23): six sealed six-sided ore pods a bay, banded and clamped / a work deck above and below, spares racked, a crane a bay |
   | Covenant | monitor / guardship | 269 / 116 | 24 k / 14 k | 16 / 9 | bronze slabs, four drives / two; the monitor two siege railguns (L) |
 
   (meshes = draw calls of the main pass: turrets are instanced, two a kind of weapon.)
@@ -1453,7 +1455,15 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   flight, reckoned on a place laid out for a moment; `buildPost(b)` lays the site out and sends the group to it), then the places at it with
   GO / REROUTE (asked twice); **a place** — its card: the region, its tag, the missions there, GO. On a telephone the card is along the
   foot, the bar one row that scrolls sideways, no names but the bodies' and the regions' numbers alone.
-- `tests/map.spec.js`; sheets `-g "ui (desk|phone) map"`.
+- **Zoom and pan** (the user, 2026-12-17: a must on a telephone): a pinch and a finger's drag; the wheel (about the pointer) and a drag in a
+  browser; + − ⟲ on the bar everywhere (Wallpaper Engine has no wheel). `MAP.z` 1–14, `ox` / `oy` the middle's shift: the drawing's middle and
+  scale only (marks and words keep their size); a drag or a pinch is no tap (`dragT`); a new view or opening resets it (`unzoom`).
+- **A telephone's back button closes the map** (the user: it closed the page): opening pushes a step of the history, `popstate` puts the map
+  away, CLOSE takes the step back itself (`pushed`).
+- **On a telephone the planets' buttons scroll sideways with an arrow at a side there is more** (`.vw.r` / `.l`, `›` / `‹` over a fade).
+- **Security's colours as MENU's** (the user: 30–70 read as red): red under 30, green over 70, between a ring in the bars' blue and a word white
+  (`secCol`, `secTxt`).
+- `tests/map.spec.js`; sheets `-g "ui (desk|phone|laptop) map"`.
 - **PLACES' DISTANT only what matters** (the user, 2026-12-17: with the map there is no need of the rest): the missions' places, the stations that
   supply, the shipyards, the outposts; every other far place is gone to from the map (OPEN THE MAP at the list's foot — the user). LOCAL keeps everything near. **The map's
   place rows say whose it is and whether it supplies** (Earth fleet · RESUPPLY · resupply here; the user: at Uranus one could not tell); the
@@ -1463,6 +1473,28 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   more with none), the crews' experience; +20 to the mission's grant and +2 to the region (−2 with no munitions). Live (`contactT` 150 s,
   `contactTier` by the region: ● over 70, up to ●● over 40, ●●● under): BATTLE's `raid` at the place — skiffs (and the tier's heavies) come
   out and fight, the plot, the markers; the status line PATROL · CONTACT. Away it is counted the same, unseen. `tests/security.spec.js`.
+
+## Civilian traffic (stage 23, `js/work.js` `traffic`, 2026-12-17)
+- **At a station or an outpost** (`trafficAt`, in orbit at a set with a station): haulers come in from 7.5 km on its far side (`station(…, back)`),
+  lie 90–210 m off it for 1–2½ minutes and leave on their drives (role `trade`; their last stop `home`: let go there). How often: `TRAFFIC`
+  [seconds of the screen between two, at most at once] by the set — the port 70 / 3, the anchorage 100 / 2, the yard and the ring 110 / 2, the
+  works 130 / 2, a depot 150 / 2, the Long Watch 170 / 2, a hold 200 / 1, the outpost 220 / 1, ours 260 / 1 (× 0.55 with a trade office), a vigil
+  300 / 1, a relay none — divided by (0.4 + 0.6 × the region's security / 100). None at a place at war with the group, an outpost being built,
+  damaged or raided, nor while a real fight or a boarding of haulers (inspections, a hauler that fired) or an evacuation goes on there.
+- **Whose** (`trafficPick`, by the station's `STATIONS[set].who`): Earth's and the civil a freighter or a lighter, civil paint (one in ten the
+  Consortium's, a few the Covenant's); the Consortium's **its ore carrier with a cutter beside her** (half), **its repair barge**, or its
+  freighter; the Covenant's a freighter or lighter in its bronze. Ships `orecarrier`, `barge` (js/ships.js `buildHauler` cargo `pods`, `deck`).
+- **On a flight** (burn1, flip, burn2; no fight, no ambush, no interception): a ship met — a hauler on her own burn crossing the group's way
+  2.5–5 km off its side, 18 km of her course in the group's own frame (role `pass`, `LOCAL`, kept by `clearGuests`); one every 2–5 minutes of the
+  screen, fewer where it is less safe.
+- **Made ready unseen before it is wanted** (`trafficReady`, `tnext`: as a fight's next ships — built, then drawn at 1e-5 one part a frame by
+  `UNSEEN`; in the dark between two shots where the cinema has one, else — **the isometric view**, a ship held, a long shot — one thing every three
+  seconds: the user, 2026-12-17: "do not forget the isometric camera"); she comes in only when it is done. Let go after two idle minutes.
+- `tests/traffic.spec.js` (a test draws no frames: it calls `UNSEEN.tick` itself); sheets `-g "traffic (port|yard|works|pass)"`, `-g "model (orecarrier|barge)"`.
+- None beside a mission's own haulers (a convoy, an escort) either.
+- **A sheet that ran for long may end in the dark between two shots** (the port's came out black: the director's shot was at 582 s of 600 and
+  fading — `PIPE.fade` = `CAM.fade`, 0 black): the traffic sheets set `CAM.fade = 1` before they draw. Not a fault of the game.
+- Not done: the traffic is not drawn on the system map; a hauler that lies off a station does not dock to it.
 
 ## MENU's cards fold (the user, 2026-12-17: on a telephone the menu had grown long)
 - RANK, RADIO LOG (a small screen's), STANDING, SECURITY, SIGHTS: the head a button (`UI.fold(key, title, summary, body, cls)`, `data-fold`) with what
@@ -1621,7 +1653,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=194`.
+  (WE's CEF caches aggressively). Current: `v=197`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

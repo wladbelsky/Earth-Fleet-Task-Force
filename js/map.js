@@ -42,17 +42,107 @@ const MAP = {
     this.cv = d.querySelector('canvas');
     this.g = this.cv.getContext('2d');
     d.addEventListener('click', e => this.click(e));
+    /* **zoom and pan** (the user, 2026-12-17: a must on a telephone): a pinch and a finger's drag, the wheel (about the pointer) and a mouse's
+       drag in a browser, + − and ⟲ on the bar everywhere (Wallpaper Engine has no wheel); a drag is no tap */
+    const P = new Map(),
+      cv = this.cv;
+    let pinch = null;
+    cv.addEventListener('pointerdown', e => {
+      P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try {
+        cv.setPointerCapture(e.pointerId);
+      } catch (x) {} // (a pointer the browser no longer knows: no matter)
+      this.moved = 0;
+      if (P.size === 2) {
+        const [a, b] = [...P.values()];
+        pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: this.z };
+      }
+    });
+    cv.addEventListener('pointermove', e => {
+      const q = P.get(e.pointerId);
+      if (!q) return;
+      const dx = e.clientX - q.x,
+        dy = e.clientY - q.y;
+      q.x = e.clientX;
+      q.y = e.clientY;
+      if (P.size >= 2 && pinch) {
+        const [a, b] = [...P.values()],
+          d = Math.hypot(a.x - b.x, a.y - b.y);
+        this.zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, (pinch.z * d) / Math.max(1, pinch.d));
+        this.moved = 99;
+      } else if (P.size === 1) {
+        this.moved += Math.abs(dx) + Math.abs(dy);
+        if (this.moved > 6) {
+          this.ox += dx;
+          this.oy += dy;
+          this.draw();
+        }
+      }
+    });
+    const up = e => {
+      P.delete(e.pointerId);
+      if (P.size < 2) pinch = null;
+      if (this.moved > 6) this.dragT = Date.now();
+    };
+    cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', up);
+    cv.addEventListener(
+      'wheel',
+      e => {
+        e.preventDefault();
+        this.zoomAt(e.clientX, e.clientY, this.z * Math.exp(-e.deltaY * 0.0015));
+      },
+      { passive: false }
+    );
     addEventListener('resize', () => this.on && this.size());
     addEventListener('keydown', e => {
       if (this.on && e.key === 'Escape') this.close();
+    });
+    /* **a telephone's back button closes the map** (the user, 2026-12-17: it closed the page): opened, a step of the history is pushed; back
+       pops it and the map is put away; CLOSE goes back that step itself */
+    addEventListener('popstate', () => {
+      if (!this.on) return;
+      this.pushed = false;
+      this.close();
     });
     d.querySelector('.legend').innerHTML =
       '<span><b class="k st"></b>station</span><span><b class="k post"></b>your outpost</span><span><b class="k raid"></b>raiders</span>' +
       '<span><b class="k cov"></b>Covenant</span><span><b class="k rock"></b>claim</span><span><b class="k poi"></b>point of interest</span>' +
       '<span><b class="k job"></b>your mission</span><span class="sec">security: <i class="low">under 30</i> <i>30–70</i> <i class="up">over 70</i></span>';
   },
+  z: 1,
+  ox: 0,
+  oy: 0,
+  moved: 0,
+  dragT: 0,
+  /* zoomed to z (1–14), the point under (x, y) on the screen kept where it is */
+  zoomAt(x, y, z) {
+    z = clamp(z, 1, 14);
+    const r = this.cv.getBoundingClientRect(),
+      bx = this.bx || this.W / 2,
+      by = this.by || this.H / 2,
+      dx = x - r.left - (bx + this.ox),
+      dy = y - r.top - (by + this.oy),
+      k = z / this.z;
+    this.ox = x - r.left - bx - dx * k;
+    this.oy = y - r.top - by - dy * k;
+    this.z = z;
+    if (z === 1) this.ox = this.oy = 0;
+    this.draw();
+  },
+  unzoom() {
+    this.z = 1;
+    this.ox = this.oy = 0;
+  },
   open(view) {
     if (!this.el) this.init();
+    this.unzoom();
+    if (!this.pushed) {
+      try {
+        history.pushState({ eftfMap: 1 }, '');
+        this.pushed = true;
+      } catch (x) {}
+    }
     this.on = true;
     this.el.style.display = 'block';
     document.body.classList.add('mapon'); // (the board and the route map put away under it)
@@ -61,8 +151,15 @@ const MAP = {
     this.size();
     this.draw();
   },
+  pushed: false,
   close() {
     if (!this.el) return;
+    if (this.pushed) {
+      this.pushed = false;
+      try {
+        history.back();
+      } catch (x) {}
+    } // (the step pushed on opening taken back: the page's back stays where it was)
     this.on = false;
     this.el.style.display = 'none';
     document.body.classList.remove('mapon');
@@ -113,8 +210,13 @@ const MAP = {
     poi: '#c7a8ff',
     orbit: '#9fd0e8'
   },
+  /* as MENU's SECURITY card has it (the user, 2026-12-17: the map showed 30–70 in amber, read as red): red under 30, green over 70 — between, the
+     bars' blue for a ring and white for a word */
   secCol(v, a) {
-    return v < 30 ? `rgba(255,107,90,${a})` : v > 70 ? `rgba(111,224,138,${a})` : `rgba(255,180,84,${a})`;
+    return v < 30 ? `rgba(255,107,90,${a})` : v > 70 ? `rgba(111,224,138,${a})` : `rgba(159,208,232,${a})`;
+  },
+  secTxt(v, a) {
+    return v < 30 || v > 70 ? this.secCol(v, a) : `rgba(232,244,251,${a})`;
   },
   mark(g, x, y, kd, r) {
     g.fillStyle = this.COL[kd] || '#9fd0e8';
@@ -172,9 +274,11 @@ const MAP = {
       top = small ? 62 : 58,
       bot = small ? Math.min(H * 0.36, this.el.querySelector('.mapcard').offsetHeight + 16) : 40,
       right = small ? 0 : Math.min(380, W * 0.3),
-      cx = (W - right) / 2,
-      cy = top + (H - top - bot) / 2,
-      Rm = Math.max(60, Math.min((W - right) / 2, (H - top - bot) / 2) - 24),
+      bx = (this.bx = (W - right) / 2),
+      by = (this.by = top + (H - top - bot) / 2),
+      cx = bx + this.ox,
+      cy = by + this.oy,
+      Rm = Math.max(60, Math.min((W - right) / 2, (H - top - bot) / 2) - 24) * this.z,
       F = this.view,
       fam = F !== 'sun',
       fp = fam ? SOL.posAt(F, ms) : [0, 0, 0],
@@ -224,7 +328,7 @@ const MAP = {
           small ? `${Math.round(v)}` : `${SIM.REGIONS[r].short.toUpperCase()} ${Math.round(v)}`,
           cx + Math.cos(a1) * rm,
           cy + Math.sin(a1) * rm,
-          this.secCol(v, 0.85),
+          this.secTxt(v, 0.85),
           'center'
         );
       });
@@ -239,7 +343,7 @@ const MAP = {
         `${SIM.REGIONS[r].name.toUpperCase()} · SECURITY ${Math.round(v)}`,
         cx,
         top + 4,
-        this.secCol(v, 0.9),
+        this.secTxt(v, 0.9),
         'center'
       );
     }
@@ -367,14 +471,26 @@ const MAP = {
     if (B.dataset.k === key) return;
     B.dataset.k = key;
     B.innerHTML =
-      `<b>SYSTEM MAP</b><span class="views">` +
+      `<b>SYSTEM MAP</b><span class="vw"><span class="views">` +
       ['sun', ...this.FAM]
         .map(
           v =>
             `<button data-view="${v}" class="${this.view === v ? 'on' : ''}">${v === 'sun' ? 'SYSTEM' : BODIES[v].name.toUpperCase()}</button>`
         )
         .join('') +
-      `</span><button data-close="1" class="close">CLOSE</button>`;
+      `</span></span><span class="zoom"><button data-zoom="1">+</button><button data-zoom="-1">−</button><button data-zoom="0">⟲</button></span><button data-close="1" class="close">CLOSE</button>`;
+    /* (the user, 2026-12-17: on a telephone the planets' buttons do not all fit — a small arrow at the side there is more to scroll to) */
+    const V = B.querySelector('.views'),
+      W = B.querySelector('.vw'),
+      more = () => {
+        W.classList.toggle('r', V.scrollLeft + V.clientWidth < V.scrollWidth - 2);
+        W.classList.toggle('l', V.scrollLeft > 2);
+      };
+    V.addEventListener('scroll', more);
+    const on = V.querySelector('.on');
+    if (on && on.offsetLeft + on.offsetWidth > V.clientWidth) V.scrollLeft = on.offsetLeft - 8;
+    requestAnimationFrame(more);
+    more();
   },
   /* the card of what is picked */
   card() {
@@ -454,7 +570,21 @@ const MAP = {
       if (b.disabled) return;
       const d = b.dataset;
       if (d.close) return this.close();
+      if (d.zoom != null) {
+        const r = this.cv.getBoundingClientRect(),
+          zz = +d.zoom;
+        if (!zz) this.unzoom();
+        else
+          this.zoomAt(
+            r.left + (this.bx || this.W / 2),
+            r.top + (this.by || this.H / 2),
+            this.z * (zz > 0 ? 1.6 : 1 / 1.6)
+          );
+        this.draw();
+        return;
+      } // (+ − ⟲: about the middle)
       if (d.view) {
+        this.unzoom();
         this.view = d.view;
         this.sel = d.view === 'sun' ? null : { body: d.view };
       } else if (d.mgo) {
@@ -481,7 +611,7 @@ const MAP = {
       this.draw();
       return;
     }
-    if (e.target !== this.cv) return;
+    if (e.target !== this.cv || Date.now() - this.dragT < 250) return; // (a drag or a pinch is no tap)
     const r = this.cv.getBoundingClientRect(),
       x = e.clientX - r.left,
       y = e.clientY - r.top;
@@ -496,7 +626,10 @@ const MAP = {
     }
     if (!best) this.sel = null;
     else if (best.body) {
-      if (this.view === 'sun' && this.FAM.includes(best.body)) this.view = best.body;
+      if (this.view === 'sun' && this.FAM.includes(best.body)) {
+        this.view = best.body;
+        this.unzoom();
+      }
       this.sel = { body: best.body };
     } else this.sel = { loc: best.loc };
     this.draw();

@@ -1006,9 +1006,9 @@ const WORK = {
     }
     this.spares.clear();
   },
-  guest(key, pal, p, q) {
-    const x = this.spares.get(key),
-      S = x ? x.S : buildShip(key, pal);
+  guest(key, pal, p, q, S0) {
+    const x = S0 ? null : this.spares.get(key),
+      S = S0 || (x ? x.S : buildShip(key, pal));
     if (x) {
       UNSEEN.end(x.job);
       this.spares.delete(key);
@@ -1044,7 +1044,7 @@ const WORK = {
   clearGuests(all) {
     const keep = [];
     for (const c of this.guests) {
-      if (!all && ['ambush', 'escort', 'icp', 'towing'].includes(c.role) && !c.gone) {
+      if (!all && ['ambush', 'escort', 'icp', 'towing', 'pass'].includes(c.role) && !c.gone) {
         keep.push(c);
         continue;
       }
@@ -1538,6 +1538,169 @@ const WORK = {
       }
     }
   },
+  /* ---- **civilian traffic** (stage 23, the user, 2026-12-17: the stations stood empty with no mission there; a living system, X4's kind) ----
+     At a station or an outpost: haulers come in from afar to its far side, lie there a while (unloading) and leave on their drives — as often as
+     the place's kind has it (`TRAFFIC`: [seconds of the screen between two, at most at once]; a relay none), the fewer the less safe its region
+     (× 0.4 + 0.6 × security / 100), more with an outpost's trade office; none where the group is fought or is boarding haulers. Whose they are
+     by the station's owner: Earth's and the civil stations a civil freighter or lighter (now and then the Consortium's or the Covenant's), the
+     Consortium's its ore carrier with a cutter beside her, its repair barge or its freighter, the Covenant's its own. **On a flight** a ship
+     met now and then: a hauler on her own burn crossing the group's way a few kilometres off (`pass`, in the group's frame).
+     **Made ready before it is wanted** (`tnext`, as a fight's next ships: built, then drawn unseen one part a frame — in the dark between two
+     shots where there is one, else one thing every three seconds: the isometric view has no dark), so nothing sticks as she comes in. */
+  TRAFFIC: {
+    port: [70, 3],
+    anchorage: [100, 2],
+    yard: [110, 2],
+    ring: [110, 2],
+    works: [130, 2],
+    depot: [150, 2],
+    watch: [170, 2],
+    hold: [200, 1],
+    outpost: [220, 1],
+    post: [260, 1],
+    vigil: [300, 1]
+  },
+  trafficAt() {
+    const L = LOCATIONS[NAV.loc];
+    if (!L || !L.set || !this.TRAFFIC[L.set]) return null;
+    if (L.own && (L.prog < 1 || L.dmg || L.raided)) return null;
+    if (SIM.on && SIM.S && SIM.hostile(NAV.loc)) return null;
+    const v = SIM.on && SIM.S ? SIM.sec(SIM.regionOf(NAV.loc)) : 60,
+      T = this.TRAFFIC[L.set],
+      who = L.own ? 'Earth' : (STATIONS[L.set] && STATIONS[L.set].who) || 'Civil';
+    return { per: (T[0] * (L.own && L.mods.trade ? 0.55 : 1)) / (0.4 + (0.6 * v) / 100), cap: T[1], who };
+  },
+  /* what comes next: [key, palette] — and an ore carrier's cutter */
+  trafficPick(who) {
+    const u = Math.random();
+    if (who === 'Consortium')
+      return u < 0.5
+        ? [
+            ['orecarrier', CONSORTIUM_PAL],
+            ['cutter', CONSORTIUM_PAL]
+          ]
+        : u < 0.7
+          ? [['barge', CONSORTIUM_PAL]]
+          : [['freighter', CONSORTIUM_PAL]];
+    if (who === 'Covenant') return [[u < 0.6 ? 'freighter' : 'lighter', COVENANT_PAL]];
+    return [
+      [
+        u < 0.55 ? 'freighter' : 'lighter',
+        u < 0.1 ? CONSORTIUM_PAL : u < 0.14 ? COVENANT_PAL : u > 0.92 ? CONSORTIUM_PAL : CIVIL_PAL
+      ]
+    ];
+  },
+  tnext: null,
+  /* the next made ready unseen: in the dark between two shots, or without one (the isometric view, a ship held, a long shot) one thing every
+     three seconds */
+  trafficReady(who) {
+    const cine = typeof CAM !== 'undefined' && CFG.cam !== 'iso' && !!CAM.shot,
+      dark = cine && CAM.fade < 0.03;
+    if (this.tnext) return this.tnext.every(x => x.job.done);
+    this.twait = (this.twait || 0) - 1;
+    if (!dark && (this.twait > 0 || (cine && !CAM.hold && (this.tlight = (this.tlight || 0) + 1) < 1500))) return false;
+    this.tlight = 0;
+    this.twait = 180;
+    this.tnext = this.trafficPick(who).map(([key, pal]) => {
+      const S = buildShip(key, pal);
+      this.root.add(S.group);
+      return { key, pal, S, job: UNSEEN.add(S.group, () => (S.group.visible = false)) };
+    });
+    return false;
+  },
+  trafficDrop() {
+    if (!this.tnext) return;
+    for (const x of this.tnext) {
+      UNSEEN.end(x.job);
+      if (x.S.group.parent) x.S.group.parent.remove(x.S.group);
+      x.S.dispose();
+    }
+    this.tnext = null;
+  },
+  traffic(dt, quiet, gone) {
+    const at = quiet && SETS.loc === NAV.loc && SETS.list[0] && SETS.list[0].S ? this.trafficAt() : null,
+      fight = typeof BATTLE !== 'undefined' && (BATTLE.real() || BATTLE.kind === 'rogue'),
+      busy =
+        this.scene('board') ||
+        this.scene('lane') ||
+        this.scene('hvboard') ||
+        this.scene('evac') ||
+        this.scene('convoy') ||
+        this.scene('escort'), // (none beside a mission's own haulers either)
+      pass = gone && !fight && !(SIM.on && (SIM.ambushT > 0 || SIM.interceptT > 0)),
+      want = (at && !fight && !busy) || pass;
+    if (!want) {
+      this.trafT = null;
+      if (this.tnext && (this.tidle = (this.tidle || 0) + dt) > 120) this.trafficDrop();
+      return;
+    }
+    this.tidle = 0;
+    if (at && !fight && !busy) {
+      const now = this.guests.filter(c => c.role === 'trade' && !c.gone && !c.esc).length;
+      if (this.trafT == null) this.trafT = Math.min(20, at.per * 0.3) * Math.random();
+      if ((this.trafT -= dt) > 0 || now >= at.cap || !this.trafficReady(at.who)) return;
+      this.trafT = at.per * (0.5 + Math.random());
+      const st = this.station(90 + Math.random() * 120, Math.random(), true);
+      if (!st) return;
+      this.rootLoc = NAV.loc;
+      const lat = new V3(0, (Math.random() - 0.5) * 600, (Math.random() - 0.5) * 1800),
+        far = st.p.clone().addScaledVector(st.n, 7500).add(lat),
+        out = st.p.clone().addScaledVector(st.n, 9500).sub(lat),
+        hold = 60 + Math.random() * 100;
+      this.tnext.forEach((x, i) => {
+        const off = new V3(0, i ? 160 : 0, i ? 260 : 0),
+          c = this.guest(
+            x.key,
+            x.pal,
+            far
+              .clone()
+              .add(off)
+              .addScaledVector(st.n, i * 400),
+            null,
+            x.S
+          );
+        UNSEEN.end(x.job);
+        c.S.group.visible = true;
+        Object.assign(c, {
+          role: 'trade',
+          esc: !!i,
+          A: i ? 1.0 : 0.8,
+          TURN: i ? 0.3 : 0.12,
+          coast: i ? 0 : Math.PI / 0.12 + 3
+        });
+        c.stops = [
+          { p: st.p.clone().add(off), n: st.n.clone(), hold },
+          { p: out.clone().add(off), n: st.n.clone(), hold: 0, home: true }
+        ];
+        this.guests.push(c);
+      });
+      this.tnext = null;
+      return;
+    }
+    /* on a flight: a ship met, crossing the group's way on her own burn */
+    if (this.guests.some(c => c.role === 'pass' && !c.gone)) return;
+    if (this.trafT == null) this.trafT = 40 + Math.random() * 80;
+    if ((this.trafT -= dt) > 0 || !this.trafficReady('Civil')) return;
+    const v = SIM.on && SIM.S ? SIM.sec(SIM.regionOf(SIM.S.dest || NAV.loc)) : 60;
+    this.trafT = (120 + Math.random() * 180) / (0.4 + (0.6 * v) / 100);
+    const x = this.tnext[0],
+      side = Math.random() < 0.5 ? -1 : 1,
+      y = (Math.random() - 0.5) * 1200,
+      z = side * (FLEET.R + 2500 + Math.random() * 2500),
+      c = this.guest(x.key, x.pal, new V3(-9000, y, z), null, x.S);
+    UNSEEN.end(x.job);
+    c.S.group.visible = true;
+    LOCAL.add(c.S.group);
+    for (const r of this.tnext.slice(1)) {
+      UNSEEN.end(r.job);
+      if (r.S.group.parent) r.S.group.parent.remove(r.S.group);
+      r.S.dispose();
+    }
+    this.tnext = null;
+    Object.assign(c, { role: 'pass', A: 6, TURN: 0.3, coast: 0 });
+    c.stops = [{ p: new V3(9000, y + (Math.random() - 0.5) * 800, z), n: new V3(1, 0, 0), hold: 0, home: true }];
+    this.guests.push(c);
+  },
   WARP: 180,
   update(dt, T) {
     if (!this.craft.length) return;
@@ -1580,6 +1743,7 @@ const WORK = {
     if (quiet && !FLEET.ships.some(sh => sh.work && sh.work.called)) this.errand(op, dt);
     for (const sh of FLEET.ships) if (sh.work) this.move(sh, dt);
     this.others(dt, T, quiet);
+    this.traffic(dt, quiet, gone);
     let nj = 0;
     const J = this.jets;
     for (const c of this.craft.concat(this.guests)) {

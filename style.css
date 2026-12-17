@@ -185,7 +185,7 @@ body.small #ui .card.fold > button.fh { padding: 6px 0; }
 #sysmap .legend .k { display: inline-block; width: 9px; height: 9px; margin-right: 5px; vertical-align: -1px; } #sysmap .legend .k.st { background: #9fd0e8; } #sysmap .legend .k.post { background: #6fe08a; transform: rotate(45deg) scale(.8); }
 #sysmap .legend .k.raid { background: #ff6b5a; clip-path: polygon(50% 0, 100% 100%, 0 100%); } #sysmap .legend .k.cov { background: #d9a35a; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
 #sysmap .legend .k.rock { background: #a8a29a; border-radius: 50%; } #sysmap .legend .k.poi { background: #c7a8ff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
-#sysmap .legend .k.job { border: 1.5px solid #ffb454; border-radius: 50%; } #sysmap .legend i { font-style: normal; color: #ffb454; } #sysmap .legend i.low { color: #ff6b5a; } #sysmap .legend i.up { color: #6fe08a; }
+#sysmap .legend .k.job { border: 1.5px solid #ffb454; border-radius: 50%; } #sysmap .legend i { font-style: normal; color: #e8f4fb; } #sysmap .legend i.low { color: #ff6b5a; } #sysmap .legend i.up { color: #6fe08a; }
 body.small #sysmap .mapcard { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 40vh; } body.small #sysmap .legend { display: none; }
 body.small #sysmap .bar { left: var(--sx); right: var(--sr); top: calc(var(--st) + 6px); flex-wrap: nowrap; } body.small #sysmap .bar > b { display: none; }
 body.small #sysmap .bar .views { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } body.small #sysmap .bar .views::-webkit-scrollbar { display: none; }
@@ -196,3 +196,10 @@ body.mapon #ui, body.mapon #chart { visibility: hidden; }
 #sysmap .mapcard small { display: block !important; } #sysmap .mapcard b, #sysmap .mapcard span { display: inline; } #sysmap .mapcard span { margin-left: 8px; }
 #sysmap .mapcard .row small + small { grid-column: 1; }
 #board .card.mapnote { margin-top: 6px; } #board .card.mapnote small { display: block !important; }
+#sysmap canvas { touch-action: none; cursor: grab; } #sysmap .bar .zoom { display: flex; gap: 4px; margin-left: auto; } #sysmap .bar .zoom button { min-width: 2.4em; }
+body.small #sysmap .bar .zoom { margin-left: 4px; }
+#sysmap .bar .vw { position: relative; display: flex; flex: 1; min-width: 0; } #sysmap .bar .vw .views { flex: 1; min-width: 0; }
+#sysmap .bar .vw::before, #sysmap .bar .vw::after { position: absolute; top: 0; bottom: 0; width: 22px; display: none; align-items: center; justify-content: center; color: #ffb454; font-size: 15px; pointer-events: none; z-index: 1; }
+#sysmap .bar .vw::after { content: '›'; right: 0; background: linear-gradient(90deg, rgba(2,6,11,0), rgba(2,6,11,.95) 55%); }
+#sysmap .bar .vw::before { content: '‹'; left: 0; background: linear-gradient(270deg, rgba(2,6,11,0), rgba(2,6,11,.95) 55%); }
+#sysmap .bar .vw.r::after, #sysmap .bar .vw.l::before { display: flex; }

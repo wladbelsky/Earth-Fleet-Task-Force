@@ -296,7 +296,7 @@ test('who else is there: a convoy brings two haulers to lie off the station and 
     WORK.force = null;
     for (t = 0; t < 20 * 900 && WORK.guests.length; t++) step(0.05);
     out.left = WORK.guests.length;
-    out.kids = WORK.root.children.length;
+    out.kids = WORK.root.children.length - (WORK.tnext ? WORK.tnext.length : 0) - WORK.spares.size; // (made ready unseen: the next of the traffic, a fight's)
     return out;
   });
   expect(a.n).toBe(2);

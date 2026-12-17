@@ -1619,7 +1619,7 @@ function buildHauler(o) {
     secSpine(B, A - 20, 58, 6.4, 5 + 6 * n, A - 22.5);
     HULL.cyl(56.8, 58, 4.8, 5.2, 16, P.hull2, HK.paint);
     const RF = boxes ? 23.4 : 19.2; // the frames round the cargo
-    for (let b = 0; b <= n; b++) {
+    for (let b = 0; b <= n && o.cargo !== 'deck'; b++) {
       const x = 56 - 54 * b;
       HULL.ring(x, RF, 0.4, 30, 6, P.metal, HK.metal);
       for (let k = 0; k < (boxes ? 4 : 6); k++) {
@@ -1635,6 +1635,44 @@ function buildHauler(o) {
     for (let b = 0; b < n; b++) {
       const x0 = 4 - 54 * b,
         x1 = 54 - 54 * b;
+      if (o.cargo === 'pods') {
+        /* **the ore carrier** (stage 23, the Consortium's): six sealed six-sided ore pods round the spine a bay, banded, clamped to it —
+           nothing loose in the open (the miner's rule) */
+        for (let k = 0; k < 6; k++) {
+          const a = Math.PI / 6 + (k * TAU) / 6,
+            cy = Math.cos(a),
+            cz = Math.sin(a);
+          HULL.at(HULL.m4(0, cy * 12, cz * 12, a, 0, 0), () => {
+            HULL.cyl(x0 + 2, x1 - 2, 6.2, 6.2, 6, (k + b) % 2 ? P.hull : P.hull2, HK.paint, 0, 3);
+            for (const x of [x0 + 7, (x0 + x1) / 2, x1 - 7])
+              HULL.cyl(x - 0.7, x + 0.7, 6.45, 6.45, 6, P.accent, HK.paint, 0, 3);
+            HULL.cyl(x0 + 2.4, x0 + 3.4, 6.35, 6.35, 6, P.warn, HK.mark, 0, 0);
+            HULL.beam([(x0 + x1) / 2, -6.1, 0], [(x0 + x1) / 2, -8.6, 0], 0.6, P.metal);
+            for (const x of [x0 + 7, x1 - 7]) HULL.beam([x, -6.1, 0], [x, -8.6, 0], 0.5, P.metal);
+          });
+        }
+        continue;
+      }
+      if (o.cargo === 'deck') {
+        /* **the repair barge** (stage 23, the Consortium's): a work deck above the spine and one below, girders under them, spares lashed in
+           racks (`lash`'s rule: nothing loose) and a crane a bay on the upper deck */
+        for (const sy of [1, -1]) {
+          HULL.box((x0 + x1) / 2, sy * 9.2, 0, x1 - x0 - 2, 0.9, 24, P.plate);
+          for (const x of [x0 + 4, (x0 + x1) / 2, x1 - 4])
+            for (const z of [-7, 7]) HULL.beam([x, sy * 5.2, z * 0.4], [x, sy * 8.8, z], 0.45, P.metal);
+          for (let i = 0; i < 3; i++) {
+            const cx = x0 + 9 + i * 15,
+              cz = (i % 2 ? -1 : 1) * 6.5,
+              c = P.boxes ? P.boxes[(i + b) % P.boxes.length] : P.hull2;
+            HULL.box(cx, sy * 11.4, cz, 10, 3.6, 6.4, c);
+            for (const e of [-1, 1]) HULL.box(cx + e * 5.1, sy * 11.4, cz, 0.4, 4.2, 7.0, P.metal, HK.metal);
+            HULL.box(cx, sy * 13.3, cz, 10.6, 0.25, 0.5, P.warn, HK.mark);
+          }
+          for (const z of [-11.6, 11.6]) HULL.beam([x0 + 1, sy * 10.3, z], [x1 - 1, sy * 10.3, z], 0.3, P.warn);
+        }
+        addCrane(B, HULL.m4(x0 + 40, 9.7, -2, 0, 0, 0), 20, 141 + b, 1.2 + b * 2);
+        continue;
+      }
       if (!boxes) {
         secTanks(B, x0, x1, 7.0, 12.6, 6, Math.PI / 6, null, k => (k + b) % 2 === 0);
         continue;
@@ -1708,6 +1746,25 @@ const buildTanker = pal =>
 const buildFreighter = pal =>
   buildHauler({ key: 'freighter', name: 'Freighter', pal, seed: 91, bays: 3, cargo: 'boxes' });
 const buildLighter = pal => buildHauler({ key: 'lighter', name: 'Lighter', pal, seed: 93, bays: 1, cargo: 'boxes' });
+/* the Consortium's working haulers (stage 23, the user: its fleet was only warships) */
+const buildOreCarrier = pal =>
+  buildHauler({
+    key: 'orecarrier',
+    name: 'Ore carrier',
+    pal: Object.assign({}, CONSORTIUM_PAL, pal),
+    seed: 101,
+    bays: 3,
+    cargo: 'pods'
+  });
+const buildBarge = pal =>
+  buildHauler({
+    key: 'barge',
+    name: 'Repair barge',
+    pal: Object.assign({}, CONSORTIUM_PAL, pal),
+    seed: 103,
+    bays: 2,
+    cargo: 'deck'
+  });
 const buildHulk = pal =>
   buildHauler({
     key: 'hulk',
@@ -3378,6 +3435,8 @@ const SHIPS = {
   },
   warden: { name: 'Warden', who: 'Consortium', build: buildWarden },
   cutter: { name: 'Cutter', who: 'Consortium', build: buildCutter },
+  orecarrier: { name: 'Ore carrier', who: 'Consortium', build: buildOreCarrier },
+  barge: { name: 'Repair barge', who: 'Consortium', build: buildBarge },
   monitor: { name: 'Monitor', who: 'Covenant', build: buildMonitor },
   citadel: { name: 'Citadel', who: 'Covenant', build: buildCitadel },
   guardship: { name: 'Guardship', who: 'Covenant', build: buildGuardship }

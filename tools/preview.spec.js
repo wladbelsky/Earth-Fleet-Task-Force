@@ -50,6 +50,8 @@ Object.assign(SHOTS, {
 });
 // the models, in the showroom (showroom.html): -g model
 const MODELS = {
+  'model orecarrier': '?s=orecarrier&az=40&el=16&d=2.2&fill=1',
+  'model barge': '?s=barge&az=35&el=22&d=2.2&fill=1',
   'model frigate bow': '?s=frigate&az=35&el=18&d=2.3&fill=1',
   'model frigate side': '?s=frigate&az=90&el=3&d=2.15&fill=1',
   'model frigate stern': '?s=frigate&az=150&el=14&d=2.3&fill=1',
@@ -2611,4 +2613,71 @@ for (const kind of ['site', 'half', 'built', 'full'])
     }, kind);
     fs.mkdirSync('test-results', { recursive: true });
     await wp.page.screenshot({ path: `test-results/outpost-${kind}.png` });
+  });
+
+/* civilian traffic (stage 23): a hauler lying at the port's far side; a ship met on a flight — -g "traffic " */
+for (const kind of ['port', 'yard', 'works', 'pass'])
+  test('traffic ' + kind, async ({ wp }) => {
+    await wp.boot({
+      query:
+        kind === 'pass'
+          ? '?sim=0&loc=earth&ui=0&map=0&shotlen=600&pace=0.12'
+          : '?sim=1&ui=0&map=0&shotlen=600&pace=0.12'
+    });
+    await wp.run(kk => {
+      let c = null;
+      if (kk === 'pass') {
+        NAV.go('mars');
+        for (let i = 0; i < 2000 && NAV.phase !== 'burn1'; i++) step(0.1);
+        WORK.trafT = 0;
+        for (let i = 0; i < 1500 && !c; i++) {
+          step(0.1);
+          UNSEEN.tick(1e9);
+          c = WORK.guests.find(g => g.role === 'pass');
+        }
+        for (let i = 0; i < 120; i++) step(0.1);
+      } else {
+        jumpTo(kk);
+        SIM.S.loc = kk;
+        for (let i = 0; i < 120; i++) {
+          NAV.ms += 4e5;
+          step(0.05);
+          const up = SPACE.orbit.up,
+            s = SKY.sun.value;
+          if (SPACE.seen > 0.95 && up[0] * s.x + up[1] * s.y + up[2] * s.z > 0.5) break;
+        }
+        WORK.trafT = 0;
+        for (let i = 0; i < 4000; i++) {
+          step(0.25);
+          UNSEEN.tick(1e9);
+          c = WORK.guests.find(g => g.role === 'trade' && !g.esc && !g.leg && g.hold > 0);
+          if (c) break;
+        }
+      }
+      if (!c) return;
+      const sun = SKY.sun.value.clone().applyQuaternion(LOCAL.quaternion.clone().invert()).normalize(),
+        at = c.pos.clone(),
+        R = Math.max(c.S.R || 120, 120),
+        side = new V3(0, 1, 0).cross(sun).normalize(),
+        away = kk === 'pass' ? side : at.clone().sub(SETS.list[0].p).normalize(), // (from beyond her, the station behind: not inside it)
+        p = at
+          .clone()
+          .addScaledVector(away, R * 2.4)
+          .addScaledVector(sun, R * 0.9)
+          .add(new V3(0, R * 0.5, 0));
+      const g = c.S.group.parent;
+      g.localToWorld(p);
+      g.localToWorld(at);
+      CAM.shot = { kind: 'stars', t: 0, dur: 1e9, sub: { p: new V3(), R: 10 } };
+      CAM.persp.position.copy(p);
+      CAM.persp.fov = 45;
+      CAM.persp.near = 1;
+      CAM.persp.updateProjectionMatrix();
+      CAM.persp.lookAt(at);
+      CAM.persp.updateMatrixWorld();
+      CAM.fade = 1; // (a long run may end in the dark between two shots: the frame wanted is the shot itself)
+      __t.render();
+    }, kind);
+    fs.mkdirSync('test-results', { recursive: true });
+    await wp.page.screenshot({ path: `test-results/traffic-${kind}.png` });
   });
