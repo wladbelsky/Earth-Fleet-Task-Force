@@ -706,6 +706,12 @@ const SIM = {
   TIMES: { 1: 'Realistic', 10: 'Brisk', 100: 'Fast', 1000: 'Very fast' },
   cine: false,
   WORKR: { 1: 1, 10: 3, 100: 10, 1000: 30 }, // the work at a place is shortened less than a flight (the user, 2026-12-17)
+  /* **a mission's grant for the work by TIME** (stage 27, the user, 2026-12-18: at Brisk the XO did three times as many missions a day and the
+     budget piled up — some 3300 a day): set when it is offered, so the card says what is paid */
+  PAYR: { 1: 1, 10: 0.6, 100: 0.5, 1000: 0.5 },
+  payK() {
+    return this.cine ? 1 : this.PAYR[this.S.rate] || 1;
+  },
   rate() {
     return this.cine ? this.RATE : this.WORKR[this.S.rate] || 1;
   }, // how much quicker the hours at a place go (a flight's: `drive`)
@@ -842,7 +848,7 @@ const SIM = {
     const S = this.S;
     if (!S || !S.sec) return;
     const now = this.date(),
-      h = Math.min(24 * 60, ((now - (S.secT || now)) / 3.6e6) * (this.cine ? 1 : this.rate()));
+      h = Math.min(24 * 60, (now - (S.secT || now)) / 3.6e6); // (by the clock, not quickened by TIME: stage 27, the user — at Brisk every region the group was not in lay at its floor)
     S.secT = now;
     if (!(h > 0)) return;
     const guard = {};
@@ -1215,7 +1221,7 @@ const SIM = {
     if (!L || !L.own || L.prog < 1) return 0;
     let u = this.POST.upkeep + Object.keys(L.mods).reduce((a, m) => a + this.POSTMODS[m].upkeep, 0);
     if (L.mods.trade && !L.dmg && !L.raided) u -= Math.round(40 + this.sec(this.regionOf(k)));
-    return u;
+    return L.dmg ? Math.round(u / 2) : u; // (damaged, it supplies nobody: half the upkeep — stage 27, the user)
   },
   upkeep() {
     return this.posts().reduce((a, k) => a + this.upkeepOf(k), 0);
@@ -1415,7 +1421,7 @@ const SIM = {
   postTick(h) {
     const S = this.S;
     {
-      let c = this.cine ? h : h / this.rate();
+      let c = h; // (the hours of the clock: `drift`)
       if (this.awayUp != null) {
         c = Math.min(c, Math.max(0, this.GRANT_CAP / 3600 - this.awayUp));
         this.awayUp += c;
@@ -1706,7 +1712,8 @@ const SIM = {
           ((T.base ? this.ri(T.base[0], T.base[1]) : need * T.per) *
             (T.who === 'consortium' ? 1 + clamp(S.standing.consortium, 0, 60) / 200 : 1) *
             (tier ? this.THREATS[tier].pay : 1) *
-            (LOCATIONS[to].set === 'fort' && T.kind === 'destroy' ? 1.3 : 1)) /
+            (LOCATIONS[to].set === 'fort' && T.kind === 'destroy' ? 1.3 : 1) *
+            this.payK()) /
             5
         ) * 5,
       far = this.farPay(f.au);
@@ -1909,7 +1916,8 @@ const SIM = {
     for (const m of S.jobs)
       if (m.type === 'intercept' && m.to === S.dest && m.got < m.need && !(tr && tr.ret)) this.intercept(false, m); // (missed on the flight — a skip, an acceptance late on it: caught as the group arrives; the review, 2026-12-16)
     if (tr && !this.cine && !tr.ret) {
-      const k = (clamp(tr.w / tr.T, 0, 1) > 0.97 ? 1 : clamp(tr.w / tr.T, 0, 1)) / (tr.b || 1);
+      const f = tr.T > 0 ? clamp((tr.w || 0) / tr.T, 0, 1) : 1, // (a flight of no time — 0 / 0 made the grant NaN and the budget with it: stage 27)
+        k = (f > 0.97 ? 1 : f) / (tr.b || 1);
       for (const m of S.jobs) if (m.to === S.dest) m.k = Math.min(m.k == null ? 1 : m.k, k);
     }
     S.loc = S.dest;
@@ -3083,6 +3091,25 @@ const SIM = {
       const s = this.nearest(k => this.supplies(k)).find(k => this.can(k));
       if (s && s !== S.loc) return this.go(s) ? 'go' : null;
     }
+    {
+      const H = LOCATIONS[S.loc];
+      if (H && H.own && H.prog >= 1 && (H.raided || (H.dmg && S.budget > 60))) return 'stay';
+    } // (at our outpost while the raiders are there or it is being mended)
+    if (!S.jobs.some(m => m.dl || m.cdl)) {
+      const k = this.posts().find(k => {
+        const L = LOCATIONS[k];
+        return k !== S.loc && L.prog >= 1 && (L.raided || (L.dmg && S.budget > 400)) && this.isLocal(k) && this.can(k);
+      });
+      if (k) {
+        const L = LOCATIONS[k],
+          d = L.raided && S.jobs.length < this.JOBS && S.offers.find(m => m.type === 'defend' && m.to === k);
+        if (d) this.accept(d.id);
+        if (this.go(k)) {
+          this.note(`The XO takes the group to ${L.name}: ${L.raided ? 'raiders there' : 'to repair it'}`);
+          return 'go';
+        }
+      }
+    } // **our outposts looked after** (stage 27, the user): one raided or damaged near at hand, nothing with a deadline held
     if (S.jobs.length < 3) {
       const list = S.offers
         .filter(
@@ -3157,6 +3184,8 @@ const SIM = {
     if (!(S.fp0 > 0)) S.fp0 = this.fp() || 1;
     if (!this.ACC) this.ACC = NAV.accel;
     if (!(S.hull >= 0)) S.hull = 100;
+    if (!Number.isFinite(S.budget)) S.budget = 0; // (a save the NaN grant spoiled: stage 27)
+    for (const m of S.jobs || []) if (m.k != null && !(m.k >= 0)) m.k = 1;
     S.rate = this.RATES.includes(S.rate) ? S.rate : 1;
     if (S.trip === undefined) S.trip = null;
     NAV.rate = this.cine ? 0 : 1;

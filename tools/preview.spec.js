@@ -3057,3 +3057,91 @@ for (const kind of ['port', 'yard', 'works', 'pass'])
     fs.mkdirSync('test-results', { recursive: true });
     await wp.page.screenshot({ path: `test-results/traffic-${kind}.png` });
   });
+
+/* stage 27, the balance measured: games with the XO at the helm for fourteen days of the game, day by day — every region's security, where the
+   group is, the budget and the outposts' upkeep, redeployments, ambushes, contacts, raids on outposts — at Brisk and at Realistic, and at Brisk
+   with four outposts built from the start (one with a defense and a trade office) — -g balance */
+test('balance', async ({ wp }) => {
+  test.setTimeout(40 * 60 * 1000);
+  await wp.boot({ query: '?sim=1' });
+  const r = await wp.run(() => {
+    const out = {};
+    const one = (rate, posts, seed) => {
+      SIM.init(null);
+      SIM.S.loc = 'earth'; // (a new game in the same page begins where the last ended: every run from the Earth)
+      jumpTo('earth');
+      const S = SIM.S,
+        start = S.loc;
+      S.xo = true;
+      SIM.setRate(rate);
+      const built = [];
+      if (posts) {
+        for (const [b, mods] of [
+          ['mars', {}],
+          ['ceres', { def: 1, trade: 1 }],
+          ['europa', {}],
+          ['titan', {}]
+        ]) {
+          S.budget += 5000;
+          S.ore += 200;
+          S.dest = null;
+          S.trip = null;
+          const k = SIM.buildPost(b);
+          if (!k) continue;
+          LOCATIONS[k].prog = 1;
+          Object.assign(LOCATIONS[k].mods, mods);
+          built.push(k);
+          S.dest = null;
+          S.trip = null;
+          S.loc = start;
+          jumpTo(start);
+        }
+        S.budget = 3000;
+      }
+      const ev = { redeploy: 0, raid: 0, dmg: 0, drove: 0 },
+        note = SIM.note.bind(SIM),
+        radio = SIM.radio.bind(SIM);
+      SIM.note = s => {
+        if (/further afield/.test(s)) ev.redeploy++;
+        note(s);
+      };
+      SIM.radio = (f, s) => {
+        if (/Raiders attacking/.test(s)) ev.raid++;
+        if (/has been hit by raiders/.test(s)) ev.dmg++;
+        if (/driven off/.test(s)) ev.drove++;
+        radio(f, s);
+      };
+      const days = [];
+      for (let d = 0; d < 14; d++) {
+        SIM.away(86400);
+        const sec = {};
+        for (const k in SIM.REGIONS) sec[k] = Math.round(S.sec[k]);
+        days.push({
+          d: d + 1,
+          at: SIM.regionOf(S.loc) || (S.dest ? '→' + SIM.regionOf(S.dest) : '?'),
+          sec,
+          budget: Math.round(S.budget),
+          upkeep: SIM.upkeep(),
+          done: S.done,
+          hull: Math.round(S.hull),
+          unpaid: !!S.unpaid
+        });
+      }
+      SIM.note = note;
+      SIM.radio = radio;
+      return {
+        days,
+        ev,
+        tally: Object.assign({}, S.tally),
+        posts: built.map(k => ({ k: LOCATIONS[k].name, dmg: !!LOCATIONS[k].dmg, raided: !!LOCATIONS[k].raided }))
+      };
+    };
+    out.brisk = [0, 1, 2].map(i => one(10, false, i));
+    out.real = [0, 1].map(i => one(1, false, i));
+    out.posts = [0, 1, 2].map(i => one(10, true, i));
+    return out;
+  });
+  fs.mkdirSync('test-results', { recursive: true });
+  fs.writeFileSync('test-results/balance.json', JSON.stringify(r, null, 1));
+  console.log('balance written');
+});

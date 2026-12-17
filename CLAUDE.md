@@ -19,7 +19,7 @@ set the mood — no names, ships, factions, logos, slang or recognisable silhoue
 every station, ship, faction and company is our own.
 
 Status: **the first plan (stages 1–19) is done, committed and pushed** (2026-12-17; the RTX 5080 measured in a browser, not yet in Wallpaper Engine).
-**The second plan (stages 20–29, below) is agreed with the user (2026-12-17). Stages 20–26 done and pushed (2026-12-17). Next: stage 27.**
+**The second plan (stages 20–29, below) is agreed with the user (2026-12-17). Stages 20–27 done and pushed (2026-12-18). Next: stage 28 — its notes in docs/stage28.md.**
 
 ## Done: the first plan (stages 1–19) — what each was; the sections below say how it is built
 1 space, the planets and their maps · 2 the ships and the showroom · 3 transfers, the formation, the places · 4 `SIM`, the budget, the board,
@@ -105,6 +105,8 @@ The order is mine (the user may change it): security first — the outposts, the
     damaged, mended, handed over —, the system map, the traffic, the spaceports, the electronic-warfare ship, the minelayer and mines on a lane,
     the exercise, the courier run, the flight recorder, a contact on patrol) and decide which need lines of their own on the page's radio
     (`RADIO.note` kinds, `NOTES`, `tts_cast/event_lines.py`); if any do, generate them the way the others were (see "The page's own sound").
+    **Notes to start from: `docs/stage28.md`** (2026-12-18: what needs lines, the proposed kinds and where they are noted, draft lines to read
+    with the user first, the steps of the generation on the RTX 5080 PC).
 29. **Optimisation and a code review** (the user, 2026-12-17): frame times again on both PCs (the UHD 770 on low, the RTX 5080 on high), and
     memory — RAM and video memory (the measures of stage 12: `perfReport`, what WebGPU is asked for, the process's own) — with the outposts,
     the traffic and the spaceports in; then a code review of the whole plan's work and its fixes.
@@ -1402,8 +1404,8 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **Seven regions** (`SIM.REGIONS`: name, `short`, `start`, `floor`): Earth and the Moon 80 / 55, Venus and Mercury 55 / 30, Mars 70 / 45, the belt
   40 / 15, Jupiter (its moons and Trojans) 45 / 20, Saturn 45 / 20, the far planets 30 / 10. `regionOf(loc)` — a place's or a body's (a body by its
   family; a point in the belt or round the Sun by its distance; Mars's Trojans are Mars's; a stop in deep space the one it set out from).
-- **`S.sec`** (a new game's `start`; an old save is given them in `init`). **It falls by itself** (`drift`, by the date since `S.secT`, × the TIME's work
-  factor — the world quickens with the work; in the time-lapse by `SIM.date()`): security − floor shrinks by e^(−h / `SEC_TAU` 120). Reckoned in `fill` and
+- **`S.sec`** (a new game's `start`; an old save is given them in `init`). **It falls by itself** (`drift`, by the date since `S.secT` — **by the clock,
+  not quickened by TIME** since stage 27 (the user: at Brisk every region the group was not in lay at its floor); in the time-lapse by `SIM.date()`): security − floor shrinks by e^(−h / `SEC_TAU` 120). Reckoned in `fill` and
   `work`. **It is raised** (`secAdd`, clamped 0–100): the group lying in a region `SEC_HERE` 0.2 an hour (not at a hostile place); a mission done by
   `SEC[type]` (blockade, defend 8 · patrol, intercept 6 · guard, lane 5 · board, sweep, convoy 4 · escort 3 · rescue, inspect 2 · tow 1; not the
   missions against a faction or the Covenant's own); a base destroyed `SEC_BASE` 15, a stronghold `SEC_FORT` 22 (whoever asked for it); an ambush
@@ -1435,7 +1437,8 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   brings the upkeep down — berths leased to traders: 40 a day and its region's security, while it is not raided nor damaged; `upkeepOf` may
   be under nothing: it earns). No mission goes to one (`sort` 'post') but
   its own defense.
-- **The upkeep** (`postTick`; `upkeepOf(k)`, `upkeep()` all of them): `POST.upkeep` 100 a day and each module's (10–40), less a trade office's.
+- **The upkeep** (`postTick`; `upkeepOf(k)`, `upkeep()` all of them): `POST.upkeep` 100 a day and each module's (10–40), less a trade office's;
+  **half of it while damaged** (stage 27). The raids go by the clock's hours too (`drift`).
   **Paid by the clock, as the grant** (`h / rate()`: TIME quickens the world, not the budget — at Fast it was ten days' upkeep a day), **and
   away for the first day only** (`awayUp` against `GRANT_CAP`, as the grant). **The budget gone** (`S.unpaid`): the outposts supply nobody
   (`supplies`) until a day's upkeep is there again; EARTH COMMAND says both. On the command's grant alone (1440 a day for a lieutenant) some
@@ -1457,7 +1460,9 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - Interface: PLACES' OUTPOST card (its state, each module: what it does, its price, BUILD); the status line (BUILDING THE OUTPOST · N%,
   BUILDING THE TANKS, REPAIRING THE OUTPOST, RAIDERS AT THE OUTPOST).
 - `tests/outpost.spec.js`; sheets `-g "outpost (site|half|built|full)"`, `-g "ui (desk|phone) places outpost"`.
-- Not done (stage 22's map): building one from afar; the XO builds none and mends none.
+- **The XO looks after them** (stage 27, the user): one raided or damaged near at hand (`isLocal`, reachable), nothing with a deadline held —
+  he takes its defense if offered and goes ("The XO takes the group to … : raiders there / to repair it"), and stays while the raiders are
+  there or it is being mended (`act`). He builds none.
 
 ## The system map (stage 22, `js/map.js` `MAP`, 2026-12-17)
 - **Opened** by OPEN THE MAP at the foot of PLACES (no MAP tab: the user, 2026-12-17, it looked out of place there) or a tap on the route map (on a telephone
@@ -1625,6 +1630,21 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   (`gunFlash(…, size)`: a great mount by its own scale × 0.85, an M one 0.26 — a destroyer's flashed as a battleship's) and **dimmer near the
   camera** (to 0.45 within 150 m × its size).
 
+## The balance (stage 27, 2026-12-18)
+- **Measured** (`-g balance`, `test-results/balance.json`: games with the XO for fourteen days, day by day — every region's security, where the group
+  is, the budget, the upkeep, redeployments, raids; at Brisk, at Realistic, at Brisk with four outposts). Before: at Brisk the budget grew some 3300 a
+  day (8–9 missions a day), every region the group was not in lay at its floor within two or three days (four or five of seven red), the outposts in
+  unsafe regions (Europa, Titan) were raided and damaged within the fortnight and never mended, at full upkeep. The XO redeployed one to three times
+  a fortnight at Brisk, never at Realistic (flights of weeks).
+- **Settled with the user**: **a mission's grant for the work by TIME** (`PAYR` 1 / 0.6 / 0.5 / 0.5, `payK`, set as it is offered: the card says
+  what is paid); **security by the clock**; **a damaged outpost at half its upkeep, the XO looks after one near at hand** (see "Outposts").
+  After: at Brisk some 2700 a day, the regions he works in held at 45–80, the others falling over five days, not under two.
+- **Found**: a flight of no time made the grant for the distance 0 / 0 and the budget NaN (`arrive`); a save so spoiled is repaired in `init`.
+- **The soak with the second plan's things** (`tests/soak.spec.js` "a round of …"): six rounds of the spaceport, the port, an outpost going up and the
+  yard, flown — haulers, lifters and ships met on the way seen, nothing left behind.
+- **Frame times at the busiest place** (the spaceport with its traffic and lifters) are left to stage 29: the Browser pane was hidden.
+- `tests/balance.spec.js`.
+
 ## MENU's cards fold (the user, 2026-12-17: on a telephone the menu had grown long)
 - RANK, RADIO LOG (a small screen's), STANDING, SECURITY, SIGHTS: the head a button (`UI.fold(key, title, summary, body, cls)`, `data-fold`) with what
   matters in a line (the rank and the rating; the last speaker; both standings; the region the group is in and its security — not the lowest: the user; N of 14 seen), the body only when open;
@@ -1785,7 +1805,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=212`.
+  (WE's CEF caches aggressively). Current: `v=213`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

@@ -119,3 +119,102 @@ test('a long game with the XO at the helm leaves nothing behind', async ({ wp })
   expect(b.places, 'places found are forgotten again').toBeLessThan(40);
   expect(b.save, 'the save stays small').toBeLessThan(60000);
 });
+
+// stage 27: the soak with the second plan's things — the traffic at the stations, the lifters at a spaceport, an outpost built by the tugs and
+// visited, a flight with ships met on it — six rounds of an itinerary, flown, a few minutes at each place; counted at the Earth before and after
+test('a round of the spaceport, the port, an outpost going up and the yard leaves nothing behind', async ({ wp }) => {
+  test.setTimeout(30 * 60 * 1000);
+  await wp.boot({ query: '?sim=1&pace=0.1' });
+  const count = () =>
+    wp.run(() => {
+      __t.render();
+      let objs = 0;
+      for (const sc of [SPACE.scene, nearScene]) sc.traverse(() => objs++);
+      const M = renderer.info.memory;
+      return {
+        geo: M.geometries,
+        tex: M.textures,
+        objs,
+        guests: WORK.guests.length,
+        save: JSON.stringify(SIM.S).length
+      };
+    });
+  const home = () =>
+    wp.run(() => {
+      const S = SIM.S;
+      S.trip = null;
+      S.dest = null;
+      S.next = null;
+      SIM.leaving = null;
+      WORK.recall(true);
+      jumpTo('earth');
+      S.loc = 'earth';
+      __t.sim(30);
+      return true;
+    });
+  const post = await wp.run(() => {
+    const S = SIM.S;
+    S.xo = false;
+    S.budget = 50000;
+    S.ore = 400;
+    S.fuel = S.ammo = S.spares = 100;
+    jumpTo('moon');
+    S.loc = 'moon';
+    const k = SIM.buildPost('moon');
+    S.trip = null;
+    S.dest = null;
+    jumpTo(k);
+    S.loc = k;
+    return k;
+  });
+  await home();
+  const a = await count();
+  const seen = { trade: 0, lift: 0, pass: 0 };
+  const route = ['spaceport', 'port', post, 'yard'];
+  for (let round = 0; round < 6; round++)
+    for (const to of route) {
+      const r = await wp.run(to => {
+        const S = SIM.S,
+          seen = { trade: 0, lift: 0, pass: 0 };
+        S.fuel = S.ammo = S.spares = 100;
+        const run = sec => {
+          for (let i = 0; i < sec * 4; i++) {
+            step(0.25);
+            UNSEEN.tick(1e9); // (made ready unseen: drawn in a frame, which a test has none of)
+          }
+        };
+        const look = () => {
+          for (const c of WORK.guests)
+            if (!c.gone) {
+              if (c.role === 'trade') seen.trade = 1;
+              if (c.lift) seen.lift = 1;
+              if (c.role === 'pass') seen.pass = 1;
+            }
+        };
+        const went = SIM.go(to);
+        for (let i = 0; i < 120 && (S.dest || S.loc !== to); i++) {
+          run(5);
+          look();
+        }
+        for (let i = 0; i < 48; i++) {
+          run(5);
+          look();
+        } // four minutes there
+        if (LOCATIONS[to].own) SIM.postWork(LOCATIONS[to], 2); // (the outpost a little further up each time: built again as it grows)
+        return { seen, at: S.loc, went: !!went };
+      }, to);
+      for (const k in seen) seen[k] += r.seen[k];
+      if (r.at !== to) console.log('soak 2: not at', to, JSON.stringify(r));
+    }
+  await home();
+  const b = await count();
+  console.log(
+    `soak 2: seen ${JSON.stringify(seen)}; at the Earth before ${JSON.stringify(a)} after ${JSON.stringify(b)}`
+  );
+  expect(seen.trade, 'haulers at the stations').toBeGreaterThan(3);
+  expect(seen.lift, 'lifters at the spaceport').toBeGreaterThan(1);
+  expect(b.geo - a.geo, 'geometries').toBeLessThanOrEqual(4);
+  expect(b.tex - a.tex, 'textures').toBeLessThanOrEqual(1);
+  expect(b.objs - a.objs, 'objects in the two scenes').toBeLessThanOrEqual(20);
+  expect(b.guests, 'guests let go').toBeLessThanOrEqual(a.guests);
+});
