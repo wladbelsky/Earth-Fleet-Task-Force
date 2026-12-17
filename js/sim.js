@@ -1210,6 +1210,31 @@ const SIM = {
     if (S.ore < P.ore) return 'the ore';
     return null;
   },
+  /* a bare orbit at a body (the system map, 2026-12-17: a body with no place of its own could not be gone to): the one there is, or one
+     laid out as `spawn` lays out a found orbit */
+  orbitAt(b) {
+    const S = this.S;
+    if (!b || !BODIES[b] || b === 'sun') return null;
+    const had = Object.keys(LOCATIONS).find(
+      k => LOCATIONS[k].body === b && !LOCATIONS[k].set && !LOCATIONS[k].way && this.alive(k)
+    );
+    if (had) return had;
+    const big = BODIES[b].R > 20000,
+      L = { body: b, inc: Math.round(this.rnd() * 60) };
+    if (big) Object.assign(L, { r: +(2.4 + this.rnd() * 5).toFixed(1), dawn: 25 });
+    else L.alt = Math.round(BODIES[b].R * (0.12 + this.rnd() * 0.9) + 120);
+    const id = 'g' + ++S.n;
+    Object.assign(L, {
+      name: `${BODIES[b].name} orbit, ` + (L.r ? `${L.r} radii` : `${Math.round(L.alt / 10) * 10} km`),
+      gen: true,
+      born: S.ms,
+      seed: this.ri(1, 9)
+    });
+    S.places[id] = L;
+    LOCATIONS[id] = L;
+    this.dirty = 1;
+    return id;
+  },
   /* **from afar** (stage 22, the system map): at any body — why not there (the same, and too far for the reaction mass) */
   postWhyAt(b) {
     const S = this.S,

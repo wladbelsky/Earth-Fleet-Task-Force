@@ -1461,6 +1461,8 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **A telephone's back button closes the map** (the user: it closed the page): opening pushes a step of the history, `popstate` puts the map
   away, CLOSE takes the step back itself (`pushed`).
 - **On a telephone the planets' buttons scroll sideways with an arrow at a side there is more** (`.vw.r` / `.l`, `›` / `‹` over a fade).
+- **A body's card lists every place at it, a bare orbit too** (the user, 2026-12-17: Triton's orbit was on LOCAL, not on the map); a body
+  with no bare orbit offers one — "Io orbit", GO lays it out (`SIM.orbitAt(b)`, as `spawn` does a found orbit) and sends the group.
 - **Security's colours as MENU's** (the user: 30–70 read as red): red under 30, green over 70, between a ring in the bars' blue and a word white
   (`secCol`, `secTxt`).
 - `tests/map.spec.js`; sheets `-g "ui (desk|phone|laptop) map"`.
@@ -1653,7 +1655,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=197`.
+  (WE's CEF caches aggressively). Current: `v=198`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

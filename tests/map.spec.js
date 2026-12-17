@@ -166,3 +166,46 @@ test('the back button closes the system map, not the page; CLOSE takes its step 
   expect(r.back).toEqual([false, true]);
   expect(r.close).toEqual([false, false, true]);
 });
+
+/* the user, 2026-12-17: Triton's orbit was on LOCAL and not on the map's card; a body with no place could not be gone to */
+test('a body’s card lists every place at it, a bare orbit too; a body with none offers its orbit, laid out when the group is sent', async ({
+  wp
+}) => {
+  await wp.boot({ query: Q });
+  const r = await wp.run(() => {
+    const S = SIM.S,
+      out = {};
+    S.fuel = 100;
+    const t = 'g' + ++S.n;
+    S.places[t] = LOCATIONS[t] = {
+      body: 'triton',
+      alt: 1140,
+      inc: 20,
+      name: 'Triton orbit, 1140 km',
+      gen: true,
+      born: S.ms,
+      seed: 1
+    };
+    MAP.open('neptune');
+    MAP.sel = { body: 'triton' };
+    MAP.draw();
+    out.triton = document.querySelector('#sysmap .mapcard').textContent;
+    out.trButtons = [...document.querySelectorAll('#sysmap .mapcard button[data-mgo]')].map(b => b.dataset.mgo);
+    out.t = t;
+    MAP.open('jupiter');
+    MAP.sel = { body: 'io' };
+    MAP.draw();
+    const b = document.querySelector('#sysmap .mapcard button[data-morbit="io"]');
+    out.io = !!b;
+    b.click();
+    out.went = [S.dest && LOCATIONS[S.dest].body, S.dest && LOCATIONS[S.dest].name];
+    MAP.close();
+    return out;
+  });
+  console.log('orbits', JSON.stringify(r));
+  expect(r.triton).toContain('Triton orbit, 1140 km');
+  expect(r.trButtons).toContain(r.t);
+  expect(r.io, 'Io: no place yet — its orbit offered').toBe(true);
+  expect(r.went[0]).toBe('io');
+  expect(r.went[1]).toMatch(/^Io orbit, /);
+});

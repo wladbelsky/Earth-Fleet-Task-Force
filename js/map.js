@@ -190,6 +190,14 @@ const MAP = {
   disc(R, k) {
     return clamp(R(BODIES[k].R), 9, 22);
   },
+  /* a place to reckon a body's distance by before it has one: its nearest known place, or the planet's */
+  orbitKey(b) {
+    return (
+      Object.keys(LOCATIONS).find(k => LOCATIONS[k].body === b) ||
+      Object.keys(LOCATIONS).find(k => LOCATIONS[k].body === (BODIES[b].parent || b)) ||
+      'earth'
+    );
+  },
   kind(k) {
     const L = LOCATIONS[k],
       op = SIM.op(k);
@@ -535,9 +543,8 @@ const MAP = {
         why = SIM.postWhyAt(b),
         P = SIM.POST,
         here = Object.keys(LOCATIONS).filter(
-          k =>
-            k !== '__post' && LOCATIONS[k].body === b && !LOCATIONS[k].way && SIM.alive(k) && (this.kind(k) || k === b)
-        ),
+          k => k !== '__post' && LOCATIONS[k].body === b && !LOCATIONS[k].way && SIM.alive(k)
+        ), // (every place at it, a bare orbit too: the user, 2026-12-17 — Triton's orbit was on LOCAL and not here)
         s = this.sure === 'b' + b,
         need = w => (w === 'the budget' ? 'not enough budget' : w === 'the ore' ? 'not enough ore' : w);
       h =
@@ -547,7 +554,10 @@ const MAP = {
           : why === 'one is here' || why === 'here'
             ? ''
             : `<small>No outpost of yours. ${P.cost} budget, ${P.ore} t of ore, ${UI.hrs(P.hours)} of work there, upkeep ${P.upkeep} a day.</small><div><i>${why ? need(why) : ''}</i><button data-mbuild="${b}" class="${s ? 'sure' : ''}"${why ? ' disabled' : ''}>${s ? 'SURE?' : 'BUILD AN OUTPOST'}</button></div>`) +
-        here.map(row).join('');
+        here.map(row).join('') +
+        (here.some(k => !LOCATIONS[k].set)
+          ? ''
+          : `<div class="row"><b>${BODIES[b].name} orbit</b><small>ORBIT · a new one, laid out when the group is sent</small><small>${UI.far(this.orbitKey(b))}</small>${S.dest ? '<button disabled>UNDER WAY</button>' : `<button data-morbit="${b}">GO</button>`}</div>`);
     } else if (sel && sel.loc && LOCATIONS[sel.loc]) {
       const k = sel.loc,
         m = S.jobs.filter(o => o.to === k || o.dest === k).length,
@@ -598,7 +608,12 @@ const MAP = {
           this.sure = 'g' + d.mgo;
           this.sureT = Date.now();
         }
-      } else if (d.mbuild) {
+      } else if (d.morbit) {
+        const k = SIM.orbitAt(d.morbit);
+        if (k && SIM.go(k) && typeof MUSIC !== 'undefined') MUSIC.say('course');
+      } /* a body with no orbit of its own yet: one laid out, and the group sent (the user, 2026-12-17) */ else if (
+        d.mbuild
+      ) {
         if (this.sure === 'b' + d.mbuild) {
           this.sure = null;
           SIM.buildPost(d.mbuild);
