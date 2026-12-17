@@ -232,18 +232,18 @@ const UI = {
     } else if (cov) {
       if (v >= 15) {
         ok('Territories open to you');
-        ok('A guardship may fight beside you');
-      } else bad('Every hour in the territories held against you');
+        ok('Ships come to help in your fights');
+      } else bad('Standing drops each hour you stay in the territories');
       if (v >= 30) ok('Settlements resupply you');
       if (v < 15) next('At +15: territories open to you');
       else if (v < 30) next('At +30: settlements resupply you');
     } else {
       if (v >= 15) {
         ok('More missions, better paid');
-        ok('Cutters stand by you at rich claims');
+        ok('Ships come to help at rich claims');
       } else if (v > 0) ok('Missions pay a little more');
       else if (v < 0) bad('Fewer missions offered');
-      if (v < 15) next('At +15: cutters stand by you');
+      if (v < 15) next('At +15: ships come to help at rich claims');
     }
     if (!war && v < 0) next(`At ${SIM.WAR}: war`);
     return (
@@ -488,7 +488,7 @@ const UI = {
           : op === 'watch'
             ? SIM.hostile(S.loc)
               ? 'THE COVENANT FIRES ON YOU'
-              : 'IN COVENANT TERRITORY · held against you'
+              : 'IN COVENANT TERRITORY · standing drops'
             : 'ON STATION';
   },
   draw() {
@@ -523,7 +523,9 @@ const UI = {
               ? ' · a hauler in tow'
               : w.type === 'escort'
                 ? ' · the haulers with us'
-                : ' · passengers aboard'
+                : w.paxN
+                  ? ` · ${w.pax} aboard`
+                  : ' · passengers aboard'
             : '';
         })()}</span><em>${SIM.ambushT > 0 ? 'UNDER ATTACK' : SIM.interceptT > 0 ? 'INTERCEPTING' : NAV.trip ? CHART.PHASE[NAV.phase] || '' : typeof WORK !== 'undefined' && WORK.busy() ? 'FORMING UP' : 'LEAVING'}</em>${NAV.trip && NAV.rate > 0 ? `<span>arrives in ${this.span((NAV.trip.t1 - NAV.ms) / 1000 / NAV.rate)}</span>` : ''}<div class="bar"><u style="width:${NAV.trip ? Math.round((100 * NAV.x) / NAV.trip.d) : 0}%"></u></div>`
       : (() => {
@@ -621,8 +623,28 @@ const UI = {
       else if (this.tab === 'missions') {
         const card = (m, mine) => {
           const T = SIM.TYPES[m.type];
+          /* **the facts one by one** (the user, 2026-12-17: on a telephone the line wrapped anywhere): how far, the flight, the work, her air,
+             the standing — a row with dots on a desktop, chips that never break inside on a small screen */
+          const facts = [
+            ...this.far(m.to).split(' · '),
+            T.kind === 'destroy'
+              ? 'until it is gone'
+              : T.kind === 'deliver'
+                ? m.need + ' t of ore'
+                : T.kind === 'clear'
+                  ? m.need + ' ' + T.unit
+                  : T.kind === 'two'
+                    ? m.leg === 1
+                      ? 'bound there'
+                      : 'onward ' + this.far(m.dest, m.to).split(' · ')[1] // (the user, 2026-12-17: "then on, flight …" read oddly)
+                    : m.type === 'intercept'
+                      ? 'caught on the way'
+                      : this.hrs(m.need) + ' on station',
+            m.air && !m.dl ? 'air for ' + m.air + ' h' : '',
+            this.standOf(T).replace(/^ · /, '')
+          ].filter((f, i, A) => f && A.indexOf(f) === i);
           return (
-            `<div class="card"><b>${T.name.toUpperCase()}</b><span>${name(m.to)}${m.dest && m.leg !== 1 ? ' → ' + name(m.dest) : ''}${m.pax ? ' · ' + m.pax : ''}</span>${this.threat(SIM.tierOf(m))}<small>${T.text}</small><small>${this.far(m.to)} · ${T.kind === 'destroy' ? 'until it is gone' : T.kind === 'deliver' ? m.need + ' t of ore' : T.kind === 'clear' ? m.need + ' ' + T.unit : T.kind === 'two' ? (m.leg === 1 ? 'bound there' : 'then on, ' + this.far(m.dest, m.to).split(' · ')[1]) : m.type === 'intercept' ? 'caught on the way' : this.hrs(m.need) + ' on station'}${m.air && !m.dl ? ' · air for ' + m.air + ' h' : ''}${this.standOf(T)}</small><div><i>+${this.n(SIM.pay(m))}${m.skip && m.far > 0 ? ' <s>+' + m.far + '</s>' : ''}</i>` +
+            `<div class="card mis"><b>${T.name.toUpperCase()}</b><span>${name(m.to)}${m.dest && m.leg !== 1 ? ' → ' + name(m.dest) : ''}</span>${this.threat(SIM.tierOf(m))}<small>${T.text}</small><small class="facts">${m.pax ? `<em class="pax">${m.pax}</em>` : ''}${facts.map(f => `<em>${f}</em>`).join('')}</small><div><i>+${this.n(SIM.pay(m))}${m.skip && m.far > 0 ? ' <s>+' + m.far + '</s>' : ''}</i>` +
             (mine
               ? `<time data-m="${m.id}"></time><button data-drop="${m.id}" class="drop${this.sure === 'd' + m.id ? ' sure' : ''}">${this.sure === 'd' + m.id ? 'SURE?' : 'DROP'}</button>${goBtn(m.to)}`
               : `<time data-u="${m.until}"></time><button data-accept="${m.id}"${S.jobs.length < SIM.JOBS ? '' : ' disabled'}>ACCEPT</button>`) +

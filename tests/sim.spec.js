@@ -1233,3 +1233,46 @@ test('under way the board is the place it is bound for: local offers near it, th
   expect(r.head).toContain('near Neptune');
   expect(r.air, 'no deadline by air while under way').toBe(0);
 });
+
+/* the user, 2026-12-17: marines carried to the relay — a station with nobody aboard has only the fights round it */
+test('no people nor cargo for a station with nobody aboard: the relay is defended and swept, nothing else', async ({
+  wp
+}) => {
+  await wp.boot({ query: Q });
+  const r = await wp.run(() => {
+    const out = { bad: [], ok: {} };
+    for (const type of ['deliver', 'convoy', 'board', 'escort', 'ferry', 'evac', 'defend', 'sweep'])
+      for (let i = 0; i < 150; i++) {
+        const m = SIM.offer(i % 2 === 0, null, type);
+        if (!m) continue;
+        const at = [m.to, m.dest].filter(Boolean);
+        if (at.includes('relay')) {
+          if (SIM.TYPES[type].empty) out.ok[type] = true;
+          else out.bad.push(type);
+        }
+      }
+    return out;
+  });
+  expect(r.bad).toEqual([]);
+  expect(r.ok.defend || r.ok.sweep, 'its fights still offered there').toBe(true);
+});
+
+/* the user, 2026-12-17: how many passengers, for the feel of it */
+test('passengers counted: who and how many on the card and under way', async ({ wp }) => {
+  await wp.boot({ query: Q });
+  const r = await wp.run(() => {
+    const out = [];
+    for (let i = 0; i < 30 && out.length < 6; i++) {
+      const m = SIM.offer(i % 2 === 0, null, 'ferry');
+      if (m) out.push([m.pax, m.paxN]);
+    }
+    return out;
+  });
+  console.log('passengers', JSON.stringify(r));
+  expect(r.length).toBeGreaterThan(2);
+  for (const [pax, n] of r) {
+    expect(n).toBeGreaterThan(3);
+    expect(pax).toContain(String(n));
+    expect(pax).not.toContain('{n}');
+  }
+});

@@ -604,7 +604,7 @@ test("the card of a two-legged mission says the second flight from the first pla
   });
   console.log('names', JSON.stringify(r));
   expect(r.card).not.toContain('undefined');
-  expect(r.card).toContain('then on, ' + r.leg2);
+  expect(r.card).toContain('onward ' + r.leg2);
   expect(r.leg2).toMatch(/\d/);
   expect(r.names.length).toBeGreaterThan(0);
   for (const n of r.names) expect(n).not.toContain('NaN');

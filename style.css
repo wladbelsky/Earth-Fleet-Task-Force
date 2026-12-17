@@ -144,3 +144,10 @@ body.flat #side { top: var(--st); right: var(--sr); width: 300px; gap: 4px; } bo
 body.flat #hud { right: calc(var(--sr) + 320px); }
 body.flat #board { max-height: calc(100vh - 130px); }
 body.flat #chart { left: var(--sx); bottom: var(--sb); } body.flat.sheet #chart { visibility: hidden; }
+
+/* a mission's facts one by one (the user, 2026-12-17: on a telephone the line wrapped anywhere; then chips on a desktop too): each a chip that never breaks inside */
+.card.mis small.facts em.pax { color: #cfe2f4; border-color: rgba(150,200,230,.4); }
+.card.mis small.facts { display: flex; flex-wrap: wrap; gap: 3px 4px; margin-top: 4px; }
+.card.mis small.facts em { font-style: normal; white-space: nowrap; padding: 0 6px; border: 1px solid rgba(150,200,230,.22); background: rgba(150,200,230,.06); border-radius: 2px; }
+body.small .card.mis span { display: block; margin-left: 0; } body.small .card.mis b { display: block; }
+body.small .card.mis small.facts em { padding: 1px 6px; }

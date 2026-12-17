@@ -314,6 +314,26 @@ const GAME = {
       SIM.accept(SIM.S.offers[0].id);
     }
   ],
+  // passengers counted on the card and under way (the user, 2026-12-17)
+  'game passengers': [
+    '?loc=earth&sim=1&shot=planet&sub=flagship',
+    () => {
+      const S = SIM.S;
+      for (let i = 0; i < 30; i++) {
+        const m = SIM.offer(true, null, 'ferry');
+        if (m) {
+          S.offers.unshift(m);
+          break;
+        }
+      }
+      const a = SIM.offer(true, null, 'ferry');
+      if (a) {
+        S.jobs.push(a);
+        a.leg = 1;
+      }
+      UI.tab = 'missions';
+    }
+  ],
   'game places': [
     '?loc=earth&sim=1&shot=planet&sub=flagship',
     () => {

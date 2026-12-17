@@ -215,6 +215,7 @@ const SIM = {
       ammo: 4,
       wear: 0.5,
       unit: 'raiders',
+      empty: true, // (a station with nobody aboard may have it: the relay)
       w: 0.9,
       text: 'Raiders on the approaches. Drive them off, every one.'
     },
@@ -227,6 +228,7 @@ const SIM = {
       rate: 14,
       ammo: 1.2,
       unit: 'mines',
+      empty: true,
       w: 0.8,
       text: 'Mines and wreckage round the station. The point defense takes them one by one.'
     },
@@ -283,7 +285,15 @@ const SIM = {
       drop: 1,
       w: 0.9,
       under: 'The passengers are aboard',
-      pax: ['a survey team', 'marines', 'a Consortium delegation', 'relief crews', 'engineers', 'a medical team'],
+      /* who, and how many (the user, 2026-12-17: for the feel of it — nothing aboard is set apart for them) */
+      pax: [
+        ['a survey team of {n}', 6, 14],
+        ['{n} marines', 24, 60],
+        ['a Consortium delegation of {n}', 4, 9],
+        ['{n} relief crew', 40, 120],
+        ['{n} engineers', 12, 30],
+        ['a medical team of {n}', 8, 20]
+      ],
       text: 'Passengers to carry: aboard by the shuttles, ashore the same way.'
     },
     evac: {
@@ -779,7 +789,9 @@ const SIM = {
     return id;
   },
   /* a place for a mission: of a sort (TYPES[].at), near or far; a known one, or — for what comes and goes — a newly found one */
-  find(at, local) {
+  /* the stations with nobody aboard (the user, 2026-12-17: marines carried to the relay): only a mission marked `empty` goes there */
+  UNCREWED: ['relay'],
+  find(at, local, T) {
     const S = this.S,
       ok = k =>
         LOCATIONS[k] &&
@@ -790,7 +802,7 @@ const SIM = {
         !(at === 'orbit' && k === this.here()),
       known = Object.keys(LOCATIONS).filter(ok);
     if (at === 'station') {
-      const ok2 = known.filter(k => !this.hostile(k)); // (no mission at a station at war with the group, but its own and the command's fights)
+      const ok2 = known.filter(k => !this.hostile(k) && (!T || T.empty || !this.UNCREWED.includes(LOCATIONS[k].set))); // (no mission at a station at war with the group, but its own and the command's fights; none for people or cargo where nobody is aboard)
       return ok2.length ? this.pk(ok2) : null;
     }
     if (at === 'raider') {
@@ -850,7 +862,7 @@ const SIM = {
     type = type || keys.find(k => (w -= wt(k)) < 0) || 'patrol';
     const T = this.TYPES[type];
     if (T.air && (!local || this.here() !== S.loc)) return null; // (a deadline by her air: not while under way — weeks off, the board's place or not)
-    const to = this.find(T.at, local);
+    const to = this.find(T.at, local, T);
     if (!to) return null;
     const f = this.far(to, this.here()),
       need = T.count
@@ -897,7 +909,7 @@ const SIM = {
       if (T.tow) d = this.nearest(k => this.isYard(k))[0] || null;
       else
         for (let i = 0; i < 6 && (!d || d === to); i++)
-          d = this.find(T.destAt || 'station', T.destNear ? this.isLocal(to) : this.rnd() < 0.55); // (a Covenant ship: to a settlement near the first)
+          d = this.find(T.destAt || 'station', T.destNear ? this.isLocal(to) : this.rnd() < 0.55, T); // (a Covenant ship: to a settlement near the first)
       if (!d || d === to) return null;
       Object.assign(m, {
         dest: d,
@@ -905,7 +917,11 @@ const SIM = {
         need: 1,
         far: m.far + this.farPay(this.far(d, to).au)
       });
-      if (T.pax) m.pax = this.pk(T.pax);
+      if (T.pax) {
+        const [who, lo, hi] = this.pk(T.pax);
+        m.paxN = this.ri(lo, hi);
+        m.pax = who.replace('{n}', m.paxN);
+      }
     }
     if (T.air) {
       m.air = Math.ceil(f.days * 24 * 1.5 + this.ri(2, 4));

@@ -630,6 +630,9 @@ asked for this one (2026-12-14), which replaces it:
   Earth's): once the burn has begun (not while forming up) what is local, what is offered and found near, the pay for the distance and the
   board's distances are reckoned from `S.next || S.dest`; the heads say "near Neptune"; far offers past `DISTANT` go, the latest kept; the board
   is filled under way too (it was only in orbit). The flight's own sums (reaction mass, an ambush's odds) stay from where it set out. No call with a deadline by air (distress, evacuation) is offered or kept under way: weeks off, it could not be met. PLACES under way keeps the places near the one left too (under DISTANT: to turn back to).
+- **A mission's card lists its facts one by one** (`.card.mis small.facts em`; the user, 2026-12-17: on a telephone the line wrapped anywhere): the distance, the flight, the work, her air, the standing — chips that never break inside, on a desktop as on a telephone; the passengers the first chip, brighter.
+- **Passengers counted** (`m.paxN`, the user, 2026-12-17: for the feel of it, nothing set apart for them aboard): "36 marines", "a survey team of 9" on the card and under way ("· 36 marines aboard").
+- **A station with nobody aboard** (`SIM.UNCREWED`: the relay; the user, 2026-12-17: marines carried to it): tagged RELAY STATION, and only the missions marked `empty` (defend, sweep) go to it — no passengers, cargo, haulers or evacuation.
 - **A new course while under way** (`SIM.reroute`, `NAV.halt` / `back`; the user, 2026-12-15, of a TURN BACK button made
   first: "better not a button to turn back — once a course is set the other places' buttons are not BUSY but override,
   with an 'are you sure', and the group re-routes"). The places' and the missions' buttons read REROUTE under way, then
@@ -1157,7 +1160,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **Two legs** (`kind: 'two'`): met at a station (`to`), then on to another (`dest`, near or far; the grant for the distance is for both legs).
   `join` hours at the first — the haulers form up (`escort`, the Consortium's, 0.5 h) or the passengers board (`ferry`, 1 h; who they are:
   `m.pax`) — and `to` becomes `dest`, told in the log; at the second the escort is done on arrival, the passengers go ashore (`drop` 1 h).
-  An escort's flight draws an ambush more often (+0.2). The card: A → B, the passengers, "then on, flight …"; under way: waiting /
+  An escort's flight draws an ambush more often (+0.2). The card: A → B, the passengers, "onward flight …" (the user, 2026-12-17: it read "then on, flight …"); under way: waiting /
   forming up / boarding / under way / going ashore.
 - **Evacuate the station** (`evac`): hours on station against a deadline, as a distress call (offered near only, `air`).
 - **On the screen**: the escort's three haulers (`CIVIL_PAL` / the Consortium's) come in and lie off the station; on the second leg they
@@ -1255,7 +1258,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   Consortium's cutter does at a rich claim. The plot's head HALDEN-VEY or COVENANT, the markers the faction's names. The STANDING card (the user, 2026-12-16: a list, not a
   sentence): each faction's name, number and AT WAR / TRUSTED, then a list — what it gives now (+, green), what it costs now (−, red), what
   comes next and where war is (›, dim) (`UI.standLine`, `ul.stand-l`); the lines say no "it" / "its" (the user: under the faction's name
-  each is said without one — "Stations closed to you", "Cutters stand by you at rich claims"), and **the Covenant keeps territories, not
+  each is said without one — "Stations closed to you", "Ships come to help at rich claims" — the user, 2026-12-17: not "cutters" nor "stand by you", nor "held against you": "Standing drops each hour you stay in the territories"), and **the Covenant keeps territories, not
   zones** (the user, 2026-12-16: in every word the player reads — the code keeps `zone`); a mission's card its effect ("Covenant +3",
   "Halden-Vey −4", `UI.standOf`). `tests/battle.spec.js` "the factions …"; sheets `-g "faction |covenant citadel|ui desk standing"`.
 - **The contraband hauler in her owner's paint** (the user, 2026-12-16): `SIM.contraband` says whose she is (`contraWho`; the note "A Halden-Vey
@@ -1502,7 +1505,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=170`.
+  (WE's CEF caches aggressively). Current: `v=175`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before
