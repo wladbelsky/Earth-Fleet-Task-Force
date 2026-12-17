@@ -91,8 +91,12 @@ const SIM = {
             ? 'HALDEN-VEY CLAIM'
             : this.supplies(loc) && this.op(loc) === 'watch'
               ? 'COVENANT · RESUPPLY'
-              : this.OPNAME[this.op(loc)];
-  },
+              : this.op(loc) === 'idle' && LOCATIONS[loc].set
+                ? LOCATIONS[loc].set === 'relay'
+                  ? 'RELAY STATION'
+                  : 'STATION'
+                : this.OPNAME[this.op(loc)];
+  }, // (a built thing with nothing for the group to do there is no bare orbit: the user, 2026-12-17, of the Proteus Relay)
   nearestOf(what) {
     return (
       this.nearest(k =>

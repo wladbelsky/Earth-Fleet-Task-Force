@@ -718,6 +718,7 @@ test('the interface, read again: stats on the buttons and the systems, citations
     const k = SIM.spawn('rocks', true, true);
     out.tag = SIM.tag(k);
     out.yard = LOCATIONS.yard.name;
+    out.relay = SIM.tag('relay'); // (the user, 2026-12-17: it read ORBIT)
     return out;
   });
   expect(r.btn).toEqual(['+2% dmg', '+5% dmg +ammo +wear', '−3% dmg −wear']);
@@ -731,5 +732,6 @@ test('the interface, read again: stats on the buttons and the systems, citations
   expect(r.won).toBe(1);
   expect(r.not).toBe(10);
   expect(r.tag).toBe('MINING · RAIDERS');
+  expect(r.relay, 'a station, not a bare orbit').toBe('RELAY STATION');
   expect(r.yard).toBe('Aldine Yard, high Earth orbit');
 });
