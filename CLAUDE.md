@@ -19,7 +19,7 @@ set the mood — no names, ships, factions, logos, slang or recognisable silhoue
 every station, ship, faction and company is our own.
 
 Status: **the first plan (stages 1–19) is done, committed and pushed** (2026-12-17; the RTX 5080 measured in a browser, not yet in Wallpaper Engine).
-**The second plan (stages 20–27, below) is agreed with the user (2026-12-17). Stages 20 and 21 done and pushed (2026-12-17). Next: stage 22.**
+**The second plan (stages 20–29, below) is agreed with the user (2026-12-17). Stages 20–22 done and pushed (2026-12-17). Next: stage 23.**
 
 ## Done: the first plan (stages 1–19) — what each was; the sections below say how it is built
 1 space, the planets and their maps · 2 the ships and the showroom · 3 transfers, the formation, the places · 4 `SIM`, the budget, the board,
@@ -29,7 +29,7 @@ hidden · 14 the interface's text cut · 15 TIME made over · 16 new missions (t
 page's own sound (the branch `music`, merged) · 19 fights with teeth (threat tiers, raider strongholds, the factions both ways). Since: points of
 interest, the text read over, code reviews.
 
-## Plan (stages 20–27) — keep this list, it is the source of truth
+## Plan (stages 20–29) — keep this list, it is the source of truth
 **Stop rule: after each stage show the screenshots and STOP. Move to the next stage only when the user says so.**
 Commits only with the user's leave; pushes only when asked. Update the status here when a stage is finished.
 **The direction** (the user, 2026-12-17): **a simulation of a living system, X4's kind — no story**: no chains of operations, no named enemy.
@@ -68,6 +68,7 @@ The order is mine (the user may change it): security first — the outposts, the
     of interest, claims) by its icon, the group, its route and the flights of the traffic; a tap on a place — its card: GO / REROUTE, the
     missions there, **BUILD OUTPOST** where one may be built. Zoom by buttons (to a planet's family and back), no wheel in Wallpaper Engine;
     under a finger on a telephone. The same drawing as the route map (`CHART`), at another scale.
+    **Written** (see "The system map").
 23. **Civilian traffic** (the user: the stations are empty when there is no mission). Haulers come in to the stations and the outposts, dock or
     lie to, and leave on their drives; ships met on a flight (a drive's flare far off, a hauler passing on the opposite burn). By the station's
     kind (a port many, a relay none) and by the region's security (low: fewer, and now and then one in trouble — a distress call). **The
@@ -95,6 +96,14 @@ The order is mine (the user may change it): security first — the outposts, the
       back with it; a little risk to the hulls; the director on the dive.
 27. **A pass over all of it** (the balance with the user: the fall and the rise of security, the outposts' cost and upkeep, the XO's
     redeployments; the soak with outposts and traffic; frame times at the busiest place with traffic).
+
+28. **Voices for what is new** (the user, 2026-12-17): go over the mechanics this plan added (security and its radio, outposts — built, raided,
+    damaged, mended, handed over —, the system map, the traffic, the spaceports, the electronic-warfare ship, the minelayer and mines on a lane,
+    the exercise, the courier run, the flight recorder, a contact on patrol) and decide which need lines of their own on the page's radio
+    (`RADIO.note` kinds, `NOTES`, `tts_cast/event_lines.py`); if any do, generate them the way the others were (see "The page's own sound").
+29. **Optimisation and a code review** (the user, 2026-12-17): frame times again on both PCs (the UHD 770 on low, the RTX 5080 on high), and
+    memory — RAM and video memory (the measures of stage 12: `perfReport`, what WebGPU is asked for, the process's own) — with the outposts,
+    the traffic and the spaceports in; then a code review of the whole plan's work and its fixes.
 
 To settle with the user as we go: the regions' borders; the outposts' prices, upkeep, cap and build time; whether an outpost may be built in a
 Covenant territory or in a region at war with the Consortium.
@@ -1424,6 +1433,37 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - `tests/outpost.spec.js`; sheets `-g "outpost (site|half|built|full)"`, `-g "ui (desk|phone) places outpost"`.
 - Not done (stage 22's map): building one from afar; the XO builds none and mends none.
 
+## The system map (stage 22, `js/map.js` `MAP`, 2026-12-17)
+- **Opened** by MAP on the tabs (a desktop; a telephone has four tabs only — the user: it looked cramped) or a tap on the route map (on a telephone
+  it says TAP FOR THE MAP where the distance from the Sun was); CLOSE, or Escape in a browser. `#sysmap` over everything (`body.mapon` puts the
+  board and the route map away under it); a canvas drawn four times a second while open (`MAP.tick` from `frame`).
+- **The whole system** (`view` 'sun'): the ecliptic from its north, the Sun in the middle, **the distance on a logarithm** (`R(r)` = Rm ×
+  ln(1 + r/r0) / ln(1 + rmax/r0), r0 a quarter of an AU, rmax 34 AU: Mercury and Neptune on one screen), angles true. **The regions as rings
+  shaded by their security** (`BANDS`: the distances `regionOf` gives a place in open space — 0.85, 1.25, 1.9, 4, 7, 14 AU; red under 30, amber,
+  green over 70), each named with its number. The planets (and Ceres, Vesta) on their orbits (`CHART.orbit`), the group (TF 7) and its route
+  (`CHART.line(tr, 'sun')`, dashed).
+- **Every place known as a mark by its kind** (`kind`: a station's square, our outpost's green diamond, the raiders' red triangle, the
+  Covenant's bronze hexagon, a claim's grey dot, a point of interest's violet star; a bare orbit only if a mission wants it): **round its
+  body** (on the system's view the planet of its family; the marks go round from the top, the right first) or **where it is** (the belt, the
+  Trojans, a comet — named on a desktop). A mission's place ringed amber (thicker: one accepted). A legend along the foot (a desktop).
+- **A planet's family** (EARTH, MARS, JUPITER, SATURN, URANUS, NEPTUNE on the bar, or a tap on the planet): the planet in the middle (`disc`: never a
+  great flat disc), its moons on their orbits, the places round each body, the region and its security at the top.
+- **A tap** (`hits`, the nearest within reach): **a body** — its card: the region and its security, our outpost there (its state) or **BUILD AN
+  OUTPOST** from afar (asked twice; `SIM.postWhyAt(b)`: here, under way, one is here, the budget, the ore, **too far** — the reaction mass for the
+  flight, reckoned on a place laid out for a moment; `buildPost(b)` lays the site out and sends the group to it), then the places at it with
+  GO / REROUTE (asked twice); **a place** — its card: the region, its tag, the missions there, GO. On a telephone the card is along the
+  foot, the bar one row that scrolls sideways, no names but the bodies' and the regions' numbers alone.
+- `tests/map.spec.js`; sheets `-g "ui (desk|phone) map"`.
+- **PLACES' DISTANT only what matters** (the user, 2026-12-17: with the map there is no need of the rest): the missions' places, the stations that
+  supply, the shipyards, the outposts; every other far place is gone to from the map (OPEN THE MAP at the list's foot — the user). LOCAL keeps everything near. **The map's
+  place rows say whose it is and whether it supplies** (Earth fleet · RESUPPLY · resupply here; the user: at Uranus one could not tell); the
+  card's first line is never hidden on a low screen (the board's rule `.card small:first-of-type` hid it).
+- **A contact on patrol** (the user, the same stage: can raiders not come at a patrol?): `SIM.contact` — by the hour of a patrol at its place a
+  chance `PATROL_P` 0.12 × (0.4 + 1.2 × the region's danger) (once in eight hours at a security of 50); munitions, a little of the hulls (much
+  more with none), the crews' experience; +20 to the mission's grant and +2 to the region (−2 with no munitions). Live (`contactT` 150 s,
+  `contactTier` by the region: ● over 70, up to ●● over 40, ●●● under): BATTLE's `raid` at the place — skiffs (and the tier's heavies) come
+  out and fight, the plot, the markers; the status line PATROL · CONTACT. Away it is counted the same, unseen. `tests/security.spec.js`.
+
 ## MENU's cards fold (the user, 2026-12-17: on a telephone the menu had grown long)
 - RANK, RADIO LOG (a small screen's), STANDING, SECURITY, SIGHTS: the head a button (`UI.fold(key, title, summary, body, cls)`, `data-fold`) with what
   matters in a line (the rank and the rating; the last speaker; both standings; the region the group is in and its security — not the lowest: the user; N of 14 seen), the body only when open;
@@ -1491,7 +1531,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   output transform (ACES, sRGB) after it. **The canvas has no multisampling and no depth** — each pass multisamples
   itself (`CFG.samples`). **Shaders are warmed one pass after the other** (two `compileAsync` at once break three's state and,
   on WebGPU, left the pipeline invalid).
-- Load order: `core → sol → maps → planets → space → hull → ships → sets → stations → bases → poi → nav → sim → fleet → work → audio → music → radio → battle → group → camera → chart → ui → main → properties → settings` (the showroom: `core → sol → maps → planets → hull → ships → sets → stations → bases → showroom`).
+- Load order: `core → sol → maps → planets → space → hull → ships → sets → stations → bases → poi → nav → sim → fleet → work → audio → music → radio → battle → group → camera → chart → map → ui → main → properties → settings` (the showroom: `core → sol → maps → planets → hull → ships → sets → stations → bases → showroom`).
 
 | File | Contents |
 |---|---|
@@ -1517,6 +1557,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 | `js/battle.js` | `BATTLE`: the fight on the screen (`init`, `kindAt`, `flash`, `shot`, `missile`, `foes`, `update`) |
 | `js/group.js` | `GROW`: the game's group on the screen — ships that join, refits, the flagship's modules, paint (`init`, `update`, `join`, `paint`, `make`); `DECAL`: numbers, names and ribbons on the hulls |
 | `js/chart.js` | `CHART`: the route map (`init`, `show`, `size`, `tick`, `orbit`, `line`, `draw`) |
+| `js/map.js` | `MAP`: the system map over the whole screen (`open`, `close`, `tick`, `draw`, `bar`, `card`, `click`) — stage 22 |
 | `js/showroom.js`, `showroom.html` | `SHOW`: one ship — or a station — in the light of space, buttons and URL parameters |
 | `js/camera.js` | `LOCAL`, `CAM` (`init`, `resize`, `setMode`, `frame`, `subjects`, `all`, `update`, `cine` / `watch` / `cue` / `next` / `look` / `aim` / `free` / `clip` / `dist`, `iso` / `isoTilt`, `place`, `local`, `focus`) |
 | `js/properties.js` | `WE_PROPERTIES`: project.json's properties, made by `tools/gen_properties.py` — never edit by hand |
@@ -1580,7 +1621,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=189`.
+  (WE's CEF caches aggressively). Current: `v=194`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

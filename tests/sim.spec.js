@@ -572,6 +572,7 @@ test('the clock is one to one: a flight is flown as the physics has it, the work
   const r = await wp.run(() => {
     const S = SIM.S,
       out = { rate: S.rate, nav: NAV.rate, cine: SIM.cine };
+    SIM.PATROL_P = 0; // (a contact on patrol would add to the grant counted here)
     const k = SIM.spawn('rocks', true);
     jumpTo(k);
     S.loc = k;

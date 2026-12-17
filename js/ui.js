@@ -58,7 +58,7 @@ const UI = {
     el.id = 'ui';
     document.body.appendChild(el);
     el.innerHTML =
-      '<div id="hud"></div><div id="radio"></div><div id="side"><div id="job"></div><div id="tabs"><button data-tab="missions">MISSIONS</button><button data-tab="places">PLACES</button><button data-tab="group">GROUP</button><button data-tab="menu">MENU</button><button data-page="-1" class="pg">▲</button><button data-page="1" class="pg">▼</button></div><div id="board"></div></div><div id="away"></div>';
+      '<div id="hud"></div><div id="radio"></div><div id="side"><div id="job"></div><div id="tabs"><button data-tab="missions">MISSIONS</button><button data-tab="places">PLACES</button><button data-tab="group">GROUP</button><button data-tab="menu">MENU</button><button data-map="1" class="map">MAP</button><button data-page="-1" class="pg">▲</button><button data-page="1" class="pg">▼</button></div><div id="board"></div></div><div id="away"></div>';
     this.q = id => el.querySelector('#' + id);
     /* a promotion (the user, 2026-12-15): a card of its own outside the board, so it shows when the board has dimmed away in Wallpaper
        Engine; gone by itself after PROMO s, or at a click */
@@ -95,6 +95,10 @@ const UI = {
         B.scrollTop += +d.page * B.clientHeight * 0.7;
         return;
       } // no wheel in Wallpaper Engine: a long list is paged
+      if (d.map) {
+        MAP.open();
+        return;
+      } /* the system map (stage 22) */
       if (d.fold) {
         this.open[d.fold] = this.isOpen(d.fold) ? 0 : 1;
         try {
@@ -633,6 +637,7 @@ const UI = {
         : [this.TASK.deliver, `${Math.round(m.got)} of ${m.need} t`];
     if (T.ammo && S.ammo <= 0) return [this.TASK[m.type] || T.name.toUpperCase(), 'out of munitions'];
     if (m.type === 'watch' && SIM.hostile(S.loc)) return ['THE COVENANT FIRES ON YOU', left];
+    if (m.type === 'patrol' && SIM.contactT > 0) return ['PATROL · CONTACT', 'raiders engaged · ' + left]; // (a contact on patrol)
     const see = typeof WORK !== 'undefined' && WORK.say ? WORK.say(m.type) : '';
     return [this.TASK[m.type] || T.name.toUpperCase(), see ? see + ' · ' + left : left];
   },
@@ -885,22 +890,17 @@ const UI = {
           (N.length ? this.sect('m-near', 'OFFERS · LOCAL', nearOf, N.map(m => card(m)).join('')) : '') +
           (F.length ? this.sect('m-far', 'OFFERS · DISTANT', '', F.map(m => card(m)).join('')) : '');
       } else if (this.tab === 'places') {
-        const want = new Set(S.jobs.map(m => m.to)),
+        const want = new Set([...S.jobs.map(m => m.to), ...S.jobs.map(m => m.dest)]),
           all = Object.keys(LOCATIONS).filter(k => (busy || k !== S.loc) && !LOCATIONS[k].way && SIM.alive(k)),
-          bare = new Set(
-            all
-              .filter(k => !LOCATIONS[k].set && !LOCATIONS[k].gen && !SIM.isLocal(k))
-              .sort(byFar)
-              .slice(0, 3)
-          ),
           keep = k =>
             SIM.isLocal(k) ||
             (busy && SIM.isLocal(k, S.loc)) ||
             want.has(k) ||
-            LOCATIONS[k].set ||
-            SIM.op(k) === 'supply' ||
-            bare.has(k);
-        /* (the user, 2026-12-17: Venus and Mercury never showed) every place with something at it, near or far; of the empty orbits, the three nearest — from the Earth, Venus and Mars; under way the places near the one left too (to turn back to) */
+            SIM.supplies(k) ||
+            SIM.isYard(k) ||
+            LOCATIONS[k].own; // (the user, 2026-12-17: DISTANT only what matters — the missions' places, the stations, the outposts; the rest is on the map)
+        /* LOCAL: every place near (under way the places near the one left too, to turn back to); DISTANT: the missions' places, the stations that
+           supply, the shipyards, the outposts — anything else far off is gone to from the system map (the user, 2026-12-17) */
         const row = k => {
           const L = LOCATIONS[k];
           return `<div class="row"><b>${L.name}</b><small>${L.own ? SIM.tag(k).replace('OUTPOST', '<i class="up">YOUR OUTPOST</i>') : SIM.tag(k)}${L.rich ? ' · ' + Math.round(L.rich) + ' t' : ''}${L.hp ? ' · ' + Math.round(L.hp) + ' %' : ''}${(L.hp > 0 || L.raid) && SIM.op(k) !== 'watch' ? ' · <i class="dots">' + this.dots(L.tier || 1) + '</i>' : ''}${want.has(k) ? ' · <i>mission</i>' : ''} · ${this.far(k)}</small>${goBtn(k)}</div>`;
@@ -922,7 +922,8 @@ const UI = {
           this.postsList(busy, goBtn) +
           (pin.length ? this.sect('p-pin', 'NEAREST', 'shipyard · supply', pin.map(row).join('')) : '') +
           (N.length ? this.sect('p-near', 'LOCAL', nearOf, N.map(row).join('')) : '') +
-          (F.length ? this.sect('p-far', 'DISTANT', '', F.map(row).join('')) : '');
+          (F.length ? this.sect('p-far', 'DISTANT', '', F.map(row).join('')) : '') +
+          `<div class="card mapnote"><small>Every other place far off is on the system map.</small><div><i></i><button data-map="1">OPEN THE MAP</button></div></div>`; // (the user, 2026-12-17)
       } else if (this.tab === 'group') {
         const yard = SIM.atYard(),
           sub = this.sub,

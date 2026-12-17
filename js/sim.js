@@ -1210,13 +1210,30 @@ const SIM = {
     if (S.ore < P.ore) return 'the ore';
     return null;
   },
-  /* the site laid out: a place of its own in the body's orbit, paid for, and the group sent to it */
-  buildPost() {
+  /* **from afar** (stage 22, the system map): at any body — why not there (the same, and too far for the reaction mass) */
+  postWhyAt(b) {
     const S = this.S,
-      H = LOCATIONS[S.loc];
-    if (this.postWhy()) return null;
-    const b = H.body,
-      big = BODIES[b].R > 20000,
+      P = this.POST;
+    if (!b || !BODIES[b] || b === 'sun') return 'here';
+    if (S.dest) return 'under way';
+    if (this.postAt(b)) return 'one is here';
+    if (S.budget < P.cost) return 'the budget';
+    if (S.ore < P.ore) return 'the ore';
+    if (!(LOCATIONS[S.loc] && LOCATIONS[S.loc].body === b)) {
+      LOCATIONS.__post = { body: b, alt: Math.round(BODIES[b].R * 0.4 + 150), inc: 10 };
+      const ok = this.can('__post');
+      delete LOCATIONS.__post;
+      if (!ok) return 'too far';
+    }
+    return null;
+  },
+  /* the site laid out: a place of its own in the body's orbit (the one the group lies at, or `at` from the map), paid for, and the group sent to it */
+  buildPost(at) {
+    const S = this.S,
+      H = LOCATIONS[S.loc],
+      b = at || (H && H.body);
+    if (b && H && H.body === b && !at ? this.postWhy() : this.postWhyAt(b)) return null;
+    const big = BODIES[b].R > 20000,
       used = new Set(this.posts().map(k => LOCATIONS[k].word)),
       word = this.POST_NAMES.find(w => !used.has(w)) || 'Outpost ' + (this.posts().length + 1),
       id = 'g' + ++S.n,
@@ -1872,6 +1889,36 @@ const SIM = {
         : 'Ambushed on the way: the raiders were driven off'
     );
     if (live) this.ambushT = 110;
+    this.dirty = 1;
+  },
+  /* **a contact on patrol** (the user, 2026-12-17: can raiders not come at a patrol?): by the hour of a patrol at its place, a chance by its
+     region's danger (`PATROL_P` at a security of 50); raiders driven off — munitions and a little of the hulls (more with none), the crews'
+     experience, +20 to the mission's grant and the region safer; with no munitions they have their way and it is less safe. Live, the fight
+     is seen for a while (`contactT`, js/battle.js: a raid at the place, the tier by the region) */
+  PATROL_P: 0.12,
+  contact(m) {
+    const S = this.S,
+      r = this.regionOf(S.loc),
+      v = this.sec(r),
+      t = Math.min(this.pickTier() || 1, v > 70 ? 1 : v > 40 ? 2 : 3),
+      dry = S.ammo <= 0;
+    S.ammo = Math.max(0, S.ammo - this.ri(4, 8) * this.ammoK(t));
+    const lost = (dry ? this.ri(4, 8) : this.ri(1, 3)) * this.hit(t);
+    S.hull = Math.max(0, S.hull - lost * this.wear());
+    this.casualties(lost);
+    for (const x of S.ships || []) x.xp = Math.min(100, x.xp + 2);
+    if (!dry) m.base += 20;
+    this.secAdd(r, dry ? -2 : 2);
+    S.tally.contact = (S.tally.contact || 0) + 1;
+    this.note(
+      dry
+        ? 'Contact on patrol: no munitions, and the raiders had their way'
+        : 'Contact on patrol: the raiders were driven off (+20)'
+    );
+    if (this.awayUp == null) {
+      this.contactT = 150;
+      this.contactTier = t;
+    } // (live: seen)
     this.dirty = 1;
   },
   // the raider ship of an interception caught: munitions and a little of the hulls spent, the mission's work done (paid on arrival);
@@ -2675,6 +2722,17 @@ const SIM = {
       }
       if (m.got >= m.need - 1e-6) this.finish(m);
     }
+    {
+      const pat = S.jobs.find(m => m.type === 'patrol' && m.to === S.loc && m.got < m.need);
+      if (
+        pat &&
+        fight &&
+        !this.hostile(S.loc) &&
+        !(this.contactT > 0) &&
+        this.rnd() < 1 - Math.exp(-h * this.PATROL_P * (0.4 + 1.2 * this.danger(this.regionOf(S.loc))))
+      )
+        this.contact(pat);
+    } // (a patrol may meet raiders: the user, 2026-12-17)
     this.grow(h, op, hull0);
   },
   finish(m) {
@@ -3103,6 +3161,7 @@ const SIM = {
       }
     }
     if (this.ambushT > 0) this.ambushT -= dt;
+    if (this.contactT > 0) this.contactT -= dt;
     if (this.interceptT > 0) this.interceptT -= dt;
     {
       const tr = S.trip;

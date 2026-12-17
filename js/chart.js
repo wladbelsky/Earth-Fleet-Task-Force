@@ -31,6 +31,7 @@ const CHART = {
     const c = (this.el = document.createElement('canvas'));
     c.id = 'chart';
     document.body.appendChild(c);
+    c.addEventListener('click', () => typeof MAP !== 'undefined' && typeof SIM !== 'undefined' && SIM.on && MAP.open()); // (a tap on it: the system map — stage 22)
     this.g = c.getContext('2d');
     addEventListener('resize', () => this.size());
     this.size();
@@ -549,7 +550,13 @@ const CHART = {
         line('NEXT  ' + name(NAV.next), fs * 3.5, lo);
         line(`DEPARTING IN ${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, H - fs * 2.5, lo);
       }
-      line(`${(vlen(NAV.at.pos) / AU).toFixed(2)} AU FROM THE SUN`, H - fs * 1.2, lo);
+      line(
+        typeof SIM !== 'undefined' && SIM.on && document.body.classList.contains('phone')
+          ? 'TAP FOR THE MAP'
+          : `${(vlen(NAV.at.pos) / AU).toFixed(2)} AU FROM THE SUN`,
+        H - fs * 1.2,
+        lo
+      ); // (a telephone has no MAP on its tabs: the route map opens it — stage 22)
     }
     line(
       game

@@ -161,3 +161,58 @@ test("MENU's cards fold: folded at first with a line of what matters, opened by 
   expect(r.kept).toBe(1);
   expect(r.closed).toBe(false);
 });
+
+/* the user, 2026-12-17: raiders may come at a patrol — likelier where it is less safe; seen as a fight at the place */
+test('a contact on patrol: by the region’s danger; driven off for +20 and the region safer; the fight seen; said on the status line', async ({
+  wp
+}) => {
+  test.setTimeout(3 * 60 * 1000);
+  await wp.boot({ query: Q });
+  const r = await wp.run(() => {
+    const S = SIM.S,
+      out = {};
+    jumpTo('saturn');
+    S.loc = 'saturn';
+    const run = sec => {
+      S.sec.saturn = sec;
+      let n = 0;
+      for (let i = 0; i < 200; i++) {
+        S.ammo = S.hull = 100;
+        SIM.contactT = 0;
+        const m = { id: 7000 + i, type: 'patrol', to: 'saturn', need: 99, got: 0, base: 100, far: 0 };
+        S.jobs = [m];
+        const t0 = S.tally.contact || 0;
+        SIM.work(1);
+        if ((S.tally.contact || 0) > t0) n++;
+      }
+      return n;
+    };
+    out.low = run(5);
+    out.high = run(100);
+    /* one, live */
+    S.sec.saturn = 30;
+    S.ammo = S.hull = 100;
+    const m = { id: 7999, type: 'patrol', to: 'saturn', need: 99, got: 0, base: 100, far: 0 };
+    S.jobs = [m];
+    SIM.contactT = 0;
+    const s0 = S.sec.saturn;
+    SIM.contact(m);
+    out.one = [m.base, S.ammo < 100, S.sec.saturn - s0, SIM.contactT, SIM.contactTier, S.log[0].s];
+    out.kind = BATTLE.kindAt();
+    UI.key = null;
+    UI.draw();
+    out.status = document.querySelector('#job').textContent;
+    return out;
+  });
+  console.log('contact', JSON.stringify(r));
+  expect(r.low, 'contacts where it is dangerous').toBeGreaterThan(r.high * 2);
+  expect(r.low).toBeGreaterThan(10);
+  expect(r.one[0]).toBe(120);
+  expect(r.one[1]).toBe(true);
+  expect(r.one[2]).toBeGreaterThan(1.5);
+  expect(r.one[3]).toBe(150);
+  expect(r.one[4]).toBeGreaterThanOrEqual(1);
+  expect(r.one[5]).toMatch(/driven off/);
+  expect(r.kind).toBe('raid');
+  expect(r.status).toContain('PATROL · CONTACT');
+});

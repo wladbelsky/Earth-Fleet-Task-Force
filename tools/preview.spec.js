@@ -1388,6 +1388,55 @@ const UIS = {
       UI.tab = 'places';
     }
   ],
+  'ui desk map': [
+    1920,
+    1080,
+    () => {
+      const S = SIM.S;
+      S.places.Lantern = LOCATIONS.Lantern = {
+        body: 'moon',
+        alt: 1800,
+        inc: 12,
+        name: 'Lantern Outpost, Moon',
+        word: 'Lantern',
+        set: 'post',
+        own: true,
+        gen: true,
+        born: S.ms,
+        seed: 2,
+        prog: 1,
+        mods: {}
+      };
+      Object.assign(S.sec, { belt: 18, outer: 12, jupiter: 34, saturn: 52 });
+      if (S.offers[0]) SIM.accept(S.offers[0].id);
+      MAP.open();
+    }
+  ],
+  'ui desk map mars': [
+    1920,
+    1080,
+    () => {
+      MAP.open('mars');
+      MAP.sel = { body: 'mars' };
+    }
+  ],
+  'ui laptop map uranus': [
+    1600,
+    900,
+    () => {
+      MAP.open();
+      MAP.sel = { body: 'uranus' };
+    }
+  ],
+  'ui phone map': [
+    390,
+    844,
+    () => {
+      Object.assign(SIM.S.sec, { belt: 18, outer: 12 });
+      MAP.open();
+      MAP.sel = { body: 'uranus' };
+    }
+  ],
   'ui phone away': [
     390,
     844,

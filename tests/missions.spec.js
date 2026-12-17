@@ -353,7 +353,7 @@ test("an accepted mission given up: DROP, SURE?, a point of the rating — never
 });
 
 /* the user, 2026-12-17: the empty orbits — only the nearest few on the list; out of reaction mass where there is none — a tanker called, two points of the rating */
-test('PLACES: every place with something at it, the three nearest empty orbits; stranded: CALL A TANKER, SURE?, enough for the nearest supply, the rating, the tanker alongside', async ({
+test('PLACES: near, everything; far, only what matters (missions, supply, shipyards, outposts — the rest on the map); stranded: CALL A TANKER, SURE?, enough for the nearest supply, the rating, the tanker alongside', async ({
   wp
 }) => {
   test.setTimeout(3 * 60 * 1000);
@@ -366,11 +366,15 @@ test('PLACES: every place with something at it, the three nearest empty orbits; 
     UI.draw();
     const names = () => [...document.querySelectorAll('#board .row b')].map(b => b.textContent);
     out.list = names();
-    out.venus = out.list.some(n => /Venus/.test(n));
-    out.hold = out.list.some(n => /Ninth Hold/.test(n));
+    const far = [...document.querySelectorAll('#board .row button[data-go]')]
+        .map(b => b.dataset.go)
+        .filter(k => !SIM.isLocal(k)),
+      jobs = new Set([...S.jobs.map(m => m.to), ...S.jobs.map(m => m.dest)]);
+    out.far = far.length;
+    out.farOk = far.every(k => jobs.has(k) || SIM.supplies(k) || SIM.isYard(k) || LOCATIONS[k].own);
     out.relay = out.list.some(n => /Proteus Relay/.test(n));
-    out.bare = Object.keys(LOCATIONS).filter(
-      k => !LOCATIONS[k].set && !LOCATIONS[k].gen && !SIM.isLocal(k) && out.list.includes(LOCATIONS[k].name)
+    out.local = [...document.querySelectorAll('#board .row button[data-go]')].filter(b =>
+      SIM.isLocal(b.dataset.go)
     ).length;
     jumpTo('neptune');
     S.loc = 'neptune';
@@ -428,10 +432,10 @@ test('PLACES: every place with something at it, the three nearest empty orbits; 
     return out;
   });
   console.log('places', JSON.stringify(Object.assign({}, r, { list: r.list.length })));
-  expect(r.venus, 'Venus on the list from the Earth').toBe(true);
-  expect(r.hold, 'a station far off too').toBe(true);
-  expect(r.relay).toBe(true);
-  expect(r.bare, 'the empty orbits: the nearest three').toBe(3);
+  expect(r.far, 'far off: the stations that supply at least').toBeGreaterThan(0);
+  expect(r.farOk, 'far off only what matters (the user, 2026-12-17)').toBe(true);
+  expect(r.relay, 'a relay far off is on the map, not the list').toBe(false);
+  expect(r.local).toBeGreaterThan(2);
   expect(r.stranded).toBe(true);
   expect(r.b0).toBe('CALL A TANKER');
   expect(r.b1).toBe('SURE?');

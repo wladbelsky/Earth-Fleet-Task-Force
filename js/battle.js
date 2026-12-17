@@ -788,6 +788,7 @@ const BATTLE = {
       if (WORK.scene('claim') && ammo) return 'raid'; // (a Consortium claim held against its guards)
       if (WORK.scene('sweep') && ammo) return 'sweep';
     } // stage 16: a hauler that fired when boarded; raiders at a station; its approaches cleared
+    if (S && SIM.contactT > 0 && ammo && !S.dest) return 'raid'; // a patrol's contact (the user, 2026-12-17)
     if (this.force === 'drill' || (typeof WORK !== 'undefined' && WORK.scene('drill') && ammo)) return 'drill';
     if (L && SIM.op(NAV.loc) === 'strike' && it && ammo && (S ? L.hp > 0 : true)) return 'strike';
     if (S && L && it && ammo && SIM.hostile(NAV.loc)) return 'strike'; // the Covenant's zone, breached once too often
@@ -935,7 +936,9 @@ const BATTLE = {
               ? (SS.trip && SS.trip.at) || 1
               : kind === 'intercept'
                 ? SIM.tierOf(SS.jobs.find(m => m.type === 'intercept' && m.to === SS.dest)) || 2
-                : SIM.tierAt(NAV.loc) || 1);
+                : SIM.contactT > 0 && kind === 'raid'
+                  ? SIM.contactTier || 1
+                  : SIM.tierAt(NAV.loc) || 1);
     const bt = this.b,
       glow = 1 + (music ? AUD.pulse * 0.8 : 0);
     if (kind !== this.kind) {

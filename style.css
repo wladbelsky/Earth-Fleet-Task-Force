@@ -41,7 +41,7 @@ body.small #marks .mk b { font-size: 9px; }
 #marks .mk.base i, #marks .mk.base u { display: none; } #marks .mk.base b { top: 50%; margin-top: 0; }   /* a base is plain enough to see: its name and range only (the user) */
 
 /* the route map (js/chart.js): a corner of the screen, never in the way of a click */
-#chart { position: fixed; left: 26px; bottom: 26px; z-index: 5; pointer-events: none; }
+#chart { position: fixed; left: 26px; bottom: 26px; z-index: 5; cursor: pointer; }
 
 /* the interface (js/ui.js): the books along the top, the board down the right, the word on the time away in the middle */
 #ui { position: fixed; inset: 0; z-index: 6; pointer-events: none; color: #cfe2f4; font: 12px/1.45 Consolas, 'Lucida Console', 'Courier New', monospace; letter-spacing: .06em; transition: opacity 1.2s; }
@@ -169,3 +169,30 @@ body.small #ui .card.fold > button.fh { padding: 6px 0; }
 #board h4.fold { margin: 6px 0 3px; } #board h4.fold > button.fh { display: flex; align-items: baseline; width: 100%; margin: 0; padding: 2px 0; background: none; border: 0; text-align: left; cursor: pointer; font: inherit; letter-spacing: .16em; color: #ffb454; text-shadow: inherit; }
 #board h4.fold > button.fh em { flex: 1; } #board h4.fold > button.fh u { text-decoration: none; color: #9fd0e8; width: 12px; text-align: center; } #board h4.fold i.low { color: #ff6b5a; }
 #board .row small i.up { color: #6fe08a; }
+/* the system map (stage 22): over the whole screen */
+#sysmap { display: none; position: fixed; inset: 0; z-index: 40; font: 12px ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace; color: #cfe2f4; }
+#sysmap canvas { position: absolute; inset: 0; }
+#sysmap .bar { position: absolute; left: 16px; right: 16px; top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#sysmap .bar > b { letter-spacing: .16em; color: #ffb454; margin-right: 10px; } #sysmap .bar .views { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
+#sysmap button { font: inherit; color: #cfe2f4; background: rgba(3,9,15,.8); border: 1px solid rgba(150,200,230,.35); padding: .45em .8em; letter-spacing: .08em; cursor: pointer; }
+#sysmap button.on { background: #9fd0e8; color: #031018; } #sysmap button:disabled { opacity: .4; cursor: default; } #sysmap button.sure { border-color: #ffb454; color: #ffb454; }
+#sysmap .bar .close { margin-left: auto; }
+#sysmap .mapcard { position: absolute; right: 16px; top: 58px; width: min(360px, 30vw); max-height: calc(100vh - 120px); overflow-y: auto; }
+#sysmap .mapcard .row { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; margin-top: 6px; padding: 5px 8px; background: rgba(3,9,15,.6); border: 1px solid rgba(150,200,230,.2); }
+#sysmap .mapcard .row b { display: block; font-weight: normal; color: #e8f4fb; letter-spacing: 0; } #sysmap .mapcard .row small { grid-column: 1; font-size: 10.5px; color: rgba(190,220,240,.62); } #sysmap .mapcard .row button { grid-row: 1 / span 3; grid-column: 2; }
+#sysmap .mapcard i.up { color: #6fe08a; } #sysmap .mapcard i.low { color: #ff6b5a; } #sysmap .mapcard i { font-style: normal; }
+#sysmap .legend { position: absolute; left: 16px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11px; color: rgba(190,220,240,.7); max-width: 64vw; }
+#sysmap .legend .k { display: inline-block; width: 9px; height: 9px; margin-right: 5px; vertical-align: -1px; } #sysmap .legend .k.st { background: #9fd0e8; } #sysmap .legend .k.post { background: #6fe08a; transform: rotate(45deg) scale(.8); }
+#sysmap .legend .k.raid { background: #ff6b5a; clip-path: polygon(50% 0, 100% 100%, 0 100%); } #sysmap .legend .k.cov { background: #d9a35a; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+#sysmap .legend .k.rock { background: #a8a29a; border-radius: 50%; } #sysmap .legend .k.poi { background: #c7a8ff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+#sysmap .legend .k.job { border: 1.5px solid #ffb454; border-radius: 50%; } #sysmap .legend i { font-style: normal; color: #ffb454; } #sysmap .legend i.low { color: #ff6b5a; } #sysmap .legend i.up { color: #6fe08a; }
+body.small #sysmap .mapcard { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 40vh; } body.small #sysmap .legend { display: none; }
+body.small #sysmap .bar { left: var(--sx); right: var(--sr); top: calc(var(--st) + 6px); flex-wrap: nowrap; } body.small #sysmap .bar > b { display: none; }
+body.small #sysmap .bar .views { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } body.small #sysmap .bar .views::-webkit-scrollbar { display: none; }
+body.small #sysmap button { padding: .65em .6em; white-space: nowrap; flex: none; } body.small #sysmap { font-size: 11px; }
+body.phone #tabs button.map { display: none; }
+#tabs button.map { flex: 0 0 auto; }
+body.mapon #ui, body.mapon #chart { visibility: hidden; }
+#sysmap .mapcard small { display: block !important; } #sysmap .mapcard b, #sysmap .mapcard span { display: inline; } #sysmap .mapcard span { margin-left: 8px; }
+#sysmap .mapcard .row small + small { grid-column: 1; }
+#board .card.mapnote { margin-top: 6px; } #board .card.mapnote small { display: block !important; }

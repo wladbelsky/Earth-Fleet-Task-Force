@@ -436,6 +436,7 @@ function step(dt) {
   CAM.update(dt);
   updateLights();
   CHART.tick(dt);
+  MAP.tick(dt);
   UI.tick(dt);
 }
 
