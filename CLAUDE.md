@@ -932,7 +932,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   flagship coming in six times in ten.
 - **Music on a flight** (the user: "I liked the ambush on a flight"): a drill or raiders shadowing the burn, even odds, **in bouts** of two or three
   minutes with lulls of two to five between (`BATTLE.fl`, `flightDraw`; a bout of the eye's ambush ends with its skiffs; the game's own ambush is followed by a lull), for the eye only — nothing spent (the game's own ambushes stay as they were). Railgun ships never turn from a burn.
-- **The card of the time away** says "Now on the way to …" when the group is under way (it named the place left).
+- **The card of the time away** says "Now on the way to …" when the group is under way (it named the place left). It says nothing when there was no flight (the user, 2026-12-17: "The group kept its station" read oddly).
 - **The markers are a thin diamond** with a tick at its top and bottom points and a leader down to the name and the range (the user: the
   corner brackets were another wallpaper's).
 - **Shots against the Sun** (the user's screenshot at the yard: every shot backlit): a far planet's disc with the Sun behind it (its night
@@ -1368,6 +1368,39 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   music and the radio's packs (`sw.js`: only `tracks.js` and the voice lines). With every switch off the settings ask for nothing (a switch put on asks).
 - `tests/music.spec.js`.
 
+## Points of interest (`js/sim.js` `POI`, `js/poi.js`; the user, 2026-12-17)
+- **Places with nothing to do but go and look** (the user: no gameplay beyond seeing them; a citation for every kind of a sort). Found and lost
+  as the other places (`SIM.poiSpawn(local, kind)`, `fill`: one near where the planet's family has any, two far; the kinds not yet seen three
+  times as likely, events less), `set: 'poi'`, `poi` its kind, `obs` 10–30 minutes of the game to watch (by TIME as any work), op `observe`
+  (sort `poi`: no mission goes there). Fourteen kinds in three sorts (`cat`): **natural** — a comet (its own circle in the inner system,
+  20–40 days), a binary asteroid (the belt, the Trojans), Saturn above its sunlit pole (`L.pole`: js/sol.js holds the group over the pole on
+  its drive); **traces of people** — a derelict of the first wave (`OLD_SHIPS`), an old battlefield, a graveyard orbit, a memorial beacon,
+  a construction site, a Covenant shrine, abandoned Halden-Vey works, a raider ship graveyard; **events** (`life` 1–2 days + the flight there:
+  `L.until`, gone after — `alive`) — another task force, a station scuttled into a giant, drive trials.
+- **Watched** (`work`: `L.watched` minutes): `SIM.observe` — `L.seen`, the log `S.atlas` (60), the kinds seen `S.poiK`, a line on the radio
+  (SURVEY, or the other task force; `POISAY`, `L.say`), the citations looked at. Seen ones are forgotten once the group is gone (`fill`).
+  The status line OBSERVING · N min to go / OBSERVED · logged; PLACES' tag POINT OF INTEREST / EVENT (· ends in N h, · SEEN).
+- **Citations** (`AWARDS`): Sky watcher (every natural kind) → the teal stripe, Keeper of the record (every trace) → bronze, Witness (every
+  event) → orange, Explorer (all fourteen) → the Deep space scheme. **SIGHTS** on MENU (`UI.sights`): each sort's kinds as chips, bright once
+  seen, "N of M", the last four logged.
+- **On the screen** (`POIS.make`, from `SETS.at` for kind 'poi'; motion in `SETS.ptick`; a set item's `drive` lights its plume): built of what
+  exists — rocks (`POIS.rock`), ships laid up (`dead`: lights and heat out; `OLD_PAL` sun-bleached), hulls broken (`broken`: `BATTLE.splitGeo`),
+  the mines' wreckage made large (`junk`; that geometry and `BATTLE.bodyMat` marked `keep`, so `SETS.clear` leaves them), stations
+  (`STATIONS.vigil`, `.mine`, `.outpost`), the kit (the beacon; the construction's ring of box girders, open frames at its ends, welders'
+  flashes), glow sprites (the coma, the shrine's lamps). **The comet's two tails are the one thing of their own**: two open cones and two
+  materials made at the start (`POIS.init`, warmed with the rest), kept, laid away from the Sun each frame (`SKY.sun`), the dust's lagging.
+  **A scuttled station really falls** (the user, 2026-12-17): the place is a low orbit (350–600 km over a giant's clouds); two tugs on her upper
+  end push her down head first for two minutes, let go and climb back; she falls the whole way in fifteen minutes, quicker and quicker, her
+  lower end glowing as she goes into the air (a glow never smaller than a point from far above, flashes), a last bloom, then nothing — timed
+  from when the place is built. A trial ship (`TRIAL_PAL`) runs 24 km past on her drive and back, two corvettes watching.
+  **The memorial beacon** (the user, 2026-12-17): a plinth, a column of sixteen faces with a gold band and a plaque, a ring, a spire, two solar
+  wings, a dish and a whip aerial; **floodlights** on the plinth's rim — and the light itself is the hull's own (`hullUniforms` `flood`,
+  `floodAx`, `floodX`: her albedo lit from below along an axis, fading up; 0 on every other ship — no light in the scene, so no new program).
+  Hailed as the group comes, **its record answers on the radio** (MEMORIAL BEACON: one to three names — `SIM.FIRST` / `LAST` — the first
+  crew to reach the place). The comet's nucleus is icy (`POIS.rock(…, icy)`: the geometry's colour, frost over a dark crust). The construction's
+  ring is the kit's ring part way round (`HULL.ring(…, to, from)`), fine enough that its bands never sink into it.
+  `tests/poi.spec.js`; sheets `-g "poi "` (the camera put by hand on the sunlit side; `comet close`, `memorial dark`, `scuttle late`).
+
 ## The route map (`js/chart.js`) — stage 3
 - A 2-D canvas in a corner (`#chart`; the property `routemap`, `?map=0`), drawn four times a second: looking down on
   the ecliptic, the orbits, the bodies on the game's date, **the trajectory as it will be flown** (each point on the
@@ -1417,7 +1450,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   output transform (ACES, sRGB) after it. **The canvas has no multisampling and no depth** — each pass multisamples
   itself (`CFG.samples`). **Shaders are warmed one pass after the other** (two `compileAsync` at once break three's state and,
   on WebGPU, left the pipeline invalid).
-- Load order: `core → sol → maps → planets → space → hull → ships → sets → stations → bases → nav → sim → fleet → work → audio → music → radio → battle → group → camera → chart → ui → main → properties → settings` (the showroom: `core → sol → maps → planets → hull → ships → sets → stations → bases → showroom`).
+- Load order: `core → sol → maps → planets → space → hull → ships → sets → stations → bases → poi → nav → sim → fleet → work → audio → music → radio → battle → group → camera → chart → ui → main → properties → settings` (the showroom: `core → sol → maps → planets → hull → ships → sets → stations → bases → showroom`).
 
 | File | Contents |
 |---|---|
@@ -1431,6 +1464,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 | `js/sets.js` | `vnoise`, `rockShape` / `rockAt` / `rockGeo` / `rockMaterial`, `SETS` (`init`, `at(loc)`, `rocks`, `add`, `spin`, `clear`, `update`, `subjects`) |
 | `js/stations.js` | the parts (`habWheel`, `solarWing`, `stTrunk`, `smTrunk`, `stTower`, `stTanks`, `stAft`, `stDock`, `fuelBoom`, `moorKid`, `setEnd`), `MOD` (the modules), `buildStation`, `stationPlan`, `buildPlatform`, `STATIONS` |
 | `js/bases.js` | `basePlan`, `buildRockBase` (`site`, the sites, the quarry) |
+| `js/poi.js` | `OLD_PAL`, `TRIAL_PAL`, `POIS`: the points of interest on the screen (`init` — the comet's tails, `make`, a builder a kind) |
 | `js/nav.js` | `NAV`: the date, the place, the transfer (`init`, `jump`, `go`, `plan`, `end`, `anchor`, `pathAt`, `when`, `near`, `clear`, `update`, `frame`, `pick`) |
 | `js/sim.js` | `SIM`: the game's state and rules (`KINDS`, `offer`, `fill`, `take`, `choose`, `finish`, `away`, `update`), `SAVE` |
 | `js/ui.js` | `UI`: the books, the board, the job, the card for the time away |
@@ -1505,7 +1539,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=175`.
+  (WE's CEF caches aggressively). Current: `v=178`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

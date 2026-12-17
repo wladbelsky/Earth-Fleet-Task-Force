@@ -210,6 +210,32 @@ const UI = {
     if (T.against) return ` · <i class="low">${N[T.against]} −${T.cost || 1}</i>`;
     return '';
   },
+  /* **SIGHTS** (the user, 2026-12-17): the points of interest watched — each sort's kinds as chips, bright once seen (every kind of a
+     sort: a citation), and the last few logged */
+  sights() {
+    const S = SIM.S,
+      K = S.poiK || {},
+      A = S.atlas || [];
+    return (
+      `<div class="card mis sights"><b>SIGHTS</b><small>Points of interest the group has watched. Every kind of a sort brings a citation.</small>` +
+      Object.keys(SIM.POICAT)
+        .map(c => {
+          const ks = SIM.poiOf(c),
+            n = ks.filter(k => K[k]).length;
+          return (
+            `<div class="stand">${SIM.POICAT[c]} <i class="${n === ks.length ? 'up' : ''}">${n} of ${ks.length}</i></div>` +
+            `<small class="facts">${ks.map(k => `<em class="${K[k] ? 'pax' : 'dim'}">${SIM.POILABEL[k]}</em>`).join('')}</small>`
+          );
+        })
+        .join('') +
+      (A.length
+        ? `<div class="log">${A.slice(0, 4)
+            .map(a => `<p><time>${this.stamp(a.t)}</time> ${a.name}</p>`)
+            .join('')}</div>`
+        : '') +
+      `</div>`
+    );
+  },
   /* the STANDING card's lines (plan item 19, part three; the user: a list, not a sentence): each faction's name and number, then what it
      gives now (+), what it costs now (−), and what comes next (›) */
   standLine(f) {
@@ -489,7 +515,11 @@ const UI = {
             ? SIM.hostile(S.loc)
               ? 'THE COVENANT FIRES ON YOU'
               : 'IN COVENANT TERRITORY · standing drops'
-            : 'ON STATION';
+            : op === 'observe'
+              ? L.seen
+                ? 'OBSERVED · logged'
+                : `OBSERVING · ${this.hrs(Math.max(0, L.obs - (L.watched || 0)) / 60)} to go` // (a point of interest: the user, 2026-12-17)
+              : 'ON STATION';
   },
   draw() {
     const S = SIM.S;
@@ -598,6 +628,7 @@ const UI = {
       typeof WORK !== 'undefined' && WORK.callSay(), // (the tanker cast off: GO again — the review, 2026-12-16)
       S.jobs.map(m => m.id + (m.skip ? 's' : '') + (m.k < 1 ? m.k.toFixed(2) : '')),
       Object.keys(S.places),
+      (S.atlas || []).length, // (a point of interest logged: SEEN, SIGHTS)
       Math.round(S.fuel / 3)
     ].join('|');
     if (key !== this.key) {
@@ -867,6 +898,7 @@ const UI = {
             ? `<div class="card radio"><b>RADIO LOG</b>${this.radioLines(8)}</div>`
             : '') +
           `<div class="card"><b>STANDING</b><small>How the factions take the group. Their own missions raise it; the command's against them lower it.</small>${this.standLine('consortium')}${this.standLine('covenant')}</div>` +
+          this.sights() +
           `<div class="card"><b>EXECUTIVE OFFICER</b><small>When he has the group he resupplies it, accepts missions and flies them. Off: the group does what you tell it and no more.</small><div><i></i><button data-act="xo" class="${S.xo ? 'on' : ''}">XO: ${S.xo ? 'ON' : 'OFF'}</button></div></div>` +
           (CFG.timectl
             ? `<div class="card"><b>TIME</b><small>Shortens the flights, and the work at a place less so; the picture keeps its pace. A shorter flight earns less of a mission's grant for the distance. A flight under way keeps hers.</small><div class="rates">${SIM.RATES.map(r => `<button data-rate="${r}" class="${S.rate === r ? 'on' : ''}"${SIM.cine ? ' disabled' : ''}>${SIM.TIMES[r].toUpperCase()}</button>`).join('')}</div></div>` +
@@ -885,7 +917,7 @@ const UI = {
     if (a && A.dataset.k !== String(a.hours)) {
       A.dataset.k = String(a.hours);
       const d = a.hours / 24;
-      A.innerHTML = `<b>WHILE YOU WERE AWAY</b><p>${a.hours < 1 ? Math.round(a.hours * 60) + ' minutes' : d < 2 ? a.hours.toFixed(1) + ' hours' : d.toFixed(1) + ' days'}${a.capped ? ' (the log was kept for the first seven days)' : ''}.</p><p>${a.missions ? `<i>${a.missions}</i> mission${a.missions > 1 ? 's' : ''} done. ` : ''}${a.trips ? `<i>${a.trips}</i> flight${a.trips > 1 ? 's' : ''} made. ` : 'The group kept its station. '}The budget ${a.budget >= 0 ? 'grew' : 'fell'} by <i>${this.n(Math.abs(a.budget))}</i>${a.ore > 0.5 ? `; <i>${Math.round(a.ore)} t</i> of ore came into the holds` : ''}.</p><p>${S.dest ? 'Now on the way to ' + name(S.dest) : 'Now at ' + name(a.at)}.</p><button>CARRY ON</button>`;
+      A.innerHTML = `<b>WHILE YOU WERE AWAY</b><p>${a.hours < 1 ? Math.round(a.hours * 60) + ' minutes' : d < 2 ? a.hours.toFixed(1) + ' hours' : d.toFixed(1) + ' days'}${a.capped ? ' (the log was kept for the first seven days)' : ''}.</p><p>${a.missions ? `<i>${a.missions}</i> mission${a.missions > 1 ? 's' : ''} done. ` : ''}${a.trips ? `<i>${a.trips}</i> flight${a.trips > 1 ? 's' : ''} made. ` : ''}The budget ${a.budget >= 0 ? 'grew' : 'fell'} by <i>${this.n(Math.abs(a.budget))}</i>${a.ore > 0.5 ? `; <i>${Math.round(a.ore)} t</i> of ore came into the holds` : ''}.</p><p>${S.dest ? 'Now on the way to ' + name(S.dest) : 'Now at ' + name(a.at)}.</p><button>CARRY ON</button>`;
     }
   }
 };

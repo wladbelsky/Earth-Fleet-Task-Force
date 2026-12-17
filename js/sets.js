@@ -282,6 +282,7 @@ const SETS = {
       nearScene.add(m);
     }
     this.warm = [w, w2];
+    if (typeof POIS !== 'undefined') POIS.init(); // (the comet's tails: made now, with the rest)
   },
   /* the set of the place the group is at, or is bound for (none: the last one goes) */
   /* slow: on a flight, with time to spare — the hull at once, then what is moored to it and its gun platforms one a frame (`todo`), then all of it made
@@ -296,6 +297,11 @@ const SETS = {
     this.loc = loc;
     this.kind = kind;
     if (!kind) return;
+    if (kind === 'poi') {
+      POIS.make(this, loc); // a point of interest (js/poi.js)
+      this.measure();
+      return;
+    }
     const fr0 = typeof FLEET !== 'undefined' && FLEET.ships.length ? FLEET.R : 300,
       D = this.DIR[kind] || [0.15, -0.05, 0.985],
       key = kind === 'rocks' ? 'mine' : kind;
@@ -418,7 +424,7 @@ const SETS = {
     const geos = new Set(),
       mats = new Set();
     this.root.traverse(n => {
-      if (n.geometry && !n.isSprite) geos.add(n.geometry);
+      if (n.geometry && !n.isSprite && !n.geometry.userData.keep) geos.add(n.geometry);
       if (n.material) mats.add(n.material);
       if (n.isInstancedMesh) n.dispose();
     });
@@ -434,7 +440,10 @@ const SETS = {
     this.lamps = [];
     this.scene = null;
     this.kind = this.loc = null;
+    this.ptick = null;
+    if (typeof POIS !== 'undefined' && POIS.tails) for (const t of POIS.tails) t.visible = false;
   },
+  ptick: null, // a point of interest's own motion (js/poi.js)
   lamps: [],
   fields: [],
   scene: null,
@@ -468,12 +477,13 @@ const SETS = {
       R.quaternion.copy(LOCAL.quaternion);
     }
     R.visible = show || !!this.job; // (made ready unseen, its size next to nothing)
+    if (this.ptick) this.ptick(dt, T);
     if (!show) return;
     this.spin(T);
     for (const s of this.list)
       if (s.S)
         s.S.tick(dt, {
-          drive: 0,
+          drive: s.drive || 0,
           alert: !!s.aim,
           T,
           aimS: s.aim && !s.dead ? this.inS(s, s.aim, _sA) : null,

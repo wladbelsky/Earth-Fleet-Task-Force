@@ -282,7 +282,7 @@ const HULL = {
     this.lathe([...D, ...E], n, col, kind);
   },
   /* a ring (torus) round x at x, radius R, tube r */
-  ring(x, R, r, n, m, col, kind = 0, par = 0) {
+  ring(x, R, r, n, m, col, kind = 0, par = 0, to = n, from = 0) {
     const k = this.c(col),
       put = (i, j) => {
         const a = (i / n) * TAU,
@@ -298,7 +298,8 @@ const HULL = {
           par
         );
       };
-    for (let i = 0; i < n; i++)
+    for (let i = from; i < to; i++)
+      // (to, from: part of the way round — a ring still being built, js/poi.js)
       for (let j = 0; j < m; j++)
         for (const [a, b] of [
           [i, j],
@@ -490,7 +491,12 @@ function hullUniforms() {
     cd: C(0x3f454c),
     pat: uniform(0),
     spin: uniform(new THREE.Vector3()), // the plumes' bend: her turn (rad/s, her own frame) × how long the gas at a plume's tail has flown, ÷ its length
-    cut: uniform(1e6) // the plumes end here, m from the nozzle (a hull in the way: js/work.js `plumeCut`)
+    cut: uniform(1e6), // the plumes end here, m from the nozzle (a hull in the way: js/work.js `plumeCut`)
+    /* **floodlit** (the user, 2026-12-17: a memorial beacon seen in the dark): her own light on her from below along `floodAx` — strongest
+       at `floodX.x`, gone `floodX.y` further on; 0: none (every ship but the beacon). No light in the scene: the program stays the one */
+    flood: uniform(0),
+    floodAx: uniform(new THREE.Vector3(1, 0, 0)),
+    floodX: uniform(new THREE.Vector2(0, 1))
   };
 }
 function hullMaterial(U) {
@@ -580,7 +586,7 @@ function hullMaterial(U) {
   const rib = smoothstep(0.42, 0.5, fract(uvm.y.mul(1.6)).sub(0.5).abs()),
     radiator = vc.mul(rib.mul(0.35).oneMinus());
   const metal = vc.mul(float(1).add(grime.mul(1.6)));
-  m.colorNode = select(
+  const albedo = select(
     is(HK.paint),
     paint,
     select(
@@ -589,6 +595,11 @@ function hullMaterial(U) {
       select(is(HK.radiator), radiator, select(is(HK.metal), metal, select(is(HK.mark), base, vc)))
     )
   );
+  m.colorNode = albedo;
+  const flood = albedo
+    .mul(vec3(1.0, 0.92, 0.78))
+    .mul(U.flood)
+    .mul(clamp(float(1).sub(dot(positionLocal, U.floodAx).sub(U.floodX.x).div(U.floodX.y)), 0, 1).pow(1.3));
   m.roughnessNode = select(
     is(HK.foil),
     float(0.42),
@@ -615,7 +626,7 @@ function hullMaterial(U) {
   m.emissiveNode = select(
     is(HK.glow),
     vc.mul(U.lights).mul(2.2),
-    select(is(HK.radiator), radGlow, select(is(HK.nozzle), noz, vec3(0)))
+    select(is(HK.radiator), radGlow, select(is(HK.nozzle), noz, flood))
   );
   return m;
 }

@@ -2352,3 +2352,84 @@ test('chart hop', async ({ wp }) => {
   fs.mkdirSync('test-results', { recursive: true });
   await wp.page.screenshot({ path: 'test-results/chart-hop.png', clip: { x: 0, y: 360, width: 460, height: 360 } });
 });
+
+/* points of interest (the user, 2026-12-17): every kind, the camera on it by hand — -g "poi " */
+for (const kind of [
+  'comet',
+  'binary',
+  'pole',
+  'derelict',
+  'debris',
+  'graveyard',
+  'memorial',
+  'build',
+  'shrine',
+  'hvworks',
+  'hulks',
+  'meet',
+  'scuttle',
+  'drive',
+  'scuttle late',
+  'comet close',
+  'memorial dark'
+])
+  test('poi ' + kind, async ({ wp }) => {
+    await wp.boot({ query: '?sim=1&ui=0&map=0&shotlen=600&pace=0.12' });
+    await wp.run(kk => {
+      const late = kk.endsWith(' late'), // (and 'comet close': the nucleus near to)
+        k = kk.split(' ')[0],
+        id = SIM.poiSpawn(false, k) || SIM.poiSpawn(true, k);
+      jumpTo(id);
+      SIM.S.loc = id;
+      for (const c of WORK.craft) c.wait = 1e9;
+      __t.sim(4);
+      for (let i = 0; i < 60; i++) step(0.05);
+      if (late) for (let i = 0; i < 840; i++) step(1); // (the scuttled station near her end, glowing as she goes in)
+      const sun = SKY.sun.value.clone().applyQuaternion(LOCAL.quaternion.clone().invert()).normalize(),
+        it = SETS.list.find(s => !s.S) || SETS.list[0],
+        at = it ? it.p.clone() : new V3(0, -3000, 0),
+        R = it ? it.R : 2000,
+        side = new V3(0, 1, 0).cross(sun).normalize();
+      let p;
+      if (kk === 'memorial dark')
+        p = at
+          .clone()
+          .addScaledVector(sun, -R * 2.2)
+          .addScaledVector(side, R * 0.8);
+      else if (kk === 'comet close')
+        p = at
+          .clone()
+          .addScaledVector(sun, R * 3.2)
+          .addScaledVector(side, R * 1.6);
+      else if (k === 'comet') {
+        at.addScaledVector(sun, -40000);
+        p = at.clone().addScaledVector(side, 90000).addScaledVector(sun, 15000);
+      } else if (k === 'pole') p = new V3(1500, 900, 1500);
+      else if (late)
+        p = new V3(300, 200, 400); // (from the group, looking down after her)
+      else if (k === 'drive') {
+        at.set(it.p.x + 600, it.p.y, it.p.z);
+        p = at
+          .clone()
+          .add(new V3(-900, 260, -700))
+          .addScaledVector(sun, 300);
+      } else
+        p = at
+          .clone()
+          .addScaledVector(sun, R * 1.8)
+          .addScaledVector(side, R * 1.1)
+          .add(new V3(0, R * 0.6, 0));
+      LOCAL.localToWorld(p);
+      LOCAL.localToWorld(at);
+      CAM.shot = { kind: 'stars', t: 0, dur: 1e9, sub: { p: new V3(), R: 10 } };
+      CAM.persp.position.copy(p);
+      CAM.persp.fov = k === 'comet' ? 70 : 45;
+      CAM.persp.near = 1;
+      CAM.persp.updateProjectionMatrix();
+      CAM.persp.lookAt(at);
+      CAM.persp.updateMatrixWorld();
+      __t.render();
+    }, kind);
+    fs.mkdirSync('test-results', { recursive: true });
+    await wp.page.screenshot({ path: `test-results/poi-${kind.replace(' ', '-')}.png` });
+  });

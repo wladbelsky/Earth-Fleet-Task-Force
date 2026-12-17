@@ -60,14 +60,16 @@ const SIM = {
     fort: 'strike',
     hold: 'watch',
     vigil: 'watch',
-    watch: 'watch'
+    watch: 'watch',
+    poi: 'observe'
   },
   OPNAME: {
     mine: 'MINING',
     supply: 'RESUPPLY',
     strike: 'RAIDERS',
     watch: 'COVENANT TERRITORY · KEEP OUT',
-    idle: 'ORBIT'
+    idle: 'ORBIT',
+    observe: 'POINT OF INTEREST'
   },
   /* **Shipyards are only where the fleet holds the ground** (the user, 2026-12-14): the Earth's and Mars's. Supply is commoner — the
      yards, the port, the depots and outposts, and now and then a depot found at some moon — but whole regions have none
@@ -79,6 +81,15 @@ const SIM = {
     return !!L && this.YARDS.includes(L.set);
   },
   tag(loc) {
+    const P = LOCATIONS[loc] && LOCATIONS[loc].poi;
+    if (P) {
+      const L = LOCATIONS[loc],
+        h = L.until ? (L.until - NAV.ms) / 36e5 : 0;
+      return (
+        (this.POI[P].cat === 'event' ? 'EVENT' : 'POINT OF INTEREST') +
+        (L.seen ? ' · SEEN' : h > 0 && h < 72 ? ` · ${h < 1 ? 'ending' : 'ends in ' + Math.ceil(h) + ' h'}` : '')
+      );
+    } // (the user, 2026-12-17: places with nothing to do but look)
     return this.isYard(loc)
       ? 'SHIPYARD'
       : this.hostile(loc)
@@ -689,23 +700,236 @@ const SIM = {
   },
   sort(loc) {
     const o = this.op(loc);
-    return o === 'strike'
-      ? 'raider'
-      : o === 'watch'
-        ? 'covenant'
-        : o === 'supply' || ['works', 'relay'].includes(LOCATIONS[loc].set)
-          ? 'station'
-          : o === 'mine'
-            ? LOCATIONS[loc].raid
-              ? 'contested'
-              : LOCATIONS[loc].hv
-                ? 'hvclaim'
-                : 'rocks'
-            : 'orbit';
+    return o === 'observe'
+      ? 'poi'
+      : o === 'strike'
+        ? 'raider'
+        : o === 'watch'
+          ? 'covenant'
+          : o === 'supply' || ['works', 'relay'].includes(LOCATIONS[loc].set)
+            ? 'station'
+            : o === 'mine'
+              ? LOCATIONS[loc].raid
+                ? 'contested'
+                : LOCATIONS[loc].hv
+                  ? 'hvclaim'
+                  : 'rocks'
+              : 'orbit';
   }, // the sort of place a mission asks for
   alive(loc) {
     const L = LOCATIONS[loc];
-    return !!L && !(L.hp <= 0) && !(L.rich <= 0);
+    return !!L && !(L.hp <= 0) && !(L.rich <= 0) && !(L.until && NAV.ms > L.until);
+  }, // (a point of interest's event over: gone)
+  /* ---- **points of interest** (the user, 2026-12-17): places with nothing to do but go and look — found and lost again as the rest,
+     an event gone in a day or two. The group lying there watches for `obs` minutes of the game (10–30, by TIME as the work), then it is
+     logged (`S.atlas`, the kinds seen `S.poiK`), said on the radio, and a citation for every kind of a sort (`cat`) ---- */
+  POI: {
+    comet: { cat: 'nature', at: ['inner'], life: [20, 40] },
+    binary: { cat: 'nature', at: ['belt', 'trojans'], name: 'Binary asteroid' },
+    pole: { cat: 'nature', at: ['saturn'], name: 'Saturn, above the pole' },
+    derelict: { cat: 'traces', at: ['moon', 'mars', 'venus', 'mercury', 'jupiter', 'saturn', 'titan', 'uranus'] },
+    debris: { cat: 'traces', at: ['mars', 'jupiter', 'saturn', 'belt', 'trojans'], name: 'Old battlefield' },
+    graveyard: { cat: 'traces', at: ['earth', 'mars', 'jupiter'], name: 'Graveyard orbit' },
+    memorial: {
+      cat: 'traces',
+      at: ['moon', 'mars', 'venus', 'mercury', 'jupiter', 'europa', 'saturn', 'titan', 'uranus', 'neptune'],
+      name: 'Memorial beacon'
+    },
+    build: { cat: 'traces', at: ['earth', 'moon', 'mars', 'ganymede', 'titan'], name: 'Construction site' },
+    shrine: { cat: 'traces', at: ['venus', 'mercury', 'titan', 'uranus', 'neptune'], name: 'Covenant shrine' },
+    hvworks: { cat: 'traces', at: ['belt', 'trojans'], name: 'Abandoned Halden-Vey works' },
+    hulks: { cat: 'traces', at: ['belt', 'trojans'], name: 'Raider ship graveyard' },
+    meet: { cat: 'event', at: ['earth', 'moon', 'mars', 'jupiter', 'saturn'], life: [1, 2] },
+    scuttle: { cat: 'event', at: ['jupiter', 'saturn', 'uranus', 'neptune'], name: 'A station scuttled', life: [1, 2] },
+    drive: { cat: 'event', at: ['earth', 'moon', 'mars'], name: 'Drive trials', life: [1, 2] }
+  },
+  POICAT: { nature: 'Natural', traces: 'Traces of people', event: 'Events' },
+  POILABEL: {
+    comet: 'Comet',
+    binary: 'Binary asteroid',
+    pole: "Saturn's pole",
+    derelict: 'Derelict',
+    debris: 'Old battlefield',
+    graveyard: 'Graveyard orbit',
+    memorial: 'Memorial beacon',
+    build: 'Construction site',
+    shrine: 'Covenant shrine',
+    hvworks: 'Halden-Vey works',
+    hulks: 'Raider graveyard',
+    meet: 'Another task force',
+    scuttle: 'Station scuttled',
+    drive: 'Drive trials'
+  },
+  FIRST: [
+    'Amara',
+    'Lev',
+    'Mei',
+    'Tomas',
+    'Ingrid',
+    'Ravi',
+    'Elena',
+    'Kofi',
+    'Hana',
+    'Mateo',
+    'Sofia',
+    'Yusuf',
+    'Nadia',
+    'Oskar',
+    'Leila',
+    'Jonas',
+    'Aiko',
+    'Diego',
+    'Freya',
+    'Idris'
+  ],
+  LAST: [
+    'Okafor',
+    'Brandt',
+    'Sun',
+    'Novak',
+    'Lindqvist',
+    'Mehta',
+    'Rossi',
+    'Mensah',
+    'Sato',
+    'Alvarez',
+    'Kowalski',
+    'Haddad',
+    'Petrova',
+    'Berg',
+    'Farah',
+    'Weiss',
+    'Tanaka',
+    'Morales',
+    'Nilsen',
+    'Karimi'
+  ],
+  OLD_SHIPS: ['Long Reach', 'First Light', 'Harbinger', 'Wayfarer', 'Kestrel Nine', 'Saltmarsh', 'Corvid', 'Lodestar'],
+  /* what is said when one is logged (the place's own words: `L.say`, made when it is found) */
+  POISAY: {
+    comet: 'The comet logged: a nucleus of a few kilometres, the tail past the edge of the sensors.',
+    binary: "Two rocks in each other's grip, round and round. Logged.",
+    pole: "Saturn's pole below us, the rings whole round it. Logged and sent home.",
+    debris: 'What is left of an old fight. No names on the plates. Logged.',
+    graveyard: 'Hulls laid up in rows for the breakers. Logged.',
+    build: 'A frame the size of a town, the welders at it day and night. Logged.',
+    shrine: 'A Covenant shrine: its lamps lit, nobody in sight. We kept our distance.',
+    hvworks: 'Halden-Vey left here in a hurry: the furnaces cold, the pods still in their racks.',
+    hulks: 'Where the raiders leave what they cannot fly. Nothing worth taking.',
+    scuttle: 'She is gone into the clouds: a long streak of light, then nothing.',
+    drive: 'The trial ship has run her burn. A record, they say.'
+  },
+  /* a place for a point of interest: a token of `POI.at` — a body, the belt, the Trojans, the inner system (a comet's own circle) */
+  poiPlace(tok, kind) {
+    const r = () => this.rnd();
+    if (tok === 'inner') return { sun: { a: +(0.8 + r() * 1.6).toFixed(2), L0: r() * 360, inc: 8 + r() * 30 } };
+    if (tok === 'belt') return { sun: { a: 2.2 + r() * 1.1, L0: r() * 360, inc: r() * 8 } };
+    if (tok === 'trojans') return { lead: 'jupiter', deg: (r() < 0.5 ? -60 : 60) + (r() - 0.5) * 12 };
+    if (kind === 'pole') return { body: tok, r: 9, pole: true };
+    if (kind === 'scuttle') return { body: tok, alt: 350 + Math.round(r() * 250), inc: Math.round(r() * 40) }; // (low over the clouds: she is seen to go in)
+    const big = BODIES[tok].R > 20000,
+      L = { body: tok, inc: Math.round(r() * 60) };
+    if (big) Object.assign(L, { r: +((kind === 'scuttle' ? 1.6 : 2.4) + r() * 4).toFixed(1), dawn: 25 });
+    else L.alt = Math.round(BODIES[tok].R * (0.12 + r() * 0.9) + 120);
+    return L;
+  },
+  /* a point of interest found: of the kind asked (or one by chance — the kinds not yet seen likelier), near or far; its key, or null */
+  poiSpawn(local, kind) {
+    const S = this.S,
+      h = LOCATIONS[this.here()],
+      root = h && h.body ? BODIES[h.body].parent || h.body : null,
+      near = t =>
+        t === 'belt'
+          ? !!(h && h.sun && h.sun.a > 2)
+          : t === 'trojans'
+            ? !!(h && h.lead === 'jupiter')
+            : t !== 'inner' && !!BODIES[t] && (BODIES[t].parent || t) === root,
+      toks = k =>
+        this.POI[k].at.filter(t => (BODIES[t] || ['inner', 'belt', 'trojans'].includes(t)) && near(t) === local),
+      taken = new Set(
+        Object.values(S.places)
+          .filter(p => p.poi && !p.seen)
+          .map(p => p.poi)
+      );
+    if (!kind) {
+      const ks = Object.keys(this.POI).filter(k => toks(k).length && !taken.has(k)),
+        w = k => ((S.poiK || {})[k] ? 1 : 3) * (this.POI[k].cat === 'event' ? 0.6 : 1);
+      let x = this.rnd() * ks.reduce((a, k) => a + w(k), 0);
+      kind = ks.find(k => (x -= w(k)) < 0);
+    }
+    if (!kind || !toks(kind).length) return null;
+    const P = this.POI[kind],
+      tok = this.pk(toks(kind)),
+      L = this.poiPlace(tok, kind),
+      where =
+        tok === 'inner'
+          ? 'the inner system'
+          : tok === 'belt'
+            ? 'the belt'
+            : tok === 'trojans'
+              ? "Jupiter's Trojans"
+              : BODIES[tok].name,
+      id = 'g' + ++S.n;
+    let name = P.name ? `${P.name}, ${where}` : '';
+    if (kind === 'pole') name = P.name;
+    if (kind === 'comet')
+      name = `Comet C/${new Date(NAV.ms).getUTCFullYear()} ${'ABCDEFGHJKLMNOPQRSTUVWXY'[this.ri(0, 23)]}${this.ri(1, 9)}, ${where}`;
+    if (kind === 'derelict') {
+      L.ship = this.pk(this.OLD_SHIPS);
+      name = `Derelict ${L.ship}, ${where}`;
+    }
+    if (kind === 'meet') {
+      L.tf = this.pk([2, 3, 4, 5, 6, 8, 9]);
+      name = `Task Force ${L.tf}, ${where}`;
+    }
+    Object.assign(L, {
+      name,
+      gen: true,
+      born: S.ms,
+      seed: this.ri(1, 9),
+      set: 'poi',
+      poi: kind,
+      obs: this.ri(10, 30),
+      watched: 0
+    });
+    if (kind === 'memorial') {
+      /* whom it keeps the memory of: its record answers a hail (the user, 2026-12-17: names on the radio) */
+      const n = this.ri(1, 3),
+        who = [];
+      while (who.length < n) {
+        const w = `${this.pk(this.FIRST)} ${this.pk(this.LAST)}`;
+        if (!who.includes(w)) who.push(w);
+      }
+      L.names = who;
+      L.hail = `This beacon keeps the memory of ${who.length > 1 ? who.slice(0, -1).join(', ') + ' and ' + who[who.length - 1] : who[0]}, the first ${n > 1 ? 'crew' : 'pilot'} to reach ${where}. Pass in peace.`;
+      L.say = "The beacon's record taken down and sent home. Logged.";
+    }
+    if (kind === 'derelict') L.say = `The ${L.ship}, lost in the first wave. Nobody aboard; her place sent home.`;
+    if (kind === 'meet') L.say = `Task Force 7, good to see you out here. Fair burns.`;
+    S.places[id] = L;
+    LOCATIONS[id] = L;
+    if (P.life)
+      L.until =
+        NAV.ms + (P.life[0] + this.rnd() * (P.life[1] - P.life[0]) + this.far(id, this.here()).days * 1.3) * 864e5;
+    return id;
+  },
+  /* the group has watched long enough: logged, said, and the citations looked at */
+  observe(loc) {
+    const S = this.S,
+      L = LOCATIONS[loc];
+    if (!L || !L.poi || L.seen) return;
+    L.seen = true;
+    S.poiK = S.poiK || {};
+    S.poiK[L.poi] = (S.poiK[L.poi] || 0) + 1;
+    (S.atlas = S.atlas || []).unshift({ k: L.poi, name: L.name, t: Date.now() });
+    if (S.atlas.length > 60) S.atlas.length = 60;
+    this.radio(L.poi === 'meet' ? `TASK FORCE ${L.tf}` : 'SURVEY', L.say || this.POISAY[L.poi] || 'Logged.');
+    this.cite();
+    this.dirty = 1;
+  },
+  /* the kinds of a sort, and how many of them are seen */
+  poiOf(cat) {
+    return Object.keys(this.POI).filter(k => this.POI[k].cat === cat);
   },
   /* ---- places found: a new one of a set ('orbit': a bare orbit), near (under LOCAL_DAYS from here) or far. Returns its key, or null where none can be ---- */
   spawn(set, local, raid, hv) {
@@ -967,6 +1191,11 @@ const SIM = {
     for (let i = 0; i < 2 && rocks().filter(k => !this.isLocal(k)).length < 2; i++) this.spawn('rocks', false);
     if (!Object.values(S.places).some(p => p.set === 'depot'))
       this.spawn('depot', this.rnd() < 0.4) || this.spawn('depot', false); // a depot found at some moon: it is there a while, then another elsewhere
+    /* points of interest: one near where the family has any, two far (js/sim.js `poiSpawn`) */
+    const pois = l =>
+      Object.keys(S.places).filter(k => S.places[k].poi && !S.places[k].seen && this.alive(k) && this.isLocal(k) === l);
+    if (!pois(true).length) this.poiSpawn(true);
+    for (let i = 0; i < 3 && pois(false).length < 2; i++) this.poiSpawn(false);
     for (let i = 0; S.offers.length < this.OFFERS && i < 40; i++) {
       const far = S.offers.filter(m => !this.isLocal(m.to)).length,
         m = this.offer(far >= this.DISTANT || i > 30, now);
@@ -990,7 +1219,8 @@ const SIM = {
       if (
         !this.alive(k) ||
         !S.places[k].set ||
-        n > 12 ||
+        S.places[k].seen ||
+        n > 15 ||
         (S.places[k].set === 'depot' && S.ms - S.places[k].born > 40 * 864e5)
       ) {
         delete S.places[k];
@@ -1545,7 +1775,14 @@ const SIM = {
     navy: { name: 'Deep navy', c: [0x4a5a70, 0x34404f, 0x55657a], camo: [0x26303c, 0x7d8894], dark: 1, need: 'rating' },
     rust: { name: 'Mars ocher', c: [0xa8795a, 0x7a5642, 0x96684c], camo: [0x5c3d30, 0xc9a583], need: 'ore' },
     olive: { name: 'Belt drab', c: [0x7b8068, 0x5a5f4c, 0x6c715b], camo: [0x3e4234, 0xa3a78c], need: 'guard' },
-    black: { name: 'Night', c: [0x3a3d42, 0x2a2c30, 0x44474c], camo: [0x1b1c1f, 0x63676d], dark: 1, need: 'bases' }
+    black: { name: 'Night', c: [0x3a3d42, 0x2a2c30, 0x44474c], camo: [0x1b1c1f, 0x63676d], dark: 1, need: 'bases' },
+    deep: {
+      name: 'Deep space',
+      c: [0x2c3442, 0x1f2530, 0x364050],
+      camo: [0x151a22, 0x56708a],
+      dark: 1,
+      need: 'explorer'
+    }
   },
   CAMOS: {
     none: { name: 'None' },
@@ -1559,7 +1796,10 @@ const SIM = {
     red: { name: 'Red', c: 0x9c2a22, need: 'first' },
     green: { name: 'Green', c: 0x2f7d4a, need: 'convoy' },
     yellow: { name: 'Yellow', c: 0xd6a21e, need: 'full' },
-    black: { name: 'Black', c: 0x1a1c1f, need: 'bases' }
+    black: { name: 'Black', c: 0x1a1c1f, need: 'bases' },
+    teal: { name: 'Teal', c: 0x2a8a8a, need: 'nature' },
+    bronze: { name: 'Bronze', c: 0x9a6a30, need: 'traces' },
+    orange: { name: 'Orange', c: 0xc8642a, need: 'events' }
   },
   AWARDS: {
     first: { name: 'First mission', text: 'One mission done.', col: ['#9c2a22', '#e8e8e8'], test: S => S.done >= 1 },
@@ -1617,6 +1857,31 @@ const SIM = {
       text: 'Ten ships in the group.',
       col: ['#d6a21e', '#1a1c1f'],
       test: S => S.ships.length >= 10
+    },
+    /* the points of interest (the user, 2026-12-17: a citation for every kind of a sort seen) */
+    nature: {
+      name: 'Sky watcher',
+      text: 'Every natural wonder seen.',
+      col: ['#1d4a8c', '#7ac8d8'],
+      test: S => SIM.poiOf('nature').every(k => (S.poiK || {})[k])
+    },
+    traces: {
+      name: 'Keeper of the record',
+      text: 'Every trace of people seen.',
+      col: ['#6b5a44', '#e8e8e8'],
+      test: S => SIM.poiOf('traces').every(k => (S.poiK || {})[k])
+    },
+    events: {
+      name: 'Witness',
+      text: 'Every kind of event seen.',
+      col: ['#e8e8e8', '#c8642a'],
+      test: S => SIM.poiOf('event').every(k => (S.poiK || {})[k])
+    },
+    explorer: {
+      name: 'Explorer',
+      text: 'Every point of interest of every kind.',
+      col: ['#1a1c1f', '#7ac8d8'],
+      test: S => Object.keys(SIM.POI).every(k => (S.poiK || {})[k])
     }
   },
   NAMES: {
@@ -1777,6 +2042,10 @@ const SIM = {
       L = LOCATIONS[S.loc],
       op = this.op(S.loc);
     if (!L || !(h > 0)) return;
+    if (op === 'observe' && !L.seen) {
+      if (!L.watched && L.hail) this.radio('MEMORIAL BEACON', L.hail); // (hailed as the group comes: its record answers)
+      if ((L.watched = (L.watched || 0) + h * 60) >= L.obs) this.observe(S.loc); // a point of interest watched
+    }
     const hull0 = S.hull;
     const tl = L.tier || 1,
       fight = !this.broken(); // (under BREAK % of the hulls the group stands off: nothing fought, nothing spent)

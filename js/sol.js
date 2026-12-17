@@ -360,6 +360,11 @@ const SOL = {
       c = this.posAt(L.body, ms);
     const r = L.r ? L.r * b.R : b.R + L.alt,
       Pd = TAU * Math.sqrt((r * r * r) / b.GM); // the period, s
+    if (L.pole) {
+      const up = vdot(ax.pole, c) > 0 ? vmul(ax.pole, -1) : ax.pole, // (the pole the Sun is on: c is from the Sun)
+        fwd = ax.node;
+      return { pos: vadd(c, vmul(up, r)), up, fwd, right: vcross(fwd, up), r, period: 1e9, body: L.body, c };
+    } // above a body's pole, held there on the drive (a point of interest: Saturn's rings seen whole)
     let n, m; // two axes in the orbit's plane
     if (L.dawn) {
       const s = vnorm(vmul(c, -1)),

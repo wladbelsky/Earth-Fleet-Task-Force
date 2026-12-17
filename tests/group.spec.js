@@ -434,10 +434,10 @@ test('paint by scheme, camouflage and stripe for the group or one ship; hull num
       SIM.S.paint.scheme,
       FLEET.ships[1].S.U.c1.value.getHex() === new THREE.Color(SIM.SCHEMES.navy.c[0]).getHex(),
       SIM.S.ships[0].name,
-      Object.keys(SIM.S.awards).length
+      Object.keys(SIM.S.awards).length === Object.keys(SIM.AWARDS).length
     ];
   });
-  expect(b).toEqual(['navy', true, 'Meridian', 11]);
+  expect(b).toEqual(['navy', true, 'Meridian', true]); // (every citation kept through a save)
 });
 
 /* the user, 2026-12-16: no way to part with a ship, so a full group could never take a new one */
@@ -715,6 +715,7 @@ test('the interface, read again: stats on the buttons and the systems, citations
     UI.draw();
     out.won = B().querySelectorAll('.row.cite.won').length;
     out.not = B().querySelectorAll('.row.cite.not').length;
+    out.all = Object.keys(SIM.AWARDS).length; // (the points of interest brought four more: 2026-12-17)
     const k = SIM.spawn('rocks', true, true);
     out.tag = SIM.tag(k);
     out.yard = LOCATIONS.yard.name;
@@ -730,7 +731,7 @@ test('the interface, read again: stats on the buttons and the systems, citations
   expect(r.pl).not.toMatch(/hours away|days away/);
   expect(r.mis + r.pl).toMatch(/flight \d/);
   expect(r.won).toBe(1);
-  expect(r.not).toBe(10);
+  expect(r.not).toBe(r.all - 1);
   expect(r.tag).toBe('MINING · RAIDERS');
   expect(r.relay, 'a station, not a bare orbit').toBe('RELAY STATION');
   expect(r.yard).toBe('Aldine Yard, high Earth orbit');
