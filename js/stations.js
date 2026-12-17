@@ -473,6 +473,15 @@ const MOD = {
   /* decks to live and work on; `tower`: the command tower on its back (its size) */
   /* the flagship's pier (the user, 2026-12-14: "a dock module of its own for her — where there is one, the flagship docks too"): a plain length of trunk;
      the pier itself is built on it when the rest stands (`stPier`: it must reach past everything the station has) */
+  /* a module not yet built (an outpost going up, stage 21): a cage of girders the length the module will have — the welders work on it (js/sets.js) */
+  frame: {
+    len: (c, o) => MOD[o.of[0]].len(c, o.of[1] || {}),
+    make(c, x, o, L) {
+      const w = c.r * 2.3;
+      HULL.truss(x + 1, x + L - 1, w, w, Math.max(2, Math.round(L / 18)), Math.max(0.45, c.r * 0.06), c.P.metal);
+      (c.frames = c.frames || []).push([x, L]);
+    }
+  },
   pier: {
     len: c => Math.max(96, c.r * 4),
     make(c, x, o, L) {
@@ -1330,13 +1339,14 @@ function buildStation(R, pal) {
     else pier();
   } // (built on a flight, the ships moored come one a frame: the pier is measured after them — the review, 2026-12-17)
   S.mods = at;
+  S.frames = c.frames || []; // (what is still a frame: where the welders are)
   S.plan = R;
   S.defence = at.filter(a => MOD[a.mod].def).length;
   S.R = Math.max(S.R, (tot / 2) * 1.02);
   return S;
 }
 /* ---- the recipe of a station of a type, from a seed: what it must have, and what the seed may vary ---- */
-function stationPlan(type, seed) {
+function stationPlan(type, seed, o) {
   const rnd = seeded((seed || 1) * 7919 + type.length * 131 + type.charCodeAt(0)),
     ri = (a, b) => a + Math.floor(rnd() * (b - a + 1)),
     pk = (...a) => a[Math.floor(rnd() * a.length)],
@@ -1353,6 +1363,35 @@ function stationPlan(type, seed) {
     }
     return a;
   }; // the order of what lies between the ends is the seed's too
+  /* **the group's own outpost** (stage 21): small and plain — a reactor, tanks, radiators, a habitat, a solar wing; then what was added to it
+     (more tanks, a battery and two platforms, a repair bay, a pier). Going up (`o.prog` < 1) only what is built so far and a frame of the next;
+     a module being added (`o.mk`) a frame at its end */
+  if (type === 'post') {
+    const m = (o && o.mods) || {},
+      base = [
+        ['aft'],
+        ['tanks', { n: pk(2, 4), banks: 1 }],
+        ['power', { n: 2, span: ri(44, 60) }],
+        ['hab', { len: ri(40, 56), win: 12, gun: 16 }],
+        ['solar', { pairs: 1, len: ri(70, 100) }]
+      ],
+      more = {
+        tanks: ['tanks', { n: 4, banks: 1 }],
+        def: ['battery', { big: 'M' }],
+        bay: ['dock', { len: 150, W: 30 }],
+        pier: ['pier']
+      };
+    Object.assign(R, { name: 'Task force outpost', r: ri(8, 10), heat: 0.25, plats: m.def ? 2 : 0 });
+    const prog = o && o.prog != null ? o.prog : 1;
+    if (prog < 1) {
+      const n = Math.floor(prog * base.length);
+      add(...base.slice(0, n), ['frame', { of: base[n] }]);
+    } else {
+      add(...base, ...['tanks', 'def', 'bay', 'pier'].filter(k => m[k]).map(k => more[k]));
+      if (o && o.mk && more[o.mk]) add(['frame', { of: more[o.mk] }]);
+    }
+    return R;
+  }
   if (type === 'relay') {
     Object.assign(R, { name: 'Relay', r: ri(5, 7), heat: 0.2 });
     add(
@@ -1637,6 +1676,12 @@ for (const [k, who, plats] of [
     who,
     build: (pal, seed) => buildStation(stationPlan(k, seed || 1), pal)
   };
+STATIONS.post = {
+  name: 'Task force outpost',
+  who: 'Earth',
+  build: (pal, seed, L) =>
+    buildStation(stationPlan('post', seed || 1, L ? { prog: L.prog, mods: L.mods, mk: L.mk && L.mk.k } : null), pal)
+}; // the group's own (stage 21): as far as it is built
 STATIONS.platform = { name: 'Gun platform', who: 'Earth', build: (pal, seed) => buildPlatform(pal, seed || 1) }; // a station's outwork (js/sets.js stands them off it); here so the showroom can show one
 Object.assign(STATIONS, {
   // the rocks with something built on them: js/bases.js

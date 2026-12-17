@@ -19,7 +19,7 @@ set the mood — no names, ships, factions, logos, slang or recognisable silhoue
 every station, ship, faction and company is our own.
 
 Status: **the first plan (stages 1–19) is done, committed and pushed** (2026-12-17; the RTX 5080 measured in a browser, not yet in Wallpaper Engine).
-**The second plan (stages 20–27, below) is agreed with the user (2026-12-17). Stage 20 written (2026-12-17), shown, waiting for the user's word.**
+**The second plan (stages 20–27, below) is agreed with the user (2026-12-17). Stages 20 and 21 done and pushed (2026-12-17). Next: stage 22.**
 
 ## Done: the first plan (stages 1–19) — what each was; the sections below say how it is built
 1 space, the planets and their maps · 2 the ships and the showroom · 3 transfers, the formation, the places · 4 `SIM`, the budget, the board,
@@ -62,6 +62,7 @@ The order is mine (the user may change it): security first — the outposts, the
       damaged and supplies nothing until mended (never lost for good: a wallpaper runs unwatched). An upkeep from the budget each day (the
       budget piles up now — a sink; to settle the numbers with the user), and a cap on how many by the rank.
     - Their names our own (a list, as the ships'); PLACES tags them OUTPOST; their stocks on their card.
+    - **Written** (see "Outposts").
 22. **The system map, full screen** (the user: the route map made larger). A button on the route map (and on the board) opens it over the whole
     screen: the Sun, the planets on their orbits, the regions shaded by their security, every known place (stations, outposts, bases, points
     of interest, claims) by its icon, the group, its route and the flights of the traffic; a tap on a place — its card: GO / REROUTE, the
@@ -1385,6 +1386,44 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   "Security +N"; MENU's SECURITY card — a bar a region, the group's own marked ‹.
 - `tests/security.spec.js`; sheets `-g "ui (desk|phone) menu security"`.
 
+## Outposts (stage 21, `js/sim.js` `POST`, `js/stations.js` `post`, `js/sets.js` `post`, 2026-12-17)
+- **One at a body** (`postAt`; a planet, each moon, Ceres, Vesta — not the Trojans, nor the belt's open points), **no cap** (the user: the
+  upkeep is the limit). `postWhy(loc)` says why not (here, under way, one is here, under fire, the budget, the ore). **BUILD AN OUTPOST** on
+  PLACES where the group lies at a body (a card folded at first — its head says the body and what is lacking; asked twice): `buildPost` pays
+  `POST.cost` 1200 and `POST.ore` 120 t at once, lays out a place of its own in the body's orbit (`own`, `set: 'post'`, `prog` 0, `mods` {},
+  a name from `POST_NAMES` — "Cairn Outpost, Earth"; EARTH COMMAND: "Site approved…") and sends the group to it (a short hop).
+- **Built by the group lying there** (`postWork`): `POST.hours` 12 of work (TIME shortens it as any work; a repair ship a third quicker);
+  op `build` meanwhile (OUTPOST · BUILDING N%), then `supply` (EARTH COMMAND: "… is up and running"). **It supplies at half a station's pace
+  (12 % an hour) and repairs at 3** until its modules (`POSTMODS`, built the same way, one at a time — `L.mk`): **tanks** (the full pace),
+  **a repair bay** (12 an hour), **a pier** (the flagship docks), **a defense** (a battery and two gun platforms: seven raids in ten driven off
+  by itself, and its region's security falls half as slowly again for each — `drift`'s `guard`), **a trade office** (the user: a module that
+  brings the upkeep down — berths leased to traders: 40 a day and its region's security, while it is not raided nor damaged; `upkeepOf` may
+  be under nothing: it earns). No mission goes to one (`sort` 'post') but
+  its own defense.
+- **The upkeep** (`postTick`; `upkeepOf(k)`, `upkeep()` all of them): `POST.upkeep` 100 a day and each module's (10–40), less a trade office's.
+  **Paid by the clock, as the grant** (`h / rate()`: TIME quickens the world, not the budget — at Fast it was ten days' upkeep a day), **and
+  away for the first day only** (`awayUp` against `GRANT_CAP`, as the grant). **The budget gone** (`S.unpaid`): the outposts supply nobody
+  (`supplies`) until a day's upkeep is there again; EARTH COMMAND says both. On the command's grant alone (1440 a day for a lieutenant) some
+  thirteen bare outposts are kept, six or seven with every module; a trade office in a safe region pays its own way.
+- **Handed over** (the user: can one be sold?): YOUR OUTPOSTS on PLACES (a section: how many and their upkeep, UNPAID) lists them — the
+  state, what each costs a day, GO, HAND OVER (asked twice): `sellPost` — half of what it and its modules cost back (`backOfPost`), the place a
+  bare orbit again. In the other lists (NEAREST, LOCAL, DISTANT) an outpost of the group's is tagged **YOUR OUTPOST** in green; in its own list only its state (the user).
+- **The grant by rank** (the user, 2026-12-17): `SIM.grant()` = `GRANT` × (1 + 0.1 × the rank's index) — 60 an hour for a lieutenant to 108
+  for a fleet admiral; the RANK card says it and the next.
+- **The board's sections fold** (the user: LOCAL, DISTANT and the rest; `UI.sect(key, title, sub, body)`, open at first; a card's `fold(…, dflt)`). **Raids**: where its region's security is under 30, a chance by the hour (more the lower); `raided` (OUTPOST · UNDER ATTACK, the
+  outpost's own voice on the radio — "CAIRN OUTPOST"), a `defend` mission offered there for a day (`offer(…, at)`); done, or the group lying
+  there an hour and a half with munitions (`held`), it is safe. **Left alone a day it is damaged** (`dmg`: op `mend`, supplies nobody; the
+  lights low) — mended by four hours of the group there at 60 of the budget an hour. Never lost, never forgotten by `fill`.
+- **On the screen** (`STATIONS.post`, `stationPlan('post', seed, { prog, mods, mk })`): small and plain — a reactor, tanks, radiators, a
+  habitat, a solar wing, then what was added (more tanks, a battery, a repair bay — a small building dock —, a pier). Going up: what is built
+  of the five and **a frame** of the next (`MOD.frame`: a cage of girders the module's length); a module being added a frame at its end.
+  **The welders** (`SETS.post`: flashes at the frames while the group is there). **Built again as it grows** (`SETS.lookOf`: the fifths of
+  the building, the modules, the one in hand, damage) — in the dark between two shots (or after 45 s), the boats taken aboard first.
+- Interface: PLACES' OUTPOST card (its state, each module: what it does, its price, BUILD); the status line (BUILDING THE OUTPOST · N%,
+  BUILDING THE TANKS, REPAIRING THE OUTPOST, RAIDERS AT THE OUTPOST).
+- `tests/outpost.spec.js`; sheets `-g "outpost (site|half|built|full)"`, `-g "ui (desk|phone) places outpost"`.
+- Not done (stage 22's map): building one from afar; the XO builds none and mends none.
+
 ## MENU's cards fold (the user, 2026-12-17: on a telephone the menu had grown long)
 - RANK, RADIO LOG (a small screen's), STANDING, SECURITY, SIGHTS: the head a button (`UI.fold(key, title, summary, body, cls)`, `data-fold`) with what
   matters in a line (the rank and the rating; the last speaker; both standings; the region the group is in and its security — not the lowest: the user; N of 14 seen), the body only when open;
@@ -1541,7 +1580,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=184`.
+  (WE's CEF caches aggressively). Current: `v=189`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

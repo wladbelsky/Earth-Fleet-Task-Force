@@ -306,7 +306,7 @@ const SETS = {
       D = this.DIR[kind] || [0.15, -0.05, 0.985],
       key = kind === 'rocks' ? 'mine' : kind;
     const later = (MOOR.later = slow ? this.todo : null);
-    const S = STATIONS[key].build(null, this.SEED[loc] || LOCATIONS[loc].seed || 1),
+    const S = STATIONS[key].build(null, this.SEED[loc] || LOCATIONS[loc].seed || 1, LOCATIONS[loc]),
       c = new V3(D[0], D[1], D[2]).normalize().multiplyScalar(S.R + fr0 + 380);
     this.add(S, c, 2.5); // js/stations.js, js/bases.js: clear of the formation by its own size
     if (kind === 'rocks') this.rocks(c, S.R / 1.3, 7); // the claim: the mine and the rubble round it
@@ -324,6 +324,41 @@ const SETS = {
     if (later) later.push(() => {}); // (nothing moored, no platforms: made ready all the same)
     for (let i = 0; i < np; i++) later ? later.push(() => plat(i)) : plat(i);
     this.measure();
+    if (kind === 'post') this.post(loc, S);
+  },
+  /* **an outpost of the group's** (stage 21): as far as it is built — its look kept (`look`: rebuilt when that changes, in the dark between
+     two shots), lights low while it is damaged, the welders at its frames while the group lies there */
+  look: '',
+  lookT: 0,
+  lookOf(L) {
+    return L && L.own
+      ? [
+          L.prog >= 1 ? 9 : Math.floor(L.prog * 5),
+          Object.keys(L.mods || {}).sort(),
+          L.mk ? L.mk.k : '',
+          L.dmg ? 1 : 0
+        ].join('|')
+      : '';
+  },
+  post(loc, S) {
+    const L = LOCATIONS[loc];
+    this.look = this.lookOf(L);
+    this.lookT = 0;
+    if (L.dmg) S.U.lights.value = 0.12;
+    const F = S.frames || [];
+    if (!F.length) return;
+    let w = 0;
+    const p = new V3();
+    this.ptick = dt => {
+      if ((w -= dt) > 0 || !this.root.visible || NAV.loc !== loc || NAV.phase !== 'orbit') return;
+      w = 0.12 + Math.random() * 0.45;
+      if (typeof BATTLE === 'undefined' || !BATTLE.flashes) return;
+      const [x, len] = F[Math.floor(Math.random() * F.length)],
+        r = (S.plan.r || 9) * 1.15,
+        a = Math.random() * TAU;
+      p.set(x + Math.random() * len, Math.cos(a) * r, Math.sin(a) * r).applyMatrix4(S.group.matrix);
+      BATTLE.flash(p, 4 + Math.random() * 5, [2.4, 2.8, 4.4], 0.1 + Math.random() * 0.1);
+    }; // the welders
   },
   /* how far it all reaches */
   measure() {
@@ -462,6 +497,20 @@ const SETS = {
     if (tr && ph === 'flip' && this.loc !== tr.to && (CAM.fade < 0.06 || NAV.tp > 3))
       this.at(tr.to, true); // … in the dark between two shots (the flip cuts to its own): building takes a moment                              // what is at the other end is built at the midpoint, well before it is seen
     else if (!tr && ph === 'orbit' && this.loc !== NAV.loc) this.at(NAV.loc);
+    else if (
+      this.kind === 'post' &&
+      !tr &&
+      this.loc === NAV.loc &&
+      !this.todo.length &&
+      !this.job &&
+      this.lookOf(LOCATIONS[this.loc]) !== this.look &&
+      ((this.lookT += dt) > 45 || (typeof CAM !== 'undefined' && CAM.fade < 0.06))
+    ) {
+      const l = this.loc;
+      if (typeof WORK !== 'undefined') WORK.recall(true);
+      this.clear();
+      this.at(l);
+    } // (an outpost grown or mended: built again as it is now, in the dark between two shots)
     if (!this.kind) return;
     const R = this.root;
     let show = true;

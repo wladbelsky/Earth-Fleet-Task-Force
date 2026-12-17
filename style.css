@@ -165,3 +165,7 @@ body.small .card.mis small.facts em { padding: 1px 6px; }
 #ui .card.fold > button.fh u { text-decoration: none; color: #9fd0e8; flex: none; width: 12px; text-align: center; }
 #ui .card.fold > button.fh i.up { color: #6fe08a; } #ui .card.fold > button.fh i.low { color: #ff6b5a; }
 body.small #ui .card.fold > button.fh { padding: 6px 0; }
+/* the board's sections fold (stage 21): the head a button */
+#board h4.fold { margin: 6px 0 3px; } #board h4.fold > button.fh { display: flex; align-items: baseline; width: 100%; margin: 0; padding: 2px 0; background: none; border: 0; text-align: left; cursor: pointer; font: inherit; letter-spacing: .16em; color: #ffb454; text-shadow: inherit; }
+#board h4.fold > button.fh em { flex: 1; } #board h4.fold > button.fh u { text-decoration: none; color: #9fd0e8; width: 12px; text-align: center; } #board h4.fold i.low { color: #ff6b5a; }
+#board .row small i.up { color: #6fe08a; }

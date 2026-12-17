@@ -69,7 +69,9 @@ const SIM = {
     strike: 'RAIDERS',
     watch: 'COVENANT TERRITORY · KEEP OUT',
     idle: 'ORBIT',
-    observe: 'POINT OF INTEREST'
+    observe: 'POINT OF INTEREST',
+    build: 'OUTPOST · BUILDING',
+    mend: 'OUTPOST · DAMAGED'
   },
   /* **Shipyards are only where the fleet holds the ground** (the user, 2026-12-14): the Earth's and Mars's. Supply is commoner — the
      yards, the port, the depots and outposts, and now and then a depot found at some moon — but whole regions have none
@@ -90,6 +92,17 @@ const SIM = {
         (L.seen ? ' · SEEN' : h > 0 && h < 72 ? ` · ${h < 1 ? 'ending' : 'ends in ' + Math.ceil(h) + ' h'}` : '')
       );
     } // (the user, 2026-12-17: places with nothing to do but look)
+    {
+      const L = LOCATIONS[loc];
+      if (L && L.own)
+        return L.prog < 1
+          ? `OUTPOST · BUILDING ${Math.floor(L.prog * 100)}%`
+          : L.dmg
+            ? 'OUTPOST · DAMAGED'
+            : L.raided
+              ? 'OUTPOST · UNDER ATTACK'
+              : 'OUTPOST · RESUPPLY';
+    } // (stage 21)
     return this.isYard(loc)
       ? 'SHIPYARD'
       : this.hostile(loc)
@@ -503,6 +516,7 @@ const SIM = {
   },
   /* where the group may resupply: a supply station not at war with it, and a Covenant settlement where it is trusted (+30) */
   supplies(loc) {
+    if (LOCATIONS[loc] && LOCATIONS[loc].own && this.S && this.S.unpaid) return false; // (its upkeep unpaid: stage 21)
     const o = this.op(loc);
     if (o === 'supply') return !this.hostile(loc);
     return o === 'watch' && !!this.S && this.S.standing.covenant >= 30;
@@ -782,11 +796,17 @@ const SIM = {
       h = Math.min(24 * 60, ((now - (S.secT || now)) / 3.6e6) * (this.cine ? 1 : this.rate()));
     S.secT = now;
     if (!(h > 0)) return;
+    const guard = {};
+    for (const k of this.posts()) {
+      const L = LOCATIONS[k];
+      if (L.mods.def && L.prog >= 1 && !L.dmg) guard[this.regionOf(k)] = (guard[this.regionOf(k)] || 0) + 1;
+    } // (an outpost's defense: the fall half as quick again for each — slower, never stopped: the user)
     for (const r in this.REGIONS) {
       const f = this.REGIONS[r].floor;
-      S.sec[r] = f + (S.sec[r] - f) * Math.exp(-h / this.SEC_TAU);
+      S.sec[r] = f + (S.sec[r] - f) * Math.exp(-h / (this.SEC_TAU * (1 + 0.5 * (guard[r] || 0))));
       this.secTell(r);
     }
+    this.postTick(h);
   },
   secAdd(r, d, quiet) {
     const S = this.S;
@@ -835,10 +855,12 @@ const SIM = {
   },
   op(loc) {
     const L = LOCATIONS[loc];
+    if (L && L.own) return L.prog < 1 ? 'build' : L.dmg ? 'mend' : 'supply'; // an outpost of the group's (stage 21)
     return (L && this.OPS[L.set]) || 'idle';
   },
   sort(loc) {
     const o = this.op(loc);
+    if (LOCATIONS[loc] && LOCATIONS[loc].own) return 'post'; // (no mission goes to an outpost but its own defense: stage 21)
     return o === 'observe'
       ? 'poi'
       : o === 'strike'
@@ -1083,6 +1105,284 @@ const SIM = {
   poiOf(cat) {
     return Object.keys(this.POI).filter(k => this.POI[k].cat === cat);
   },
+  /* ---- **outposts** (stage 21, the user, 2026-12-17: not a home port — many of them, a coverage of the system, the group tied to none) ----
+     One at a body at most (a planet, each of its moons, Ceres, Vesta), as many as the budget bears (no cap: the user — the upkeep is the
+     limit), built by the group in the body's orbit: the budget and ore from the holds
+     at the start, then `POST.hours` of the group lying there (TIME shortens them as any work; the repair ship quickens them). Built, it supplies —
+     at half a station's pace, repairs slowly — until its modules are added (`POSTMODS`, the same way: tanks, a repair bay, a pier, a defense).
+     An upkeep a day from the budget (`drift`); where its region's security is under 30 the raiders come for it (`postRaid`): a defense mission
+     offered there, and left alone a day it is damaged — no supply until the group mends it. Never lost for good: a wallpaper runs unwatched */
+  POST: { cost: 1200, ore: 120, hours: 12, upkeep: 100 },
+  POSTMODS: {
+    tanks: { name: 'Tanks', text: 'Resupply at a full station’s pace', cost: 400, ore: 40, hours: 4, upkeep: 25 },
+    bay: { name: 'Repair bay', text: 'Repairs at twice the pace', cost: 500, ore: 50, hours: 5, upkeep: 25 },
+    pier: { name: 'Pier', text: 'The flagship docks', cost: 300, ore: 30, hours: 3, upkeep: 10 },
+    trade: {
+      name: 'Trade office',
+      text: 'Berths leased to passing traders: the upkeep down by 40 a day plus the region’s security',
+      cost: 600,
+      ore: 30,
+      hours: 5,
+      upkeep: 0
+    }, // (the user, 2026-12-17: a module that brings the upkeep down)
+    def: {
+      name: 'Defense',
+      text: 'Batteries and two gun platforms: raids driven off, the region’s security falls slower',
+      cost: 700,
+      ore: 60,
+      hours: 6,
+      upkeep: 40
+    }
+  },
+  POST_NAMES: [
+    'Cairn',
+    'Lantern',
+    'Waypoint',
+    'Foothold',
+    'Landfall',
+    'Meridian',
+    'Signal',
+    'Watchfire',
+    'Anvil',
+    'Compass',
+    'Outlook',
+    'Haven',
+    'Bulwark',
+    'Lodestone',
+    'Farpoint',
+    'Tether',
+    'Keel',
+    'Starward',
+    'Ember',
+    'Harbor'
+  ],
+  posts() {
+    return Object.keys(this.S.places).filter(k => this.S.places[k].own);
+  },
+  /* what one costs a day: the base and each module's, less what its trade office earns (40 + its region's security, while it is not raided
+     nor damaged) — under nothing, it earns */
+  upkeepOf(k) {
+    const L = LOCATIONS[k];
+    if (!L || !L.own || L.prog < 1) return 0;
+    let u = this.POST.upkeep + Object.keys(L.mods).reduce((a, m) => a + this.POSTMODS[m].upkeep, 0);
+    if (L.mods.trade && !L.dmg && !L.raided) u -= Math.round(40 + this.sec(this.regionOf(k)));
+    return u;
+  },
+  upkeep() {
+    return this.posts().reduce((a, k) => a + this.upkeepOf(k), 0);
+  },
+  /* **handed over to the command** (the user, 2026-12-17: can one be sold?): half of what it and its modules cost back to the budget; the
+     place is a bare orbit again */
+  backOfPost(k) {
+    const L = LOCATIONS[k];
+    if (!L || !L.own) return 0;
+    return Math.round(
+      (this.POST.cost * Math.min(1, L.prog) + Object.keys(L.mods).reduce((a, m) => a + this.POSTMODS[m].cost, 0)) / 2
+    );
+  },
+  sellPost(k) {
+    const S = this.S,
+      L = LOCATIONS[k];
+    if (!L || !L.own) return false;
+    const back = this.backOfPost(k),
+      name = L.name;
+    S.budget += back;
+    for (const f of ['own', 'set', 'word', 'prog', 'mods', 'mk', 'dmg', 'raided', 'raidH', 'held', 'fix']) delete L[f];
+    L.name = `${BODIES[L.body].name} orbit, ` + (L.r ? `${L.r} radii` : `${Math.round(L.alt / 10) * 10} km`);
+    S.offers = S.offers.filter(m => !(m.type === 'defend' && m.to === k));
+    this.radio('EARTH COMMAND', `${name} handed over to the command. ${back} returned to your budget.`);
+    this.dirty = 1;
+    return true;
+  },
+  postAt(body) {
+    return this.posts().find(k => LOCATIONS[k].body === body) || null;
+  },
+  /* may one be built at the body the group lies at? null, or why not */
+  postWhy(loc) {
+    const S = this.S,
+      L = LOCATIONS[loc || S.loc],
+      P = this.POST;
+    if (!L || !L.body || L.body === 'sun' || L.own) return 'here';
+    if (S.dest) return 'under way';
+    if (this.postAt(L.body)) return 'one is here';
+    if (this.hostile(S.loc)) return 'under fire';
+    if (S.budget < P.cost) return 'the budget';
+    if (S.ore < P.ore) return 'the ore';
+    return null;
+  },
+  /* the site laid out: a place of its own in the body's orbit, paid for, and the group sent to it */
+  buildPost() {
+    const S = this.S,
+      H = LOCATIONS[S.loc];
+    if (this.postWhy()) return null;
+    const b = H.body,
+      big = BODIES[b].R > 20000,
+      used = new Set(this.posts().map(k => LOCATIONS[k].word)),
+      word = this.POST_NAMES.find(w => !used.has(w)) || 'Outpost ' + (this.posts().length + 1),
+      id = 'g' + ++S.n,
+      L = { body: b, inc: Math.round(5 + this.rnd() * 40) };
+    if (big) Object.assign(L, { r: +(2.6 + this.rnd() * 2.5).toFixed(1), dawn: 25 });
+    else L.alt = Math.round(BODIES[b].R * (0.2 + this.rnd() * 0.5) + 150);
+    Object.assign(L, {
+      name: `${word} Outpost, ${BODIES[b].name}`,
+      word,
+      set: 'post',
+      own: true,
+      gen: true,
+      born: S.ms,
+      seed: this.ri(1, 9),
+      prog: 0,
+      mods: {}
+    });
+    S.places[id] = L;
+    LOCATIONS[id] = L;
+    S.budget -= this.POST.cost;
+    S.ore -= this.POST.ore;
+    this.radio('EARTH COMMAND', `Site approved: ${L.name}. Begin construction.`);
+    this.dirty = 1;
+    this.go(id) || jumpTo(id);
+    if (S.loc !== id && !S.dest) S.loc = id; // (no flight to be had: the group is there — the same orbit's family)
+    return id;
+  },
+  /* a module of it: at the outpost, built, nothing else being built there */
+  modWhy(k) {
+    const S = this.S,
+      L = LOCATIONS[S.loc],
+      M = this.POSTMODS[k];
+    if (!L || !L.own || !M) return 'here';
+    if (L.mods[k]) return 'built';
+    if (L.prog < 1 || L.mk) return 'building';
+    if (L.dmg) return 'damaged';
+    if (S.budget < M.cost) return 'the budget';
+    if (S.ore < M.ore) return 'the ore';
+    return null;
+  },
+  buildMod(k) {
+    const S = this.S,
+      L = LOCATIONS[S.loc],
+      M = this.POSTMODS[k];
+    if (this.modWhy(k)) return false;
+    S.budget -= M.cost;
+    S.ore -= M.ore;
+    L.mk = { k, p: 0 };
+    this.note(`${L.name}: building the ${M.name.toLowerCase()}`);
+    this.dirty = 1;
+    return true;
+  },
+  /* the work at one, by the hour: building, a module, mending, a raid fought off by the group lying there */
+  postWork(L, h) {
+    const S = this.S,
+      quick = 1 + 0.33 * this.count('tender');
+    if (L.prog < 1) {
+      L.prog = Math.min(1, L.prog + (h * quick) / this.POST.hours);
+      if (L.prog >= 1) {
+        S.tally.posts = (S.tally.posts || 0) + 1;
+        this.radio('EARTH COMMAND', `${L.name} is up and running. It will supply any of our ships that call.`);
+        this.dirty = 1;
+      }
+      return;
+    }
+    if (L.dmg) {
+      const k = Math.min(h, S.budget / 60);
+      L.fix = (L.fix || 0) + k;
+      S.budget -= 60 * k;
+      if (L.fix >= 4) {
+        L.dmg = false;
+        L.fix = 0;
+        this.radio(L.word.toUpperCase() + ' OUTPOST', 'Repairs done. We are back in service.');
+        this.dirty = 1;
+      }
+      return;
+    }
+    if (L.raided && !S.jobs.some(m => m.type === 'defend' && m.to === S.loc) && S.ammo > 0 && !this.broken()) {
+      L.held = (L.held || 0) + h;
+      S.ammo = Math.max(0, S.ammo - 2 * h);
+      S.hull = Math.max(0, S.hull - 0.3 * this.wear() * h);
+      if (L.held >= 1.5) this.postSafe(L);
+    } // (the group there and no mission taken: the raiders driven off all the same)
+    if (L.mk) {
+      const M = this.POSTMODS[L.mk.k];
+      L.mk.p = Math.min(1, L.mk.p + (h * quick) / M.hours);
+      if (L.mk.p >= 1) {
+        L.mods[L.mk.k] = 1;
+        this.note(`${L.name}: the ${M.name.toLowerCase()} is built`);
+        L.mk = null;
+        this.dirty = 1;
+      }
+    }
+  },
+  postSafe(L) {
+    L.raided = 0;
+    L.held = 0;
+    L.raidH = 0;
+    this.radio(L.word.toUpperCase() + ' OUTPOST', 'The raiders are gone. Thank you, Task Force 7.');
+    this.dirty = 1;
+  },
+  /* by the hours of the world (`drift`): the raids where it is not safe; **the upkeep by the clock** — as the command's grant is paid (TIME
+     quickens the world, not the budget), and away for the first day only, as the grant (`GRANT_CAP`). **Unpaid** (the budget gone):
+     the outposts supply nobody until a day's upkeep is there again */
+  postTick(h) {
+    const S = this.S;
+    {
+      let c = this.cine ? h : h / this.rate();
+      if (this.awayUp != null) {
+        c = Math.min(c, Math.max(0, this.GRANT_CAP / 3600 - this.awayUp));
+        this.awayUp += c;
+      }
+      const day = this.upkeep(),
+        owe = (day * c) / 24;
+      if (owe > S.budget + 1e-9 && day > 0) {
+        S.budget = 0;
+        if (!S.unpaid) {
+          S.unpaid = true;
+          this.radio(
+            'EARTH COMMAND',
+            'The budget will not cover the outposts’ upkeep. They supply nobody until it does.'
+          );
+          this.dirty = 1;
+        }
+      } else {
+        S.budget -= owe;
+        if (S.unpaid && S.budget >= Math.max(0, day)) {
+          S.unpaid = false;
+          this.radio('EARTH COMMAND', 'The outposts’ upkeep is paid. They are back in service.');
+          this.dirty = 1;
+        }
+      }
+    }
+    for (const k of this.posts()) {
+      const L = LOCATIONS[k];
+      if (L.prog < 1) continue;
+      if (L.dmg) continue;
+      if (L.raided) {
+        if ((L.raidH = (L.raidH || 0) + h) > 24 && S.loc !== k) {
+          L.raided = 0;
+          L.raidH = 0;
+          L.dmg = true;
+          L.fix = 0;
+          this.radio('EARTH COMMAND', `${L.name} has been hit by raiders. It supplies nobody until it is repaired.`);
+          this.dirty = 1;
+        }
+        continue;
+      }
+      const v = this.sec(this.regionOf(k));
+      if (v >= 30 || !(this.rnd() < 1 - Math.exp((-h * (30 - v)) / 30 / 72))) continue;
+      if (L.mods.def && this.rnd() < 0.7) {
+        this.radio(L.word.toUpperCase() + ' OUTPOST', 'Raiders tried our defenses and were driven off.');
+        continue;
+      }
+      L.raided = 1;
+      L.raidH = 0;
+      this.radio(L.word.toUpperCase() + ' OUTPOST', 'Raiders attacking! Requesting assistance.');
+      const m = this.offer(this.isLocal(k), Date.now(), 'defend', k);
+      if (m) {
+        m.until = Date.now() + 24 * 3600e3;
+        S.offers = S.offers.filter(o => !(o.type === 'defend' && o.to === k));
+        S.offers.unshift(m);
+      }
+      this.dirty = 1;
+    }
+  },
   /* ---- places found: a new one of a set ('orbit': a bare orbit), near (under LOCAL_DAYS from here) or far. Returns its key, or null where none can be ---- */
   spawn(set, local, raid, hv, from) {
     const S = this.S,
@@ -1239,7 +1539,7 @@ const SIM = {
       : this.spawn('orbit', local, false, false, from) || (known.length ? this.pk(known) : null);
   },
   /* one offer, near or far (null: nothing of the sort to be had there) */
-  offer(local, now, type) {
+  offer(local, now, type, at) {
     /* standing shows in what is offered: the Consortium asks more of a group it trusts (and grants more), the Covenant asks nothing of one it shoots at */
     const S = this.S,
       keys = Object.keys(this.TYPES),
@@ -1270,7 +1570,7 @@ const SIM = {
     type = type || keys.find(k => (w -= wt(k)) < 0) || 'patrol';
     const T = this.TYPES[type];
     if (T.air && (!local || this.here() !== S.loc)) return null; // (a deadline by her air: not while under way — weeks off, the board's place or not)
-    const to = this.find(T.at, local, T);
+    const to = at || this.find(T.at, local, T);
     if (!to) return null;
     const f = this.far(to, this.here()),
       need = T.count
@@ -1404,7 +1704,9 @@ const SIM = {
     gone.sort((a, b) => S.places[a].born - S.places[b].born);
     let n = Object.keys(S.places).length;
     for (const k of gone)
-      if (
+      if (S.places[k].own)
+        continue; // (an outpost is never forgotten: stage 21)
+      else if (
         !this.alive(k) ||
         !S.places[k].set ||
         S.places[k].seen ||
@@ -1635,6 +1937,10 @@ const SIM = {
     { at: 160, name: 'Admiral', lace: 'bnnn' },
     { at: 250, name: 'Fleet Admiral', lace: 'bnnnn' }
   ],
+  /* the command's grant an hour: a tenth more for each rank above lieutenant (the user, 2026-12-17: pay for a rank — 60 to 108) */
+  grant() {
+    return Math.round(this.GRANT * (1 + 0.1 * this.rank()));
+  },
   rank(r) {
     r = r == null ? this.S.rating : r;
     let k = 0;
@@ -2243,6 +2549,7 @@ const SIM = {
       S.regH = (S.regH || 0) + h;
       if (!this.hostile(S.loc)) this.secAdd(r, this.SEC_HERE * h, true);
     } // (stage 20: the group lying in a region shows the flag; how long it has kept to one — the XO's `roam`)
+    if (L.own) this.postWork(L, h); // (stage 21)
     if (op === 'observe' && !L.seen) {
       if (!L.watched && L.hail) this.radio('MEMORIAL BEACON', L.hail); // (hailed as the group comes: its record answers)
       if ((L.watched = (L.watched || 0) + h * 60) >= L.obs) this.observe(S.loc); // a point of interest watched
@@ -2272,7 +2579,11 @@ const SIM = {
     /* **the hulls** (stage 6): a fight wears them — a strike on a base, the raiders at a rich claim; under 25 % the group strikes at half strength. Mended wherever it resupplies (a shipyard three times as fast), paid from the budget */
     const sup = this.supplies(S.loc);
     if (sup && S.hull < 100) {
-      const add = Math.min((this.isYard(S.loc) ? 18 : 6) * h, 100 - S.hull, S.budget / 1.5);
+      const add = Math.min(
+        (this.isYard(S.loc) ? 18 : L.own ? (L.mods.bay ? 12 : 3) : 6) * h,
+        100 - S.hull,
+        S.budget / 1.5
+      ); // (an outpost slowly, with a repair bay twice as fast as a station)
       if (add > 0) {
         S.hull += add;
         S.budget -= add * 1.5;
@@ -2303,7 +2614,7 @@ const SIM = {
         ['ammo', 1.2],
         ['spares', 1.0]
       ]) {
-        const add = Math.min(25 * h, 100 - S[k], S.budget / cost);
+        const add = Math.min((L.own && !L.mods.tanks ? 12 : 25) * h, 100 - S[k], S.budget / cost); // (an outpost without its tanks: half the pace)
         if (add > 0) {
           S[k] += add;
           S.budget -= add * cost;
@@ -2379,6 +2690,7 @@ const SIM = {
     this.cite();
     if (T.who) this.stand(T.who, this.atWar(T.who) && T.peace ? 10 : 3); // its own: trusted more — at war, peace by missions only
     if (T.against) this.stand(T.against, -(T.cost || 1)); // the command's, against it
+    if (LOCATIONS[m.to] && LOCATIONS[m.to].own && LOCATIONS[m.to].raided) this.postSafe(LOCATIONS[m.to]); // (stage 21)
     if (this.SEC[m.type] && !(T.against || (T.who && T.who !== 'consortium')))
       this.secAdd(this.regionOf(m.to), this.SEC[m.type]); // (stage 20: its region safer)
     this.note(`${T.name} done: +${p} to the budget` + (m.skip ? ' (no grant for the distance)' : ''));
@@ -2645,7 +2957,8 @@ const SIM = {
       now = Date.now();
     let left = t,
       trips = 0;
-    S.budget += (this.GRANT * Math.min(t, this.GRANT_CAP)) / 3600; // the command's grant for the first day away and no more (the user)
+    S.budget += (this.grant() * Math.min(t, this.GRANT_CAP)) / 3600; // the command's grant for the first day away and no more (the user)
+    this.awayUp = 0; // (and the outposts' upkeep the same: stage 21)
     for (let i = 0; i < 20000 && left > 0; i++) {
       this.clock = now - (sec - (t - left)) * 1000; // the radio's stamp: the hour it was said in the time away
       this.lapse();
@@ -2698,6 +3011,8 @@ const SIM = {
       left -= c;
     }
     this.clock = null;
+    this.drift();
+    this.awayUp = null;
     S.ms = NAV.ms;
     this.lapse();
     this.contra = this.contraWho = null;
@@ -2730,7 +3045,7 @@ const SIM = {
       }
       this.wall = now;
     } // the wallpaper was paused (a game on the screen, the PC asleep): that time is played through as time away
-    S.budget += (this.GRANT * dt) / 3600;
+    S.budget += (this.grant() * dt) / 3600;
     /* leaving: first every ship that is away on an errand flies back to her place (js/work.js `callIn` — the user: not at once, not by magic; seven minutes at most); then, in the dark between two shots, the hours worked go onto the sky's date and the burn is planned */
     if (
       this.leaving &&

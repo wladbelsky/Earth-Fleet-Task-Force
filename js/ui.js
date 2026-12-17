@@ -30,8 +30,19 @@ const UI = {
     for (const k of this.FOLDS) this.open[k] = 1;
     this.key = null;
   }, // (the tests and the sheets: every card open)
-  fold(k, title, sum, body, cls) {
-    const on = !!this.open[k];
+  /* **a section of the board that folds** (the user, 2026-12-17: LOCAL, DISTANT and the rest): its head a button, open at first */
+  sect(k, title, sub, body) {
+    this.dflt[k] = 1;
+    const on = this.isOpen(k);
+    return `<h4 class="fold"><button class="fh" data-fold="${k}">${title} <em>${sub}</em><u>${on ? '▾' : '▸'}</u></button></h4>${on ? body : ''}`;
+  },
+  dflt: {},
+  isOpen(k) {
+    return this.open[k] == null ? !!this.dflt[k] : !!this.open[k];
+  },
+  fold(k, title, sum, body, cls, dflt) {
+    if (dflt) this.dflt[k] = 1;
+    const on = this.isOpen(k);
     return `<div class="card fold${cls ? ' ' + cls : ''}${on ? ' on' : ''}"><button class="fh" data-fold="${k}"><b>${title}</b><span>${sum}</span><u>${on ? '▾' : '▸'}</u></button>${on ? body : ''}</div>`;
   },
   rk: '',
@@ -85,7 +96,7 @@ const UI = {
         return;
       } // no wheel in Wallpaper Engine: a long list is paged
       if (d.fold) {
-        this.open[d.fold] = this.open[d.fold] ? 0 : 1;
+        this.open[d.fold] = this.isOpen(d.fold) ? 0 : 1;
         try {
           localStorage.setItem('eftf.menu', JSON.stringify(this.open));
         } catch (e) {}
@@ -162,7 +173,25 @@ const UI = {
           this.sure = k;
           this.sureT = Date.now();
         }
-      } else if (d.order) SIM.order(d.order);
+      } else if (d.act === 'post') {
+        if (this.sure === 'post' && Date.now() - this.sureT < 6000) {
+          this.sure = null;
+          SIM.buildPost();
+        } else {
+          this.sure = 'post';
+          this.sureT = Date.now();
+        }
+      } /* an outpost: asked twice (stage 21) */ else if (d.mod) SIM.buildMod(d.mod);
+      else if (d.sell) {
+        if (this.sure === 's' + d.sell && Date.now() - this.sureT < 6000) {
+          this.sure = null;
+          SIM.sellPost(d.sell);
+        } else {
+          this.sure = 's' + d.sell;
+          this.sureT = Date.now();
+        }
+      } // handed over: asked twice
+      else if (d.order) SIM.order(d.order);
       else if (d.build) SIM.build(d.build);
       else if (d.act === 'skip') SIM.skip();
       else return;
@@ -299,6 +328,81 @@ const UI = {
     return (
       `<div class="stand">${cov ? 'Covenant of the Long Watch' : 'Halden-Vey Consortium'} <i class="${war ? 'low' : v >= 15 ? 'up' : ''}">${this.sgn(v)}${war ? ' · AT WAR' : v >= 15 ? ' · TRUSTED' : ''}</i></div>` +
       `<ul class="stand-l">${L.map(([k, t]) => `<li class="${k}">${t}</li>`).join('')}</ul>`
+    );
+  },
+  /* **an outpost** (stage 21) on PLACES: where one may be built, BUILD AN OUTPOST (asked twice); at one of the group's, its state and its modules */
+  postCard(busy) {
+    const S = SIM.S,
+      L = LOCATIONS[S.loc],
+      P = SIM.POST,
+      need = w => (w === 'the budget' ? 'not enough budget' : w === 'the ore' ? 'not enough ore' : w);
+    if (busy || !L) return '';
+    if (L.own) {
+      const state =
+        L.prog < 1
+          ? `Being built: ${Math.floor(L.prog * 100)}%, ${this.hrs(((1 - L.prog) * P.hours) / (1 + 0.33 * SIM.count('tender')))} to go.`
+          : L.dmg
+            ? `Damaged by raiders: it supplies nobody until repaired (${this.hrs(Math.max(0, 4 - (L.fix || 0)))}, 60 of the budget an hour).`
+            : L.raided
+              ? 'Under attack by raiders.'
+              : S.unpaid
+                ? 'Its upkeep is unpaid: it supplies nobody until the budget covers it.'
+                : `Supplies the group. ${this.upkeepTxt(SIM.upkeepOf(S.loc))}.`;
+      const mods = Object.keys(SIM.POSTMODS)
+        .map(k => {
+          const M = SIM.POSTMODS[k];
+          if (L.mods[k]) return `<div class="stand">${M.name} <i class="up">BUILT</i></div>`;
+          if (L.mk && L.mk.k === k)
+            return `<div class="stand">${M.name} <i>BUILDING ${Math.floor(L.mk.p * 100)}%</i></div>`;
+          const w = SIM.modWhy(k);
+          return (
+            `<div class="stand">${M.name} <i></i></div><small>${M.text}.</small>` +
+            `<small class="facts"><em>${M.cost} budget</em><em>${M.ore} t of ore</em><em>${this.hrs(M.hours)}</em><em>${k === 'trade' ? `<i class="up">−${Math.round(40 + SIM.sec(SIM.regionOf(S.loc)))} a day</i>` : `+${M.upkeep} a day`}</em></small>` +
+            `<div><i>${w && w !== 'building' ? need(w) : ''}</i><button data-mod="${k}"${w ? ' disabled' : ''}>BUILD</button></div>`
+          );
+        })
+        .join('');
+      return this.fold(
+        'p-post',
+        'OUTPOST',
+        L.word,
+        `<span>${L.name}</span><small>${state}</small>${L.prog < 1 ? '' : mods}`,
+        'mis post',
+        true
+      );
+    }
+    const why = SIM.postWhy();
+    if (why === 'here' || why === 'one is here' || why === 'under fire') return '';
+    return this.fold(
+      'p-build',
+      'BUILD AN OUTPOST',
+      `${BODIES[L.body].name}${why ? ' · ' + need(why) : ''}`,
+      `<small>It supplies the group whenever it passes. One per body; it costs an upkeep a day.</small>` +
+        `<small class="facts"><em>${P.cost} budget</em><em>${P.ore} t of ore</em><em>${this.hrs(P.hours)}</em><em>upkeep ${P.upkeep} a day</em></small>` +
+        `<div><i>${why ? need(why) : ''}</i><button data-act="post" class="${this.sure === 'post' ? 'sure' : ''}"${why ? ' disabled' : ''}>${this.sure === 'post' ? 'SURE?' : 'BUILD'}</button></div>`,
+      'mis post'
+    );
+  },
+  upkeepTxt(u) {
+    return u > 0 ? `Upkeep ${u} a day` : u < 0 ? `It earns ${-u} a day` : 'It pays its way';
+  },
+  /* **the group's outposts** (stage 21): each with its state and what it costs a day, GO, and HAND OVER to the command (half back, asked twice);
+     the head says how many and what they cost together */
+  postsList(busy, goBtn) {
+    const S = SIM.S,
+      P = SIM.posts();
+    if (!P.length) return '';
+    const u = SIM.upkeep(),
+      rows = P.map(k => {
+        const L = LOCATIONS[k],
+          sure = this.sure === 's' + k;
+        return `<div class="row"><b>${L.name}</b><small>${SIM.tag(k).replace('OUTPOST · ', '')} · ${this.upkeepTxt(SIM.upkeepOf(k)).toLowerCase()}</small><span class="two">${goBtn(k)}<button data-sell="${k}" class="${sure ? 'sure' : ''}">${sure ? 'SURE?' : 'HAND OVER'}<small>+${SIM.backOfPost(k)}</small></button></span></div>`;
+      }).join('');
+    return this.sect(
+      'p-posts',
+      'YOUR OUTPOSTS',
+      `${P.length} · ${u >= 0 ? 'upkeep ' + u : 'earning ' + -u} a day${S.unpaid ? ' · <i class="low">UNPAID</i>' : ''}`,
+      rows
     );
   },
   /* **security** (stage 20): a region's number, coloured — low under 30, high over 70 */
@@ -538,6 +642,12 @@ const UI = {
       L = LOCATIONS[S.loc],
       op = SIM.op(S.loc);
     if (!L) return '';
+    if (L.own) {
+      if (op === 'build') return `BUILDING THE OUTPOST · ${Math.floor(L.prog * 100)}%`;
+      if (op === 'mend') return `REPAIRING THE OUTPOST · ${this.hrs(Math.max(0, 4 - (L.fix || 0)))} to go`;
+      if (L.raided) return 'RAIDERS AT THE OUTPOST';
+      if (L.mk) return `BUILDING THE ${SIM.POSTMODS[L.mk.k].name.toUpperCase()} · ${Math.floor(L.mk.p * 100)}%`;
+    } // (stage 21)
     return op === 'mine'
       ? L.rich > 0 && L.raid && S.ammo <= 0
         ? 'OUT OF MUNITIONS · mining stopped'
@@ -683,10 +793,30 @@ const UI = {
       Object.keys(S.places),
       (S.atlas || []).length, // (a point of interest logged: SEEN, SIGHTS)
       Math.round(S.fuel / 3),
+      JSON.stringify(this.open),
       this.tab === 'menu'
         ? Object.values(S.sec || {})
             .map(Math.round)
             .join() + JSON.stringify(this.open)
+        : 0,
+      this.tab === 'places'
+        ? (L =>
+            L && L.own
+              ? [
+                  Math.floor(L.prog * 100),
+                  L.mk && Math.floor(L.mk.p * 100),
+                  L.dmg,
+                  L.raided,
+                  Object.keys(L.mods)
+                ].join()
+              : '')(LOCATIONS[S.loc]) +
+          SIM.postWhy() +
+          Math.floor(S.ore / 10) +
+          SIM.upkeep() +
+          !!S.unpaid +
+          SIM.posts()
+            .map(k => SIM.tag(k))
+            .join()
         : 0
     ].join('|');
     if (key !== this.key) {
@@ -746,10 +876,14 @@ const UI = {
         const N = near(S.offers).sort(byFar),
           F = away(S.offers).sort(byFar);
         B.innerHTML =
-          head('ACCEPTED', `${S.jobs.length} of ${SIM.JOBS}`) +
-          (S.jobs.map(m => card(m, true)).join('') || '<p class="none">None yet.</p>') +
-          (N.length ? head('OFFERS · LOCAL', nearOf) + N.map(m => card(m)).join('') : '') +
-          (F.length ? head('OFFERS · DISTANT', '') + F.map(m => card(m)).join('') : '');
+          this.sect(
+            'm-acc',
+            'ACCEPTED',
+            `${S.jobs.length} of ${SIM.JOBS}`,
+            S.jobs.map(m => card(m, true)).join('') || '<p class="none">None yet.</p>'
+          ) +
+          (N.length ? this.sect('m-near', 'OFFERS · LOCAL', nearOf, N.map(m => card(m)).join('')) : '') +
+          (F.length ? this.sect('m-far', 'OFFERS · DISTANT', '', F.map(m => card(m)).join('')) : '');
       } else if (this.tab === 'places') {
         const want = new Set(S.jobs.map(m => m.to)),
           all = Object.keys(LOCATIONS).filter(k => (busy || k !== S.loc) && !LOCATIONS[k].way && SIM.alive(k)),
@@ -769,7 +903,7 @@ const UI = {
         /* (the user, 2026-12-17: Venus and Mercury never showed) every place with something at it, near or far; of the empty orbits, the three nearest — from the Earth, Venus and Mars; under way the places near the one left too (to turn back to) */
         const row = k => {
           const L = LOCATIONS[k];
-          return `<div class="row"><b>${L.name}</b><small>${SIM.tag(k)}${L.rich ? ' · ' + Math.round(L.rich) + ' t' : ''}${L.hp ? ' · ' + Math.round(L.hp) + ' %' : ''}${(L.hp > 0 || L.raid) && SIM.op(k) !== 'watch' ? ' · <i class="dots">' + this.dots(L.tier || 1) + '</i>' : ''}${want.has(k) ? ' · <i>mission</i>' : ''} · ${this.far(k)}</small>${goBtn(k)}</div>`;
+          return `<div class="row"><b>${L.name}</b><small>${L.own ? SIM.tag(k).replace('OUTPOST', '<i class="up">YOUR OUTPOST</i>') : SIM.tag(k)}${L.rich ? ' · ' + Math.round(L.rich) + ' t' : ''}${L.hp ? ' · ' + Math.round(L.hp) + ' %' : ''}${(L.hp > 0 || L.raid) && SIM.op(k) !== 'watch' ? ' · <i class="dots">' + this.dots(L.tier || 1) + '</i>' : ''}${want.has(k) ? ' · <i>mission</i>' : ''} · ${this.far(k)}</small>${goBtn(k)}</div>`;
         };
         const P = all.filter(keep),
           N = near(P).sort(byFar),
@@ -784,9 +918,11 @@ const UI = {
             : '';
         B.innerHTML =
           call +
-          (pin.length ? head('NEAREST', 'shipyard · supply') + pin.map(row).join('') : '') +
-          (N.length ? head('LOCAL', nearOf) + N.map(row).join('') : '') +
-          (F.length ? head('DISTANT', '') + F.map(row).join('') : '');
+          this.postCard(busy) +
+          this.postsList(busy, goBtn) +
+          (pin.length ? this.sect('p-pin', 'NEAREST', 'shipyard · supply', pin.map(row).join('')) : '') +
+          (N.length ? this.sect('p-near', 'LOCAL', nearOf, N.map(row).join('')) : '') +
+          (F.length ? this.sect('p-far', 'DISTANT', '', F.map(row).join('')) : '');
       } else if (this.tab === 'group') {
         const yard = SIM.atYard(),
           sub = this.sub,
@@ -957,7 +1093,7 @@ const UI = {
               'rank',
               'RANK',
               `${R[k].name} · rating ${S.rating}`,
-              `<span class="rank">${this.badge(k)}<i>${R[k].name.toUpperCase()}</i></span><small>${nx ? `Next: ${nx.name}, at a rating of ${nx.at} (now ${S.rating}). Missions raise it; destroying a base gives three times the rating.` : 'The highest there is.'}</small>`
+              `<span class="rank">${this.badge(k)}<i>${R[k].name.toUpperCase()}</i></span><small>The command's grant: ${SIM.grant()} an hour. ${nx ? `Next: ${nx.name}, at a rating of ${nx.at} (now ${S.rating}), with ${Math.round(SIM.GRANT * (1 + 0.1 * (k + 1)))} an hour. Missions raise it; destroying a base gives three times the rating.` : 'The highest rank there is.'}</small>`
             );
           })() +
           (document.body.classList.contains('small')

@@ -1341,6 +1341,53 @@ const UIS = {
       Object.assign(SIM.S.sec, { belt: 18, outer: 12, jupiter: 34 });
     }
   ],
+  'ui desk places outpost': [
+    1920,
+    1080,
+    () => {
+      const S = SIM.S;
+      S.budget = 9000;
+      S.ore = 200;
+      for (const [k, body, mods] of [
+        ['Lantern', 'moon', { trade: 1, tanks: 1 }],
+        ['Waypoint', 'mars', { def: 1 }]
+      ])
+        S.places[k] = LOCATIONS[k] = {
+          body,
+          alt: 1800,
+          inc: 12,
+          name: k + ' Outpost, ' + BODIES[body].name,
+          word: k,
+          set: 'post',
+          own: true,
+          gen: true,
+          born: S.ms,
+          seed: 2,
+          prog: 1,
+          mods
+        };
+      UI.open = { 'p-build': 1, 'p-near': 0 };
+      UI.tab = 'places';
+    }
+  ],
+  'ui phone places outpost': [
+    390,
+    844,
+    () => {
+      const S = SIM.S;
+      S.budget = 9000;
+      S.ore = 200;
+      const id = SIM.buildPost();
+      jumpTo(id);
+      S.loc = id;
+      S.dest = S.trip = null;
+      SIM.leaving = null;
+      LOCATIONS[id].prog = 1;
+      LOCATIONS[id].mods = { def: 1 };
+      LOCATIONS[id].mk = { k: 'tanks', p: 0.4 };
+      UI.tab = 'places';
+    }
+  ],
   'ui phone away': [
     390,
     844,
@@ -2176,7 +2223,7 @@ test('economy', async ({ wp }) => {
         });
         for (let d = 0; d < 7; d++) {
           SIM.away(86400);
-          acc.grant += SIM.GRANT * 24;
+          acc.grant += SIM.grant() * 24;
         }
         SIM.finish = fin;
         delete S.budget;
@@ -2460,4 +2507,59 @@ for (const kind of [
     }, kind);
     fs.mkdirSync('test-results', { recursive: true });
     await wp.page.screenshot({ path: `test-results/poi-${kind.replace(' ', '-')}.png` });
+  });
+
+/* outposts (stage 21): the site going up with the welders, built, with every module — the camera on it by hand — -g "outpost " */
+for (const kind of ['site', 'half', 'built', 'full'])
+  test('outpost ' + kind, async ({ wp }) => {
+    await wp.boot({ query: '?sim=1&ui=0&map=0&shotlen=600&pace=0.12' });
+    await wp.run(kk => {
+      const S = SIM.S;
+      S.budget = 9000;
+      S.ore = 200;
+      S.loc = 'earth';
+      const id = SIM.buildPost(),
+        L = LOCATIONS[id];
+      jumpTo(id);
+      S.loc = id;
+      S.dest = S.trip = null;
+      SIM.leaving = null;
+      L.prog = { site: 0.1, half: 0.6, built: 1, full: 1 }[kk];
+      if (kk === 'full') L.mods = { tanks: 1, def: 1, bay: 1, pier: 1 };
+      SETS.clear();
+      SETS.at(id);
+      for (const c of WORK.craft) c.wait = 1e9;
+      for (let i = 0; i < 120; i++) {
+        NAV.ms += 4e5;
+        step(0.05);
+        const up = SPACE.orbit.up,
+          s = SKY.sun.value,
+          day = up[0] * s.x + up[1] * s.y + up[2] * s.z;
+        if (SPACE.seen > 0.95 && day > 0.6) break;
+      } // (in sunlight, over the day side: a step first — the orbit read before it is the place left)
+      __t.sim(4);
+      for (let i = 0; i < 60; i++) step(0.05);
+      const sun = SKY.sun.value.clone().applyQuaternion(LOCAL.quaternion.clone().invert()).normalize(),
+        it = SETS.list[0],
+        at = it.p.clone(),
+        R = Math.max(it.R, kk === 'site' ? 70 : 140),
+        dir = at.clone().normalize().multiplyScalar(1.2).add(sun).normalize(),
+        p = at
+          .clone()
+          .addScaledVector(dir, R * 2.3)
+          .add(new V3(0, R * 0.5, 0)); // (from beyond it, the Sun behind the camera as far as it may be)
+      for (let i = 0; i < 30; i++) SETS.ptick && SETS.ptick(0.3, 1); // (the welders' flashes in the frame)
+      LOCAL.localToWorld(p);
+      LOCAL.localToWorld(at);
+      CAM.shot = { kind: 'stars', t: 0, dur: 1e9, sub: { p: new V3(), R: 10 } };
+      CAM.persp.position.copy(p);
+      CAM.persp.fov = 45;
+      CAM.persp.near = 1;
+      CAM.persp.updateProjectionMatrix();
+      CAM.persp.lookAt(at);
+      CAM.persp.updateMatrixWorld();
+      __t.render();
+    }, kind);
+    fs.mkdirSync('test-results', { recursive: true });
+    await wp.page.screenshot({ path: `test-results/outpost-${kind}.png` });
   });
