@@ -18,135 +18,85 @@ are game objects drawn for the look.
 set the mood — no names, ships, factions, logos, slang or recognisable silhouettes. **Real planets and moons, yes**;
 every station, ship, faction and company is our own.
 
-Status: **stages 1–17 and 19 done, committed and pushed (19 — fights with teeth, in three parts — on 2026-12-16; stage 12 closed by the user after a code review's fixes — the RTX 5080 measured in a browser, not yet in Wallpaper Engine). 18 (music, voices, the radio) is closed by the user (2026-12-16) and merged into main the same day. Next: on the user's word.**
+Status: **the first plan (stages 1–19) is done, committed and pushed** (2026-12-17; the RTX 5080 measured in a browser, not yet in Wallpaper Engine).
+**The second plan (stages 20–27, below) is agreed with the user (2026-12-17). Stage 20 written (2026-12-17), shown, waiting for the user's word.**
 
-## Plan (stages) — keep this list, it is the source of truth
+## Done: the first plan (stages 1–19) — what each was; the sections below say how it is built
+1 space, the planets and their maps · 2 the ships and the showroom · 3 transfers, the formation, the places · 4 `SIM`, the budget, the board,
+saves · 5 the peaceful work seen · 6 the fight and the music's model · 7 the group grows (requests, refits, modules, crews, the radio) · 8 paint,
+names, citations · 9 the finish (properties, README, preview, soak) · 10 the app · 11 a telephone's interface · 12 optimisation · 13 TIME and SKIP
+hidden · 14 the interface's text cut · 15 TIME made over · 16 new missions (three parts and a pass over them) · 17 plumes that bend · 18 the
+page's own sound (the branch `music`, merged) · 19 fights with teeth (threat tiers, raider strongholds, the factions both ways). Since: points of
+interest, the text read over, code reviews.
+
+## Plan (stages 20–27) — keep this list, it is the source of truth
 **Stop rule: after each stage show the screenshots and STOP. Move to the next stage only when the user says so.**
-Commits only with the user's leave ("можешь закомитить"); pushes only when asked. Update the status here when a stage
-is finished.
+Commits only with the user's leave; pushes only when asked. Update the status here when a stage is finished.
+**The direction** (the user, 2026-12-17): **a simulation of a living system, X4's kind — no story**: no chains of operations, no named enemy.
+The order is mine (the user may change it): security first — the outposts, the map, the traffic and the XO all read it.
 
-1. **Skeleton and space**: the siblings' frame without sea and weather; stars, the Sun; planets as spheres with a
-   terminator and an atmosphere (the Earth with real maps once they are found — see "Planets"; Jupiter and Saturn
-   with rings; the Moon, Mars), procedural where there is no map; light by the distance from the Sun; ephemerides;
-   two cameras by a property; every location as a sheet; tests, frame times. — **done** (the user: "looks good"),
-   with the real maps (the user asked for them before the commit).
-2. **Ships and the showroom**: ours (flagship-dock, corvette, frigate, destroyer, tanker, tug, mining ship, shuttle,
-   drones), raiders, the Consortium, the Covenant, civilian freighters; drive plume, radiators, point-defence guns,
-   railgun, torpedo tubes; refit levels visible on the model; `showroom.html`. Models to the level of Danger Close's
-   from the start. — **done** (the user: "stage 2 on the whole: fine; after the changes commit and push").
-3. **Motion and transfers**: attitude and thrust (RCS turns, the burn, the flip at midpoint, the braking burn, the
-   coast), formation, leaving orbit, arrival; scene sets for places (an orbit, an asteroid field, a station, an enemy
-   base); the route map. — **done** (the user: "yes, good — start the next stage"; see "Transfers", "The group", "Places").
-   Asked for on the way (the user, 2026-12-13): **more kinds of station, of different sizes, up to huge ones of several
-   kilometres** — twelve built things now, 150 m to 3.5 km.
-4. **`SIM`, the budget, the mission board, saves**: a generator of missions, picked by the player or the XO, the
-   summary of time away.
-5. **Peaceful missions on screen**: mining, resupply at a station, patrol, convoy, inspection. — **done** (the user: "yes, great — push and the next stage"; see "The work at a place, seen").
-6. **Battle and music**: combat missions and ambushes, the factions and standing, live-fire drills; settle the music
-   model. — **done** (see "The fight, seen").
-7. **The group grows**: requests for ships, refits, flagship modules, crew numbers, radio messages. **No light-lag on the
-   radio** (the user, 2026-12-14: "we will not do the delay"). **When the radio is made: if the player comes back after
-   a long break (24 h or more), a message from Earth says so** — the group has been out of touch a long time, and so on.
-8. **Looks**: paint schemes, camouflage, hull numbers and ship names, rewards. — **done** (the user: "push and the next stage").
-9. **Finish**: WE properties, README, preview, soak test for leaks, frame times on both PCs. — **done** (see "The finish"); the frame times go to stage 12.
-10. **The app** (the user, 2026-12-14): the wallpaper installed and run as an application of its own (Pit Wall's way:
-    a manifest and `sw.js`), outside Wallpaper Engine. — **done** (see "The app and the telephone"; the user: "yes, push").
-11. **An interface for a telephone**: the same game on a small upright screen under a finger. — **done** (see "The app and the telephone").
-12. **Optimisation**: frame times and memory on both PCs and on a telephone, after everything is in. — **done** (the user, 2026-12-17: the review's
-    fixes close it; see "Optimisation" and "A code review").
-13. **SKIP THE FLIGHT and the TIME switch hidden by default** (the user, 2026-12-15), with a setting to show them — in the
-    page's own settings and as a Wallpaper Engine property. — **done** (see "TIME made over").
-14. **A review of the interface's descriptions** (the user, 2026-12-15: "some seem too long and too detailed"): every
-    card's and row's text read again and cut to what is needed. — **the user's list done (2026-12-16), to close if the user is content**: the weapons'
-    roles on their buttons as stats (`+2% dmg`, `+5% dmg +ammo +wear`, `−3% dmg −wear`), the sentence under them gone; the systems and the
-    flagship's modules as a step's worth and what she has (`UPS.step / unit`, `GEAR` [step, unit]); CITATIONS: those awarded bright with
-    AWARDED, the rest dimmed; no "hours away" / "days away"; a flight's time says so ("flight 8 days" beside "8 h on station"); a rich
-    claim's tag MINING · RAIDERS; **the stations have names of their own** (the kind stays the tag): Aldine Yard, Caldera Anchorage, Concord
-    Ring, Grimaldi Port, Thera Depot, Occator Works, Ninth Hold, Dawn Vigil, Halcyon Outpost, Proteus Relay — the property "Start at" too;
-    no British spelling was found in what is shown; leaving UPGRADE / PAINT lets the picked ship go and the camera with her.
-    `tests/group.spec.js` "the interface, read again". (An INSPECTION is the hull adrift: the user is content with it.) — **done** (the user, 2026-12-17).
-16. **New kinds of mission** (the user, 2026-12-16; the user's three and seven of the list put to the user). In three parts (the user, 2026-12-17),
-    a stop after each: **part one** — defend a station, both inspections, clearing a field, a distress call — **done**;
-    **part two** — escort traders, carry people, evacuate — **done**; **part three** — **done** (see "New missions, part three") — a tow, an interception, an asteroid turned aside.
-    **Then a pass over them all** (the user, 2026-12-17) — **written** (see "The missions looked over"): the status line says what the mission does and how long
-    it has left (not ON STATION, RESUPPLYING, MINING for every one); the director is cued to what moves in it (the shuttles at
-    a wreck and at a hauler boarded, a runner, the drones on a rock, mines under fire, the haulers and a tow in flight); a
-    little life for the missions with nothing of their own (patrol, survey, the Covenant's watch). The kinds as written:
-    - **Escort traders**: at the meeting place (an orbit or a station) a convoy of large and small haulers; the group flies with them to
-      where they are bound (a trade station, a yard…); dangers on the way may come (raiders…) or not. The haulers fly in the formation.
-    - **Carry people** (a VIP, marines and so on): at a station, docking, boarding (the shuttles), off to another station.
-    - **Defend a friendly or our own station**: come, shoot down every enemy, done — not many of them (no ten-hour siege: it would look odd).
-    - **A distress call**: a ship in trouble, her crew's air for so many hours — a hard deadline; the shuttles take them off, then a station.
-    - **A tow**: a disabled hauler taken to a yard — the tugs' grapples on her, the group on a slow burn (little thrust).
-    - **An interception**: a raider ship on her way between two places, caught halfway, in open space — a fight under the burn.
-    - **Inspection on a lane**: stand on a trade lane and board the haulers that pass (a shuttle alongside); now and then contraband — she
-      runs or fires.
-    - **Inspection at a station** (the user, 2026-12-16): the same, but the haulers come in to a station and are boarded off its
-      approach before they dock (the group lies off the station); now and then contraband — she breaks away and runs, or fires.
-    - **Turn an asteroid aside**: a rock on its way to a station; drones fit thrusters to it, the mining ship cuts, and in the end it is
-      seen to leave its course.
-    - **Clear a field of debris or mines** round a station: the point defense shoots them one by one (a drill, but paid).
-    - **Evacuate a station**: an accident aboard; the shuttles — and escorts at the airlocks — take the people off in several runs; a
-      hard deadline.
-17. **Drive plumes that bend, and none through a hull** (the user, 2026-12-17): the drones' plumes, as they come in to land,
-    shoot straight through the flagship; and every plume is a straight line that does not bend when a ship turns, which looks
-    wrong. Wanted: a plume that trails and curves behind a turning ship (for everything with a plume: ships, drones, missiles — the user), cheaply — in the plume's own
-    shader if it can be (the vertices bent along the last few headings / the turn rate, no new program after start), and a plume
-    cut short where it would pass through a hull (a drone's within the flagship's bounds, at least).
-    **done** (see "Plumes that bend").
-18. **Done on the branch `music` (2026-12-14 – 16, the RTX 5080 PC; closed by the user) — see "The page's own sound".**
-    **Music for the browser (was 17; swapped with the plumes at the user's word)** (the user, 2026-12-17; the user will generate and fetch tracks on the other PC, in a session of its own): calm
-    space ambient for the quiet hours, epic orchestral themes in a fight; played in the browser only (Wallpaper Engine has the user's own
-    music), packed as scripts like the maps. Sources found (2026-12-17, nothing downloaded; licences marked [idx] only seen in a search
-    snapshot — check them on the page first):
-    - Kevin MacLeod, incompetech.com, CC BY 4.0 (credit: `"Title" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By
-      Attribution 4.0 https://creativecommons.org/licenses/by/4.0/`): ambient — Tranquility Base 18:29, Tranquility 16:27, Wisps of Whorls
-      14:16, Floating Cities 3:04, Lightless Dawn 6:20, Mirage 4:00; battle — Five Armies 2:36, Volatile Reaction 2:45, Black Vortex 2:50,
-      Space Fighter Loop 1:41 (loops), Clash Defiant 6:16.
-    - Public domain recordings (Musopen, on Wikimedia Commons; Musopen asks for credit): Mussorgsky, Night on Bald Mountain 12:13; Dvořák,
-      Symphony 9, finale 11:43. Not Holst's Mars from Commons (a band arrangement possibly still in copyright).
-    - OpenGameArt [idx]: Steller Dreams (Synth-thetic, CC0), Space ambient (Osmic, CC BY 3.0), Battle Theme A (cynicmusic, CC0),
-      QaziJamJam (Emma_MA, CC0), War Theme (Spring Spring, CC0). Avoid CC BY-SA / GPL tracks and Pixabay's (no standalone redistribution,
-      Content ID).
-    - Generated locally on the RTX 5080: **ACE-Step 1.5** (MIT code and weights, output usable commercially, up to 10 min, torch cu128 —
-      the RTX 50 works), Stable Audio 3 medium (Stability Community licence, free under $1M a year), Magenta RealTime (CC BY 4.0 weights).
-      Not MusicGen / YuE (non-commercial weights). No model loops by itself: generate long, join the ends (ACE-Step repaint / inpainting).
-15. **The TIME setting made over** (the user, 2026-12-16): no more multipliers (×1 … ×1000) but words — Realistic, Fast and so on — and
-    it no longer speeds what happens on the screen: it only shortens the flights and the missions (the hours of a flight and of the work
-    at a place are fewer; the picture's own pace stays as it is). In the menu, the page's settings and the Wallpaper Engine property. —
-    **done** (see "TIME made over").
+20. **Security of the regions.** The system in regions (proposed: the Earth and the Moon · the inner planets (Venus, Mercury) · Mars · the belt ·
+    Jupiter and its Trojans · Saturn · the far planets (Uranus, Neptune, the Kuiper belt)), each with a security 0–100 of its own (`S.sec`).
+    - **It falls by itself** (the raiders grow where nobody looks) towards a floor, and rises with what the group does there: patrols,
+      inspections, a guard, a station defended, a lane swept, an interception, **a base destroyed** (most). It never stays at the top: the
+      fall goes on, so the raiders are never gone for good (the user).
+    - **What it changes**: the odds of an ambush on a flight into or through it, the raiders' places found there (bases, strongholds, rich
+      claims), the mix of offers (low: fights, distress calls, defense; high: trade, escorts, survey), the traffic (stage 23), the outposts'
+      danger (stage 21). Away it is counted the same.
+    - **The XO redeploys now and then** (the user: he takes only near missions, so the group stays at the Earth for ever): at a choice of
+      missions a chance of 1–5 % (the longer the group has kept to one region, the likelier) that he takes the best distant offer, or goes to
+      the region whose security is lowest, instead.
+    - Interface: the region and its security on the books / the status line; PLACES' heads; a mission's card says what it does for it.
+    - **Written** (see "Security of the regions").
+21. **Outposts** (the user: not a home port — many of them, a coverage of the system, the group tied to none). **One at a body at most**
+    (the user: a planet one, each of its moons one more; in the belt one at Ceres and one at Vesta, among the Trojans one at each point —
+    to settle), built by the group in the body's orbit: the budget and **ore from the holds** (a use for ore at last), and hours of the
+    group's lying there (the tender, the drones and the welders seen at work; TIME shortens it as any work).
+    - **Seen growing** of the stations' modules: a frame of girders first, then the trunk, tanks, a habitat, power; it is a `STATIONS` recipe
+      of its own (`stationPlan('outpost', seed)` made small and plain), its seed its own.
+    - **It supplies**: reaction mass, munitions, spares and crews where there was nothing (Venus, Mercury, the far planets — the gaps of
+      `supplies`); repairs slower than a yard; no shipyard. `nearestOf`, `stranded`, the XO and the called tanker see it.
+    - **Modules bought later at it**: more tanks (more stock), a repair bay (repairs at a yard's pace), a pier (the flagship docks), **a defense
+      module** (a battery and platforms: **slows the fall of its region's security, does not stop it** — the user).
+    - **Not safe for nothing**: where security is low the raiders come for it — a defense mission offered there; left alone too long it is
+      damaged and supplies nothing until mended (never lost for good: a wallpaper runs unwatched). An upkeep from the budget each day (the
+      budget piles up now — a sink; to settle the numbers with the user), and a cap on how many by the rank.
+    - Their names our own (a list, as the ships'); PLACES tags them OUTPOST; their stocks on their card.
+22. **The system map, full screen** (the user: the route map made larger). A button on the route map (and on the board) opens it over the whole
+    screen: the Sun, the planets on their orbits, the regions shaded by their security, every known place (stations, outposts, bases, points
+    of interest, claims) by its icon, the group, its route and the flights of the traffic; a tap on a place — its card: GO / REROUTE, the
+    missions there, **BUILD OUTPOST** where one may be built. Zoom by buttons (to a planet's family and back), no wheel in Wallpaper Engine;
+    under a finger on a telephone. The same drawing as the route map (`CHART`), at another scale.
+23. **Civilian traffic** (the user: the stations are empty when there is no mission). Haulers come in to the stations and the outposts, dock or
+    lie to, and leave on their drives; ships met on a flight (a drive's flare far off, a hauler passing on the opposite burn). By the station's
+    kind (a port many, a relay none) and by the region's security (low: fewer, and now and then one in trouble — a distress call). **The
+    Consortium's own ships**: an ore carrier (sealed pods, the lines of the haulers) with an escort between its claims and its works, a repair
+    barge (cranes, arms) at its stations. Seen, not traded (no economy of goods: the user wants it to look alive, not a market); what is
+    there comes from the places and the regions, not a timer by chance.
+24. **Spaceports** (the user, 2026-12-17: not a space elevator — the Earth's needs a cable stronger than anything made today — but a port
+    between the ground and space). A great station in a low orbit of the Earth and of Mars: container yards, haulers moored on one side —
+    the space side, the traffic of stage 23 — and on the other **rockets from the ground**: one comes up from below (a plume out of the
+    atmosphere, the burn to the orbit, coming alongside), docks and is unloaded; another undocks, burns retrograde and falls away towards
+    the planet, glowing as she goes into the air. A supply and trade station, much traffic.
+25. **New ships.** **Earth's electronic-warfare ship** (dishes and arrays, a mast of emitters; in the game the enemy's hits fewer — a share off
+    `hit` a ship, with a cap; on the screen their missiles lured off by decoys, some go astray) — asked for at a yard as any class. **The
+    raiders' minelayer** (a converted hauler with a mine rail astern): **mines on a lane** — a flight may meet a field (the point defense
+    clears the way, a hit now and then: the `sweep` mines, `BATTLE.mines`), and she lays them in a fight. The Consortium's ore carrier and
+    repair barge are stage 23's.
+26. **New missions.**
+    - **An exercise with another task force** (a war game): two groups fight a mock battle — guns and missiles fly, nothing is spent and
+      nothing hurt (the experience is gained). Said plainly: **SIMULATED ROUNDS** (on the status line, the plot's head, the markers: EXERCISE ·
+      simulated rounds — the user: so the player knows why there is no damage and no ammunition spent). The other group in our paint, another
+      number (`L.tf`), the plot's other colour. **Every drill says so too** (the user: the drill to the music as well) — the drill costs
+      nothing either, so "LIVE-FIRE DRILL" becomes a drill on SIMULATED ROUNDS.
+    - **A courier run**: a small cargo to another station on a hard deadline (as a distress call's air), paid for the speed; a fast flight.
+    - **A flight recorder recovered**: from the rings of Saturn or a low orbit over a giant's clouds — the shuttle (or drones) dive and come
+      back with it; a little risk to the hulls; the director on the dive.
+27. **A pass over all of it** (the balance with the user: the fall and the rise of security, the outposts' cost and upkeep, the XO's
+    redeployments; the soak with outposts and traffic; frame times at the busiest place with traffic).
 
-19. **Fights with teeth** (the user, 2026-12-15: the raiders' base is "a target that spits out smaller targets", the skiffs no threat even
-    to the group as it starts; nothing against the Covenant or anything heavy). Agreed, in parts with a stop after each:
-    1. **Threat tiers** on the fighting missions (THREAT ●○○○ … ●●●●), and on the card the group's strength against it
-       (*outmatched / even / superior*); the tier sets the grant and what is spent of munitions and hulls (the enemy's own firepower
-       against ours, not a flat rate an hour); the higher tiers offered only from a rank up (a use for ranks and for the battleships);
-       the XO takes nothing where the group is the weaker. ● skiffs (as now); ●● skiffs and hulks; ●●● a raider flotilla with
-       **captured warships** (our frigate / destroyer / cruiser hulls in rust and patches, `juryRig` — the raiders build nothing);
-       ●●●● the Covenant or an enemy flagship. (Ships lost for good: not settled — out of action until mended, as now, unless the user says.)
-       **Done** (2026-12-15; see "Threat tiers").
-    2. **Fortified raider bases**: a raider station from the station generator (their palette, home-made) with batteries, missile cells
-       and 1–4 gun platforms; the fight in steps — the platforms (each a target of its own, blown up), the batteries, the station — and
-       its guns fire at our ships for real (shells, missiles, hits on the hulls); its end as the rock's, the station breaking up.
-       **Done** (2026-12-15; see "Raider strongholds").
-    3. **The factions both ways** (the user, 2026-12-15: the Consortium can be made an enemy too; standing is to be won and lost with both,
-       with something for it). The order of the parts is mine (the user: "as is easier to build"): tiers first (the fight's model), the
-       fortified bases second (a station that fights back — the factions' stations at war use it), the factions last.
-       - **The Consortium lost**: a mission of its dropped; contraband on its hauler at an inspection (she fires, she is disabled); mining on
-         its claims (the rivalry over claims of the first design); the command's missions against it (take a disputed claim, board its
-         convoy) — paid well, at a cost in standing.
-       - **At war with it (−25 and under)**: its stations serve the group no more (most supply depots are its own), its wardens and cutters
-         attack at its stations and claims, its missions are gone, the command gives fights against its security fleet (●●–●●●).
-       - **The Covenant won**: missions of its own (escort its ships, talks under guard) raise it; from +15 the group may lie in its zones
-         on its own business (passing, its missions, supply) at no cost — **the command's missions against it still cost** (border watch,
-         scouting, a blockade of it), and so do firing on its ships, contraband on its ship, a mission of its dropped; from +30 supply at its
-         settlements (Venus, Mercury, the far planets have none of ours); its guardship may fight beside the group.
-       - **The Covenant at war, by degrees** (the user's choice (b)): as the standing falls the command gives missions — break a blockade,
-         escort through a zone under fire, strike a settlement (●●●●). Its battleship: a slab larger than the monitor.
-       - **Peace by missions only** (the user: not a payment): when at war, missions of reconciliation (escort its haulers / ships, talks
-         under guard) bring the standing back.
-       - **STANDING says what a level gives** and what comes next ("at +15: …", "at −25: war").
-       **Done** (2026-12-15; see "The factions both ways").
+To settle with the user as we go: the regions' borders; the outposts' prices, upkeep, cap and build time; whether an outpost may be built in a
+Covenant territory or in a region at war with the Consortium.
 
 ### To come out before the release (the release: when the user gives the Steam Workshop's address)
 - `?perf=` (Pit Wall's, the user, 2026-12-16: a telephone's browser has no console): `PERFUI` in js/main.js (`WARM` s after the page is up
@@ -1412,6 +1362,36 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **A map asked for twice while it loads**: the second asker gets a copy of the bitmap (`SPACE.image`); the first closed it under the second.
 - "ready in 1 hour"; "kilometers".
 
+## Security of the regions (stage 20, `js/sim.js`, 2026-12-17)
+- **Seven regions** (`SIM.REGIONS`: name, `short`, `start`, `floor`): Earth and the Moon 80 / 55, Venus and Mercury 55 / 30, Mars 70 / 45, the belt
+  40 / 15, Jupiter (its moons and Trojans) 45 / 20, Saturn 45 / 20, the far planets 30 / 10. `regionOf(loc)` — a place's or a body's (a body by its
+  family; a point in the belt or round the Sun by its distance; Mars's Trojans are Mars's; a stop in deep space the one it set out from).
+- **`S.sec`** (a new game's `start`; an old save is given them in `init`). **It falls by itself** (`drift`, by the date since `S.secT`, × the TIME's work
+  factor — the world quickens with the work; in the time-lapse by `SIM.date()`): security − floor shrinks by e^(−h / `SEC_TAU` 120). Reckoned in `fill` and
+  `work`. **It is raised** (`secAdd`, clamped 0–100): the group lying in a region `SEC_HERE` 0.2 an hour (not at a hostile place); a mission done by
+  `SEC[type]` (blockade, defend 8 · patrol, intercept 6 · guard, lane 5 · board, sweep, convoy 4 · escort 3 · rescue, inspect 2 · tow 1; not the
+  missions against a faction or the Covenant's own); a base destroyed `SEC_BASE` 15, a stronghold `SEC_FORT` 22 (whoever asked for it); an ambush
+  driven off +2 to the region it was bound for, one with no munitions −3.
+- **What it weighs** (as before at a security of 50): an ambush's odds × (0.4 + 0.6 × the two regions' danger, from and to — `danger` = 1 − sec/100),
+  and none heavier than ● where it is over 70; the board (`offer`'s weights by the region of `here()`): the work against the raiders × (0.4 + 1.2 d),
+  `CIVIL` (deliver, survey, ferry, convoy, escort, drill, deflect) × (1.6 − 1.2 d), a faction's own and the command's against one unchanged; **the
+  raiders' places** (`spawn` of a den, lair, stronghold, rich claim, far): the belt, Jupiter's Trojans, Mars's, or a giant — each with its old
+  share × (0.05 + its region's danger) (`wpk`).
+- **The XO redeploys** (`roam`: 1 % + 4 % × the share of 240 hours the group has worked in one region, `S.regK` / `S.regH`): at a mission he takes,
+  when the best is near and that chance falls, the best distant offer instead, weighted by its region's danger; a note says so.
+- **The radio** (`secTell`, once each way, only after the first mission): under 25 "Raider activity is rising around …" (again under 25 once it has
+  been over 35); over 80 "… quiet: the lanes are safe" (again once it has been under 70).
+- **Shown**: the status card's last line — the region and its security (red under 30, green over 70; under way the one bound for); a mission's chip
+  "Security +N"; MENU's SECURITY card — a bar a region, the group's own marked ‹.
+- `tests/security.spec.js`; sheets `-g "ui (desk|phone) menu security"`.
+
+## MENU's cards fold (the user, 2026-12-17: on a telephone the menu had grown long)
+- RANK, RADIO LOG (a small screen's), STANDING, SECURITY, SIGHTS: the head a button (`UI.fold(key, title, summary, body, cls)`, `data-fold`) with what
+  matters in a line (the rank and the rating; the last speaker; both standings; the region the group is in and its security — not the lowest: the user; N of 14 seen), the body only when open;
+  **all folded at first**, what is opened kept (`eftf.menu`, `UI.open`). The cards with a switch on them (the XO, TIME, SKIP) stay as they are.
+  (Folded cards rather than a submenu: the summary is seen without a tap.) The tests and the sheets open them all with `UI.unfold()`.
+  Sheets `-g "ui (desk|phone) menu"`.
+
 ## The text read over (the user, 2026-12-17)
 - Every word the player reads went over once more; the user's choices: "Drive off Halden-Vey security" (no "its"), the settlement strike's and
   the passengers' lines said plainly, "OUT OF MUNITIONS · mining stopped", "CLAIM WORKED OUT", "Three claims guarded", "Unlocked: …" on a
@@ -1561,7 +1541,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=180`.
+  (WE's CEF caches aggressively). Current: `v=184`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

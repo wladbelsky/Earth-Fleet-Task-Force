@@ -21,6 +21,19 @@ const UI = {
   PROMO: 9,
   RADIO: 5,
   radioOn: true,
+  /* **MENU's cards fold** (the user, 2026-12-17: on a telephone the menu had grown long): a card's head is a button with what matters in
+     one line, its body shown only when it is open; all folded at first, what is opened kept (`eftf.menu`). The cards with a switch on them
+     (the XO, TIME, SKIP) stay as they are */
+  open: {},
+  FOLDS: ['rank', 'radio', 'standing', 'security', 'sights'],
+  unfold() {
+    for (const k of this.FOLDS) this.open[k] = 1;
+    this.key = null;
+  }, // (the tests and the sheets: every card open)
+  fold(k, title, sum, body, cls) {
+    const on = !!this.open[k];
+    return `<div class="card fold${cls ? ' ' + cls : ''}${on ? ' on' : ''}"><button class="fh" data-fold="${k}"><b>${title}</b><span>${sum}</span><u>${on ? '▾' : '▸'}</u></button>${on ? body : ''}</div>`;
+  },
   rk: '',
   prT: 0,
   AWAY: 30,
@@ -48,6 +61,7 @@ const UI = {
     /* the radio log (the user, 2026-12-15: back, with a head, the time and who speaks): its head folds it */
     try {
       this.radioOn = localStorage.getItem('eftf.radio') !== '0';
+      this.open = JSON.parse(localStorage.getItem('eftf.menu') || '{}') || {};
     } catch (e) {}
     this.q('radio').onclick = e => {
       if (!e.target.closest('h4')) return;
@@ -70,7 +84,12 @@ const UI = {
         B.scrollTop += +d.page * B.clientHeight * 0.7;
         return;
       } // no wheel in Wallpaper Engine: a long list is paged
-      if (d.tab) {
+      if (d.fold) {
+        this.open[d.fold] = this.open[d.fold] ? 0 : 1;
+        try {
+          localStorage.setItem('eftf.menu', JSON.stringify(this.open));
+        } catch (e) {}
+      } /* a MENU card opened or folded */ else if (d.tab) {
         this.tab = this.tab === d.tab ? null : d.tab;
         this.pick = this.pp = null;
         this.q('board').scrollTop = 0;
@@ -216,24 +235,29 @@ const UI = {
     const S = SIM.S,
       K = S.poiK || {},
       A = S.atlas || [];
-    return (
-      `<div class="card mis sights"><b>SIGHTS</b><small>Points of interest the group has watched. See every kind in a group to earn a citation.</small>` +
-      Object.keys(SIM.POICAT)
-        .map(c => {
-          const ks = SIM.poiOf(c),
-            n = ks.filter(k => K[k]).length;
-          return (
-            `<div class="stand">${SIM.POICAT[c]} <i class="${n === ks.length ? 'up' : ''}">${n} of ${ks.length}</i></div>` +
-            `<small class="facts">${ks.map(k => `<em class="${K[k] ? 'pax' : 'dim'}">${SIM.POILABEL[k]}</em>`).join('')}</small>`
-          );
-        })
-        .join('') +
-      (A.length
-        ? `<div class="log">${A.slice(0, 4)
-            .map(a => `<p><time>${this.stamp(a.t)}</time> ${a.name}</p>`)
-            .join('')}</div>`
-        : '') +
-      `</div>`
+    const all = Object.keys(SIM.POI).length,
+      seen = Object.keys(SIM.POI).filter(k => K[k]).length;
+    return this.fold(
+      'sights',
+      'SIGHTS',
+      `${seen} of ${all} seen`,
+      `<small>Points of interest the group has watched. See every kind in a group to earn a citation.</small>` +
+        Object.keys(SIM.POICAT)
+          .map(c => {
+            const ks = SIM.poiOf(c),
+              n = ks.filter(k => K[k]).length;
+            return (
+              `<div class="stand">${SIM.POICAT[c]} <i class="${n === ks.length ? 'up' : ''}">${n} of ${ks.length}</i></div>` +
+              `<small class="facts">${ks.map(k => `<em class="${K[k] ? 'pax' : 'dim'}">${SIM.POILABEL[k]}</em>`).join('')}</small>`
+            );
+          })
+          .join('') +
+        (A.length
+          ? `<div class="log">${A.slice(0, 4)
+              .map(a => `<p><time>${this.stamp(a.t)}</time> ${a.name}</p>`)
+              .join('')}</div>`
+          : ''),
+      'mis sights'
     );
   },
   /* the STANDING card's lines (plan item 19, part three; the user: a list, not a sentence): each faction's name and number, then what it
@@ -275,6 +299,33 @@ const UI = {
     return (
       `<div class="stand">${cov ? 'Covenant of the Long Watch' : 'Halden-Vey Consortium'} <i class="${war ? 'low' : v >= 15 ? 'up' : ''}">${this.sgn(v)}${war ? ' · AT WAR' : v >= 15 ? ' · TRUSTED' : ''}</i></div>` +
       `<ul class="stand-l">${L.map(([k, t]) => `<li class="${k}">${t}</li>`).join('')}</ul>`
+    );
+  },
+  /* **security** (stage 20): a region's number, coloured — low under 30, high over 70 */
+  secV(r) {
+    const v = Math.round(SIM.sec(r));
+    return `<i class="${v < 30 ? 'low' : v > 70 ? 'up' : ''}">${v}</i>`;
+  },
+  /* the line under the place: its region and how safe it is */
+  secLine(loc) {
+    const r = SIM.regionOf(loc);
+    return r ? `<span class="sec">${SIM.REGIONS[r].name} · security ${this.secV(r)}</span>` : '';
+  },
+  /* the MENU's card: every region, a bar each, the group's own marked */
+  secCard() {
+    const here = SIM.regionOf(SIM.here());
+    return this.fold(
+      'security',
+      'SECURITY',
+      here ? `${SIM.REGIONS[here].short} ${this.secV(here)}` : '',
+      `<small>Raider activity by region. It rises with patrols, inspections, escorts and bases destroyed, and falls by itself.</small>` +
+        Object.keys(SIM.REGIONS)
+          .map(r => {
+            const v = Math.round(SIM.sec(r));
+            return `<div class="stand${r === here ? ' here' : ''}">${SIM.REGIONS[r].name}${r === here ? ' ‹' : ''} ${this.secV(r)}</div><div class="secbar"><u class="${v < 30 ? 'low' : v > 70 ? 'up' : ''}" style="width:${v}%"></u></div>`;
+          })
+          .join(''),
+      'secs'
     );
   },
   /* a fighting mission's threat (plan item 19): its tier as dots, and how the group stands against it */
@@ -568,7 +619,9 @@ const UI = {
             : typeof BATTLE !== 'undefined' && BATTLE.on && BATTLE.kind === 'drill'
               ? `<b>${name(S.loc).toUpperCase()}</b><em>LIVE-FIRE DRILL</em><span>to the music${this.doing() === 'ON STATION' ? '' : ' · ' + this.doing().toLowerCase()}</span>`
               : `<b>${name(S.loc).toUpperCase()}</b><em>${this.doing()}</em>`; // a drill held to the music (no mission): said so (the user, 2026-12-17)
-        })() + (S.xo ? '<span>the XO has the group</span>' : '');
+        })() +
+        this.secLine(S.dest || S.loc) +
+        (S.xo ? '<span>the XO has the group</span>' : '');
     for (const b of this.el.querySelectorAll('#tabs button[data-tab]'))
       b.className = b.dataset.tab === this.tab ? 'on' : '';
     {
@@ -629,7 +682,12 @@ const UI = {
       S.jobs.map(m => m.id + (m.skip ? 's' : '') + (m.k < 1 ? m.k.toFixed(2) : '')),
       Object.keys(S.places),
       (S.atlas || []).length, // (a point of interest logged: SEEN, SIGHTS)
-      Math.round(S.fuel / 3)
+      Math.round(S.fuel / 3),
+      this.tab === 'menu'
+        ? Object.values(S.sec || {})
+            .map(Math.round)
+            .join() + JSON.stringify(this.open)
+        : 0
     ].join('|');
     if (key !== this.key) {
       this.key = key;
@@ -672,7 +730,10 @@ const UI = {
                       ? 'caught on the way'
                       : this.hrs(m.need) + ' on station',
             m.air && !m.dl ? 'air for ' + m.air + ' h' : '',
-            this.standOf(T).replace(/^ · /, '')
+            this.standOf(T).replace(/^ · /, ''),
+            SIM.SEC[m.type] && !(T.against || (T.who && T.who !== 'consortium'))
+              ? `<i class="up">Security +${SIM.SEC[m.type]}</i>`
+              : ''
           ].filter((f, i, A) => f && A.indexOf(f) === i);
           return (
             `<div class="card mis"><b>${T.name.toUpperCase()}</b><span>${name(m.to)}${m.dest && m.leg !== 1 ? ' → ' + name(m.dest) : ''}</span>${this.threat(SIM.tierOf(m))}<small>${T.text}</small><small class="facts">${m.pax ? `<em class="pax">${m.pax}</em>` : ''}${facts.map(f => `<em>${f}</em>`).join('')}</small><div><i>+${this.n(SIM.pay(m))}${m.skip && m.far > 0 ? ' <s>+' + m.far + '</s>' : ''}</i>` +
@@ -892,12 +953,32 @@ const UI = {
             const k = SIM.rank(),
               R = SIM.RANKS,
               nx = R[k + 1];
-            return `<div class="card"><b>RANK</b><span class="rank">${this.badge(k)}<i>${R[k].name.toUpperCase()}</i></span><small>${nx ? `Next: ${nx.name}, at a rating of ${nx.at} (now ${S.rating}). Missions raise it; destroying a base gives three times the rating.` : 'The highest there is.'}</small></div>`;
+            return this.fold(
+              'rank',
+              'RANK',
+              `${R[k].name} · rating ${S.rating}`,
+              `<span class="rank">${this.badge(k)}<i>${R[k].name.toUpperCase()}</i></span><small>${nx ? `Next: ${nx.name}, at a rating of ${nx.at} (now ${S.rating}). Missions raise it; destroying a base gives three times the rating.` : 'The highest there is.'}</small>`
+            );
           })() +
           (document.body.classList.contains('small')
-            ? `<div class="card radio"><b>RADIO LOG</b>${this.radioLines(8)}</div>`
+            ? (() => {
+                const l = S.log.find(x => x.from);
+                return this.fold(
+                  'radio',
+                  'RADIO LOG',
+                  l ? `${this.stamp(l.t)} ${l.from}` : 'nothing yet',
+                  this.radioLines(8),
+                  'radio'
+                );
+              })()
             : '') +
-          `<div class="card"><b>STANDING</b><small>How the factions regard the group. Their own missions raise it; the command's against them lower it.</small>${this.standLine('consortium')}${this.standLine('covenant')}</div>` +
+          this.fold(
+            'standing',
+            'STANDING',
+            `Halden-Vey <i class="${S.standing.consortium <= SIM.WAR ? 'low' : S.standing.consortium >= 15 ? 'up' : ''}">${this.sgn(S.standing.consortium)}</i> · Covenant <i class="${S.standing.covenant <= SIM.WAR ? 'low' : S.standing.covenant >= 15 ? 'up' : ''}">${this.sgn(S.standing.covenant)}</i>`,
+            `<small>How the factions regard the group. Their own missions raise it; the command's against them lower it.</small>${this.standLine('consortium')}${this.standLine('covenant')}`
+          ) +
+          this.secCard() +
           this.sights() +
           `<div class="card"><b>EXECUTIVE OFFICER</b><small>On: the XO resupplies, accepts missions and flies them. Off: the group does only what you order.</small><div><i></i><button data-act="xo" class="${S.xo ? 'on' : ''}">XO: ${S.xo ? 'ON' : 'OFF'}</button></div></div>` +
           (CFG.timectl

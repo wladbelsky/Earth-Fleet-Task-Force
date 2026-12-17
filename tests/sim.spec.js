@@ -633,6 +633,7 @@ test('the clock is one to one: a flight is flown as the physics has it, the work
     out.k = S.jobs[0].k;
     out.pay = SIM.pay(S.jobs[0]);
     UI.tab = 'menu';
+    UI.unfold();
     UI.key = '';
     UI.draw();
     out.hidden = !document.querySelector('#board [data-rate]') && !document.querySelector('#board [data-act="skip"]');

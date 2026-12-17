@@ -560,6 +560,7 @@ test('ranks: the rating shown as a rank with its insignia; a class asks for a ra
     out.top = SIM.RANKS[SIM.rank(9999)].name;
     out.laces = new Set(SIM.RANKS.map(x => x.lace)).size;
     UI.tab = 'menu';
+    UI.unfold();
     UI.key = '';
     UI.draw();
     out.menu = document.getElementById('board').textContent;
@@ -663,6 +664,7 @@ test('the radio log: a head, the time and who speaks, the newest first; notes le
     out.stamp = (Date.now() - S.log[0].t) / 3600e3;
     document.body.classList.add('small');
     UI.tab = 'menu';
+    UI.unfold();
     UI.key = '';
     UI.draw();
     out.menu = document.getElementById('board').textContent;

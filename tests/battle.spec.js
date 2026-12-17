@@ -498,6 +498,7 @@ test('damage shows: the same ships take the most, lights fail, vents stream, a s
     out.ally = WORK.guests.filter(c => c.ally).map(c => c.key);
     out.foes = BATTLE.foes().every(c => !c.ally);
     UI.tab = 'menu';
+    UI.unfold();
     UI.key = '';
     UI.draw();
     out.card = document.getElementById('board').textContent;

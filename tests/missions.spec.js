@@ -557,7 +557,7 @@ test('the game, part two: an escort and a passage are met at one station and don
     expect(r[t].done, t + ': done at the second').toBe(true);
   }
   expect(r.ferry.pax).toBeTruthy();
-  expect(r.evac.air).toBeGreaterThan(2);
+  expect(r.evac.air).toBeGreaterThanOrEqual(2); // (two hours at least: at the station the group lies at, the flight is none)
   expect(r.evac.sort).toBe('station');
   expect(r.evac.near).toBe(true);
 });

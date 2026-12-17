@@ -353,6 +353,7 @@ const GAME = {
       SIM.go('moon');
       __t.sim(60);
       UI.tab = 'menu';
+      UI.unfold();
     }
   ],
   'plume earth': ['?loc=earth&sim=0&tour=0&drive=1&ui=0&cam=iso&zoom=60', () => {}],
@@ -363,6 +364,7 @@ const GAME = {
       SIM.go('moon');
       __t.sim(140);
       UI.tab = 'menu';
+      UI.unfold();
     }
   ],
   'plume group': ['?loc=earth&sim=0&tour=0&drive=1&ui=0&shot=planet&sub=group', () => {}],
@@ -1110,6 +1112,7 @@ const UIS = {
       CFG.timectl = true;
       SIM.setRate(100);
       UI.tab = 'menu';
+      UI.unfold();
     }
   ],
   'ui desk rank': [
@@ -1119,6 +1122,7 @@ const UIS = {
       SIM.S.rating = 250;
       SIM.S.rk = SIM.rank(250);
       UI.tab = 'menu';
+      UI.unfold();
     }
   ],
   'ui desk promoted': [
@@ -1174,6 +1178,7 @@ const UIS = {
         'By order of the command: Task Force 7 is now commanded by a captain. Congratulations.'
       );
       UI.tab = 'menu';
+      UI.unfold();
     }
   ],
   'ui desk threat': [
@@ -1219,6 +1224,7 @@ const UIS = {
     () => {
       SIM.S.standing = { consortium: -30, covenant: 18 };
       UI.tab = 'menu';
+      UI.unfold();
     }
   ],
   'ui phone standing': [
@@ -1227,6 +1233,7 @@ const UIS = {
     () => {
       SIM.S.standing = { consortium: -30, covenant: 18 };
       UI.tab = 'menu';
+      UI.unfold();
     }
   ],
   'ui desk missions': [
@@ -1257,6 +1264,16 @@ const UIS = {
     1080,
     () => {
       UI.tab = 'menu';
+      UI.open = {};
+    }
+  ],
+  'ui desk menu security': [
+    1920,
+    1080,
+    () => {
+      UI.tab = 'menu';
+      UI.open = { security: 1 };
+      Object.assign(SIM.S.sec, { belt: 18, outer: 12, jupiter: 34 });
     }
   ],
   'ui desk closed': [
@@ -1287,6 +1304,7 @@ const UIS = {
     720,
     () => {
       UI.tab = 'menu';
+      UI.unfold();
     }
   ],
   'ui phone closed': [390, 844, () => {}],
@@ -1311,6 +1329,16 @@ const UIS = {
     844,
     () => {
       UI.tab = 'menu';
+      UI.open = {};
+    }
+  ],
+  'ui phone menu security': [
+    390,
+    844,
+    () => {
+      UI.tab = 'menu';
+      UI.open = { security: 1 };
+      Object.assign(SIM.S.sec, { belt: 18, outer: 12, jupiter: 34 });
     }
   ],
   'ui phone away': [

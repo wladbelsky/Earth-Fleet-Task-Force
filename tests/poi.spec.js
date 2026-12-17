@@ -58,6 +58,7 @@ test('points of interest: found near and far, every kind; watched, logged and sa
     out.noMission = Object.keys(SIM.TYPES).every(t => SIM.TYPES[t].at !== 'poi');
     /* the card */
     UI.tab = 'menu';
+    UI.unfold();
     UI.key = null;
     UI.draw();
     out.card = document.querySelector('#board').textContent;
@@ -158,11 +159,12 @@ test('points of interest near a point of the belt or the Trojans are near it; a 
         }
       }
       SIM.fill();
-      const n0 = Object.keys(S.places).length;
+      const pois = () => Object.keys(S.places).filter(k => S.places[k].poi).length,
+        n0 = pois();
       for (let i = 0; i < 20; i++) SIM.fill();
       out[key] = {
         got,
-        grew: Object.keys(S.places).length - n0,
+        grew: pois() - n0,
         near: Object.keys(S.places).filter(k => S.places[k].poi && !S.places[k].seen && SIM.isLocal(k)).length
       };
     }
@@ -186,7 +188,7 @@ test('points of interest near a point of the belt or the Trojans are near it; a 
   for (const key of ['tbelt', 'ttroj']) {
     expect(r[key].got.length).toBeGreaterThan(0);
     expect(r[key].got.every(Boolean)).toBe(true);
-    expect(r[key].grew).toBeLessThan(6);
+    expect(r[key].grew, 'no point of interest made every five seconds').toBeLessThan(3);
   }
   expect(r.next).toBe(true);
   expect(r.pilgrim.length).toBeGreaterThan(0);

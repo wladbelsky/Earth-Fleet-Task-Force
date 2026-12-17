@@ -597,6 +597,7 @@ const SIM = {
       rating: 0,
       done: 0,
       standing: { consortium: 0, covenant: 0 },
+      sec: null,
       xo: false,
       loc: null,
       dest: null,
@@ -624,6 +625,11 @@ const SIM = {
   }, // the game's own stream: a save carries it on
   ri(a, b) {
     return a + Math.floor(this.rnd() * (b - a + 1));
+  },
+  /* one of a list by weights (`w(x)`) */
+  wpk(a, w) {
+    let x = this.rnd() * a.reduce((s, k) => s + w(k), 0);
+    return a.find(k => (x -= w(k)) < 0) || a[a.length - 1];
   },
   pk(a) {
     return a[Math.floor(this.rnd() * a.length)];
@@ -685,6 +691,135 @@ const SIM = {
     const h = from || this.here();
     return to === h || this.far(to, h).days * (NAV.boost || 1) < this.LOCAL_DAYS;
   }, // by the flight as the physics has it, whatever TIME shortens it to (local offers, an ambush's odds)
+  /* ---- **security of the regions** (stage 20, the user, 2026-12-17: a living system, X4's kind) ----
+     The system in seven regions, each with a security 0–100 (`S.sec`). It falls by itself towards its floor (the raiders grow where nobody
+     looks: `drift`, by the date — TIME quickens it as it does the work) and never stays at the top; the group's work raises it (`secAdd`):
+     lying there, the missions against the raiders done there (`SEC`), a base destroyed most of all. It weighs the ambushes, the board's mix,
+     where the raiders' places are found, and the XO's redeployments (`roam`). Away it is counted the same. */
+  REGIONS: {
+    earth: { name: 'Earth and the Moon', short: 'Earth', start: 80, floor: 55 },
+    inner: { name: 'Venus and Mercury', short: 'Venus', start: 55, floor: 30 },
+    mars: { name: 'Mars', short: 'Mars', start: 70, floor: 45 },
+    belt: { name: 'The belt', short: 'Belt', start: 40, floor: 15 },
+    jupiter: { name: 'Jupiter', short: 'Jupiter', start: 45, floor: 20 },
+    saturn: { name: 'Saturn', short: 'Saturn', start: 45, floor: 20 },
+    outer: { name: 'The far planets', short: 'Far planets', start: 30, floor: 10 }
+  },
+  SEC_TAU: 120, // the fall: (security − floor) × e^(−h / SEC_TAU) over h of the world's hours — some five days to lose two thirds of what was won
+  SEC_HERE: 0.2, // the group lying in a region: so much an hour (showing the flag)
+  /* what a mission done raises its region's security by (a base destroyed: `SEC_BASE`, whoever asked for it) */
+  SEC: {
+    blockade: 8,
+    defend: 8,
+    patrol: 6,
+    intercept: 6,
+    guard: 5,
+    lane: 5,
+    board: 4,
+    sweep: 4,
+    convoy: 4,
+    escort: 3,
+    rescue: 2,
+    inspect: 2,
+    tow: 1
+  },
+  SEC_BASE: 15,
+  SEC_FORT: 22,
+  /* the board's mix by it: the work against the raiders likelier where they are many, trade and the quiet work where it is safe */
+  CIVIL: ['deliver', 'survey', 'ferry', 'convoy', 'escort', 'drill', 'deflect'],
+  regionOf(loc) {
+    const L = LOCATIONS[loc] || (BODIES[loc] ? { body: loc } : null); // (a place, or a body by its key: `spawn`'s hosts)
+    if (!L) return null;
+    if (L.body) {
+      const b = (BODIES[L.body] && BODIES[L.body].parent) || L.body;
+      return b === 'earth'
+        ? 'earth'
+        : b === 'mercury' || b === 'venus' || b === 'sun'
+          ? 'inner'
+          : b === 'mars'
+            ? 'mars'
+            : b === 'ceres' || b === 'vesta'
+              ? 'belt'
+              : b === 'jupiter'
+                ? 'jupiter'
+                : b === 'saturn'
+                  ? 'saturn'
+                  : 'outer';
+    }
+    if (L.lead) return L.lead === 'jupiter' ? 'jupiter' : 'mars';
+    if (L.sun) {
+      const a = L.sun.a;
+      return a < 0.85
+        ? 'inner'
+        : a < 1.25
+          ? 'earth'
+          : a < 1.9
+            ? 'mars'
+            : a < 4
+              ? 'belt'
+              : a < 7
+                ? 'jupiter'
+                : a < 14
+                  ? 'saturn'
+                  : 'outer';
+    }
+    const S = this.S;
+    return L.way && S && S.trip && S.trip.from !== loc ? this.regionOf(S.trip.from) : null; // (a stop in deep space: the region it set out from)
+  },
+  /* a region's security, and how dangerous it is (1 − security / 100); a place's by its region */
+  sec(r) {
+    const S = this.S;
+    return r && S.sec && S.sec[r] != null ? S.sec[r] : 50;
+  },
+  danger(r) {
+    return clamp(1 - this.sec(r) / 100, 0, 1);
+  },
+  /* the fall by itself, from the last time it was reckoned to the date now */
+  drift() {
+    const S = this.S;
+    if (!S || !S.sec) return;
+    const now = this.date(),
+      h = Math.min(24 * 60, ((now - (S.secT || now)) / 3.6e6) * (this.cine ? 1 : this.rate()));
+    S.secT = now;
+    if (!(h > 0)) return;
+    for (const r in this.REGIONS) {
+      const f = this.REGIONS[r].floor;
+      S.sec[r] = f + (S.sec[r] - f) * Math.exp(-h / this.SEC_TAU);
+      this.secTell(r);
+    }
+  },
+  secAdd(r, d, quiet) {
+    const S = this.S;
+    if (!r || !S.sec || !(r in S.sec) || !d) return;
+    S.sec[r] = clamp(S.sec[r] + d, 0, 100);
+    this.secTell(r);
+    if (!quiet) this.dirty = 1;
+  }, // (quiet: by the hour — no save a frame)
+  /* told on the radio as a region crosses a line, once each way (`S.secTold`) */
+  secTell(r) {
+    const S = this.S,
+      v = S.sec[r],
+      t = (S.secTold = S.secTold || {}),
+      R = this.REGIONS[r];
+    if (v < 25 && !t[r + '-'] && S.done > 0) {
+      t[r + '-'] = 1;
+      this.radio(
+        'EARTH COMMAND',
+        `Raider activity is rising around ${R.name === 'The belt' ? 'the belt' : R.name === 'The far planets' ? 'the far planets' : R.name}. Ships there are asking for escorts.`
+      );
+    } else if (v > 35) t[r + '-'] = 0;
+    if (v > 80 && !t[r + '+'] && S.done > 0) {
+      t[r + '+'] = 1;
+      this.radio('EARTH COMMAND', `${R.name} quiet: the lanes are safe. Well done, Task Force 7.`);
+    } else if (v < 70) t[r + '+'] = 0;
+  },
+  /* **the XO redeploys now and then** (the user, 2026-12-17: he took only near missions, so the group stayed at the Earth for ever): a chance of 1–5 %
+     at each mission he takes — the longer the group has kept to one region, the likelier — that he takes the best distant one instead,
+     the most dangerous region's first */
+  roam() {
+    const S = this.S;
+    return 0.01 + 0.04 * Math.min(1, (S.regH || 0) / 240);
+  },
   burn(au) {
     const S = this.S,
       k =
@@ -977,20 +1112,33 @@ const SIM = {
                   : set === 'rocks'
                     ? (raid ? 'Rich claim ' : hv ? 'Halden-Vey claim ' : 'Claim ') + this.ri(101, 899)
                     : null;
+    /* the raiders' places found where it is least safe (stage 20): out in the belt, among the Trojans or at a giant, each as likely as before
+       but by its region's danger — `open` the one chosen */
+    const raider = set === 'den' || set === 'lair' || set === 'fort' || (set === 'rocks' && raid);
+    let open = null;
+    if (raider && rocky && !local) {
+      const opts = [
+        ['belt', 0.33, 'belt'],
+        ['jt', 0.18, 'jupiter'],
+        ['mt', 0.09, 'mars'],
+        ...hosts.map(b => [b, 0.4 / hosts.length, this.regionOf(b)])
+      ];
+      open = this.wpk(opts, o => o[1] * (0.05 + this.danger(o[2])))[0];
+    }
     let L;
     if (local && here && !here.body && !here.fix && set !== 'depot')
       L = here.lead
         ? { lead: here.lead, deg: here.deg + (this.rnd() - 0.5) * 0.5 }
         : { sun: { a: here.sun.a, L0: here.sun.L0 + (this.rnd() - 0.5) * 0.8, inc: here.sun.inc } }; // out between the planets: another point of the same swarm
-    else if (rocky && (!hosts.length || (!local && this.rnd() < 0.6))) {
+    else if (rocky && (!hosts.length || (!local && (open ? ['belt', 'jt', 'mt'].includes(open) : this.rnd() < 0.6)))) {
       if (local) return null;
-      const t = this.rnd();
+      const t = open ? { belt: 0, jt: 0.6, mt: 0.9 }[open] : this.rnd();
       L =
         t < 0.55
           ? { sun: { a: 2.1 + this.rnd() * 1.2, L0: this.rnd() * 360, inc: this.rnd() * 8 } }
           : { lead: t < 0.85 ? 'jupiter' : 'mars', deg: (this.rnd() < 0.5 ? -60 : 60) + (this.rnd() - 0.5) * 12 };
     } else if (hosts.length) {
-      const b = this.pk(hosts),
+      const b = open && hosts.includes(open) ? open : this.pk(hosts),
         big = BODIES[b].R > 20000;
       L = { body: b, inc: Math.round(this.rnd() * 60) };
       if (rocky) L.r = +(5 + this.rnd() * 6).toFixed(1);
@@ -1099,8 +1247,16 @@ const SIM = {
         const T = this.TYPES[k];
         if (T.war) return this.atWar(T.war, T.deep) ? T.w : 0;
         if (T.who && this.atWar(T.who)) return T.peace ? T.w * 2 : 0; // at war: only the missions that make peace
+        const d = this.danger(this.regionOf(this.here()));
         return (
           T.w *
+          (T.who || T.against
+            ? 1
+            : this.SEC[k] && !this.CIVIL.includes(k)
+              ? 0.4 + 1.2 * d
+              : this.CIVIL.includes(k)
+                ? 1.6 - 1.2 * d
+                : 1) * // (stage 20: by the region's danger — as before at a security of 50)
           (T.who === 'consortium'
             ? clamp(1 + S.standing.consortium / 40, 0.3, 2.2)
             : T.who === 'covenant'
@@ -1201,6 +1357,7 @@ const SIM = {
   fill(now) {
     const S = this.S;
     now = now == null ? Date.now() : now;
+    this.drift();
     S.offers = S.offers.filter(m => m.until > now && this.alive(m.to));
     /* under way the board is the place's it is bound for: what was near the place left is now as far as anything else — more than
        `DISTANT` of those go, the latest offered kept */
@@ -1310,12 +1467,13 @@ const SIM = {
       w: 0,
       amb:
         this.rnd() <
-        (near ? 0.1 : 0.35) + (S.jobs.some(m => m.type === 'escort' && m.leg === 1 && m.to === to) ? 0.2 : 0)
+        ((near ? 0.1 : 0.35) + (S.jobs.some(m => m.type === 'escort' && m.leg === 1 && m.to === to) ? 0.2 : 0)) *
+          (0.4 + 0.6 * (this.danger(this.regionOf(S.loc)) + this.danger(this.regionOf(to)))) // (stage 20: by the two regions' danger — as before at a security of 50)
           ? 0.15 + 0.7 * this.rnd()
           : 0,
       icp: S.jobs.some(m => m.type === 'intercept' && m.to === to && m.got < m.need) ? 0.42 + 0.12 * this.rnd() : 0
     };
-    if (S.trip.amb) S.trip.at = Math.min(this.pickTier() || 1, near ? 2 : 3); // the ambush's tier: a long way, a heavier one
+    if (S.trip.amb) S.trip.at = Math.min(this.pickTier() || 1, near ? 2 : 3, this.sec(this.regionOf(to)) > 70 ? 1 : 4); // the ambush's tier: a long way, a heavier one; none heavy where it is safe
     this.leaving = { to, t: 0 };
     this.note(`Under way for ${LOCATIONS[to].name}`);
     this.dirty = 1;
@@ -1405,6 +1563,7 @@ const SIM = {
     }
     S.spares = Math.max(0, S.spares - 2);
     S.tally.ambush = (S.tally.ambush || 0) + 1;
+    if (S.trip) this.secAdd(this.regionOf(S.trip.to), dry ? -3 : 2); // (stage 20: driven off, the raiders there fewer; not, bolder)
     this.note(
       dry
         ? 'Ambushed on the way: no munitions, and the raiders had their way'
@@ -2074,6 +2233,16 @@ const SIM = {
       L = LOCATIONS[S.loc],
       op = this.op(S.loc);
     if (!L || !(h > 0)) return;
+    this.drift();
+    {
+      const r = this.regionOf(S.loc);
+      if (r !== S.regK) {
+        S.regK = r;
+        S.regH = 0;
+      }
+      S.regH = (S.regH || 0) + h;
+      if (!this.hostile(S.loc)) this.secAdd(r, this.SEC_HERE * h, true);
+    } // (stage 20: the group lying in a region shows the flag; how long it has kept to one — the XO's `roam`)
     if (op === 'observe' && !L.seen) {
       if (!L.watched && L.hail) this.radio('MEMORIAL BEACON', L.hail); // (hailed as the group comes: its record answers)
       if ((L.watched = (L.watched || 0) + h * 60) >= L.obs) this.observe(S.loc); // a point of interest watched
@@ -2150,6 +2319,7 @@ const SIM = {
       if (L.hp <= 0) {
         L.hp = 0;
         S.rating += 3;
+        this.secAdd(this.regionOf(S.loc), L.set === 'fort' ? this.SEC_FORT : this.SEC_BASE); // (stage 20: most of all)
         this.note(`${L.name}: the base is destroyed`);
         this.dirty = 1;
       }
@@ -2209,6 +2379,8 @@ const SIM = {
     this.cite();
     if (T.who) this.stand(T.who, this.atWar(T.who) && T.peace ? 10 : 3); // its own: trusted more — at war, peace by missions only
     if (T.against) this.stand(T.against, -(T.cost || 1)); // the command's, against it
+    if (this.SEC[m.type] && !(T.against || (T.who && T.who !== 'consortium')))
+      this.secAdd(this.regionOf(m.to), this.SEC[m.type]); // (stage 20: its region safer)
     this.note(`${T.name} done: +${p} to the budget` + (m.skip ? ' (no grant for the distance)' : ''));
     this.dirty = 1;
   },
@@ -2332,7 +2504,7 @@ const SIM = {
       if (s && s !== S.loc) return this.go(s) ? 'go' : null;
     }
     if (S.jobs.length < 3) {
-      const best = S.offers
+      const list = S.offers
         .filter(
           m =>
             (this.can(m.to) || m.to === S.loc) &&
@@ -2343,7 +2515,13 @@ const SIM = {
             )
         ) // (and no mission of the command's against a faction that would bring the group near a war with it)
         .map(m => [m, this.pay(m) / (2 + this.effort(m, m.to))])
-        .sort((a, b) => b[1] - a[1])[0];
+        .sort((a, b) => b[1] - a[1]);
+      let best = list[0];
+      const far = list.filter(([m]) => !this.isLocal(m.to) && m.to !== S.loc);
+      if (best && far.length && this.isLocal(best[0].to) && this.rnd() < this.roam()) {
+        best = far.map(([m, v]) => [m, v * (0.5 + this.danger(this.regionOf(m.to)))]).sort((a, b) => b[1] - a[1])[0]; // (the most dangerous region's first)
+        this.note(`The XO takes the group further afield: ${LOCATIONS[best[0].to].name}`);
+      } // **a redeployment** (stage 20)
       if (best && this.accept(best[0].id)) return 'accept';
     }
     const want = S.jobs
@@ -2391,6 +2569,8 @@ const SIM = {
     }
     if (S.rk == null) S.rk = this.rank(S.rating); // the rank held: a promotion is what goes past it
     if (!S.paint) S.paint = { scheme: 'grey', camo: 'none', stripe: 'blue' };
+    if (!S.sec) S.sec = {};
+    for (const r in this.REGIONS) if (!(S.sec[r] >= 0)) S.sec[r] = this.REGIONS[r].start; // (a new game, or a save from before stage 20)
     if (!S.awards) S.awards = {};
     for (const s of S.ships) if (s.name === 'Limpopo') s.name = null;
     for (const s of S.ships) this.christen(s); /* (a name taken off the list: she is named anew) */
