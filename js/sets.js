@@ -476,6 +476,13 @@ const SETS = {
       R.position.set(0, 0, 0);
       R.quaternion.copy(LOCAL.quaternion);
     }
+    /* close enough to be seen and not yet all made ready (the group came sooner — a short hop, a skip, a great station): all of it now, at
+       its size (the review, 2026-12-17: it came in at 1e-5 of it for seconds) */
+    if (show && (this.todo.length || this.job)) {
+      while (this.todo.length) this.todo.shift()();
+      this.measure();
+      if (this.job) UNSEEN.end(this.job);
+    }
     R.visible = show || !!this.job; // (made ready unseen, its size next to nothing)
     if (this.ptick) this.ptick(dt, T);
     if (!show) return;

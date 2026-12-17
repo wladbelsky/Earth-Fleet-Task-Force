@@ -1371,7 +1371,8 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 ## Points of interest (`js/sim.js` `POI`, `js/poi.js`; the user, 2026-12-17)
 - **Places with nothing to do but go and look** (the user: no gameplay beyond seeing them; a citation for every kind of a sort). Found and lost
   as the other places (`SIM.poiSpawn(local, kind)`, `fill`: one near where the planet's family has any, two far; the kinds not yet seen three
-  times as likely, events less), `set: 'poi'`, `poi` its kind, `obs` 10–30 minutes of the game to watch (by TIME as any work), op `observe`
+  times as likely, events less; a near one in the belt or among the Trojans beside the point the group is at or bound for, as `spawn`'s, and
+  one asked for near that is not near is not made — the review, 2026-12-17: one was made every five seconds), `set: 'poi'`, `poi` its kind, `obs` 10–30 minutes of the game to watch (by TIME as any work), op `observe`
   (sort `poi`: no mission goes there). Fourteen kinds in three sorts (`cat`): **natural** — a comet (its own circle in the inner system,
   20–40 days), a binary asteroid (the belt, the Trojans), Saturn above its sunlit pole (`L.pole`: js/sol.js holds the group over the pole on
   its drive); **traces of people** — a derelict of the first wave (`OLD_SHIPS`), an old battlefield, a graveyard orbit, a memorial beacon,
@@ -1392,7 +1393,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   **A scuttled station really falls** (the user, 2026-12-17): the place is a low orbit (350–600 km over a giant's clouds); two tugs on her upper
   end push her down head first for two minutes, let go and climb back; she falls the whole way in fifteen minutes, quicker and quicker, her
   lower end glowing as she goes into the air (a glow never smaller than a point from far above, flashes), a last bloom, then nothing — timed
-  from when the place is built. A trial ship (`TRIAL_PAL`) runs 24 km past on her drive and back, two corvettes watching.
+  from when the group is there (built at the flip, her clock waits while the group is bound for her: the review, 2026-12-17). A trial ship (`TRIAL_PAL`) runs 24 km past on her drive and back, two corvettes watching.
   **The memorial beacon** (the user, 2026-12-17): a plinth, a column of sixteen faces with a gold band and a plaque, a ring, a spire, two solar
   wings, a dish and a whip aerial; **floodlights** on the plinth's rim — and the light itself is the hull's own (`hullUniforms` `flood`,
   `floodAx`, `floodX`: her albedo lit from below along an axis, fading up; 0 on every other ship — no light in the scene, so no new program).
@@ -1400,6 +1401,16 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   crew to reach the place). The comet's nucleus is icy (`POIS.rock(…, icy)`: the geometry's colour, frost over a dark crust). The construction's
   ring is the kit's ring part way round (`HULL.ring(…, to, from)`), fine enough that its bands never sink into it.
   `tests/poi.spec.js`; sheets `-g "poi "` (the camera put by hand on the sunlit side; `comet close`, `memorial dark`, `scuttle late`).
+
+### A code review of the board under way and the places (2026-12-17; the user: "fix what you think right")
+- **A course given past the midpoint is kept** (`S.next` among the places `fill` keeps; `here()` takes it only while it exists).
+- **A Covenant ship's second settlement is near the first** (`find(at, local, T, from)` / `spawn(…, from)`: reckoned from the first, not from here).
+- **A pier built on a flight is measured after the ships moored** (`stPier` goes into `MOOR.later` after them: the same station by its seed
+  whether built at the start or on the way).
+- **A set made ready unseen is finished at once when it comes in sight** (`SETS.update`: the rest of `todo` and `UNSEEN.end`; it came in at 1e-5
+  after a short hop or a skip).
+- **A map asked for twice while it loads**: the second asker gets a copy of the bitmap (`SPACE.image`); the first closed it under the second.
+- "ready in 1 hour"; "kilometers".
 
 ## The text read over (the user, 2026-12-17)
 - Every word the player reads went over once more; the user's choices: "Drive off Halden-Vey security" (no "its"), the settlement strike's and
@@ -1550,7 +1561,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=179`.
+  (WE's CEF caches aggressively). Current: `v=180`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

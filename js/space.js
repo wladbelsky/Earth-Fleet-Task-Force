@@ -109,27 +109,29 @@ const SPACE = {
      put an image file into a texture** (a cross-origin read to a browser: checked with tools/filecheck), but it may load
      a script, and a picture made inside the page from the script's data is the page's own. */
   image(file) {
-    if (!this.pending[file])
-      this.pending[file] = new Promise((res, rej) => {
-        MAP_WAIT[file] = { res, rej };
-        const s = document.createElement('script');
-        s.src = 'assets/planets/' + file + '.js?v=' + MAP_V;
-        s.onerror = () => {
+    /* asked for again while it loads: a copy of the bitmap of her own — the first asker lets hers go once it is on the card, or the night's
+       after reading it in strips (the review, 2026-12-17: the second read a closed bitmap) */
+    if (this.pending[file]) return this.pending[file].then(img => (img.close ? createImageBitmap(img) : img));
+    this.pending[file] = new Promise((res, rej) => {
+      MAP_WAIT[file] = { res, rej };
+      const s = document.createElement('script');
+      s.src = 'assets/planets/' + file + '.js?v=' + MAP_V;
+      s.onerror = () => {
+        delete MAP_WAIT[file];
+        s.remove();
+        rej(new Error('no such file'));
+      };
+      s.onload = () => {
+        s.remove();
+        if (MAP_WAIT[file] && !MAP_WAIT[file].got) {
           delete MAP_WAIT[file];
-          s.remove();
-          rej(new Error('no such file'));
-        };
-        s.onload = () => {
-          s.remove();
-          if (MAP_WAIT[file] && !MAP_WAIT[file].got) {
-            delete MAP_WAIT[file];
-            rej(new Error('not a packed map'));
-          }
-        };
-        document.head.appendChild(s);
-      }).finally(() => {
-        delete this.pending[file];
-      });
+          rej(new Error('not a packed map'));
+        }
+      };
+      document.head.appendChild(s);
+    }).finally(() => {
+      delete this.pending[file];
+    });
     return this.pending[file];
   },
   /* One map as a texture (null if it cannot be had: the body is then drawn procedurally, or keeps its far map) */

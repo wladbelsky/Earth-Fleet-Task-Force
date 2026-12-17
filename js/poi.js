@@ -449,6 +449,7 @@ const POIS = {
     let t = 0,
       w = 0;
     set.ptick = dt => {
+      if (NAV.trip && NAV.trip.to === set.loc) dt = 0; // (built at the flip: her end begins once the group is there — the review, 2026-12-17)
       t += dt;
       const f = Math.min(1, t / TF),
         depth = D * f * f; // falling quicker and quicker

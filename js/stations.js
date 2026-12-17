@@ -1324,7 +1324,11 @@ function buildStation(R, pal) {
   for (const k of c.kids) moorKid(S, k[0], k[1]);
   for (const m of c.rocks) S.group.add(m);
   const pr = at.find(a => a.mod === 'pier');
-  if (pr) stPier(S, c, pr.x + pr.len / 2);
+  if (pr) {
+    const pier = () => stPier(S, c, pr.x + pr.len / 2);
+    if (MOOR.later) MOOR.later.push(pier);
+    else pier();
+  } // (built on a flight, the ships moored come one a frame: the pier is measured after them — the review, 2026-12-17)
   S.mods = at;
   S.plan = R;
   S.defence = at.filter(a => MOD[a.mod].def).length;

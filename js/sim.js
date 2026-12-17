@@ -675,7 +675,11 @@ const SIM = {
      distance; forming up it is still where it lies */
   here() {
     const S = this.S;
-    return S.dest && S.trip && !(this.leaving && !this.leaving.gone) ? S.next || S.dest : S.loc;
+    return S.dest && S.trip && !(this.leaving && !this.leaving.gone)
+      ? S.next && LOCATIONS[S.next]
+        ? S.next
+        : S.dest
+      : S.loc;
   },
   isLocal(to, from) {
     const h = from || this.here();
@@ -807,7 +811,7 @@ const SIM = {
   OLD_SHIPS: ['Long Reach', 'First Light', 'Harbinger', 'Wayfarer', 'Kestrel Nine', 'Saltmarsh', 'Corvid', 'Lodestar'],
   /* what is said when one is logged (the place's own words: `L.say`, made when it is found) */
   POISAY: {
-    comet: 'The comet logged: a nucleus of a few kilometres, the tail past the edge of the sensors.',
+    comet: 'The comet logged: a nucleus of a few kilometers, the tail past the edge of the sensors.',
     binary: "Two rocks in each other's grip, round and round. Logged.",
     pole: "Saturn's pole below us, the rings whole round it. Logged and sent home.",
     debris: 'What is left of an old fight. No names on the plates. Logged.',
@@ -820,11 +824,19 @@ const SIM = {
     drive: 'The trial ship has run her burn. A record, they say.'
   },
   /* a place for a point of interest: a token of `POI.at` — a body, the belt, the Trojans, the inner system (a comet's own circle) */
-  poiPlace(tok, kind) {
+  poiPlace(tok, kind, h) {
     const r = () => this.rnd();
     if (tok === 'inner') return { sun: { a: +(0.8 + r() * 1.6).toFixed(2), L0: r() * 360, inc: 8 + r() * 30 } };
-    if (tok === 'belt') return { sun: { a: 2.2 + r() * 1.1, L0: r() * 360, inc: r() * 8 } };
-    if (tok === 'trojans') return { lead: 'jupiter', deg: (r() < 0.5 ? -60 : 60) + (r() - 0.5) * 12 };
+    /* a near one in the belt or among the Trojans: beside the point the group is bound for or lies at, as `spawn` puts its near ones (the review, 2026-12-17: one at a
+       longitude by chance was days off, so none came out near and one was made every five seconds) */
+    if (tok === 'belt')
+      return h && h.sun
+        ? { sun: { a: h.sun.a, L0: h.sun.L0 + (r() - 0.5) * 0.8, inc: h.sun.inc } }
+        : { sun: { a: 2.2 + r() * 1.1, L0: r() * 360, inc: r() * 8 } };
+    if (tok === 'trojans')
+      return h && h.lead === 'jupiter'
+        ? { lead: 'jupiter', deg: h.deg + (r() - 0.5) * 0.5 }
+        : { lead: 'jupiter', deg: (r() < 0.5 ? -60 : 60) + (r() - 0.5) * 12 };
     if (kind === 'pole') return { body: tok, r: 9, pole: true };
     if (kind === 'scuttle') return { body: tok, alt: 350 + Math.round(r() * 250), inc: Math.round(r() * 40) }; // (low over the clouds: she is seen to go in)
     const big = BODIES[tok].R > 20000,
@@ -860,7 +872,7 @@ const SIM = {
     if (!kind || !toks(kind).length) return null;
     const P = this.POI[kind],
       tok = this.pk(toks(kind)),
-      L = this.poiPlace(tok, kind),
+      L = this.poiPlace(tok, kind, local ? h : null),
       where =
         tok === 'inner'
           ? 'the inner system'
@@ -908,6 +920,11 @@ const SIM = {
     if (kind === 'meet') L.say = `Task Force 7, good to see you out here. Fair burns.`;
     S.places[id] = L;
     LOCATIONS[id] = L;
+    if (local && !this.isLocal(id)) {
+      delete S.places[id];
+      delete LOCATIONS[id];
+      return null;
+    } // (asked for near and not: none, rather than another far one)
     if (P.life)
       L.until =
         NAV.ms + (P.life[0] + this.rnd() * (P.life[1] - P.life[0]) + this.far(id, this.here()).days * 1.3) * 864e5;
@@ -932,9 +949,9 @@ const SIM = {
     return Object.keys(this.POI).filter(k => this.POI[k].cat === cat);
   },
   /* ---- places found: a new one of a set ('orbit': a bare orbit), near (under LOCAL_DAYS from here) or far. Returns its key, or null where none can be ---- */
-  spawn(set, local, raid, hv) {
+  spawn(set, local, raid, hv, from) {
     const S = this.S,
-      here = LOCATIONS[this.here()],
+      here = LOCATIONS[from || this.here()],
       rocky = ['rocks', 'den', 'lair', 'fort'].includes(set),
       root = here && here.body ? BODIES[here.body].parent || here.body : null,
       fam = b => (BODIES[b].parent || b) === root;
@@ -1015,14 +1032,15 @@ const SIM = {
   /* a place for a mission: of a sort (TYPES[].at), near or far; a known one, or — for what comes and goes — a newly found one */
   /* the stations with nobody aboard (the user, 2026-12-17: marines carried to the relay): only a mission marked `empty` goes there */
   UNCREWED: ['relay'],
-  find(at, local, T) {
+  find(at, local, T, from) {
     const S = this.S,
       ok = k =>
         LOCATIONS[k] &&
         !LOCATIONS[k].way &&
+        k !== from &&
         this.alive(k) &&
         this.sort(k) === at &&
-        this.isLocal(k) === local &&
+        this.isLocal(k, from) === local &&
         !(at === 'orbit' && k === this.here()),
       known = Object.keys(LOCATIONS).filter(ok);
     if (at === 'station') {
@@ -1033,34 +1051,44 @@ const SIM = {
       const old = known.filter(k => LOCATIONS[k].gen);
       return old.length && this.rnd() < 0.5
         ? this.pk(old)
-        : this.spawn(this.maxTier() >= 2 && this.rnd() < 0.4 ? 'fort' : this.rnd() < 0.6 ? 'den' : 'lair', local) ||
-            (old.length ? this.pk(old) : null); // a stronghold once the rank allows its tier (plan item 19, part two)
+        : this.spawn(
+            this.maxTier() >= 2 && this.rnd() < 0.4 ? 'fort' : this.rnd() < 0.6 ? 'den' : 'lair',
+            local,
+            false,
+            false,
+            from
+          ) || (old.length ? this.pk(old) : null); // a stronghold once the rank allows its tier (plan item 19, part two)
     }
     if (at === 'rocks')
       return known.length && this.rnd() < 0.5
         ? this.pk(known)
-        : this.spawn('rocks', local) || (known.length ? this.pk(known) : null);
+        : this.spawn('rocks', local, false, false, from) || (known.length ? this.pk(known) : null);
     if (at === 'hvclaim')
       return known.length && this.rnd() < 0.5
         ? this.pk(known)
-        : this.spawn('rocks', local, false, true) || (known.length ? this.pk(known) : null);
+        : this.spawn('rocks', local, false, true, from) || (known.length ? this.pk(known) : null);
     if (at === 'hvstation') {
       const hs = Object.keys(LOCATIONS).filter(
-        k => this.alive(k) && this.owner(k) === 'consortium' && !LOCATIONS[k].hv && this.isLocal(k) === local
+        k =>
+          k !== from &&
+          this.alive(k) &&
+          this.owner(k) === 'consortium' &&
+          !LOCATIONS[k].hv &&
+          this.isLocal(k, from) === local
       );
       return hs.length ? this.pk(hs) : null;
     }
     if (at === 'contested')
       return known.length && this.rnd() < 0.5
         ? this.pk(known)
-        : this.spawn('rocks', local, true) || (known.length ? this.pk(known) : null);
+        : this.spawn('rocks', local, true, false, from) || (known.length ? this.pk(known) : null);
     if (at === 'covenant')
       return known.length && this.rnd() < 0.5
         ? this.pk(known)
-        : this.spawn('vigil', local) || (known.length ? this.pk(known) : null);
+        : this.spawn('vigil', local, false, false, from) || (known.length ? this.pk(known) : null);
     return known.length && this.rnd() < 0.35
       ? this.pk(known)
-      : this.spawn('orbit', local) || (known.length ? this.pk(known) : null);
+      : this.spawn('orbit', local, false, false, from) || (known.length ? this.pk(known) : null);
   },
   /* one offer, near or far (null: nothing of the sort to be had there) */
   offer(local, now, type) {
@@ -1133,7 +1161,9 @@ const SIM = {
       if (T.tow) d = this.nearest(k => this.isYard(k))[0] || null;
       else
         for (let i = 0; i < 6 && (!d || d === to); i++)
-          d = this.find(T.destAt || 'station', T.destNear ? this.isLocal(to) : this.rnd() < 0.55, T); // (a Covenant ship: to a settlement near the first)
+          d = T.destNear
+            ? this.find(T.destAt || 'station', true, T, to)
+            : this.find(T.destAt || 'station', this.rnd() < 0.55, T); // (a Covenant ship: to a settlement near the first — reckoned from the first, not from here: the review, 2026-12-17)
       if (!d || d === to) return null;
       Object.assign(m, {
         dest: d,
@@ -1204,6 +1234,7 @@ const SIM = {
     const used = new Set([
         S.loc,
         S.dest,
+        S.next,
         NAV.loc,
         NAV.trip && NAV.trip.to,
         NAV.trip && NAV.trip.from,
@@ -1211,7 +1242,7 @@ const SIM = {
         ...S.jobs.map(m => m.to),
         ...S.offers.map(m => m.dest),
         ...S.jobs.map(m => m.dest)
-      ]), // (a two-leg mission's second place too: the review, 2026-12-16)
+      ]), // (a two-leg mission's second place too: the review, 2026-12-16; and a course given past the midpoint, `S.next`: the review, 2026-12-17)
       gone = Object.keys(S.places).filter(k => !used.has(k));
     gone.sort((a, b) => S.places[a].born - S.places[b].born);
     let n = Object.keys(S.places).length;
@@ -1663,7 +1694,7 @@ const SIM = {
     S.orders.push({ key, ready: this.date() + h * 3.6e6 });
     this.radio(
       'EARTH COMMAND',
-      `Your request is granted: a ${SHIPS[key].name.toLowerCase()}, ready in ${h < 1 ? Math.max(1, Math.round(h * 60)) + ' minutes' : +h.toFixed(h < 10 ? 1 : 0) + ' hours'}. She joins you at a shipyard.`
+      `Your request is granted: a ${SHIPS[key].name.toLowerCase()}, ready in ${h < 1 ? Math.max(1, Math.round(h * 60)) + ' minutes' : (v => v + (v === 1 ? ' hour' : ' hours'))(+h.toFixed(h < 10 ? 1 : 0))}. She joins you at a shipyard.`
     );
     return true;
   },

@@ -133,3 +133,62 @@ test('points of interest on the screen: every kind built of what exists, its mot
   expect(r.tailsAfter).toBe(0);
   expect(r.geo[1], 'nothing left behind').toBeLessThanOrEqual(r.geo[0] + 4);
 });
+
+test('points of interest near a point of the belt or the Trojans are near it; a course given past the midpoint is kept; a Covenant ship goes to a settlement near the first', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?sim=1&group=corvette&pace=0.12' });
+  const r = await wp.run(() => {
+    const S = SIM.S,
+      out = {};
+    /* the review, 2026-12-17: a near one was put at a longitude by chance, days off — none near, and one made every five seconds */
+    for (const [key, L] of [
+      ['tbelt', { sun: { a: 2.6, L0: 40, inc: 3 } }],
+      ['ttroj', { lead: 'jupiter', deg: 60 }]
+    ]) {
+      S.places[key] = LOCATIONS[key] = Object.assign(L, { name: key, gen: true, born: S.ms, seed: 1 });
+      jumpTo(key);
+      S.loc = key;
+      const got = [];
+      for (let i = 0; i < 6; i++) {
+        const k = SIM.poiSpawn(true, 'binary');
+        if (k) {
+          got.push(SIM.isLocal(k));
+          LOCATIONS[k].seen = true;
+        }
+      }
+      SIM.fill();
+      const n0 = Object.keys(S.places).length;
+      for (let i = 0; i < 20; i++) SIM.fill();
+      out[key] = {
+        got,
+        grew: Object.keys(S.places).length - n0,
+        near: Object.keys(S.places).filter(k => S.places[k].poi && !S.places[k].seen && SIM.isLocal(k)).length
+      };
+    }
+    jumpTo('earth');
+    S.loc = 'earth';
+    /* S.next: a found place the group goes on to is never forgotten */
+    const nx = SIM.poiSpawn(false, 'binary');
+    S.next = nx;
+    for (let i = 0; i < 24; i++) SIM.spawn('orbit', false);
+    SIM.fill();
+    out.next = !!LOCATIONS[nx] && !!S.places[nx];
+    S.next = null;
+    /* a Covenant ship: on to a settlement near the first, wherever the first is */
+    out.pilgrim = [];
+    for (let i = 0; i < 30 && out.pilgrim.length < 4; i++) {
+      const m = SIM.offer(false, Date.now(), 'pilgrim');
+      if (m && m.dest) out.pilgrim.push(SIM.isLocal(m.dest, m.to));
+    }
+    return out;
+  });
+  for (const key of ['tbelt', 'ttroj']) {
+    expect(r[key].got.length).toBeGreaterThan(0);
+    expect(r[key].got.every(Boolean)).toBe(true);
+    expect(r[key].grew).toBeLessThan(6);
+  }
+  expect(r.next).toBe(true);
+  expect(r.pilgrim.length).toBeGreaterThan(0);
+  expect(r.pilgrim.every(Boolean)).toBe(true);
+});
