@@ -217,7 +217,7 @@ const UI = {
       K = S.poiK || {},
       A = S.atlas || [];
     return (
-      `<div class="card mis sights"><b>SIGHTS</b><small>Points of interest the group has watched. Every kind of a sort brings a citation.</small>` +
+      `<div class="card mis sights"><b>SIGHTS</b><small>Points of interest the group has watched. See every kind in a group to earn a citation.</small>` +
       Object.keys(SIM.POICAT)
         .map(c => {
           const ks = SIM.poiOf(c),
@@ -433,7 +433,7 @@ const UI = {
     cstrike: 'STRIKING THE SETTLEMENT',
     claim: 'HOLDING THE CLAIM',
     hvboard: 'BOARDING HALDEN-VEY HAULERS',
-    hvwar: 'DRIVING OFF ITS SECURITY'
+    hvwar: 'DRIVING OFF HALDEN-VEY SECURITY'
   },
   FIRST: [
     'defend',
@@ -489,11 +489,11 @@ const UI = {
     if (!L) return '';
     return op === 'mine'
       ? L.rich > 0 && L.raid && S.ammo <= 0
-        ? 'OUT OF MUNITIONS · the boats are in'
+        ? 'OUT OF MUNITIONS · mining stopped'
         : L.rich > 0
           ? `MINING${L.raid ? ' UNDER GUARD' : ''} · holds ${Math.round(S.ore)} of ${SIM.HOLD} t` +
             (S.ore >= SIM.HOLD ? ' · full' : '')
-          : 'WORKED OUT'
+          : 'CLAIM WORKED OUT'
       : op === 'supply'
         ? (SIM.isYard(S.loc) ? 'SHIPYARD · ' : '') +
           (typeof WORK !== 'undefined' && WORK.docking()
@@ -717,7 +717,7 @@ const UI = {
           sp = SIM.nearestOf('supply'),
           pin = [yd, sp].filter(k => k && k !== S.loc); // always in sight: the nearest shipyard, the nearest supply station — however far
         const call = SIM.stranded()
-          ? `<div class="card"><b>OUT OF REACTION MASS</b><small>Not enough to reach any supply station. A tanker of the command brings enough for ${LOCATIONS[SIM.supplyNear()].name}. Rating −2.</small><div><i></i><button data-act="tanker" class="${this.sure === 'tanker' ? 'sure' : ''}">${this.sure === 'tanker' ? 'SURE?' : 'CALL A TANKER'}</button></div></div>`
+          ? `<div class="card"><b>OUT OF REACTION MASS</b><small>Not enough to reach any supply station. A command tanker brings enough to reach ${LOCATIONS[SIM.supplyNear()].name}. Rating −2.</small><div><i></i><button data-act="tanker" class="${this.sure === 'tanker' ? 'sure' : ''}">${this.sure === 'tanker' ? 'SURE?' : 'CALL A TANKER'}</button></div></div>`
           : SIM.tanking()
             ? `<div class="card"><b>TANKER ${(typeof WORK !== 'undefined' && WORK.callSay()) || 'ON HER WAY IN'}</b><small>The group stays until she casts off.</small></div>`
             : '';
@@ -892,16 +892,16 @@ const UI = {
             const k = SIM.rank(),
               R = SIM.RANKS,
               nx = R[k + 1];
-            return `<div class="card"><b>RANK</b><span class="rank">${this.badge(k)}<i>${R[k].name.toUpperCase()}</i></span><small>${nx ? `Next: ${nx.name}, at a rating of ${nx.at} (now ${S.rating}). Missions raise it; a base destroyed, three times as much.` : 'The highest there is.'}</small></div>`;
+            return `<div class="card"><b>RANK</b><span class="rank">${this.badge(k)}<i>${R[k].name.toUpperCase()}</i></span><small>${nx ? `Next: ${nx.name}, at a rating of ${nx.at} (now ${S.rating}). Missions raise it; destroying a base gives three times the rating.` : 'The highest there is.'}</small></div>`;
           })() +
           (document.body.classList.contains('small')
             ? `<div class="card radio"><b>RADIO LOG</b>${this.radioLines(8)}</div>`
             : '') +
-          `<div class="card"><b>STANDING</b><small>How the factions take the group. Their own missions raise it; the command's against them lower it.</small>${this.standLine('consortium')}${this.standLine('covenant')}</div>` +
+          `<div class="card"><b>STANDING</b><small>How the factions regard the group. Their own missions raise it; the command's against them lower it.</small>${this.standLine('consortium')}${this.standLine('covenant')}</div>` +
           this.sights() +
-          `<div class="card"><b>EXECUTIVE OFFICER</b><small>When he has the group he resupplies it, accepts missions and flies them. Off: the group does what you tell it and no more.</small><div><i></i><button data-act="xo" class="${S.xo ? 'on' : ''}">XO: ${S.xo ? 'ON' : 'OFF'}</button></div></div>` +
+          `<div class="card"><b>EXECUTIVE OFFICER</b><small>On: the XO resupplies, accepts missions and flies them. Off: the group does only what you order.</small><div><i></i><button data-act="xo" class="${S.xo ? 'on' : ''}">XO: ${S.xo ? 'ON' : 'OFF'}</button></div></div>` +
           (CFG.timectl
-            ? `<div class="card"><b>TIME</b><small>Shortens the flights, and the work at a place less so; the picture keeps its pace. A shorter flight earns less of a mission's grant for the distance. A flight under way keeps hers.</small><div class="rates">${SIM.RATES.map(r => `<button data-rate="${r}" class="${S.rate === r ? 'on' : ''}"${SIM.cine ? ' disabled' : ''}>${SIM.TIMES[r].toUpperCase()}</button>`).join('')}</div></div>` +
+            ? `<div class="card"><b>TIME</b><small>Shortens flights, and the work at a place by less; the animation keeps its speed. A shorter flight earns less of a mission's grant for the distance. A change made in flight applies once that flight is over.</small><div class="rates">${SIM.RATES.map(r => `<button data-rate="${r}" class="${S.rate === r ? 'on' : ''}"${SIM.cine ? ' disabled' : ''}>${SIM.TIMES[r].toUpperCase()}</button>`).join('')}</div></div>` +
               `<div class="card"><b>SKIP THE FLIGHT</b><small>The group is put where it is bound, at once. Every mission at that place loses the part of its grant that was for the distance.</small><div><i></i><button data-act="skip"${busy ? '' : ' disabled'}>SKIP</button></div></div>`
             : '');
     }
@@ -917,7 +917,7 @@ const UI = {
     if (a && A.dataset.k !== String(a.hours)) {
       A.dataset.k = String(a.hours);
       const d = a.hours / 24;
-      A.innerHTML = `<b>WHILE YOU WERE AWAY</b><p>${a.hours < 1 ? Math.round(a.hours * 60) + ' minutes' : d < 2 ? a.hours.toFixed(1) + ' hours' : d.toFixed(1) + ' days'}${a.capped ? ' (the log was kept for the first seven days)' : ''}.</p><p>${a.missions ? `<i>${a.missions}</i> mission${a.missions > 1 ? 's' : ''} done. ` : ''}${a.trips ? `<i>${a.trips}</i> flight${a.trips > 1 ? 's' : ''} made. ` : ''}The budget ${a.budget >= 0 ? 'grew' : 'fell'} by <i>${this.n(Math.abs(a.budget))}</i>${a.ore > 0.5 ? `; <i>${Math.round(a.ore)} t</i> of ore came into the holds` : ''}.</p><p>${S.dest ? 'Now on the way to ' + name(S.dest) : 'Now at ' + name(a.at)}.</p><button>CARRY ON</button>`;
+      A.innerHTML = `<b>WHILE YOU WERE AWAY</b><p>${a.hours < 1 ? Math.round(a.hours * 60) + ' minutes' : d < 2 ? a.hours.toFixed(1) + ' hours' : d.toFixed(1) + ' days'}${a.capped ? ' (only the first seven days count)' : ''}.</p><p>${a.missions ? `<i>${a.missions}</i> mission${a.missions > 1 ? 's' : ''} done. ` : ''}${a.trips ? `<i>${a.trips}</i> flight${a.trips > 1 ? 's' : ''} made. ` : ''}The budget ${a.budget >= 0 ? 'grew' : 'fell'} by <i>${this.n(Math.abs(a.budget))}</i>${a.ore > 0.5 ? `; <i>${Math.round(a.ore)} t</i> of ore came into the holds` : ''}.</p><p>${S.dest ? 'Now on the way to ' + name(S.dest) : 'Now at ' + name(a.at)}.</p><button>CARRY ON</button>`;
     }
   }
 };

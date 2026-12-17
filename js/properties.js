@@ -233,7 +233,7 @@ const WE_PROPERTIES = {
  },
  "interface": {
   "order": 13,
-  "text": "Interface (books, mission board)",
+  "text": "Interface (status bar, mission board)",
   "type": "bool",
   "value": true
  },

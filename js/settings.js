@@ -340,7 +340,7 @@ const FILE_AUDIO = { playing: false }; // the browser's music from a file (below
     appNote = el(
       'div',
       'cfg-note',
-      'Installed, it opens full screen with its own icon, and without a connection once it has run.'
+      'Once installed it opens full screen with its own icon and works offline after the first run.'
     );
   appBtn.onclick = () => {
     appInstall();
@@ -359,7 +359,11 @@ const FILE_AUDIO = { playing: false }; // the browser's music from a file (below
     store.clear();
     location.reload();
   };
-  body.append(el('div', 'cfg-sec', 'Reset'), reset, el('div', 'cfg-note', 'The settings only: the game stays.'));
+  body.append(
+    el('div', 'cfg-sec', 'Reset'),
+    reset,
+    el('div', 'cfg-note', 'Resets the settings only; your game is kept.')
+  );
   function refresh() {
     for (const r of rows) r.row.style.display = !r.cond || r.cond(vals) ? '' : 'none';
   }

@@ -11,7 +11,7 @@ today, no artificial gravity, no sound in space, ships that turn on their jets a
 Most of the time the screen shows the group: a flagship that is a dock of its own and her escorts, in orbit of a planet, at a
 station, at work in the belt, or on the long flight between. You glance at it now and then. When you want to, you run it: pick
 the missions the command offers, send the group where they are, spend the **budget** the fleet allots you on reaction mass,
-munitions, repairs and new ships. Time runs one to one by default — the Moon is most of a day away, Saturn weeks — and whatever
+munitions, repairs and new ships. Time runs one to one by default — the Moon is five hours away, Saturn nearly two weeks — and whatever
 happened while the wallpaper was off is worked out when you come back.
 
 Everything in it is made up but the sky: the ships, stations, factions and companies are its own.
@@ -29,26 +29,33 @@ Everything in it is made up but the sky: the ships, stations, factions and compa
 ## Install
 - **Wallpaper Engine**: copy this folder into `…/wallpaper_engine/projects/myprojects/` (or open `project.json` with the
   editor's "Open from File") and pick *Earth Fleet Task Force* from *Installed*.
-- **A browser**: open [the hosted page](https://wladbelsky.github.io/Earth-Fleet-Task-Force/), or serve the folder (`python -m http.server 8773`) and open `http://localhost:8773/`. A card that speaks WebGPU is
-  used where there is one; WebGL 2 otherwise. The gear holds the settings (the same as Wallpaper Engine's properties). Over http(s) it
+- **A browser**: open [the hosted page](https://wladbelsky.github.io/Earth-Fleet-Task-Force/), or serve the folder (`python -m http.server 8773`) and open `http://localhost:8773/`. WebGPU where the
+  graphics card supports it, WebGL 2 otherwise. The gear holds the settings (the same as Wallpaper Engine's properties). Over http(s) it
   can be installed as an app (the browser's menu, or the settings' INSTALL button): its own icon, full screen, and it opens without a
   connection once it has run. A telephone gets a layout of its own: held upright, the board is a sheet along the bottom.
 
 ## How it plays
-1. **The places.** Twenty-five fixed ones from Mercury to Neptune — orbits, Earth's shipyards and anchorages, the Consortium's
+1. **The places.** Twenty-six fixed ones from Mercury to Neptune — orbits, Earth's shipyards and anchorages, the Consortium's
    depots and works, the Covenant's holds, a free port on the Moon — and more found and lost as the game goes: claims of rock,
-   raiders' dens, bare orbits. The PLACES tab lists them, near and far, with what goes on at each; GO sends the group.
-2. **The missions.** Destroy a raiders' base, deliver ore, patrol, survey, a live-fire drill, an inspection, a convoy, a border
-   watch on the Covenant, a blockade, guarding the miners at a rich claim. Accepted missions stay until done; the farther, the more
-   the grant.
-3. **The books.** Reaction mass for every flight, munitions for every fight, the hulls worn by fighting and mended at a station
+   raiders' dens and strongholds, bare orbits, and **points of interest** with nothing to do but look — a comet, a derelict of the
+   first wave, an old battlefield, a memorial beacon, another task force, a station scuttled into a giant's clouds — watched for a
+   few minutes and logged on SIGHTS, a citation for seeing every kind of a group. The PLACES tab lists them, near and far, with what
+   goes on at each; GO sends the group.
+2. **The missions.** Destroy a raiders' base or stronghold, deliver ore, patrol, survey, a live-fire drill, guard the miners at a
+   rich claim, defend a station, clear its approaches of mines, inspect haulers at a station or on a lane (now and then one carries
+   contraband), answer a distress call, escort traders, carry passengers, evacuate a station, tow a disabled hauler, intercept a
+   raider ship in flight, turn an asteroid aside — and the factions' own. Fighting missions carry a threat tier (●○○○ … ●●●●) and the
+   group's odds against it; the heavier tiers open with rank. Accepted missions stay until done; the farther, the more the grant.
+3. **Supplies.** Reaction mass for every flight, munitions for every fight, the hulls worn by fighting and mended at a station
    (a shipyard faster). The budget is allotted by the hour and added to by missions; it is never money of your own.
 4. **The group grows.** Ships asked of the command at a shipyard (a corvette in an hour, a battleship in a day) come off the yard
-   and fly to their place. Each ship's mounts are fitted in three groups — guns, missiles or point defence — and her systems
+   and fly to their place. Each ship's mounts are fitted in three groups — guns, missiles or point defense — and her systems
    improved; the flagship builds modules under her dock hull. Crews are numbers: a complement, how many are aboard, their
    experience.
-5. **The factions.** Raiders are always hostile. The Halden-Vey Consortium hires the group and trusts it more each time. The
-   Covenant of the Long Watch keeps territories round its settlements all over the system — linger in them and it closes them to you.
+5. **The factions.** Raiders are always hostile. The Halden-Vey Consortium and the Covenant of the Long Watch (its territories round
+   settlements all over the system) can each come to trust the group — more missions, help in a fight, supply — or go to war with it,
+   when its stations close and its ships open fire; peace comes back only through its own missions. The STANDING card says what each
+   level gives and what comes next.
 6. **Looks.** Paint for the whole group or one ship; a hull number and a name on every hull; citations from Earth for what the
    group has done, worn as ribbons, each opening a paint.
 
@@ -57,8 +64,8 @@ Or leave it to the **XO**: he accepts missions, flies them, mines and resupplies
 With music playing (Wallpaper Engine passes it on), a fight's guns fire on the beat, and with no enemy about the group holds a
 live-fire drill to it. In a browser the page has music of its own — calm in the quiet hours, another for a fight — and radio chatter in
 the background; it starts at the first click, its switches and volumes are in the settings, and it falls silent when you play a file
-of yours there. There is no keyboard and no scrolling: everything is a click (a list too long for the screen gets ▲ ▼). A tab pressed again puts the
-board away; in Wallpaper Engine the interface fades when the mouse is still and comes back when it moves.
+of yours there. There is no keyboard: everything is a click; a long list scrolls under the wheel or a finger (in Wallpaper Engine it
+gets ▲ ▼). A tab pressed again puts the board away; in Wallpaper Engine the interface fades when the mouse is still and comes back when it moves.
 
 ## Properties (Wallpaper Engine)
 | | |
@@ -66,8 +73,11 @@ board away; in Wallpaper Engine the interface fades when the mouse is still and 
 | Camera | Cinematic (shots of a ship, the group, the place, against the planet or the stars) or Isometric (static, orbit, drift) |
 | Shot length, Camera zoom | how long a cinematic shot lasts; how close the cameras stand |
 | Start at | where a new game begins (an existing game keeps its place) |
-| XO flies the missions, Time | the XO on or off; the game's clock ×1 … ×1000 |
-| Route map, Interface | the map in the corner; the books and the tabs |
+| Isometric camera, Camera angle, Rotation speed | the isometric view: static, orbit or drift, its angle and pace |
+| XO flies the missions | the XO on or off |
+| Time, Time controls | Realistic, Brisk, Fast, Very fast: how much shorter the flights (and, less so, the work at a place) are; whether the menu shows TIME and SKIP THE FLIGHT |
+| Route map, Interface | the map in the corner; the status bar and the mission board |
+| Enemy markers | a diamond, the name and the range on each enemy |
 | Guns follow the music, Audio sensitivity | fights and drills on the beat |
 | Quality, Bloom | Auto (by the card, then by measuring), High, Low (a built-in GPU) |
 
@@ -85,7 +95,7 @@ port"), or `?perf=60` in a browser. See `CLAUDE.md` for the rest.
   quality; and every map is stored as a script file (`<name>.js`, the picture's bytes in base64) so that the wallpaper
   can read it when opened from the disk — `tools/pack_maps.ps1 --unpack` gives the pictures back.
 - [three.js](https://threejs.org) r187, MIT License.
-- **The browser's music** (`assets/audio/`, the list in `tracks.js`; levelled and saved again as mp3, and each also stored as a script
+- **The browser's music** (`assets/audio/`, the list in `tracks.js`; leveled and saved again as mp3, and each also stored as a script
   so that a page opened from the disk can play it):
   - "Tranquility Base", "Wisps of Whorls", "Floating Cities", "Lightless Dawn", "Mirage", "Five Armies", "Volatile Reaction",
     "Black Vortex", "Space Fighter Loop", "Clash Defiant" Kevin MacLeod (incompetech.com), licensed under Creative Commons: By

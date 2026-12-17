@@ -1401,6 +1401,17 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   ring is the kit's ring part way round (`HULL.ring(…, to, from)`), fine enough that its bands never sink into it.
   `tests/poi.spec.js`; sheets `-g "poi "` (the camera put by hand on the sunlit side; `comet close`, `memorial dark`, `scuttle late`).
 
+## The text read over (the user, 2026-12-17)
+- Every word the player reads went over once more; the user's choices: "Drive off Halden-Vey security" (no "its"), the settlement strike's and
+  the passengers' lines said plainly, "OUT OF MUNITIONS · mining stopped", "CLAIM WORKED OUT", "Three claims guarded", "Unlocked: …" on a
+  citation, "Report your status", STANDING "How the factions regard the group", the XO's card "On: … Off: the group does only what you order",
+  TIME "… A change made in flight applies once that flight is over", RANK "destroying a base gives three times the rating", the away card
+  "(only the first seven days count)", a command tanker, SIGHTS "See every kind in a group to earn a citation", "Scuttled station", the
+  settings' reset and install notes, the property "Interface (status bar, mission board)". The radio says a ship ordered is ready in the
+  time TIME makes it (it said the class's hours). **Left as they are** (the user): the characters' own speech ("The Watch has let it rest").
+  README and project.json brought up to date (the flight times at 0.5 g, twenty-six places, every mission, threat tiers, strongholds, both
+  factions both ways, points of interest, scrolling, every property) and American spelling (defense, leveled, kilometers).
+
 ## The route map (`js/chart.js`) — stage 3
 - A 2-D canvas in a corner (`#chart`; the property `routemap`, `?map=0`), drawn four times a second: looking down on
   the ecliptic, the orbits, the bodies on the game's date, **the trajectory as it will be flown** (each point on the
@@ -1539,7 +1550,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=178`.
+  (WE's CEF caches aggressively). Current: `v=179`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

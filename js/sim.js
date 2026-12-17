@@ -305,7 +305,7 @@ const SIM = {
         ['{n} engineers', 12, 30],
         ['a medical team of {n}', 8, 20]
       ],
-      text: 'Passengers to carry: aboard by the shuttles, ashore the same way.'
+      text: 'Take them aboard at one station and ashore at another.'
     },
     evac: {
       kind: 'stay',
@@ -420,7 +420,7 @@ const SIM = {
       war: 'covenant',
       deep: true,
       tier: [4, 4],
-      text: 'Its gun platforms and guardships, one by one, until it stops firing.'
+      text: "Take out the settlement's gun platforms and guardships until it stops firing."
     },
     claim: {
       kind: 'stay',
@@ -449,7 +449,7 @@ const SIM = {
     },
     hvwar: {
       kind: 'clear',
-      name: 'Drive off its security',
+      name: 'Drive off Halden-Vey security',
       at: 'hvstation',
       count: [3, 5],
       per: 90,
@@ -740,7 +740,7 @@ const SIM = {
     hvworks: { cat: 'traces', at: ['belt', 'trojans'], name: 'Abandoned Halden-Vey works' },
     hulks: { cat: 'traces', at: ['belt', 'trojans'], name: 'Raider ship graveyard' },
     meet: { cat: 'event', at: ['earth', 'moon', 'mars', 'jupiter', 'saturn'], life: [1, 2] },
-    scuttle: { cat: 'event', at: ['jupiter', 'saturn', 'uranus', 'neptune'], name: 'A station scuttled', life: [1, 2] },
+    scuttle: { cat: 'event', at: ['jupiter', 'saturn', 'uranus', 'neptune'], name: 'Scuttled station', life: [1, 2] },
     drive: { cat: 'event', at: ['earth', 'moon', 'mars'], name: 'Drive trials', life: [1, 2] }
   },
   POICAT: { nature: 'Natural', traces: 'Traces of people', event: 'Events' },
@@ -1504,7 +1504,7 @@ const SIM = {
     this.drive();
     this.radio(
       'FLEET YARD',
-      `The ${SHIPS[s.key].name.toLowerCase()} ${s.name || ''} is handed back to the command, her crew with her. ${back} is returned to your budget.`.replace(
+      `The ${SHIPS[s.key].name.toLowerCase()} ${s.name || ''} is handed back to the command, her crew with her. ${back} returned to your budget.`.replace(
         '  ',
         ' '
       )
@@ -1659,10 +1659,11 @@ const SIM = {
       C = this.CLASS[key];
     if (this.cannot(key)) return false;
     S.budget -= C.cost;
-    S.orders.push({ key, ready: this.date() + (C.hours * 3.6e6) / (this.cine ? 1 : this.rate()) });
-    /* (TIME shortens the building as it does the work at a place) */ this.radio(
+    const h = C.hours / (this.cine ? 1 : this.rate()); // (TIME shortens the building as it does the work at a place — and the radio says so: the review, 2026-12-17)
+    S.orders.push({ key, ready: this.date() + h * 3.6e6 });
+    this.radio(
       'EARTH COMMAND',
-      `Your request is granted: a ${SHIPS[key].name.toLowerCase()}, ready in ${C.hours} hours. She joins you at a shipyard.`
+      `Your request is granted: a ${SHIPS[key].name.toLowerCase()}, ready in ${h < 1 ? Math.max(1, Math.round(h * 60)) + ' minutes' : +h.toFixed(h < 10 ? 1 : 0) + ' hours'}. She joins you at a shipyard.`
     );
     return true;
   },
@@ -1842,7 +1843,7 @@ const SIM = {
     },
     guard: {
       name: 'Claim guard',
-      text: 'The miners guarded three times.',
+      text: 'Three claims guarded.',
       col: ['#7b8068', '#d6a21e'],
       test: S => (S.tally.guard || 0) >= 3
     },
@@ -2018,7 +2019,7 @@ const SIM = {
         const g = this.gives(k);
         this.radio(
           'EARTH COMMAND',
-          `Task Force 7 is cited: ${this.AWARDS[k].name}.${g ? ' Yours to paint: ' + g + '.' : ''}`
+          `Task Force 7 is cited: ${this.AWARDS[k].name}.${g ? ' Unlocked: ' + g + '.' : ''}`
         );
       }
   },
@@ -2387,7 +2388,7 @@ const SIM = {
     if (saved && Date.now() - S.seen >= 24 * 3600e3)
       this.radio(
         'EARTH COMMAND',
-        `Task Force 7, this is Earth. Nothing has been heard from you for ${Math.max(1, Math.round((Date.now() - S.seen) / 864e5))} day${Date.now() - S.seen >= 1.5 * 864e5 ? 's' : ''}. Report your state.`
+        `Task Force 7, this is Earth. Nothing has been heard from you for ${Math.max(1, Math.round((Date.now() - S.seen) / 864e5))} day${Date.now() - S.seen >= 1.5 * 864e5 ? 's' : ''}. Report your status.`
       );
     {
       const sec = saved ? (Date.now() - S.seen) / 1000 : 0,
