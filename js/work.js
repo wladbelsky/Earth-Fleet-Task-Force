@@ -650,8 +650,11 @@ const WORK = {
      screen, her pace and her turn. They hang farther off than the skiffs and come about slowly; their own guns train and fire (js/battle.js) */
   HEAVY: {
     1: [],
-    2: [['hulk']],
-    3: [['hulk'], ['rfrigate', 'rdestroyer']],
+    2: [['hulk', 'hulk', 'minelayer']],
+    3: [
+      ['hulk', 'minelayer'],
+      ['rfrigate', 'rdestroyer']
+    ],
     4: [['rdestroyer', 'rcruiser'], ['rflag']]
   },
   /* whose the hauler with contraband must be: the sheets' ask (`contraWho`), the game's (`SIM.contraWho`, null — nobody's in particular), or
@@ -676,6 +679,7 @@ const WORK = {
     citadel: [800, 0.35, 0.12],
     warden: [300, 0.9, 0.3],
     hulk: [150, 1.0, 0.3],
+    minelayer: [160, 0.9, 0.3], // (stage 25: she lays mines, js/battle.js)
     rfrigate: [230, 0.9, 0.3],
     rdestroyer: [330, 0.8, 0.25],
     rcruiser: [480, 0.6, 0.2],
@@ -713,7 +717,11 @@ const WORK = {
       BATTLE.note('heavy', {
         wait: 1.5,
         see: big,
-        sub: ['rfrigate', 'rdestroyer', 'rcruiser'].includes(big.key) ? 'warship' : big.key
+        sub: ['rfrigate', 'rdestroyer', 'rcruiser'].includes(big.key)
+          ? 'warship'
+          : big.key === 'minelayer'
+            ? 'hulk'
+            : big.key
       });
     return out;
   },
@@ -877,6 +885,48 @@ const WORK = {
         BATTLE.note('patrol', { wait: 2, see: sh });
       }
     }
+    /* **manoeuvre in a fight** (the user, 2026-12-17: in a fight the ships stood still — "a little odd"): now and then an escort leaves the
+       formation and stands out 300–700 m towards the enemy, between him and the group, fights from there a while and comes back; a ship with a
+       gun in her hull keeps her bow on her target, the rest lie broadside on so every turret bears. Two out at most; the flagship, the tanker,
+       the mining ship and the repair ship keep their places */
+    if (
+      typeof BATTLE !== 'undefined' &&
+      BATTLE.on &&
+      BATTLE.real() &&
+      ['strike', 'raid', 'defend'].includes(BATTLE.kind) &&
+      (this.manT = (this.manT == null ? 15 + Math.random() * 20 : this.manT) - dt) <= 0
+    ) {
+      this.manT = 40 + Math.random() * 50;
+      const out = FLEET.ships.filter(s => s.work && s.work.man).length,
+        sh =
+          out < 2 &&
+          FLEET.ships
+            .filter(s => ['corvette', 'frigate', 'destroyer', 'cruiser', 'ewar', 'scout'].includes(s.key) && free(s))
+            .sort(() => Math.random() - 0.5)[0],
+        foes = BATTLE.foes(),
+        it = SETS.loc === NAV.loc && SETS.list[0],
+        en = foes.length
+          ? foes.reduce((b, c) => (c.pos.length() < b.pos.length() ? c : b)).pos
+          : BATTLE.kind === 'strike' && it
+            ? it.p
+            : null;
+      if (sh && en) {
+        const d = en.clone().normalize(),
+          side = new V3(0, 1, 0).cross(d).normalize(),
+          to = d
+            .clone()
+            .multiplyScalar(FLEET.R + 300 + Math.random() * 400)
+            .addScaledVector(side, (Math.random() - 0.5) * 900)
+            .add(new V3(0, (Math.random() - 0.5) * 300, 0)),
+          rail = sh.key === 'frigate' || sh.key === 'destroyer';
+        this.send(sh, [
+          { to, a: 0.7, face: rail ? null : side.clone(), hold: 30 + Math.random() * 30 },
+          { to: sh.slot0.clone(), a: 0.7, hold: 0, ret: true }
+        ]);
+        sh.work.man = true;
+        if (Math.random() < 0.3) this.show(sh, 18);
+      }
+    }
     /* **the flagship herself docks where the station has a pier for her** (js/stations.js `stPier`; the user, 2026-12-14): off the landing first, then sideways in on
        no drive until her two port gangways touch it — turned end for end if the landing is on her starboard hand; her boats go on from where she lies */
     const F = this.flag,
@@ -1003,7 +1053,7 @@ const WORK = {
   arm(S, key) {
     /* the raiders' heavies armed to fight (the review's test, 2026-12-16: a captured frigate came out with point defense on every mount and the
        hulk with one gun — the fire of the tier hung on it): guns on every group of mounts but the stern's, which keeps the point defense */
-    if (S.armed || !['hulk', 'rfrigate', 'rdestroyer', 'rcruiser', 'rflag'].includes(key)) return;
+    if (S.armed || !['hulk', 'minelayer', 'rfrigate', 'rdestroyer', 'rcruiser', 'rflag'].includes(key)) return;
     S.armed = true;
     const G = S.groups || [];
     for (let g = 0; g < G.length; g++) S.fitGroup(g, g < G.length - 1 || G.length === 1 ? 'guns' : 'pd');

@@ -255,7 +255,7 @@ const WE_PROPERTIES = {
   "order": 14,
   "text": "Time",
   "type": "combo",
-  "value": "1",
+  "value": "10",
   "options": [
    {
     "label": "Realistic",

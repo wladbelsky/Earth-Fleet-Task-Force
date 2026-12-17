@@ -682,3 +682,44 @@ test("the director never shows the group upside down nor on its side (a neighbou
   console.log('upright', JSON.stringify(r));
   for (const k in r) expect(r[k].bad, k + ': shots with the group on its side or upside down').toBe(0);
 });
+
+/* the user, 2026-12-17: for the camera on the great guns — the barrels' recoil, the reload at the loading angle */
+test('a great gun recoils at the shot, is brought to the loading angle while it reloads and laid on its target again', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?loc=earth&sim=0&tour=0' });
+  const r = await wp.run(() => {
+    const S = buildShip('battleship'),
+      t = S.turrets.find(x => x.mount.size === 'L' && x.arm.W.role === 'guns'),
+      m = new THREE.Matrix4(),
+      h = new THREE.Matrix4(),
+      look = () => {
+        t.arm.gun.getMatrixAt(t.i, m);
+        t.arm.house.getMatrixAt(t.i, h);
+        const gx = new V3(1, 0, 0).transformDirection(m),
+          hx = new V3(1, 0, 0).transformDirection(h),
+          hy = new V3(0, 1, 0).transformDirection(h),
+          gp = new V3().setFromMatrixPosition(m),
+          hp = new V3().setFromMatrixPosition(h);
+        return { el: Math.atan2(gx.dot(hy), gx.dot(hx)), along: gp.sub(hp).dot(hx) };
+      };
+    t.e = t.te = 0.6;
+    t.wait = 1e9;
+    S.tick(0.01, { drive: 0, alert: true, T: 0 });
+    const a0 = look();
+    S.fired(t, 4);
+    S.tick(0.06, { drive: 0, alert: true, T: 0 });
+    const a1 = look();
+    for (let i = 0; i < 40; i++) S.tick(0.05, { drive: 0, alert: true, T: 0 });
+    const a2 = look();
+    for (let i = 0; i < 40; i++) S.tick(0.05, { drive: 0, alert: true, T: 0 });
+    const a3 = look();
+    S.dispose();
+    return { a0, a1, a2, a3 };
+  });
+  console.log('recoil', JSON.stringify(r));
+  expect(r.a1.along, 'thrown back').toBeLessThan(r.a0.along - 2);
+  expect(Math.abs(r.a2.el - 0.09), 'at the loading angle').toBeLessThan(0.05);
+  expect(Math.abs(r.a3.el - 0.6), 'laid again').toBeLessThan(0.05);
+  expect(Math.abs(r.a3.along - r.a0.along)).toBeLessThan(0.01);
+});

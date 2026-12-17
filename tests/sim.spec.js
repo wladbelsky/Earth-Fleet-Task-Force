@@ -1278,3 +1278,10 @@ test('passengers counted: who and how many on the card and under way', async ({ 
     expect(pax).not.toContain('{n}');
   }
 });
+
+/* the user, 2026-12-17: Brisk the most comfortable — a new game begins at it (the tests' new games stay Realistic unless `?rate0`) */
+test('a new game begins at Brisk', async ({ wp }) => {
+  await wp.boot({ query: '?sim=1&rate0=1' });
+  const r = await wp.run(() => SIM.S.rate);
+  expect(r).toBe(10);
+});

@@ -120,6 +120,7 @@ const CHART = {
     for (const c of foes.concat(others)) far = Math.max(far, c.pos.length());
     if (it) far = Math.max(far, it.p.length() + it.R * 0.5);
     for (const t of B.targets) far = Math.max(far, t.p.length());
+    for (const t of B.laid || []) far = Math.max(far, Math.min(t.p.length(), 4000));
     if (B.hulk) far = Math.max(far, B.hulk.p.length());
     const ring = [500, 1000, 2000, 5000, 10000, 20000, 50000].find(r => r * 3 >= far * 1.1) || 50000,
       R = (Math.min(pw, ph) / 2) * 0.94,
@@ -173,6 +174,14 @@ const CHART = {
       g.lineTo(x - s, y + s);
       g.stroke();
     }
+    for (const t of B.laid || []) {
+      const [x, y] = P(t.p);
+      g.strokeStyle = red;
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.arc(x, y, 3, 0, TAU);
+      g.stroke();
+    } // mines (stage 25): red rings — no marker on the screen, too many of them
     for (const m of B.miss) dot(m.p, 1.6, m.side ? red : blue);
     for (const c of foes) {
       const [x, y] = P(c.pos);
@@ -258,7 +267,8 @@ const CHART = {
         defend: 'DEFENSE',
         sweep: 'CLEARING',
         rogue: 'CONTRABAND',
-        intercept: 'INTERCEPTION'
+        intercept: 'INTERCEPTION',
+        field: 'MINEFIELD'
       }[B.cov() ? (B.faction() === 'consortium' ? 'hv' : 'watch') : B.kind] ||
         (B.on ? 'ENGAGED' : tk ? 'TANKER' : 'INSPECTION'),
       fs * 1.1,
@@ -275,7 +285,10 @@ const CHART = {
           ? WORK.callSay(tk) + ` · ${ds}`
           : (B.kind === 'drill'
               ? `${B.targets.length} TARGET${B.targets.length === 1 ? '' : 'S'} · PRACTICE`
-              : `${foes.length + (it ? 1 : 0)} CONTACT${foes.length + (it ? 1 : 0) === 1 ? '' : 'S'} · ${B.miss.filter(m => m.side).length} INBOUND`) +
+              : B.kind === 'field'
+                ? `${(B.laid || []).length} MINES AHEAD`
+                : `${foes.length + (it ? 1 : 0)} CONTACT${foes.length + (it ? 1 : 0) === 1 ? '' : 'S'} · ${B.miss.filter(m => m.side).length} INBOUND` +
+                  ((B.laid || []).length ? ` · ${B.laid.length} MINES` : '')) +
               (fr ? ` · ${fr} FRIENDLY` : '') +
               (unk ? ` · ${unk} UNKNOWN` : ''),
         fs * 2.35,

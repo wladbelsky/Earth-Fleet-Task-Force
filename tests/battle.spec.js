@@ -993,7 +993,10 @@ test('threat tiers on the screen: hulks, captured warships and the raiders flags
   expect(out[1].kind).toBe('strike');
   expect(out[1].keys, 'the first tier: skiffs only').toEqual(['skiff']);
   expect(out[3].tier).toBe(3);
-  expect(out[3].keys).toContain('hulk');
+  expect(
+    out[3].keys.some(k => k === 'hulk' || k === 'minelayer'),
+    'a hulk or a minelayer (stage 25)'
+  ).toBe(true);
   expect(
     out[3].keys.some(k => k === 'rfrigate' || k === 'rdestroyer'),
     'a captured warship'
@@ -1418,4 +1421,65 @@ test('the next ships of a fight are made in the dark between two shots and come 
   expect(r.pieces).toBe(true);
   expect([r.again, r.gone]).toEqual([3, 0]);
   expect(r.iso).toEqual([3, true, 4]);
+});
+
+/* the user, 2026-12-17: outmatched at ●●●● and the hulls stayed at 100 %, the raiders' flagships went down as quickly as ever */
+test('outmatched shows: the repair ship cannot keep up under fire, and the enemy holds out longer by the odds', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?sim=1&pace=0.12' });
+  const r = await wp.run(() => {
+    const S = SIM.S,
+      out = {};
+    S.ships.push(SIM.ship('tender'));
+    S.ships.find(s => s.key === 'tender').up.gear = 3;
+    const k = SIM.spawn('den', false) || SIM.spawn('den', true);
+    LOCATIONS[k].tier = 4;
+    jumpTo(k);
+    S.loc = k;
+    S.ammo = 100;
+    S.hull = 100;
+    out.odds = SIM.odds(4);
+    for (let i = 0; i < 4; i++) SIM.work(1);
+    out.hull = S.hull;
+    BATTLE.forceTier = 4;
+    step(0.05);
+    out.toughK = BATTLE.toughK;
+    return out;
+  });
+  console.log('outmatched', JSON.stringify(r));
+  expect(r.odds).toBe('outmatched');
+  expect(r.hull, 'the hulls go down').toBeLessThan(97);
+  expect(r.toughK, 'their ships tougher').toBeGreaterThan(1.3);
+});
+
+/* the user, 2026-12-17: in a fight the ships stood still */
+test('manoeuvre in a fight: an escort stands out towards the enemy a while and comes back to her place; the flagship keeps hers', async ({
+  wp
+}) => {
+  test.setTimeout(4 * 60 * 1000);
+  await wp.boot({ query: '?loc=den&scene=battle' });
+  const r = await wp.run(() => {
+    for (const c of WORK.craft) c.wait = 1e9;
+    WORK.nextDock = 1e9;
+    let out = 0,
+      man = 0,
+      flag = 0;
+    const F = FLEET.ships[0],
+      f0 = F.slot.clone();
+    for (let i = 0; i < 20 * 240; i++) {
+      step(0.05);
+      for (const sh of FLEET.ships)
+        if (sh.work && sh.work.man) {
+          man = Math.max(man, 1);
+          out = Math.max(out, sh.slot.distanceTo(sh.slot0));
+        }
+      flag = Math.max(flag, F.slot.distanceTo(f0));
+    }
+    return { kind: BATTLE.kind, man, out: Math.round(out), flag: Math.round(flag) };
+  });
+  console.log('manoeuvre', JSON.stringify(r));
+  expect(r.man, 'an escort out').toBe(1);
+  expect(r.out).toBeGreaterThan(250);
+  expect(r.flag, 'the flagship in her place').toBeLessThan(1);
 });

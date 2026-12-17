@@ -19,7 +19,7 @@ set the mood — no names, ships, factions, logos, slang or recognisable silhoue
 every station, ship, faction and company is our own.
 
 Status: **the first plan (stages 1–19) is done, committed and pushed** (2026-12-17; the RTX 5080 measured in a browser, not yet in Wallpaper Engine).
-**The second plan (stages 20–29, below) is agreed with the user (2026-12-17). Stages 20–24 done and pushed (2026-12-17). Next: stage 25.**
+**The second plan (stages 20–29, below) is agreed with the user (2026-12-17). Stages 20–25 done and pushed (2026-12-17). Next: stage 26.**
 
 ## Done: the first plan (stages 1–19) — what each was; the sections below say how it is built
 1 space, the planets and their maps · 2 the ships and the showroom · 3 transfers, the formation, the places · 4 `SIM`, the budget, the board,
@@ -87,6 +87,7 @@ The order is mine (the user may change it): security first — the outposts, the
     raiders' minelayer** (a converted hauler with a mine rail astern): **mines on a lane** — a flight may meet a field (the point defense
     clears the way, a hit now and then: the `sweep` mines, `BATTLE.mines`), and she lays them in a fight. The Consortium's ore carrier and
     repair barge are stage 23's.
+    **Written** (see "New ships: the EW ship and the minelayer").
 26. **New missions.**
     - **An exercise with another task force** (a war game): two groups fight a mock battle — guns and missiles fly, nothing is spent and
       nothing hurt (the experience is gained). Said plainly: **SIMULATED ROUNDS** (on the status line, the plot's head, the markers: EXERCISE ·
@@ -106,6 +107,12 @@ The order is mine (the user may change it): security first — the outposts, the
 29. **Optimisation and a code review** (the user, 2026-12-17): frame times again on both PCs (the UHD 770 on low, the RTX 5080 on high), and
     memory — RAM and video memory (the measures of stage 12: `perfReport`, what WebGPU is asked for, the process's own) — with the outposts,
     the traffic and the spaceports in; then a code review of the whole plan's work and its fixes.
+    **The light of flashes** (the user, 2026-12-17): stage 25's way is a light in each hull's own material (`U.blast*`, `BATTLE.light` /
+    `lightHulls`: the strongest gun flash or blast near a ship lights her, the shadowed side too) — a few operations a pixel of a hull, no new
+    program. **To measure it here**, and beside it Code 3's way (`../Code 3`: `renderer.lighting = new THREE.ClusteredLighting(…)`, a pool of
+    PointLights fed each frame — `GLOW` in its js/effects.js; the bundle has `ClusteredLighting` already, tools/three-clustered.js): real lights
+    on everything (stations, rocks, the missiles' bodies), but a cluster loop in every lit material always — keep it only if the UHD 770 holds
+    30 on low with it.
 
 To settle with the user as we go: the regions' borders; the outposts' prices, upkeep, cap and build time; whether an outpost may be built in a
 Covenant territory or in a region at war with the Consortium.
@@ -969,6 +976,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - Sheets `-g "fight boom"`, `-g "ui desk rank"`.
 
 ### TIME made over, and hidden with SKIP (stages 13 and 15, 2026-12-17)
+- **A new game begins at Brisk** (`SIM.RATE0` 10, the property's default too; the user, 2026-12-17: the most comfortable); a saved game keeps its own; the time-lapse of the tests (`cine`) is untouched.
 - **TIME shortens, it does not speed** (the user, 2026-12-16): the date always runs with the clock now (`S.extra` only in the time-lapse);
   `S.rate` (`RATES` 1 / 10 / 100 / 1000, named `TIMES`: Realistic, Brisk, Fast, Very fast) is how many times shorter a flight and the work at a
   place are — **a flight more, the work less** (the user, 2026-12-17: `WORKR` 1 / 3 / 10 / 30 for the work). A flight is shorter as if her drive pushed `rate²` times harder (`SIM.drive`: `NAV.accel` = `ACC` × `thrust()` × b², `NAV.boost`
@@ -1171,6 +1179,14 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   from js/battle.js — `BATTLE.dmg` asks it, so the screen and the game agree); in `fp` a ship over 35 % damaged counts half, over 70 %
   nothing. At a fifth of the hulls four of the default seven are out of action and the group has under half its firepower — a long hard
   fight slows itself.
+- **Manoeuvre in a fight** (the user, 2026-12-17: the ships stood still in a fight): in a strike, a raid or a station's defense, every 40–90 s
+  an escort (corvette, frigate, destroyer, cruiser, EW ship, scout; two out at most) leaves the formation for a point 300–700 m out towards the
+  nearest enemy (or the base), between him and the group, fights from there 30–60 s and comes back (`WORK.errand`, `sh.work.man`: an errand
+  as the others, 0.7 m/s²); a railgun ship keeps her bow on her target, the rest lie broadside on. The flagship, the tanker, the mining ship
+  and the repair ship keep their places. `tests/battle.spec.js` "manoeuvre in a fight".
+- **Outmatched shows** (the user, 2026-12-17: at ●●●● "outmatched" the hulls stayed at 100 % and the raiders' flagships went down as quickly):
+  the repair ship mends a quarter as fast while the hulls are being lost (`grow`: it had mended 1–2 % an hour in a fight, as much as an
+  outmatched strike wears); the enemy's ships on the screen are tougher by the odds (`BATTLE.toughK` = 1 ÷ `SIM.gain(tier)`, 0.7 – 3).
 - Not done: the slab hulls' patches read less than the spine's; the heavies' hits are for the eye (what they cost is the game's `hit`).
 
 ## Raider strongholds (plan item 19, part two, 2026-12-15)
@@ -1214,7 +1230,10 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   - Offers by standing: at war a faction offers only its `peace` missions (twice as likely), the command's `war` ones come; a trusted
     Covenant offers more of its own. Its own mission given up: −5. Contraband found on a hauler: a quarter of them the Consortium's, one in
     ten the Covenant's — −3 (not on the command's own boarding). Mining a Halden-Vey claim: −0.5 an hour. **The Covenant's zone costs only
-    under +15, or while the command's business there is against it.** Standing above war is forgotten slowly elsewhere; at war it is not.
+    under +15, or while the command's business there is against it.** **Nor on its own business** (`SIM.truce`; the user, 2026-12-17: escorting a Covenant ship the standing
+    fell): a mission of its own that goes to this place or on to it (both ends of a two-leg one), and `TRUCE_H` 4 hours after one is done
+    here (`S.truce`). Escorting its ship the way reads "the Covenant ship with us" (it read "passengers aboard"), its forming up THE COVENANT
+    SHIP FORMS UP. Standing above war is forgotten slowly elsewhere; at war it is not.
     The XO takes no mission against a faction that would bring it under −15.
 - **The screen** (`BATTLE.faction()`: a faction at war at its place, else the one a fighting mission here is against, else the raiders;
   `?faction=`): the fight's ships are that faction's (`WORK.FOE`: skiffs, guardships, cutters; `HEAVY_F`: ●●● a monitor / wardens, ●●●● the
@@ -1470,7 +1489,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **Security's colours as MENU's** (the user: 30–70 read as red): red under 30, green over 70, between a ring in the bars' blue and a word white
   (`secCol`, `secTxt`).
 - **The marks grow as the map is zoomed** (the user, 2026-12-17: Neptune's marks stayed as small): `zk` = z^0.6 up to 3.5 — the planets' dots,
-  the places' marks and their ring round a body, the group, the hit areas, the words up to 1.4×. **No MAP tab** (the user: out of place among the
+  the places' marks, the group, the hit areas, the words up to 1.4×; **the ring of marks round a body spreads faster** (`sp` = z^0.9 up to 7: the user, they should draw apart too). **No MAP tab** (the user: out of place among the
   tabs): OPEN THE MAP at the foot of PLACES, or a tap on the route map.
 - `tests/map.spec.js`; sheets `-g "ui (desk|phone|laptop) map"`, `-g "ui desk map zoom"`.
 - **PLACES' DISTANT only what matters** (the user, 2026-12-17: with the map there is no need of the rest): the missions' places, the stations that
@@ -1529,6 +1548,49 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   cued to her coming in and to her burn; she is a subject then. Made ready unseen as the haulers are (`lnext`, `liftReady`).
 - **The haulers lie on its space side** (`WORK.station(…, side)`: +Y): in from above, out the same way.
 - `tests/spaceport.spec.js`; sheets `-g "spaceport "` (`titan`: at the Kraken Gate), `-g "model lifter|station c?spaceport"`.
+
+## New ships: the EW ship and the minelayer; mines on a lane (stage 25, 2026-12-17)
+- **Earth's electronic-warfare ship** (`SHIPS.ewar`, 'EW ship', 160 m, `buildEwar`: the spine's lines, no railgun): phased arrays on her flanks and
+  belly, **a rotodome on two struts on her back, turning** (`B.dyn`; the user: the first mast of emitters looked comic — "a disc like an
+  airborne early-warning plane's"), two great dishes on pylons, racks of decoy tubes, point defense only. Asked for at a yard (`CLASS.ewar`:
+  3400, rating 10, 4 h; REQUEST says "enemy hits −15%", `CLASS.what`). **In the game** `SIM.ew()`: each in action (not over 70 % damaged)
+  takes 15 % off the enemy's hits (`hit` × (1 − ew)), +5 a step of her gear (`GEAR.ewar`), `EW_CAP` 35 %. **On the screen** (`BATTLE.missile`):
+  an enemy missile may be lured — a decoy put out off her side, a flare drifting away (`decoys`, flashes) — the missile goes for it and bursts
+  on nothing (`lured`); the point defense leaves lured ones be; the chance × 1.6 of her share.
+- **The raiders' minelayer** (`SHIPS.minelayer`, 200 m, `buildHauler` `cargo: 'mines'`, rough): a hauler taken, her bays mine racks (a rail on
+  each quarter of the spine, six mines hung from it, `mineBody`), two chutes aft below. A heavy of ●● (a third of the time instead of the
+  hulk) and ●●● (half); **in a fight she lays mines** — one out of a chute every 5–9 s, drifting to the group (`BATTLE.laid`).
+- **Mines on a lane** (`SIM.minefield`, `S.trip.mf`: `MINE_P` 0.12 × the two regions' danger, a share 0.2–0.8 of the way): munitions spent
+  (2–5), a hit now and then (0–2 of the hulls); with no munitions the field takes 3–7. Live (`mineT` 90 s, not during an ambush):
+  `BATTLE.kind` 'field' — mines streaming past from ahead under the burn (`laid`, in the missiles' mine mesh), the point defense takes them
+  (they are its targets after missiles), one within a hull's reach bursts on it. The status line MINEFIELD, the plot MINEFIELD · N MINES AHEAD.
+  **Mines get no markers** (the user asked: too many) — red rings on the tactical plot, "· N MINES" on its count line. `?scene=field` on a flight.
+- **Her jammers' housings** (the user, 2026-12-17: the two dishes looked comic — a picture of a ship's EW suite): on each flank aft of the
+  arrays a plinth, two boxy wings set at an angle each faced with three rounded radomes (`pill`: a cylinder flattened), an upright drum
+  between them. Our own shape. Sheet `-g "model ewar close"`.
+- **The great guns, seen closer** (the user, 2026-12-17, for the turret camera): **recoil** — a gun's barrels thrown back at the shot (L 3.2 m,
+  M 1.3) and run out over a second; **the reload** — brought to the loading angle (`ELOAD` 5°), held, raised to the target again before the
+  next (`S.fired(t, cyc)` from js/battle.js, `recoil`, `laidAt` in `place`: for the eye only); **a gun's flash** (`BATTLE.gunFlash`): a white-hot
+  core for a blink, the propellant's gas in a glowing tongue thrown forward and gone in a fraction of a second, burning grains in a narrow cone
+  (no smoke, no ball that hangs: vacuum) — ours, the heavies', the stations'; the flash pool 80. **Every turret trains on the target's bearing**
+  even when her hull is in the way (laid low), not looking about elsewhere (the user: one turret looked another way). **A launcher's missile
+  leaves along its rails** (`S.bore`, `m.boost` 0.6 s) and only then turns on her target (they went through the hull). **The light of a flash**
+  (`BATTLE.light`, `lightHulls`, `U.blast*` in js/hull.js): a gun fired or a blast lights the hulls near it for a moment, their shadowed sides
+  too — a light of each hull's own, no light in the scene (to measure in stage 29 beside Code 3's clustered lights). Sheets `-g "fight turret"`
+  (recoil, reload).
+- **What the boarding party found** (`SIM.silent`, `SILENT`; the user, 2026-12-17: a silent contact inspected should say how it ended): at
+  the end of an inspection the radio's BOARDING PARTY tells one of fourteen outcomes by weight — survivors in the shelter, a crew in cold
+  sleep, all hands lost, a dead reactor and a bored crew, an automated freighter, salvage (+6 spares), a full magazine (+5 munitions), a
+  smuggler, and the strange ones (warm coffee and nobody, airlocks open from the inside, a log that stops mid-sentence, the clocks all at one
+  minute, a memorial ship, the ship's cat); rescues +1 to the rating. `tests/missions.spec.js`.
+- **Fireballs** (the user, 2026-12-17: the flashes looked flat; the sibling projects' fire — Forward Air Base, Danger Close — is sprites of a
+  radial picture, its look from many short tongues rising with smoke: no up and no smoke here, so its way is kept, not its parts):
+  `BATTLE.fires`, 24 sprites with a shader of their own (`SpriteNodeMaterial`: turbulent fractal noise — a white-hot middle, tongues, a torn
+  edge — swelling and cooling white → orange → red over `age`; one program, a material each only for its uniforms, made at the start and
+  drawn once under the splash, `fireWarm`). `fireball(p, size, life, v, heat)`: every blast (`boom`: a short white core, the fireball, two
+  more billows for a great one), a gun's flash (the gas thrown forward), a shell's hit. Sheet `-g fireballs`. Fill rate to measure in stage 29
+  (a large one close to the camera).
+- `tests/ewar.spec.js`; sheets `-g "model (ewar|minelayer)"`, `-g "ew "` (field, decoys, minelayer).
 
 ## MENU's cards fold (the user, 2026-12-17: on a telephone the menu had grown long)
 - RANK, RADIO LOG (a small screen's), STANDING, SECURITY, SIGHTS: the head a button (`UI.fold(key, title, summary, body, cls)`, `data-fold`) with what
@@ -1690,7 +1752,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=204`.
+  (WE's CEF caches aggressively). Current: `v=209`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

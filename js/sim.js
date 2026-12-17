@@ -47,6 +47,7 @@ const SIM = {
   AWAY_CAP: 7 * 86400,
   TELL: 600,
   GRANT_CAP: 24 * 3600,
+  RATE0: 10, // TIME a new game begins with: Brisk (the user, 2026-12-17)
   OPS: {
     rocks: 'mine',
     yard: 'supply',
@@ -592,7 +593,19 @@ const SIM = {
     return clamp(this.ratio(t), 0.15, 4);
   },
   hit(t) {
-    return clamp(Math.pow(1 / Math.max(0.05, this.ratio(t)), 1.3), 0.25, 8);
+    return clamp(Math.pow(1 / Math.max(0.05, this.ratio(t)), 1.3), 0.25, 8) * (1 - this.ew());
+  },
+  /* **the electronic-warfare ships** (stage 25): each in action takes 15 % off the enemy's hits (+5 a step of her gear), 35 % at most — their
+     missiles lured off by decoys, their fire control jammed (js/battle.js shows the decoys) */
+  EW_CAP: 0.35,
+  ew() {
+    const S = this.S;
+    if (!S || !S.ships) return 0;
+    let k = 0;
+    S.ships.forEach((s, i) => {
+      if (s.key === 'ewar' && this.dmgOf(i) <= 70) k += 0.15 + 0.05 * ((s.up && s.up.gear) || 0);
+    });
+    return Math.min(this.EW_CAP, k);
   },
   ammoK(t) {
     return Math.sqrt(this.THREATS[t || 1].E / 5);
@@ -1819,6 +1832,8 @@ const SIM = {
           : 0,
       icp: S.jobs.some(m => m.type === 'intercept' && m.to === to && m.got < m.need) ? 0.42 + 0.12 * this.rnd() : 0
     };
+    if (this.rnd() < this.MINE_P * (0.4 + 0.6 * (this.danger(this.regionOf(S.loc)) + this.danger(this.regionOf(to)))))
+      S.trip.mf = 0.2 + 0.6 * this.rnd(); // (stage 25: a minefield on the lane, by the two regions' danger)
     if (S.trip.amb) S.trip.at = Math.min(this.pickTier() || 1, near ? 2 : 3, this.sec(this.regionOf(to)) > 70 ? 1 : 4); // the ambush's tier: a long way, a heavier one; none heavy where it is safe
     this.leaving = { to, t: 0 };
     this.note(`Under way for ${LOCATIONS[to].name}`);
@@ -1918,6 +1933,26 @@ const SIM = {
     if (live) this.ambushT = 110;
     this.dirty = 1;
   },
+  /* **mines on a lane** (stage 25, the raiders' minelayers): a flight may meet a field (`MINE_P` at a security of 50, `S.trip.mf` the share of the
+     way). The point defense clears a lane through it — munitions spent, now and then a hit; with no munitions the hulls take the field. Live, it
+     is seen for a while (`mineT`, js/battle.js 'field': mines streaming past under the burn) */
+  MINE_P: 0.12,
+  minefield(live) {
+    const S = this.S,
+      dry = S.ammo <= 0;
+    S.ammo = Math.max(0, S.ammo - this.ri(2, 5));
+    const lost = (dry ? this.ri(3, 7) : this.ri(0, 2)) * this.wear();
+    S.hull = Math.max(0, S.hull - lost);
+    if (lost && S.ships) this.casualties(lost * 0.5);
+    S.tally.mines = (S.tally.mines || 0) + 1;
+    this.note(
+      dry
+        ? 'A minefield on the way: no munitions to clear it, and the hulls took hits'
+        : 'A minefield on the way: the point defense cleared a lane'
+    );
+    if (live) this.mineT = 90;
+    this.dirty = 1;
+  },
   /* **a contact on patrol** (the user, 2026-12-17: can raiders not come at a patrol?): by the hour of a patrol at its place, a chance by its
      region's danger (`PATROL_P` at a security of 50); raiders driven off — munitions and a little of the hulls (more with none), the crews'
      experience, +20 to the mission's grant and the region safer; with no munitions they have their way and it is less safe. Live, the fight
@@ -1970,9 +2005,16 @@ const SIM = {
   },
   /* on its own business at its own place (talks, its ship escorted, its haulers): no fire either way, nothing held against the group (the
      review, 2026-12-16: a peace-making mission at war was a fight) */
+  /* **on a faction's own business at its place, its territory is not held against the group** (the user, 2026-12-17: escorting a Covenant
+     ship, the standing fell in its territory): a mission of its own that goes to this place or on to it (a two-leg one's both ends), and
+     for `TRUCE_H` hours after one is done here */
+  TRUCE_H: 4,
   truce(loc) {
-    const o = this.owner(loc);
-    return !!o && !!this.S && this.S.jobs.some(m => m.to === loc && this.TYPES[m.type].who === o);
+    const o = this.owner(loc),
+      S = this.S;
+    if (!o || !S) return false;
+    if (S.jobs.some(m => (m.to === loc || m.dest === loc) && this.TYPES[m.type].who === o)) return true;
+    return !!(S.truce && S.truce[loc] > this.date());
   },
   /* ===== stage 7: the group grows =====
      `S.ships`: who is in the group — class, crew aboard (numbers only), experience 0–100, what each of her three groups of mounts is for (`fit`: guns, missiles, pd; null — as built), her improvements (`up`). `S.fp0`: the firepower the game began with:
@@ -1989,7 +2031,8 @@ const SIM = {
     scout: { fp: 0.4, crew: 12, cost: 900, rating: 0, hours: 1 },
     tanker: { fp: 0, crew: 30, cost: 1800, rating: 4, hours: 2 },
     miner: { fp: 0, crew: 60, cost: 2200, rating: 4, hours: 3 },
-    tender: { fp: 0, crew: 80, cost: 2400, rating: 10, hours: 4 }
+    tender: { fp: 0, crew: 80, cost: 2400, rating: 10, hours: 4 },
+    ewar: { fp: 0.5, crew: 110, cost: 3400, rating: 10, hours: 4, what: 'enemy hits −15%' } // (stage 25: `ew`)
   },
   MODS: {
     tanks: { name: 'Reaction-mass bunker', text: '−25% reaction mass', cost: 1800, hours: 4 },
@@ -2047,7 +2090,12 @@ const SIM = {
     armour: { name: 'Armor', step: -1, unit: '% hull wear, whole group' },
     gear: { name: 'Working gear', text: '' }
   },
-  GEAR: { miner: [10, '% ore'], tanker: [-3, '% reaction mass'], tender: [33, '% repairs'] },
+  GEAR: {
+    miner: [10, '% ore'],
+    tanker: [-3, '% reaction mass'],
+    tender: [33, '% repairs'],
+    ewar: [-5, '% enemy hits']
+  },
   FITCOST: 150,
   ship(key) {
     const C = this.CLASS[key] || { crew: 20 };
@@ -2296,7 +2344,7 @@ const SIM = {
         (S.jobs.some(m => m.type === 'drill' && m.to === S.loc) && S.ammo > 0 ? 1 : 0);
     if (learn) for (const s of S.ships) s.xp = Math.min(100, s.xp + learn * h * (q ? 1.25 : 1));
     if (this.count('tender') && op !== 'supply' && S.hull < 100)
-      S.hull = Math.min(100, S.hull + (1 + this.sum('gear', 'tender') / 3) * h);
+      S.hull = Math.min(100, S.hull + (1 + this.sum('gear', 'tender') / 3) * h * (S.hull < hull0 - 1e-9 ? 0.25 : 1)); // (under fire — hulls lost this hour — a quarter: the user, 2026-12-17, outmatched and still at 100 %)
     const T = S.told || (S.told = {}),
       cov = S.standing.covenant <= this.WAR,
       con = S.standing.consortium >= 15,
@@ -2767,6 +2815,7 @@ const SIM = {
       T = this.TYPES[m.type],
       p = this.pay(m);
     S.jobs = S.jobs.filter(o => o !== m);
+    if (T.who && T.who === this.owner(S.loc)) (S.truce || (S.truce = {}))[S.loc] = this.date() + this.TRUCE_H * 3.6e6; // (its own done here: a while yet before its territory counts against the group)
     if (m.type === 'tow') this.drive(); // the tow let go: the whole thrust again
     S.budget += p;
     S.done++;
@@ -2779,7 +2828,44 @@ const SIM = {
     if (this.SEC[m.type] && !(T.against || (T.who && T.who !== 'consortium')))
       this.secAdd(this.regionOf(m.to), this.SEC[m.type]); // (stage 20: its region safer)
     this.note(`${T.name} done: +${p} to the budget` + (m.skip ? ' (no grant for the distance)' : ''));
+    if (m.type === 'inspect') this.silent(m);
     this.dirty = 1;
+  },
+  /* **what the boarding party found** (the user, 2026-12-17: a silent contact inspected — "survivors, nobody, something strange"): one of these,
+     by its weight, said on the radio by the party; a few leave something (`add`: spares, munitions, the rating). {n}: how many */
+  SILENT: [
+    [
+      3,
+      'Survivors, {n} of them, sealed in the shelter compartment. Their air had hours left. Bringing them aboard.',
+      { rating: 1 }
+    ],
+    [2, 'Crew of {n} in cold sleep, every pod green. We are waking them for the trip home.', { rating: 1 }],
+    [2, 'All hands lost. Decompression, weeks ago. We have their names for the families.'],
+    [2, 'Her reactor scrammed and the radio went with it. Crew of {n}, all fine, mostly bored. Her owners are told.'],
+    [2, 'An automated freighter, never had a crew. Her transponder was simply off. We switched it on.'],
+    [2, 'Salvage: her spares racks are intact and nobody to claim them. Taking what she will not need.', { spares: 6 }],
+    [1, 'Abandoned in good order: her magazine still full. The command says it is ours now.', { ammo: 5 }],
+    [1, 'A smuggler: a false bulkhead, a hold behind it, nobody aboard. Flagged for the command.'],
+    [1, 'Nobody aboard. The coffee in the galley is still warm. We are logging it and leaving.'],
+    [1, 'No crew, no bodies. Every airlock open from the inside. Nothing else wrong with her.'],
+    [1, 'Her log stops mid-sentence. The last line reads: "It is answering now." Bringing the recorder home.'],
+    [1, 'Every clock aboard shows the same minute. All of them. We did not stay to find out why.'],
+    [1, 'A memorial ship: her crew is aboard, as they wished. We closed the hatch behind us.'],
+    [1, 'The only soul aboard was the ship’s cat. She is ours now.']
+  ],
+  silent(m) {
+    const S = this.S,
+      L = this.SILENT,
+      w = L.reduce((a, x) => a + x[0], 0);
+    let r = this.rnd() * w,
+      o = L.find(x => (r -= x[0]) < 0) || L[0];
+    const line = o[1].replace('{n}', String(this.ri(2, 14))),
+      add = o[2] || {};
+    if (add.rating) S.rating += add.rating;
+    if (add.spares) S.spares = Math.min(100, S.spares + add.spares);
+    if (add.ammo) S.ammo = Math.min(100, S.ammo + add.ammo);
+    this.radio('BOARDING PARTY', line);
+    m.found = line;
   },
   /* a hauler boarded carries what she should not: a grant more for it; she runs (and is stopped) or fires (and is disabled), and the screen is told (`contra`, js/work.js) */
   contraband(m) {
@@ -3064,6 +3150,10 @@ const SIM = {
                 tr.amb = 0;
                 this.ambush(false);
               }
+              if (tr.mf && !tr.ret && (NAV.ms - tr.t0) / 1000 >= tr.mf * tr.T) {
+                tr.mf = 0;
+                this.minefield(false);
+              }
               if (tr.icp && !tr.ret && (NAV.ms - tr.t0) / 1000 >= tr.icp * tr.T) {
                 tr.icp = 0;
                 this.intercept(false);
@@ -3162,6 +3252,7 @@ const SIM = {
             T: (NAV.trip.t1 - NAV.trip.t0) / 1000,
             w: S.trip ? S.trip.w || 0 : 0,
             amb: S.trip ? S.trip.amb || 0 : 0,
+            mf: S.trip ? S.trip.mf || 0 : 0,
             at: S.trip ? S.trip.at : undefined,
             b: S.trip ? S.trip.b : undefined,
             icp: S.trip ? S.trip.icp || 0 : 0
@@ -3188,6 +3279,7 @@ const SIM = {
       }
     }
     if (this.ambushT > 0) this.ambushT -= dt;
+    if (this.mineT > 0) this.mineT -= dt;
     if (this.contactT > 0) this.contactT -= dt;
     if (this.interceptT > 0) this.interceptT -= dt;
     {
@@ -3203,6 +3295,19 @@ const SIM = {
       ) {
         tr.amb = 0;
         this.ambush(true);
+      }
+      if (
+        S.dest &&
+        tr &&
+        tr.mf &&
+        !tr.ret &&
+        NAV.trip &&
+        (NAV.phase === 'burn1' || NAV.phase === 'burn2') &&
+        (NAV.ms - tr.t0) / 1000 >= tr.mf * tr.T &&
+        !(this.ambushT > 0)
+      ) {
+        tr.mf = 0;
+        this.minefield(true);
       }
       if (
         S.dest &&

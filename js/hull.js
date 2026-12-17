@@ -496,7 +496,14 @@ function hullUniforms() {
        at `floodX.x`, gone `floodX.y` further on; 0: none (every ship but the beacon). No light in the scene: the program stays the one */
     flood: uniform(0),
     floodAx: uniform(new THREE.Vector3(1, 0, 0)),
-    floodX: uniform(new THREE.Vector2(0, 1))
+    floodX: uniform(new THREE.Vector2(0, 1)),
+    /* **a blast's light on her** (the user, 2026-12-17: a ship in shadow lit by nothing when hit or firing): the nearest strong flash — a gun
+       fired, a blast — as a light of her own in her material (`blastP` in her own frame, `blastC` its colour × strength, `blastR` its reach);
+       js/battle.js `light` sets it each frame. No light in the scene: the program stays the one */
+    blast: uniform(0),
+    blastP: uniform(new THREE.Vector3()),
+    blastC: uniform(new THREE.Color(1, 0.7, 0.4)),
+    blastR: uniform(50)
   };
 }
 function hullMaterial(U) {
@@ -518,6 +525,8 @@ function hullMaterial(U) {
     dot,
     fwidth,
     positionLocal,
+    normalLocal,
+    normalize,
     mx_noise_float,
     select
   } = THREE.TSL;
@@ -600,6 +609,16 @@ function hullMaterial(U) {
     .mul(vec3(1.0, 0.92, 0.78))
     .mul(U.flood)
     .mul(clamp(float(1).sub(dot(positionLocal, U.floodAx).sub(U.floodX.x).div(U.floodX.y)), 0, 1).pow(1.3));
+  const bd = U.blastP.sub(positionLocal),
+    bk = bd.dot(bd).div(U.blastR.mul(U.blastR)).add(1).reciprocal(),
+    blast = albedo
+      .mul(U.blastC)
+      .mul(U.blast.mul(bk))
+      .mul(
+        clamp(dot(normalLocal, normalize(bd)), 0, 1)
+          .mul(0.85)
+          .add(0.15)
+      ); // (lit on the side that faces it, a little all round)
   m.roughnessNode = select(
     is(HK.foil),
     float(0.42),
@@ -627,7 +646,7 @@ function hullMaterial(U) {
     is(HK.glow),
     vc.mul(U.lights).mul(2.2),
     select(is(HK.radiator), radGlow, select(is(HK.nozzle), noz, flood))
-  );
+  ).add(blast);
   return m;
 }
 

@@ -316,7 +316,7 @@ const UI = {
       if (v >= 15) {
         ok('Territories open to you');
         ok('Ships come to help in your fights');
-      } else bad('Standing drops each hour you stay in the territories');
+      } else bad('Standing drops each hour you stay in the territories, unless on its own missions');
       if (v >= 30) ok('Settlements resupply you');
       if (v < 15) next('At +15: territories open to you');
       else if (v < 30) next('At +30: settlements resupply you');
@@ -625,7 +625,9 @@ const UI = {
               ? 'THE TUGS TAKE HER IN TOW'
               : m.type === 'ferry'
                 ? 'PASSENGERS BOARDING'
-                : 'THE HAULERS FORM UP',
+                : m.type === 'pilgrim'
+                  ? 'THE COVENANT SHIP FORMS UP'
+                  : 'THE HAULERS FORM UP',
             h
           ];
     }
@@ -719,11 +721,13 @@ const UI = {
               ? ' · a hauler in tow'
               : w.type === 'escort'
                 ? ' · the haulers with us'
-                : w.paxN
-                  ? ` · ${w.pax} aboard`
-                  : ' · passengers aboard'
+                : w.type === 'pilgrim'
+                  ? ' · the Covenant ship with us'
+                  : w.paxN
+                    ? ` · ${w.pax} aboard`
+                    : ' · passengers aboard'
             : '';
-        })()}</span><em>${SIM.ambushT > 0 ? 'UNDER ATTACK' : SIM.interceptT > 0 ? 'INTERCEPTING' : NAV.trip ? CHART.PHASE[NAV.phase] || '' : typeof WORK !== 'undefined' && WORK.busy() ? 'FORMING UP' : 'LEAVING'}</em>${NAV.trip && NAV.rate > 0 ? `<span>arrives in ${this.span((NAV.trip.t1 - NAV.ms) / 1000 / NAV.rate)}</span>` : ''}<div class="bar"><u style="width:${NAV.trip ? Math.round((100 * NAV.x) / NAV.trip.d) : 0}%"></u></div>`
+        })()}</span><em>${SIM.ambushT > 0 ? 'UNDER ATTACK' : SIM.mineT > 0 ? 'MINEFIELD' : SIM.interceptT > 0 ? 'INTERCEPTING' : NAV.trip ? CHART.PHASE[NAV.phase] || '' : typeof WORK !== 'undefined' && WORK.busy() ? 'FORMING UP' : 'LEAVING'}</em>${NAV.trip && NAV.rate > 0 ? `<span>arrives in ${this.span((NAV.trip.t1 - NAV.ms) / 1000 / NAV.rate)}</span>` : ''}<div class="bar"><u style="width:${NAV.trip ? Math.round((100 * NAV.x) / NAV.trip.d) : 0}%"></u></div>`
       : (() => {
           const t = this.task(),
             op = SIM.op(S.loc);
@@ -950,7 +954,7 @@ const UI = {
             .map(k => {
               const C = SIM.CLASS[k],
                 no = SIM.cannot(k);
-              return `<div class="row"><b>${SHIPS[k].name}</b><small>${this.n(C.cost)} · ${this.hrs(C.hours)} to build · crew ${C.crew}${no ? ' · <i class="low">' + no + '</i>' : ''}</small><button data-order="${k}"${no ? ' disabled' : ''}>REQUEST</button></div>`;
+              return `<div class="row"><b>${SHIPS[k].name}</b><small>${C.what ? C.what + ' · ' : ''}${this.n(C.cost)} · ${this.hrs(C.hours)} to build · crew ${C.crew}${no ? ' · <i class="low">' + no + '</i>' : ''}</small><button data-order="${k}"${no ? ' disabled' : ''}>REQUEST</button></div>`;
             })
             .join('');
           h +=
@@ -1020,7 +1024,7 @@ const UI = {
           }
           if (x.key === 'flagship')
             h +=
-              head('MODULES', 'built anywhere, over hours') +
+              head('MODULES', 'built anywhere') +
               Object.keys(SIM.MODS)
                 .map(k => {
                   const M = SIM.MODS[k],

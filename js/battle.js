@@ -28,6 +28,7 @@ const BATTLE = {
   on: false,
   kind: null,
   force: null,
+  toughK: 1, // how much tougher the enemy's ships are by the odds (`update`)
   CAP: 900,
   bolts: null,
   shots: [],
@@ -180,7 +181,44 @@ const BATTLE = {
     tr.renderOrder = 11;
     tr.name = 'trails';
     LOCAL.add(tr);
-    for (let i = 0; i < 56; i++) {
+    /* **fireballs** (the user, 2026-12-17: the flashes looked flat): a sprite whose own shader is a ball of fire — a white-hot middle, tongues
+       and a torn edge out of turbulent noise, swelling and cooling from white through orange to red as it goes (`age` 0 → 1); no smoke hangs
+       (vacuum). 24 of them: one program, each its own material only for its age and seed — all made now, at the start, and drawn once under
+       the splash (`fireWarm`) */
+    {
+      const { uniform, uv, vec3, float, length, smoothstep, mix, clamp, mx_fractal_noise_float } = THREE.TSL;
+      this.fires = [];
+      for (let i = 0; i < 24; i++) {
+        const age = uniform(0),
+          seed = uniform(Math.random() * 60),
+          heat = uniform(1),
+          m = glowBlend(new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false })),
+          q = uv().mul(2).sub(1),
+          r = length(q),
+          n = mx_fractal_noise_float(vec3(q.mul(2.3), seed.add(age.mul(1.8))), 3, 2.1, 0.55, 1),
+          edge = float(0.6).add(age.mul(0.32)).mul(n.mul(0.38).add(1)),
+          body = float(1).sub(smoothstep(edge.mul(0.5), edge, r)),
+          live = age.oneMinus(),
+          t = clamp(float(1).sub(r.div(edge)).mul(live.mul(1.25)).add(n.mul(0.28)).add(live.mul(0.3)), 0, 1),
+          col = mix(
+            mix(vec3(0.7, 0.1, 0.02), vec3(3.4, 1.45, 0.32), smoothstep(0.12, 0.5, t)),
+            vec3(6.2, 5.3, 4.1),
+            smoothstep(0.58, 0.92, t)
+          );
+        m.colorNode = col.mul(heat);
+        m.opacityNode = body.mul(live.pow(0.8));
+        const sp = new THREE.Sprite(m);
+        sp.visible = true;
+        sp.scale.setScalar(0.001);
+        sp.renderOrder = 12;
+        sp.frustumCulled = false;
+        LOCAL.add(sp);
+        this.fires.push({ s: sp, age, seed, heat, t: 0, life: 1, size: 1, v: null });
+      }
+      this.fi2 = 0;
+      this.fireWarm = 3;
+    }
+    for (let i = 0; i < 80; i++) {
       const s = new THREE.Sprite(
         glowBlend(new THREE.SpriteMaterial({ map: TEX.glow, color: 0xffffff, depthWrite: false, transparent: true }))
       );
@@ -200,12 +238,95 @@ const BATTLE = {
     f.s.material.color.setRGB(col[0], col[1], col[2]);
     f.s.visible = true;
   },
+  /* **the light of a flash on the hulls** (the user, 2026-12-17): a gun fired and a blast are lights for a moment — not lights in the scene
+     (every program would change with their number) but a light each hull's material has of its own (`U.blast*`, js/hull.js): each frame
+     every ship near one takes the strongest of them on her */
+  lights: [],
+  light(p, col, I, R, life) {
+    if (this.lights.length > 24) this.lights.shift();
+    this.lights.push({ p: p.clone(), col, I, R, t: life, life });
+  },
+  lightHulls(dt) {
+    this.lights = this.lights.filter(l => (l.t -= dt) > 0);
+    const hulls = FLEET.ships.map(sh => sh.S);
+    if (typeof WORK !== 'undefined') for (const c of WORK.guests) if (!c.gone && c.S && c.S.U) hulls.push(c.S);
+    for (const S of hulls) {
+      const g = S.group,
+        U = S.U;
+      if (!U || !U.blastP) continue;
+      let best = null,
+        bv = 0;
+      for (const l of this.lights) {
+        const d = l.p.distanceTo(g.position) - S.R * 0.5,
+          v = (l.I * (l.t / l.life)) / (1 + Math.max(0, d) ** 2 / (l.R * l.R));
+        if (v > bv) {
+          bv = v;
+          best = l;
+        }
+      }
+      if (!best || bv < 0.02) {
+        U.blast.value = 0;
+        continue;
+      }
+      U.blast.value = best.I * (best.t / best.life);
+      U.blastR.value = best.R;
+      U.blastC.value.setRGB(best.col[0], best.col[1], best.col[2]);
+      U.blastP.value.copy(best.p).sub(g.position).applyQuaternion(_blq.copy(g.quaternion).invert());
+    }
+  },
+  /* **a great gun's flash** (the user, 2026-12-17: "a more real flash"): in vacuum no smoke and no ball of fire that hangs — a white-hot core at
+     the muzzle for a blink, the propellant's gas thrown forward in a glowing tongue that swells and is gone in a fraction of a second, burning
+     grains flying out in a narrow cone. dir: the way she fires */
+  gunFlash(p, dir, L, glow) {
+    const R = (a, b) => a + Math.random() * (b - a),
+      k = L ? 1 : 0.45,
+      at = d => p.clone().addScaledVector(dir, d * k);
+    this.light(at(4), [1, 0.78, 0.5], L ? 3 : 1.4, L ? 70 : 32, 0.16);
+    this.flash(p, 22 * k * glow, [7, 6.4, 5.4], 0.06);
+    this.fireball(at(6), 34 * k * glow, 0.2, dir.clone().multiplyScalar(90 * k), 1.2);
+    for (const [d, sz, life, c] of [
+      [12, 26, 0.16, [3.8, 2.0, 0.75]],
+      [22, 21, 0.22, [2.6, 1.25, 0.45]],
+      [34, 15, 0.3, [1.5, 0.65, 0.22]]
+    ])
+      this.flash(at(d), sz * k * glow, c, life, dir.clone().multiplyScalar(R(90, 150) * k));
+    for (let i = 0; i < (L ? 9 : 5); i++) {
+      const v = dir
+        .clone()
+        .add(new V3(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(0.22))
+        .normalize();
+      this.shot(p, v, R(260, 520), R(20, 60) * k + 10, 2.4, 0.18, [4.5, 2.4, 0.8], null);
+    }
+  },
   /* **a missile's blast** (the user, 2026-12-17): a white-hot core, an orange ball swelling and gone in a second (no air to hold it), and its fragments
      flying out glowing; size in metres */
+  /* a fireball (`fires`): at p, size m across at its largest, for life s, drifting by v */
+  fireball(p, size, life, v, heat) {
+    const f = this.fires && this.fires[(this.fi2 = (this.fi2 + 1) % this.fires.length)];
+    if (!f) return;
+    f.s.position.copy(p);
+    f.size = size;
+    f.t = f.life = life;
+    f.v = v || null;
+    f.seed.value = Math.random() * 60;
+    f.heat.value = heat || 1;
+    f.age.value = 0;
+    f.s.scale.setScalar(size * 0.5);
+    f.s.visible = true;
+  },
   boom(p, size, col, n) {
     const R = (a, b) => a + Math.random() * (b - a);
-    this.flash(p, size * 0.55, [7, 6.2, 5.2], 0.22);
-    this.flash(p, size * 1.15, [3.4, 1.7, 0.6], 0.75);
+    this.light(p, [1, 0.62, 0.32], Math.min(4, size / 30), size * 1.8, 0.4);
+    this.flash(p, size * 0.5, [7, 6.2, 5.2], 0.14);
+    this.fireball(p, size * 1.35, 0.7);
+    if (size > 60)
+      for (let k = 0; k < 2; k++)
+        this.fireball(
+          p.clone().add(new V3(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(size * 0.3)),
+          size * R(0.6, 0.9),
+          R(0.5, 0.8),
+          new V3(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(size * 0.4)
+        ); // (a great one: billows of its own)
     this.flash(p, size * 1.7, col, 1.25);
     for (let k = 0; k < (n || 12) && this.shots.length < 380; k++) {
       const v = _bb
@@ -247,6 +368,26 @@ const BATTLE = {
       doom: side === 0 ? Math.random() < 0.3 : Math.random() < 0.94,
       t: 0
     };
+    /* **lured off by decoys** (stage 25): an electronic-warfare ship of ours puts out a decoy; some of theirs go for it and burst there */
+    if (side === 1) {
+      const ew = FLEET.ships.filter(s => s.key === 'ewar' && !(s.dmg > 70));
+      if (ew.length && Math.random() < Math.min(0.6, 1.6 * (SIM.on && SIM.S ? SIM.ew() : 0.15 * ew.length))) {
+        const e = ew[Math.floor(Math.random() * ew.length)],
+          R = (a, b) => a + Math.random() * (b - a),
+          d = {
+            p: e.slot.clone(),
+            v: new V3(R(-1, 1), R(-0.5, 0.5), R(-1, 1)).normalize(),
+            t: 0,
+            k: 0
+          };
+        d.p.addScaledVector(d.v, e.S.R * 0.6 + R(120, 220));
+        d.v.multiplyScalar(R(30, 50)); // (off her side and drifting away: what goes for it bursts clear of the hulls; the point defense leaves it be)
+        (this.decoys || (this.decoys = [])).push(d);
+        this.flash(d.p, 12, [5, 4.6, 3.6], 0.25);
+        m.lure = d;
+        m.doom = false;
+      }
+    }
     this.miss.push(m);
     this.launched++;
     if (side) this.note('inbound', { wait: 0.4 });
@@ -747,6 +888,7 @@ const BATTLE = {
     if (!FLEET.ships.length) return null;
     if (NAV.phase === 'burn1' || NAV.phase === 'burn2') {
       if (this.force === 'intercept' || (SIM.on && SIM.interceptT > 0)) return 'intercept'; // an interception's raider ship, caught under the burn (stage 16)
+      if (this.force === 'field' || (SIM.on && SIM.mineT > 0 && !(SIM.ambushT > 0))) return 'field'; // a minefield on the lane (stage 25)
       if (this.force === 'ambush' || (SIM.on && SIM.ambushT > 0)) {
         if (this.fl) {
           this.fl.on = FLEET.T + 120 + Math.random() * 180;
@@ -824,7 +966,8 @@ const BATTLE = {
         if (t.cool > 0 || kind === 'drill' || this.miss.filter(m => m.side === 1).length >= 8) continue;
         t.cool = R(14, 28);
         c.S.muzzle(t, _ba).applyQuaternion(g.quaternion).add(g.position);
-        this.missile(_ba, _bd.subVectors(sh.slot, _ba).normalize().multiplyScalar(60), sh, 1, sh);
+        const m = this.missile(_ba, c.S.bore(t, _bd).applyQuaternion(g.quaternion).multiplyScalar(60), sh, 1, sh);
+        if (m) m.boost = 0.6;
         this.flash(_ba, 10, this.COL.theirs, 0.2);
       } else {
         const L = t.mount.size === 'L';
@@ -838,7 +981,8 @@ const BATTLE = {
           sz = L ? R(40, 80) : R(16, 32);
         _bb.subVectors(hitP, _ba).normalize();
         if (!hit) _bb.add(_bd.set(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(0.02)).normalize();
-        this.flash(_ba, L ? 28 : 12, this.COL.shell, 0.12);
+        if (c.S.fired) c.S.fired(t, t.cool);
+        this.gunFlash(_ba, _bb, L, 1);
         this.heavyShots = (this.heavyShots || 0) + 1;
         this.shot(
           _ba,
@@ -908,6 +1052,8 @@ const BATTLE = {
       this.seq = NAV.seq;
       this.shots = [];
       this.miss = [];
+      this.laid = [];
+      this.decoys = [];
       this.over = 0;
       this.wreck = null;
       this.shards = null;
@@ -939,6 +1085,9 @@ const BATTLE = {
                 : SIM.contactT > 0 && kind === 'raid'
                   ? SIM.contactTier || 1
                   : SIM.tierAt(NAV.loc) || 1);
+    /* **the enemy holds out by the odds** (the user, 2026-12-17: outmatched, and the raiders' flagships went down as quickly as ever): their
+       ships on the screen are tougher by how far the group is outmatched by the tier (÷ `SIM.gain`, × 0.7 – 3) */
+    this.toughK = SS && kind && !this.eye && kind !== 'drill' ? clamp(1 / SIM.gain(this.tier), 0.7, 3) : 1;
     const bt = this.b,
       glow = 1 + (music ? AUD.pulse * 0.8 : 0);
     if (kind !== this.kind) {
@@ -954,6 +1103,7 @@ const BATTLE = {
           this.note('ambush', { wait: 1 });
           if (typeof CAM !== 'undefined' && CAM.shot) CAM.cue({ kind: 'stars', dur: 40, wide: true });
         } else if (this.kind === 'ambush') WORK.ambushOff();
+        if (kind === 'field' && typeof CAM !== 'undefined' && CAM.shot) CAM.cue({ kind: 'stars', dur: 30, wide: true }); // (stage 25)
         if (kind === 'intercept') {
           WORK.intercept(this.tier);
           this.note('caught', { wait: 2 });
@@ -1121,7 +1271,7 @@ const BATTLE = {
         let near = null,
           nd = 2600; // (the ranges grew with the skiffs' distance: the user, 2026-12-17)
         for (const m of this.miss)
-          if (m.side === 1) {
+          if (m.side === 1 && !m.lure) {
             const d = m.p.distanceTo(sh.slot);
             if (d < nd) {
               nd = d;
@@ -1136,6 +1286,14 @@ const BATTLE = {
               near = c;
             }
           }
+        if (!near && this.laid)
+          for (const t of this.laid) {
+            const d = t.p.distanceTo(sh.slot);
+            if (d < 2400 && (!near || d < nd)) {
+              nd = d;
+              near = t;
+            }
+          } // mines laid in a fight, or a field on the lane (stage 25)
         if (!near && (kind === 'drill' || kind === 'sweep'))
           for (const t of this.targets) {
             const d = t.p.distanceTo(sh.slot);
@@ -1197,7 +1355,13 @@ const BATTLE = {
             _bb.subVectors(tp, _ba).normalize();
             sh.busyT = T;
             this.flash(_ba, 10 * glow, this.COL.ours, 0.2);
-            this.missile(_ba, _bb.multiplyScalar(60), tg === big && base ? { p: this.aimP.clone() } : tg, 0);
+            const m = this.missile(
+              _ba,
+              sh.S.bore(t, _bb).applyQuaternion(g.quaternion).multiplyScalar(60),
+              tg === big && base ? { p: this.aimP.clone() } : tg,
+              0
+            );
+            if (m) m.boost = 0.6; // (out along the launcher's rails first, then on her target: the user, 2026-12-17 — they went into the hull)
           } else {
             const L = t.mount.size === 'L';
             t.cool = (t.cool == null ? R(0, 4) : t.cool) - dt;
@@ -1208,7 +1372,8 @@ const BATTLE = {
             const d = _bb.length();
             _bb.multiplyScalar(1 / d);
             sh.busyT = T;
-            this.flash(_ba, (L ? 30 : 13) * glow, this.COL.shell, 0.12);
+            sh.S.fired(t, t.cool);
+            this.gunFlash(_ba, _bb, L, glow);
             const hitP = tp
                 .clone()
                 .add(
@@ -1227,9 +1392,9 @@ const BATTLE = {
               L ? 1.3 : 0.8,
               this.COL.shell,
               tg === big && base
-                ? () => this.flash(hitP, sz, col, 0.45)
+                ? () => this.fireball(hitP, sz, 0.45)
                 : tg.hulk
-                  ? () => this.flash(hitP, sz * 0.45, col, 0.35)
+                  ? () => this.fireball(hitP, sz * 0.45, 0.35)
                   : null
             );
             if (tg.under != null) tg.under += 0.5;
@@ -1358,7 +1523,7 @@ const BATTLE = {
         }
         if (sh && kind !== 'drill' && this.due('fm' + (c.S.group.id % 7), 18, 40))
           this.missile(c.pos, _bd.subVectors(sh.slot, c.pos).normalize().multiplyScalar(80), sh, 1, sh);
-        if ((c.hurt || 0) > (c.tough || (c.tough = R(22, 60)))) this.down(c);
+        if ((c.hurt || 0) > (c.tough || (c.tough = R(22, 60))) * this.toughK) this.down(c);
       }
       /* a friend's cutter fires on what tries the group */
       for (const c of WORK.guests)
@@ -1393,6 +1558,78 @@ const BATTLE = {
           return false;
         });
     }
+    /* **mines laid** (stage 25): a field on the lane (`field`: they come streaming past under the burn, from ahead) and those the raiders'
+       minelayer puts out in a fight (from her chutes, drifting to the group); the point defense takes them; one that comes within a hull's
+       reach bursts on it */
+    {
+      const L = this.laid || (this.laid = []);
+      if (kind === 'field' && FLEET.ships[0]) {
+        const bow = _bd.set(1, 0, 0).applyQuaternion(FLEET.ships[0].q);
+        if ((this.fieldT = (this.fieldT || 0) - dt) <= 0 && L.length < 12) {
+          this.fieldT = R(1.2, 3);
+          const a = new V3(0, 1, 0).cross(bow).normalize(),
+            b = a.clone().cross(bow).normalize(),
+            t = this.mineAt(null);
+          t.p
+            .copy(bow)
+            .multiplyScalar(R(2800, 3600))
+            .addScaledVector(a, R(-1, 1) * (FLEET.R + 500))
+            .addScaledVector(b, R(-1, 1) * (FLEET.R * 0.6 + 300));
+          t.v.copy(bow).multiplyScalar(-R(55, 95)).addScaledVector(a, R(-4, 4));
+          t.hp = R(2, 4);
+          t.mine = 0;
+          t.bow = bow.clone();
+          L.push(t);
+        }
+      }
+      if (kind && typeof WORK !== 'undefined')
+        for (const c of WORK.guests)
+          if (
+            c.key === 'minelayer' &&
+            !c.dead &&
+            !c.gone &&
+            L.length < 14 &&
+            (c.layT = (c.layT == null ? R(3, 6) : c.layT) - dt) <= 0
+          ) {
+            c.layT = R(5, 9);
+            const t = this.mineAt(null),
+              side = _bd.set(0, 0, Math.random() < 0.5 ? -1 : 1).applyQuaternion(c.q);
+            t.p.copy(c.pos).addScaledVector(side, 16);
+            t.v.copy(c.pos).negate().normalize().multiplyScalar(R(14, 22)).addScaledVector(side, 3);
+            t.hp = R(2, 4);
+            t.mine = 0;
+            L.push(t);
+            this.flash(t.p, 8, [3, 0.4, 0.3], 0.2);
+          } // the minelayer at work: one out of a chute every few seconds
+      this.laid = L.filter(t => {
+        t.p.addScaledVector(t.v, dt);
+        if (Math.sin(T * 5 + t.w * 40) > 0.93) this.flash(t.p, 6, [3, 0.4, 0.3], 0.1);
+        if (t.under >= t.hp) {
+          this.boom(t.p, 30, [3, 1.6, 0.6], 5);
+          this.kills++;
+          return false;
+        }
+        for (const sh of ships)
+          if (t.p.distanceTo(sh.slot) < sh.S.R * 0.35 + 25) {
+            this.boom(t.p, 70, this.COL.theirs, 6);
+            this.hitsOnUs++;
+            this.note('hit', { wait: 0.5, see: sh, sub: sh.key });
+            return false;
+          }
+        return t.p.length() < 9000 && !(t.bow && t.p.dot(t.bow) < -3500);
+      });
+    }
+    /* decoys: a bright flare drifting off, for some seconds */
+    if (this.decoys)
+      this.decoys = this.decoys.filter(d => {
+        d.t += dt;
+        d.p.addScaledVector(d.v, dt);
+        if ((d.k -= dt) <= 0) {
+          d.k = 0.09;
+          this.flash(d.p, 7 + Math.random() * 3, [5, 4.4, 3.4], 0.13);
+        }
+        return d.t < 9;
+      });
     /* what flies */
     /* a streak is never thinner than a couple of pixels nor shorter than a dash, however far the camera (grow) */
     if (typeof CAM !== 'undefined') {
@@ -1422,12 +1659,14 @@ const BATTLE = {
     for (const im of this.bodies) im.count = 0;
     this.miss = this.miss.filter(m => {
       m.t += dt;
-      const tp = m.tgt.slot || m.tgt.pos || m.tgt.p,
+      const tp = m.lure ? m.lure.p : m.tgt.slot || m.tgt.pos || m.tgt.p,
         d = _ba.subVectors(tp, m.p),
         dist = d.length();
       d.multiplyScalar(1 / dist);
       const sp = Math.min(460, m.v.length() + 90 * dt);
-      m.v.lerp(_bb.copy(d).multiplyScalar(sp), Math.min(1, 2.2 * dt)).setLength(sp);
+      if (m.boost > m.t)
+        m.v.setLength(sp); // (straight out of her launcher at first)
+      else m.v.lerp(_bb.copy(d).multiplyScalar(sp), Math.min(1, 2.2 * dt)).setLength(sp);
       m.p.addScaledVector(m.v, dt);
       const col = m.side ? this.COL.theirs : this.COL.ours;
       _bv.copy(m.v).normalize();
@@ -1475,7 +1714,12 @@ const BATTLE = {
         if (m.side) this.note('intercept', { wait: 0.5 });
         return false;
       }
-      if (dist < (m.side ? 30 + (m.ship ? m.ship.S.len * 0.12 : 0) : 40) || m.t > 40) {
+      if (m.lure && (dist < 30 || m.t > 40)) {
+        this.boom(m.p, 45, col, 4);
+        this.lured = (this.lured || 0) + 1;
+        return false;
+      } // (gone for the decoy: burst on nothing)
+      if (!m.lure && (dist < (m.side ? 30 + (m.ship ? m.ship.S.len * 0.12 : 0) : 40) || m.t > 40)) {
         this.boom(m.p, m.side ? 70 : 150, col);
         if (m.side) {
           this.hitsOnUs++;
@@ -1622,6 +1866,13 @@ const BATTLE = {
             im.setMatrixAt(im.count++, _bm.compose(t.p, _bq, _bs.set(1, 1, 1)));
           }
         }
+    for (const t of this.laid || []) {
+      const im = this.mines[0];
+      if (im.count < 16) {
+        _bq.setFromAxisAngle(t.ax, t.w * T);
+        im.setMatrixAt(im.count++, _bm.compose(t.p, _bq, _bs.set(1, 1, 1)));
+      }
+    } // (stage 25: laid in a fight, or a field on the lane)
     // a base's wreckage tumbling away for a minute, its rock's shards drifting apart
     if (this.wreck)
       for (const d of this.wreck) {
@@ -1704,6 +1955,19 @@ const BATTLE = {
       TR.instanceColor.needsUpdate = true;
     }
     for (const im of this.bodies) if (im.count) im.instanceMatrix.needsUpdate = true;
+    this.lightHulls(dt);
+    if (this.fires) {
+      if (this.fireWarm > 0 && --this.fireWarm === 0) for (const f of this.fires) if (f.t <= 0) f.s.visible = false; // (drawn once under the splash)
+      for (const f of this.fires)
+        if (f.t > 0) {
+          f.t -= dt;
+          if (f.v) f.s.position.addScaledVector(f.v, dt);
+          const a = clamp(1 - f.t / f.life, 0, 1);
+          f.age.value = a;
+          f.s.scale.setScalar(f.size * (0.5 + 0.5 * Math.sqrt(a)));
+          f.s.visible = f.t > 0;
+        }
+    }
     for (const f of this.flashes)
       if (f.t > 0) {
         f.t -= dt;
@@ -1715,7 +1979,8 @@ const BATTLE = {
       }
   }
 };
-const _bR2 = () => Math.random() * 2 - 1,
+const _blq = new THREE.Quaternion(),
+  _bR2 = () => Math.random() * 2 - 1,
   _bha2 = [0, 0, 0],
   _bv = new V3(),
   _bt = new V3(),

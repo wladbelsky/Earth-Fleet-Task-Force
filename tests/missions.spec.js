@@ -173,7 +173,7 @@ test('defend a station on the screen: raiders come in, three at a time at most; 
 test('clearing the approaches: mines and wreckage drift between the group and the station, the point defense shoots them one by one; inspections: haulers lie to, are boarded and go on; one runs and is stopped by a shot across her bow, one fires and is fought', async ({
   wp
 }) => {
-  test.setTimeout(6 * 60 * 1000);
+  test.setTimeout(9 * 60 * 1000);
   await wp.boot({ query: '?loc=yard&scene=sweep' });
   const a = await wp.run(() => {
     for (const c of WORK.craft) c.wait = 1e9;
@@ -214,7 +214,8 @@ test('clearing the approaches: mines and wreckage drift between the group and th
       run = false,
       fire = false,
       lay = null;
-    for (let i = 0; i < 20 * 1300 && !out.dead; i++) {
+    for (let i = 0; i < 20 * 2600 && !out.dead; i++) {
+      // (the one that fires must be a civil hauler — the owner the game named; the next ones may be another's: room for a few to come)
       step(0.05);
       const c = H();
       if (!c) continue;
@@ -939,4 +940,84 @@ test('the director is cued to a mission: a shuttle at a wreck seen over her shou
     return CAM.subjects().filter(s => s.mine).length;
   });
   expect(d).toBe(1);
+});
+
+/* the user, 2026-12-17: escorting a Covenant ship the standing fell in its territory, and the way read "passengers aboard" */
+test('on the Covenant’s own business its territory is not held against the group — both ends of its mission, and a while after it is done', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?sim=1&pace=0.12' });
+  const r = await wp.run(() => {
+    const S = SIM.S,
+      out = {};
+    S.standing.covenant = 0;
+    const m = {
+      id: 9001,
+      type: 'pilgrim',
+      to: 'hold',
+      dest: 'vigil',
+      leg: 0,
+      got: 0,
+      need: 0.5,
+      base: 150,
+      far: 0,
+      k: 1
+    };
+    S.jobs = [m];
+    jumpTo('vigil');
+    S.loc = 'vigil';
+    SIM.work(1);
+    out.atDest = S.standing.covenant;
+    S.jobs = [];
+    SIM.work(1);
+    out.none = S.standing.covenant;
+    S.standing.covenant = 0;
+    S.jobs = [m];
+    SIM.finish(m);
+    const s0 = S.standing.covenant; // (its own mission done: +3)
+    SIM.work(1);
+    out.after = S.standing.covenant - s0;
+    NAV.ms += 5 * 3.6e6;
+    SIM.work(1);
+    out.later = S.standing.covenant - s0;
+    m.leg = 1;
+    m.to = 'vigil';
+    S.jobs = [m];
+    S.dest = 'vigil';
+    UI.draw();
+    out.way = document.getElementById('job').textContent;
+    S.dest = null;
+    return out;
+  });
+  console.log('truce', JSON.stringify(r));
+  expect(r.atDest, 'at its far end').toBe(0);
+  expect(r.none, 'no mission: held against').toBeLessThan(0);
+  expect(r.after, 'just done').toBe(0);
+  expect(r.later, 'hours later').toBeLessThan(0);
+  expect(r.way).toContain('the Covenant ship with us');
+  expect(r.way).not.toContain('passengers');
+});
+
+/* the user, 2026-12-17: a silent contact inspected — the radio says what the boarding party found */
+test('a silent contact inspected: the boarding party says what it found — survivors, nobody, something strange — now and then something left for the group', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?sim=1&pace=0.12' });
+  const r = await wp.run(() => {
+    const S = SIM.S,
+      seen = new Set();
+    let gain = 0;
+    for (let i = 0; i < 80; i++) {
+      const m = { id: 7000 + i, type: 'inspect', to: S.loc, need: 1, got: 1, base: 50, far: 0, k: 1 };
+      S.jobs = [m];
+      S.spares = S.ammo = 50;
+      SIM.finish(m);
+      if (S.log[0].from === 'BOARDING PARTY') seen.add(S.log[0].s.replace(/\d+/g, 'N'));
+      if (S.spares > 50 || S.ammo > 50) gain++;
+    }
+    return { kinds: seen.size, gain, any: [...seen][0] };
+  });
+  console.log('silent', JSON.stringify(r));
+  expect(r.kinds, 'many outcomes').toBeGreaterThan(6);
+  expect(r.gain, 'now and then something left').toBeGreaterThan(0);
 });

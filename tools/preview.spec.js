@@ -52,6 +52,11 @@ Object.assign(SHOTS, {
 const MODELS = {
   'model orecarrier': '?s=orecarrier&az=40&el=16&d=2.2&fill=1',
   'model lifter': '?s=lifter&az=40&el=14&d=2.4&fill=1',
+  'model ewar': '?s=ewar&az=40&el=18&d=2.2&fill=1',
+  'model ewar close': '?s=ewar&az=80&el=10&d=0.9&look=50,0,0&fill=1',
+  'model ewar below': '?s=ewar&az=210&el=-22&d=2.2&fill=1',
+  'model minelayer': '?s=minelayer&az=40&el=16&d=2.2&fill=1',
+  'model minelayer aft': '?s=minelayer&az=230&el=-18&d=2.0&fill=1',
   'model lifter stern': '?s=lifter&az=200&el=-20&d=2.2&fill=1&drive=1',
   'station spaceport': '?s=spaceport&az=56&el=24&d=2.0&fill=1&t=6',
   'station spaceport below': '?s=spaceport&az=20&el=-35&d=1.4&fill=1&t=6',
@@ -1592,6 +1597,13 @@ const FIGHT = {
   'fight turret': [
     '?loc=earth&sim=0&tour=0&ui=0&map=1&scene=battle&group=flagship,battleship,destroyer,frigate',
     () => {
+      for (let i = 0; i < 120; i++) {
+        NAV.ms += 4e5;
+        step(0.05);
+        const up = SPACE.orbit.up,
+          s = SKY.sun.value;
+        if (SPACE.seen > 0.95 && up[0] * s.x + up[1] * s.y + up[2] * s.z > 0.5) break;
+      } // (in sunlight, over the day side)
       CAM.force = 'turret';
       for (let i = 0; i < 20 * 60 && !(CAM.shot && CAM.shot.turret); i++) {
         if (!(CAM.shot && CAM.shot.turret)) CAM.shot = null;
@@ -1599,6 +1611,67 @@ const FIGHT = {
       }
       for (let i = 0; i < 20 * 3; i++) step(0.05);
       for (let i = 0; i < 200 && !BATTLE.flashes.some(f => f.s.visible && f.t > 0.06 && f.size >= 28); i++) step(0.02);
+    }
+  ],
+  /* the great guns' recoil and their reload (the user, 2026-12-17): just after a shot, the barrels thrown back; at the loading angle */
+  'fight turret recoil': [
+    '?loc=earth&sim=0&tour=0&ui=0&map=1&scene=battle&group=flagship,battleship,destroyer,frigate',
+    () => {
+      for (let i = 0; i < 120; i++) {
+        NAV.ms += 4e5;
+        step(0.05);
+        const up = SPACE.orbit.up,
+          s = SKY.sun.value;
+        if (SPACE.seen > 0.95 && up[0] * s.x + up[1] * s.y + up[2] * s.z > 0.5) break;
+      } // (in sunlight, over the day side)
+      CAM.force = 'turret';
+      for (let i = 0; i < 20 * 60 && !(CAM.shot && CAM.shot.turret); i++) {
+        if (!(CAM.shot && CAM.shot.turret)) CAM.shot = null;
+        step(0.05);
+      }
+      CAM.shot.dur = 1e9; // (held: the frame wanted may come after the shot would have ended)
+      const b = CAM.shot.board,
+        near = b.sh.S.turrets
+          .filter(t => t.mount.size === 'L')
+          .reduce((x, t) => {
+            const d = new V3().setFromMatrixPosition(t.mount.m).distanceTo(b.p);
+            return !x || d < x[1] ? [t, d] : x;
+          }, null)[0];
+      for (let i = 0; i < 20 * 40; i++) {
+        step(0.02);
+        const f = near.ft / 1;
+        if (near.ft < 3 && f > 0.07 && f < 0.13) break;
+      }
+    }
+  ],
+  'fight turret reload': [
+    '?loc=earth&sim=0&tour=0&ui=0&map=1&scene=battle&group=flagship,battleship,destroyer,frigate',
+    () => {
+      for (let i = 0; i < 120; i++) {
+        NAV.ms += 4e5;
+        step(0.05);
+        const up = SPACE.orbit.up,
+          s = SKY.sun.value;
+        if (SPACE.seen > 0.95 && up[0] * s.x + up[1] * s.y + up[2] * s.z > 0.5) break;
+      } // (in sunlight, over the day side)
+      CAM.force = 'turret';
+      for (let i = 0; i < 20 * 60 && !(CAM.shot && CAM.shot.turret); i++) {
+        if (!(CAM.shot && CAM.shot.turret)) CAM.shot = null;
+        step(0.05);
+      }
+      CAM.shot.dur = 1e9; // (held: the frame wanted may come after the shot would have ended)
+      const b = CAM.shot.board,
+        near = b.sh.S.turrets
+          .filter(t => t.mount.size === 'L')
+          .reduce((x, t) => {
+            const d = new V3().setFromMatrixPosition(t.mount.m).distanceTo(b.p);
+            return !x || d < x[1] ? [t, d] : x;
+          }, null)[0];
+      for (let i = 0; i < 20 * 40; i++) {
+        step(0.02);
+        const f = near.ft / near.cyc;
+        if (near.ft < 3 && f > 0.52 && f < 0.62) break;
+      }
     }
   ],
   /* plan item 19, part one: what a heavier tier brings — a captured warship close, the raiders' flagship, the whole of it */
@@ -1796,7 +1869,7 @@ for (const [name, [query, fn]] of Object.entries(FIGHT))
       __t.sim(50);
     });
     await wp.run(fn);
-    await wp.sim(name === 'fight boom' || name === 'fight turret' ? 0 : 0.3);
+    await wp.sim(name === 'fight boom' || name.startsWith('fight turret') ? 0 : 0.3);
     await wp.run(() => {
       CHART.draw();
       MARKS.update();
@@ -2668,6 +2741,121 @@ for (const kind of ['site', 'half', 'built', 'full'])
     fs.mkdirSync('test-results', { recursive: true });
     await wp.page.screenshot({ path: `test-results/outpost-${kind}.png` });
   });
+
+/* stage 25: a minefield on the lane under the burn, decoys at a base, the minelayer at work — the camera by hand, the plot beside — -g "ew " */
+for (const kind of ['field', 'decoys', 'minelayer'])
+  test('ew ' + kind, async ({ wp }) => {
+    test.setTimeout(5 * 60 * 1000);
+    await wp.boot({
+      query:
+        kind === 'field'
+          ? '?sim=0&loc=earth&scene=field&ui=0&map=1&shotlen=600'
+          : kind === 'decoys'
+            ? '?loc=den&scene=battle&group=flagship,ewar,frigate,corvette&ui=0&map=1&shotlen=600'
+            : '?loc=belt&scene=battle&tier=2&ui=0&map=1&shotlen=600'
+    });
+    await wp.run(kk => {
+      let look = null,
+        p = null;
+      const F = FLEET.ships[0];
+      if (kk === 'field') {
+        NAV.go('mars');
+        for (let i = 0; i < 4000 && NAV.phase !== 'burn1'; i++) step(0.05);
+        for (let i = 0; i < 20 * 30; i++) step(0.05);
+        const bow = new V3(1, 0, 0).applyQuaternion(F.q);
+        p = F.slot
+          .clone()
+          .addScaledVector(bow, -300)
+          .add(new V3(0, 160, 0));
+        look = F.slot.clone().addScaledVector(bow, 1600);
+      } else if (kk === 'decoys') {
+        let d = null;
+        for (let i = 0; i < 20 * 200 && !d; i++) {
+          step(0.05);
+          d = (BATTLE.miss || []).find(m => m.lure && m.p.distanceTo(m.lure.p) < 500);
+        }
+        const e = FLEET.ships.find(s => s.key === 'ewar');
+        if (d) {
+          const sun = SKY.sun.value.clone().applyQuaternion(LOCAL.quaternion.clone().invert()).normalize();
+          look = d.lure.p.clone().lerp(e.slot, 0.4);
+          p = look
+            .clone()
+            .addScaledVector(sun, 600)
+            .add(new V3(0, 250, 0));
+        } else {
+          look = e.slot.clone();
+          p = look.clone().add(new V3(200, 120, 300));
+        }
+      } else {
+        let ml = null;
+        for (let i = 0; i < 20 * 200 && !(ml && (BATTLE.laid || []).length > 3); i++) {
+          step(0.05);
+          UNSEEN.tick(1e9);
+          ml = ml || WORK.guests.find(c => c.key === 'minelayer');
+          if (!ml && i === 100) {
+            const q = WORK.prowl().p;
+            q.setLength(FLEET.R + 3200);
+            ml = WORK.heavy('minelayer', q, 'raid');
+          }
+        }
+        const sun = SKY.sun.value.clone().applyQuaternion(LOCAL.quaternion.clone().invert()).normalize();
+        look = ml.pos.clone().lerp(new V3(), 0.04);
+        p = ml.pos
+          .clone()
+          .addScaledVector(sun, 330)
+          .add(new V3(0, 90, 0));
+      }
+      LOCAL.localToWorld(p);
+      LOCAL.localToWorld(look);
+      CAM.shot = { kind: 'stars', t: 0, dur: 1e9, sub: { p: new V3(), R: 10 } };
+      CAM.persp.position.copy(p);
+      CAM.persp.fov = 50;
+      CAM.persp.near = 1;
+      CAM.persp.updateProjectionMatrix();
+      CAM.persp.up.copy(new V3(0, 1, 0).applyQuaternion(LOCAL.quaternion));
+      CAM.persp.lookAt(look);
+      CAM.persp.updateMatrixWorld();
+      SPACE.cam.quaternion.copy(CAM.persp.quaternion);
+      SPACE.cam.fov = 50;
+      SPACE.cam.updateProjectionMatrix();
+      CAM.fade = 1;
+      CHART.draw();
+      __t.render();
+    }, kind);
+    fs.mkdirSync('test-results', { recursive: true });
+    await wp.page.screenshot({ path: `test-results/ew-${kind}.png` });
+  });
+
+/* the fireballs' own shader (the user, 2026-12-17: the flashes were flat): five side by side at five ages — -g "fireballs" */
+test('fireballs', async ({ wp }) => {
+  await wp.boot({ query: '?loc=earth&sim=0&tour=0&ui=0&map=0&shotlen=600&scene=none' });
+  await wp.run(() => {
+    const c = new V3(0, 400, -2600);
+    for (let i = 0; i < 5; i++) BATTLE.fireball(c.clone().add(new V3((i - 2) * 230, 0, 0)), 200, 1 + i * 0.35);
+    for (let i = 0; i < 6; i++) step(0.05);
+    for (const [i, a] of [0.05, 0.2, 0.4, 0.6, 0.85].entries()) {
+      const f = BATTLE.fires[(BATTLE.fi2 - 4 + i + BATTLE.fires.length) % BATTLE.fires.length];
+      f.t = f.life * (1 - a);
+      f.age.value = a;
+      f.s.scale.setScalar(f.size * (0.5 + 0.5 * Math.sqrt(a)));
+    }
+    const p = new V3(0, 400, -1900),
+      look = c.clone();
+    LOCAL.localToWorld(p);
+    LOCAL.localToWorld(look);
+    CAM.shot = { kind: 'stars', t: 0, dur: 1e9, sub: { p: new V3(), R: 10 } };
+    CAM.persp.position.copy(p);
+    CAM.persp.fov = 50;
+    CAM.persp.updateProjectionMatrix();
+    CAM.persp.lookAt(look);
+    CAM.persp.updateMatrixWorld();
+    SPACE.cam.quaternion.copy(CAM.persp.quaternion);
+    CAM.fade = 1;
+    __t.render();
+  });
+  fs.mkdirSync('test-results', { recursive: true });
+  await wp.page.screenshot({ path: 'test-results/fireballs.png' });
+});
 
 /* the spaceports (stage 24): a lifter coming up out of the air, closing on the station, in her cradle, burning retrograde, falling away — -g "spaceport " */
 for (const kind of ['up', 'close', 'dock', 'burn', 'fall', 'titan'])

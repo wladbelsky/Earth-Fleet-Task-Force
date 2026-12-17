@@ -206,9 +206,11 @@ function init() {
       SPACE.build();
       CAM.init();
       if (SIM.on) {
-        SIM.init(SAVE.read());
+        const sv = SAVE.read();
+        SIM.init(sv);
         if (CFG.xo != null) SIM.S.xo = CFG.xo;
         if (CFG.rate) SIM.setRate(CFG.rate);
+        else if (!sv && !SIM.cine && (!navigator.webdriver || QS.has('rate0'))) SIM.setRate(SIM.RATE0); // a new game: Brisk (the user, 2026-12-17: the most comfortable; the tests' new games stay Realistic, `?rate0` to see it)
       } // the saved game: where the group is, the date, the time away
       SETS.at(NAV.loc);
       return SPACE.setLocation(NAV.loc);

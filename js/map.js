@@ -288,6 +288,7 @@ const MAP = {
       cy = by + this.oy,
       Rm = Math.max(60, Math.min((W - right) / 2, (H - top - bot) / 2) - 24) * this.z,
       zk = clamp(Math.pow(this.z, 0.6), 1, 3.5), // the marks grow as the map is zoomed (the user, 2026-12-17: Neptune's stayed as small as ever)
+      sp = clamp(Math.pow(this.z, 0.9), 1, 7), // and spread out from their body faster than they grow (the user: they should draw apart too)
       F = this.view,
       fam = F !== 'sun',
       fp = fam ? SOL.posAt(F, ms) : [0, 0, 0],
@@ -406,9 +407,9 @@ const MAP = {
       if (h) {
         if (!pos[h]) continue;
         const n = (ring[h] = (ring[h] || 0) + 1) - 1,
-          base = h === F ? this.disc(R, h) + 10 * zk : 13 * zk,
+          base = h === F ? this.disc(R, h) + 10 * sp : 13 * sp,
           a = -Math.PI / 2 + n * 0.62,
-          rr = base + Math.floor(n / 10) * 11 * zk;
+          rr = base + Math.floor(n / 10) * 11 * sp;
         x = pos[h][0] + Math.cos(a) * rr;
         y = pos[h][1] + Math.sin(a) * rr;
       } else if (!fam) [x, y] = P(SOL.orbit(k, ms).pos);

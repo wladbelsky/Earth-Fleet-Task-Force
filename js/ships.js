@@ -544,7 +544,7 @@ function shipEnd(B, o) {
      has over thirty turrets: two draws a kind, not two a turret). `arm()` makes them from what the mounts carry now. */
   const parts = {},
     armed = [];
-  B.TUR.forEach((t, k) => turrets.push({ mount: t, a: 0, e: 0.15, ta: 0, te: 0.15, wait: k * 1.7 }));
+  B.TUR.forEach((t, k) => turrets.push({ mount: t, a: 0, e: 0.15, ta: 0, te: 0.15, wait: k * 1.7, ft: 99, cyc: 3 }));
   const arm = () => {
     for (const a of armed) {
       g.remove(a.house, a.gun);
@@ -580,6 +580,22 @@ function shipEnd(B, o) {
   const _mh = new THREE.Matrix4(),
     _mg = new THREE.Matrix4(),
     _mt = new THREE.Matrix4();
+  /* **a gun's recoil and its reload** (the user, 2026-12-17: for the camera on the great guns): the barrels thrown back at the shot and run out
+     again over most of a second; then brought to the loading angle (`ELOAD`), held while the round is rammed, and raised to the target again
+     before the next — for the eye only: what the gun is laid on (`t.e`) and when it may fire are as they were */
+  const RECOIL = { L: 3.2, M: 1.3, S: 0 },
+    ELOAD = 0.09,
+    recoil = t => {
+      const r = t.arm.W.role === 'guns' ? RECOIL[t.mount.size] : 0;
+      if (!r || t.ft > 1.2) return 0;
+      return t.ft < 0.06 ? (r * t.ft) / 0.06 : r * Math.pow(Math.max(0, 1 - (t.ft - 0.06) / 1.0), 2);
+    },
+    laidAt = t => {
+      if (t.arm.W.role !== 'guns' || t.mount.size === 'S' || !(t.ft < t.cyc)) return t.e;
+      const c = t.cyc,
+        w = smoothstep(0.22 * c, 0.42 * c, t.ft) * (1 - smoothstep(0.68 * c, 0.94 * c, t.ft));
+      return t.e + (ELOAD - t.e) * w;
+    };
   const place = () => {
     for (const a of armed) {
       for (const t of a.list) {
@@ -591,7 +607,9 @@ function shipEnd(B, o) {
         _mg
           .copy(_mh)
           .multiply(_mt.makeTranslation(a.W.pivot[0], a.W.pivot[1], 0))
-          .multiply(_mt.makeRotationZ(t.e));
+          .multiply(_mt.makeRotationZ(laidAt(t)));
+        const rc = recoil(t);
+        if (rc) _mg.multiply(_mt.makeTranslation(-rc, 0, 0));
         a.gun.setMatrixAt(t.i, _mg);
       }
       a.house.instanceMatrix.needsUpdate = a.gun.instanceMatrix.needsUpdate = true;
@@ -761,6 +779,7 @@ function shipEnd(B, o) {
     U.heat.value = S.heat;
     for (const p of plumes) p.visible = S.drive > 0.003;
     for (const t of turrets) {
+      t.ft += dt;
       // at rest a slow sweep of the sky now and then; never a jump. A larger weapon turns slower
       /* a fight (js/battle.js): the point the small mounts (aimS) or the rest (aimL) train on, in the ship's frame; a mount that cannot bear on it sweeps as ever */
       const aim = t.arm.W.role === 'pd' ? st.aimS : st.aimL;
@@ -770,12 +789,14 @@ function shipEnd(B, o) {
         _v.y -= MOUNTS[t.mount.size].h;
         const hz = Math.hypot(_v.x, _v.z),
           te = Math.atan2(_v.y, hz);
-        if (te > -0.05 && hz + Math.abs(_v.y) > 2) {
+        if (hz + Math.abs(_v.y) > 2) {
           let ta = Math.atan2(-_v.z, _v.x);
           ta += Math.round((t.a - ta) / TAU) * TAU;
           t.ta = ta;
-          t.te = Math.min(te, 1.45);
-          t.bear = true;
+          if (te > -0.05) {
+            t.te = Math.min(te, 1.45);
+            t.bear = true;
+          } else t.te = 0.02; // (the target under her deck: trained on its bearing all the same, laid as low as she goes — the user, 2026-12-17: one turret looked elsewhere)
           t.wait = 1.5;
         }
       }
@@ -813,6 +834,16 @@ function shipEnd(B, o) {
         const ph = ((st.T || 0) / l.blink[0] + l.blink[2]) % 1;
         l.s.visible = ph < l.blink[1];
       }
+  };
+  /* the way a turret's barrels (or a launcher's rails) point (the ship's frame): a missile leaves along it (js/battle.js) */
+  S.bore = (t, out) => {
+    _mh.copy(t.mount.m).multiply(_mt.makeRotationY(t.a)).multiply(_mt.makeRotationZ(t.e));
+    return out.set(1, 0, 0).transformDirection(_mh);
+  };
+  /* a gun of hers has fired (js/battle.js): her recoil and her reload's cycle (`cyc` s) begin */
+  S.fired = (t, cyc) => {
+    t.ft = 0;
+    t.cyc = Math.max(0.8, cyc || 3);
   };
   /* where a turret's muzzle is (the ship's frame) */
   S.muzzle = (t, out) => {
@@ -1309,6 +1340,136 @@ function buildFrigate(pal) {
   if (P.jury) capture(B, H, 14, 40, { k: 1, all: 8 });
   return shipEnd(B, { len: 152.6, R: 80 });
 }
+/* **The electronic-warfare ship**, 160 m (stage 25, the user): the spine's lines without a railgun — phased arrays on her flanks and her belly,
+   a mast of emitters on her back, two great dishes, racks of decoys aft of her citadel, point defense only. In the game the enemy's hits
+   fewer (`SIM.ew`); on the screen their missiles lured off by her decoys (js/battle.js) */
+function buildEwar(pal) {
+  const B = shipBegin('ewar', 'EW ship', pal, 41),
+    P = B.P;
+  const H = secCitadel(B, [
+    { x: 4, ry: 8.6, rz: 9.8 },
+    { x: 12, ry: 10.2, rz: 12.4 },
+    { x: 46, ry: 10.2, rz: 12.4 },
+    { x: 60, ry: 8.0, rz: 10 },
+    { x: 72, ry: 4.8, rz: 6.4 },
+    { x: 78, ry: 2.6, rz: 3.6 }
+  ]);
+  secBow(B, 78, 1);
+  secBands(B, H, [
+    [50, 2.4, P.accent],
+    [47, 0.6, P.accent],
+    [11, 0.5, P.warn]
+  ]);
+  /* the phased arrays: dark panels in frames on her flanks and her belly */
+  for (const i of [1, 5, 3])
+    for (const x of [21, 36])
+      H.on(x, i, () => {
+        const w = H.w(x, i) * 0.82;
+        HULL.box(0, 0.12, 0, 12.4, 0.24, w, P.metal, HK.metal);
+        HULL.box(0, 0.26, 0, 11.6, 0.06, w - 0.8, P.glass, HK.glass);
+        for (let k = -2; k <= 2; k++) HULL.box(k * 2.3, 0.31, 0, 0.08, 0.05, w - 0.8, P.metal, HK.metal);
+      });
+  /* **a rotodome on her back** (the user, 2026-12-17: the mast of emitters looked comic — "a disc like an airborne early-warning plane's"):
+     a lens 24 m across on two struts, turning slowly; her arrays inside it */
+  H.on(30, 7, () => {
+    HULL.box(0, 0.6, 0, 9, 1.2, 6, P.hull2);
+    for (const sx of [-1, 1]) HULL.beam([sx * 3.2, 1, 0], [sx * 1.4, 5.6, 0], 0.9, P.hull2, HK.paint);
+    HULL.at(HULL.m4(0, 0, 0, 0, 0, Math.PI / 2), () => HULL.cyl(5.2, 6.4, 1.6, 1.6, 14, P.metal, HK.metal));
+  });
+  {
+    const top = new V3(30, 0, 0);
+    HULL.at(HULL.side(H, 30, 7), () => top.set(0, 6.4, 0).applyMatrix4(HULL.T));
+    B.dyn.push({
+      make() {
+        HULL.open(411);
+        HULL.at(HULL.m4(0, 0, 0, 0, 0, Math.PI / 2), () => {
+          HULL.lathe(
+            [
+              [0, 1.4],
+              [0.4, 8],
+              [1.1, 11.2],
+              [1.9, 12],
+              [2.7, 11.2],
+              [3.4, 8],
+              [3.8, 1.4]
+            ],
+            40,
+            P.hull,
+            HK.paint
+          );
+          HULL.cyl(1.75, 2.05, 12.05, 12.05, 40, P.accent, HK.paint, 0, 0);
+          HULL.cyl(3.6, 3.85, 4, 4, 24, P.hull2, HK.paint, 0, 2);
+        });
+        const m = HULL.mesh(B.mat);
+        m.position.copy(top);
+        return m;
+      },
+      tick(node, dt) {
+        node.rotation.y += dt * 0.5;
+      }
+    });
+  }
+  /* **the jammers' housings** on her flanks (the user, 2026-12-17: the dishes looked comic — "something like a ship's EW suite"): on a plinth
+     two boxy wings set at an angle, each faced with three rounded radomes, a drum between them on a box; our own shape */
+  const pill = (x, y, z, len, r, col) =>
+    HULL.at(new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion(), new V3(1, 0.38, 1)), () =>
+      HULL.cyl(-len / 2, len / 2, r, r, 14, col, HK.paint, 0, 3)
+    );
+  for (const i of [1, 5])
+    H.on(53, i, () => {
+      HULL.box(0, 0.4, 0, 11, 0.8, 8, P.hull2);
+      for (const sx of [-1, 1])
+        HULL.at(HULL.m4(sx * 3.1, 0.8, 0, 0, 0, sx * 0.32), () => {
+          HULL.box(0, 1.5, 0, 4.6, 3, 7.2, P.hull);
+          HULL.box(0, 3.02, 0, 4.4, 0.04, 7, P.hull2);
+          for (const z of [-2.35, 0, 2.35]) pill(0, 3.05, z, 3.8, 1.0, P.plate);
+          HULL.box(0, 0.1, 0, 4.8, 0.2, 7.4, P.metal, HK.metal);
+        });
+      HULL.box(0, 1.4, 0, 2.2, 2.8, 3.4, P.hull2);
+      HULL.at(HULL.m4(0, 2.4, -1.7, 0, -Math.PI / 2, 0), () => {
+        HULL.cyl(0, 2.8, 1.05, 1.05, 16, P.plate, HK.paint, 0, 1);
+        HULL.cyl(2.8, 3.4, 1.05, 0.7, 16, P.plate, HK.paint, 0, 2);
+        HULL.ring(1.4, 1.08, 0.08, 16, 4, P.hull2, HK.paint);
+      }); // the drum between them, standing up
+      for (const sx of [-1, 1]) B.lamp(sx * 5.4, 0.9, 3.8, P.warn, 0.6);
+    });
+  /* the decoys: racks of launch tubes on her lower shoulders, aft */
+  for (const i of [2, 4])
+    H.on(56, i, () => {
+      HULL.box(0, 0.6, 0, 9, 1.2, 4.2, P.hull2);
+      for (let k = 0; k < 4; k++)
+        for (const z of [-1, 1])
+          HULL.at(HULL.m4(-3.3 + k * 2.2, 1.2, z * 1, 0, 0, Math.PI / 2), () =>
+            HULL.cyl(0, 1.4, 0.5, 0.5, 8, P.dark, HK.dark, 0, 1)
+          );
+    });
+  secPorts(B, H, [1, 5], 15, 4, 2);
+  H.on(42, 3, () => dockCollar(P));
+  secOddPlates(B, H, 14, 5, 5.6);
+  for (const i of [0, 2, 4, 6]) {
+    H.on(66, i, () => rcsBlock(P));
+    H.on(8, i, () => rcsBlock(P));
+  }
+  secStrakes(B, H, [
+    [12.3, 45.7, 1],
+    [46.3, 59.7, 2]
+  ]);
+  for (const [x, i] of [
+    [64, 0],
+    [64, 6],
+    [14, 1],
+    [14, 5]
+  ])
+    B.spot(HULL.side(H, x, i));
+  secSpine(B, -36, 4, 5.6, 7, -39.4);
+  HULL.cyl(2.6, 4, 7.2, 8.4, 16, P.hull2, HK.paint);
+  secTanks(B, -32, 1, 4.7, 8.6, 4, 0, { d: 14.4, w: 8.2 });
+  secRadiators(B, -35.5, -10.5, 5.2, 38, 4, 4, Math.PI / 4, -40);
+  const xr = secReactor(B, -37.3, 1);
+  secDrive(B, xr, 1);
+  secLamps(B, 40, 12.7, -14.5, 14.9, [62, 8.2], [40, -10.6], -47, 6.0);
+  return shipEnd(B, {});
+}
 /* The corvette, 92 m: a torpedo boat and picket. No railgun: cells, four turrets, two tanks abeam, two radiators above and below — flat where the frigate is round */
 function buildCorvette(pal) {
   const B = shipBegin('corvette', 'Corvette', pal, 21),
@@ -1653,6 +1814,20 @@ function buildHauler(o) {
         }
         continue;
       }
+      if (o.cargo === 'mines') {
+        /* **the raiders' minelayer** (stage 25): a hauler's bays turned to mine racks — on each of the spine's four quarters a rail, six mines
+           hung from it on struts (nothing loose: the miner's rule) */
+        for (let sd = 0; sd < 4; sd++)
+          HULL.at(HULL.m4(0, 0, 0, (sd * Math.PI) / 2 + Math.PI / 4, 0, 0), () => {
+            HULL.beam([x0 + 1, 8.6, 0], [x1 - 1, 8.6, 0], 0.5, P.metal);
+            for (let k = 0; k < 6; k++) {
+              const cx = x0 + 4.6 + k * 8.6;
+              HULL.beam([cx, 3.4, 0], [cx, 9.4, 0], 0.35, P.metal);
+              HULL.at(HULL.m4(cx, 11.6, 0), () => mineBody(P, 2.1));
+            }
+          });
+        continue;
+      }
       if (o.cargo === 'deck') {
         /* **the repair barge** (stage 23, the Consortium's): a work deck above the spine and one below, girders under them, spares lashed in
            racks (`lash`'s rule: nothing loose) and a crane a bay on the upper deck */
@@ -1724,6 +1899,15 @@ function buildHauler(o) {
       });
       for (const x of [-30, 10, 50]) HULL.beam([x, 3.2, 0], [x, 20.3, 0], 0.5, P.metal);
     }
+    if (o.cargo === 'mines')
+      for (const sd of [-1, 1])
+        HULL.at(HULL.m4(A + 3, -7.5, sd * 15), () => {
+          HULL.box(0, 0, 0, 5, 3.6, 5, P.hull2);
+          HULL.box(0, -1.9, 0, 4.4, 0.2, 4.4, P.dark, HK.dark);
+          HULL.beam([0, 1.8, 0], [3, 7, -sd * 6], 0.5, P.metal);
+          HULL.beam([-2, 1.8, 0], [-2, 6, -sd * 8], 0.4, P.metal);
+          B.lamp(0, -2.3, sd * 2.6, P.port, 1.2, [1.2, 0.2, sd * 0.3 + 0.3]);
+        }); // the two chutes aft, below: where the mines go out
     secRadiators(B, A - 18, A - 2, 5, 32, 3, 2, Math.PI / 2, A - 22, 3.2);
     if (o.rough)
       for (let k = 0; k < 2; k++)
@@ -1764,6 +1948,42 @@ const buildBarge = pal =>
     seed: 103,
     bays: 2,
     cargo: 'deck'
+  });
+/* a mine (the minelayer's racks): a ball with six horns and a band */
+function mineBody(P, r) {
+  HULL.lathe(
+    [
+      [-r, 0.01],
+      [-r * 0.7, r * 0.71],
+      [0, r],
+      [r * 0.7, r * 0.71],
+      [r, 0.01]
+    ],
+    10,
+    P.hull2,
+    HK.paint
+  );
+  for (const m of [
+    HULL.m4(0, 0, 0),
+    HULL.m4(0, 0, 0, 0, Math.PI, 0),
+    HULL.m4(0, 0, 0, 0, 0, Math.PI / 2),
+    HULL.m4(0, 0, 0, 0, 0, -Math.PI / 2),
+    HULL.m4(0, 0, 0, 0, Math.PI / 2, 0),
+    HULL.m4(0, 0, 0, 0, -Math.PI / 2, 0)
+  ])
+    HULL.at(m, () => HULL.cyl(r * 0.9, r * 1.35, 0.18 * r, 0.1 * r, 6, P.metal, HK.metal));
+  HULL.ring(0, r * 1.01, 0.08 * r, 14, 4, P.warn, HK.mark);
+}
+/* **the raiders' minelayer**, 200 m (stage 25): a hauler taken (the hulk's lines), her bays mine racks, two chutes aft */
+const buildMinelayer = pal =>
+  buildHauler({
+    key: 'minelayer',
+    name: 'Raider minelayer',
+    pal: Object.assign({}, RAIDER_PAL, pal),
+    seed: 151,
+    bays: 2,
+    cargo: 'mines',
+    rough: true
   });
 const buildHulk = pal =>
   buildHauler({
@@ -3488,6 +3708,7 @@ const SHIPS = {
   frigate: { name: 'Frigate', who: 'Earth', build: buildFrigate },
   corvette: { name: 'Corvette', who: 'Earth', build: buildCorvette },
   scout: { name: 'Scout', who: 'Earth', build: buildScout },
+  ewar: { name: 'EW ship', who: 'Earth', build: buildEwar }, // (stage 25)
   tender: { name: 'Repair ship', who: 'Earth', build: buildTender },
   tanker: { name: 'Tanker', who: 'Earth', build: buildTanker },
   miner: { name: 'Mining ship', who: 'Earth', build: buildMiner },
@@ -3499,6 +3720,7 @@ const SHIPS = {
   lifter: { name: 'Lifter', who: 'Civil', build: buildLifter }, // (stage 24: between the ground and a spaceport)
   hulk: { name: 'Raider hulk', who: 'Raiders', build: buildHulk },
   skiff: { name: 'Raider skiff', who: 'Raiders', build: pal => buildTug(Object.assign({}, RAIDER_PAL, pal), true) },
+  minelayer: { name: 'Raider minelayer', who: 'Raiders', build: buildMinelayer }, // (stage 25)
   /* warships the raiders took (plan item 19): ours under their paint and their patches — rustier than the hulk (CAPTURED_PAL) */
   rfrigate: {
     name: 'Captured frigate',
