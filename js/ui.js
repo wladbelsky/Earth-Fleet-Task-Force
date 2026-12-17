@@ -552,19 +552,25 @@ const UI = {
         ? `${Math.round(m.got)} of ${m.need} t`
         : T.kind === 'clear'
           ? `${Math.floor(m.got + 1e-6)} of ${m.need} ${T.unit}`
-          : T.kind === 'two'
-            ? m.leg === 1
-              ? SIM.S.loc === m.to && T.drop
-                ? 'going ashore'
-                : 'under way'
-              : SIM.S.loc === m.to
-                ? T.join > 0.6
-                  ? 'boarding'
-                  : 'forming up'
-                : 'waiting'
-            : m.dl && !m.met
-              ? `air for ${this.span((m.dl - NAV.ms) / 1000)}`
-              : `${this.hrs(Math.max(0, m.need - m.got))} to go`;
+          : m.cdl
+            ? SIM.S.loc === m.to && !SIM.S.dest
+              ? m.leg === 1
+                ? 'handing over'
+                : 'taking it aboard'
+              : `wanted in ${this.span((m.cdl - NAV.ms) / 1000)}`
+            : T.kind === 'two'
+              ? m.leg === 1
+                ? SIM.S.loc === m.to && T.drop
+                  ? 'going ashore'
+                  : 'under way'
+                : SIM.S.loc === m.to
+                  ? T.join > 0.6
+                    ? 'boarding'
+                    : 'forming up'
+                  : 'waiting'
+              : m.dl && !m.met
+                ? `air for ${this.span((m.dl - NAV.ms) / 1000)}`
+                : `${this.hrs(Math.max(0, m.need - m.got))} to go`;
   },
   /* the mission held where the group is, as the status line says it (the user, 2026-12-17: not ON STATION for every one, and how
      long it has left): [what, how far]. A fight first, then the rest; null with none held here */
@@ -572,7 +578,9 @@ const UI = {
     deliver: 'HANDING OVER ORE',
     patrol: 'ON PATROL',
     survey: 'SURVEYING',
-    drill: 'LIVE-FIRE DRILL',
+    drill: 'DRILL · SIMULATED ROUNDS',
+    exercise: 'EXERCISE · SIMULATED ROUNDS',
+    recorder: 'RECOVERING A FLIGHT RECORDER',
     inspect: 'INSPECTING A SILENT CONTACT',
     convoy: 'COVERING THE CONVOY',
     watch: 'BORDER WATCH',
@@ -618,6 +626,7 @@ const UI = {
       left = this.hrs(Math.max(0, m.need - m.got)) + ' to go';
     if (T.kind === 'two') {
       const h = this.hrs(Math.max(0, (m.leg === 1 ? T.drop || 0 : T.join) - m.got));
+      if (m.type === 'courier') return [m.leg === 1 ? 'HANDING OVER THE CASE' : 'THE CASE COMES ABOARD', h];
       return m.leg === 1
         ? ['PASSENGERS GOING ASHORE', h]
         : [
@@ -723,9 +732,11 @@ const UI = {
                 ? ' · the haulers with us'
                 : w.type === 'pilgrim'
                   ? ' · the Covenant ship with us'
-                  : w.paxN
-                    ? ` · ${w.pax} aboard`
-                    : ' · passengers aboard'
+                  : w.type === 'courier'
+                    ? ` · the case aboard, wanted in ${this.span((w.cdl - NAV.ms) / 1000)}`
+                    : w.paxN
+                      ? ` · ${w.pax} aboard`
+                      : ' · passengers aboard'
             : '';
         })()}</span><em>${SIM.ambushT > 0 ? 'UNDER ATTACK' : SIM.mineT > 0 ? 'MINEFIELD' : SIM.interceptT > 0 ? 'INTERCEPTING' : NAV.trip ? CHART.PHASE[NAV.phase] || '' : typeof WORK !== 'undefined' && WORK.busy() ? 'FORMING UP' : 'LEAVING'}</em>${NAV.trip && NAV.rate > 0 ? `<span>arrives in ${this.span((NAV.trip.t1 - NAV.ms) / 1000 / NAV.rate)}</span>` : ''}<div class="bar"><u style="width:${NAV.trip ? Math.round((100 * NAV.x) / NAV.trip.d) : 0}%"></u></div>`
       : (() => {
@@ -736,7 +747,7 @@ const UI = {
           return t
             ? `<b>${name(S.loc).toUpperCase()}</b><em>${t[0]}</em><span>${t[1]}${op === 'supply' || op === 'mine' || op === 'strike' ? ' · ' + this.doing().toLowerCase() : ''}</span>`
             : typeof BATTLE !== 'undefined' && BATTLE.on && BATTLE.kind === 'drill'
-              ? `<b>${name(S.loc).toUpperCase()}</b><em>LIVE-FIRE DRILL</em><span>to the music${this.doing() === 'ON STATION' ? '' : ' · ' + this.doing().toLowerCase()}</span>`
+              ? `<b>${name(S.loc).toUpperCase()}</b><em>DRILL · SIMULATED ROUNDS</em><span>to the music${this.doing() === 'ON STATION' ? '' : ' · ' + this.doing().toLowerCase()}</span>`
               : `<b>${name(S.loc).toUpperCase()}</b><em>${this.doing()}</em>`; // a drill held to the music (no mission): said so (the user, 2026-12-17)
         })() +
         this.secLine(S.dest || S.loc) +
@@ -869,6 +880,9 @@ const UI = {
                       ? 'caught on the way'
                       : this.hrs(m.need) + ' on station',
             m.air && !m.dl ? 'air for ' + m.air + ' h' : '',
+            m.cdlH && !m.cdl ? 'wanted within ' + this.hrs(m.cdlH) : '',
+            m.cdl ? 'wanted in ' + this.span((m.cdl - NAV.ms) / 1000) : '',
+            m.type === 'exercise' ? `with TF ${m.tf || 12} · simulated rounds` : '',
             this.standOf(T).replace(/^ · /, ''),
             SIM.SEC[m.type] && !(T.against || (T.who && T.who !== 'consortium'))
               ? `<i class="up">Security +${SIM.SEC[m.type]}</i>`

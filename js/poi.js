@@ -431,6 +431,36 @@ const POIS = {
       D = Math.max(20000, (L.alt || 400) * 1000 - c0.length()), // how far down the clouds are (m)
       TF = 900,
       PUSH = 120;
+    /* **abandoned and broken** (the user, 2026-12-17: a boat still moored and her wheel turning): what was moored gone, nothing turns, no
+       light, her guns taken off; her hull broken across, the far part a few metres off and bent, what stood on it gone with it */
+    for (const K of S.kids) {
+      const h = K.group.parent;
+      if (h && h.parent) h.parent.remove(h);
+      K.dispose();
+    }
+    S.kids.length = 0;
+    S.still = true;
+    {
+      const hull0 = S.group.children.find(o => o.name === 'hull');
+      if (hull0) {
+        if (!hull0.geometry.boundingBox) hull0.geometry.computeBoundingBox();
+        const b = hull0.geometry.boundingBox,
+          xc = b.min.x + (b.max.x - b.min.x) * (0.55 + rnd() * 0.15),
+          a = (rnd() < 0.5 ? -1 : 1) * (0.1 + rnd() * 0.1),
+          gap = 6 + rnd() * 8,
+          parts = BATTLE.splitGeo(hull0, [xc]);
+        for (const o of S.group.children.slice())
+          if (o !== hull0 && !(o.isMesh && !o.isInstancedMesh && o.position.x < xc)) o.visible = false;
+        hull0.visible = false;
+        for (const { m, mx } of parts) {
+          if (mx > xc) {
+            m.rotation.z = a;
+            m.position.set(xc - xc * Math.cos(a) + gap, -xc * Math.sin(a), 0);
+          }
+          S.group.add(m);
+        }
+      }
+    }
     const it = set.add(S, c, 3);
     S.group.quaternion.setFromUnitVectors(X, top.clone().negate()); // stood on end, going in head first
     const hull = S.group.children.find(o => o.name === 'hull'),

@@ -607,7 +607,7 @@ function shipEnd(B, o) {
         _mg
           .copy(_mh)
           .multiply(_mt.makeTranslation(a.W.pivot[0], a.W.pivot[1], 0))
-          .multiply(_mt.makeRotationZ(laidAt(t)));
+          .multiply(_mt.makeRotationZ(t.ev == null ? t.e : t.ev));
         const rc = recoil(t);
         if (rc) _mg.multiply(_mt.makeTranslation(-rc, 0, 0));
         a.gun.setMatrixAt(t.i, _mg);
@@ -780,6 +780,11 @@ function shipEnd(B, o) {
     for (const p of plumes) p.visible = S.drive > 0.003;
     for (const t of turrets) {
       t.ft += dt;
+      {
+        const want = laidAt(t),
+          r = (t.mount.size === 'L' ? 0.5 : 0.9) * dt;
+        t.ev = t.ev == null ? want : t.ev + clamp(want - t.ev, -r, r);
+      } // (what is seen eases to it: a shot before the reload is over no longer snaps the barrels up — the user, 2026-12-17)
       // at rest a slow sweep of the sky now and then; never a jump. A larger weapon turns slower
       /* a fight (js/battle.js): the point the small mounts (aimS) or the rest (aimL) train on, in the ship's frame; a mount that cannot bear on it sweeps as ever */
       const aim = t.arm.W.role === 'pd' ? st.aimS : st.aimL;
@@ -820,7 +825,7 @@ function shipEnd(B, o) {
       t.on = t.bear && Math.abs(t.ta - t.a) < 0.05 && Math.abs(t.te - t.e) < 0.05; // laid on it
     }
     place();
-    for (const d of dishes) {
+    for (const d of S.still ? [] : dishes) {
       if ((d.wait -= dt) <= 0) {
         d.ta = (HULL.rnd() - 0.5) * 2.4;
         d.wait = 10 + HULL.rnd() * 20;
@@ -828,9 +833,10 @@ function shipEnd(B, o) {
       d.a += clamp(d.ta - d.a, -0.12 * dt, 0.12 * dt);
       d.piv.rotation.set(0, d.a * 0.6, d.a);
     }
-    for (const d of dyn) d.tick(d.node, dt, st, S);
+    if (!S.still) for (const d of dyn) d.tick(d.node, dt, st, S); // (still: abandoned — nothing turns, js/poi.js)
     for (const l of lamps)
-      if (l.blink) {
+      if (S.still) l.s.visible = false;
+      else if (l.blink) {
         const ph = ((st.T || 0) / l.blink[0] + l.blink[2]) % 1;
         l.s.visible = ph < l.blink[1];
       }

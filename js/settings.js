@@ -278,7 +278,7 @@ const FILE_AUDIO = { playing: false }; // the browser's music from a file (below
     el(
       'div',
       'cfg-note',
-      "With music a fight's guns fire on the beat, and with no enemy about the group holds a live-fire drill to it. The file stays on this device; it is played only while the page is open."
+      "With music a fight's guns fire on the beat, and with no enemy about the group holds a drill on simulated rounds to it. The file stays on this device; it is played only while the page is open."
     )
   );
   pickBtn.onclick = () => pickIn.click();

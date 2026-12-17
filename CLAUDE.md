@@ -19,7 +19,7 @@ set the mood — no names, ships, factions, logos, slang or recognisable silhoue
 every station, ship, faction and company is our own.
 
 Status: **the first plan (stages 1–19) is done, committed and pushed** (2026-12-17; the RTX 5080 measured in a browser, not yet in Wallpaper Engine).
-**The second plan (stages 20–29, below) is agreed with the user (2026-12-17). Stages 20–25 done and pushed (2026-12-17). Next: stage 26.**
+**The second plan (stages 20–29, below) is agreed with the user (2026-12-17). Stages 20–26 done and pushed (2026-12-17). Next: stage 27.**
 
 ## Done: the first plan (stages 1–19) — what each was; the sections below say how it is built
 1 space, the planets and their maps · 2 the ships and the showroom · 3 transfers, the formation, the places · 4 `SIM`, the budget, the board,
@@ -97,6 +97,7 @@ The order is mine (the user may change it): security first — the outposts, the
     - **A courier run**: a small cargo to another station on a hard deadline (as a distress call's air), paid for the speed; a fast flight.
     - **A flight recorder recovered**: from the rings of Saturn or a low orbit over a giant's clouds — the shuttle (or drones) dive and come
       back with it; a little risk to the hulls; the director on the dive.
+    **Written** (see "New missions (stage 26)").
 27. **A pass over all of it** (the balance with the user: the fall and the rise of security, the outposts' cost and upkeep, the XO's
     redeployments; the soak with outposts and traffic; frame times at the busiest place with traffic).
 
@@ -1592,6 +1593,38 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   (a large one close to the camera).
 - `tests/ewar.spec.js`; sheets `-g "model (ewar|minelayer)"`, `-g "ew "` (field, decoys, minelayer).
 
+## New missions (stage 26, 2026-12-17)
+- **Simulated rounds** (the user): a drill costs nothing and says so — the mission is a "Gunnery drill" (no munitions spent, none needed), and
+  every drill reads DRILL · SIMULATED ROUNDS (the status line, the plot's head, the menu's TASK), the music's one too.
+- **An exercise** (`exercise`, at an orbit, 2–4 h, `m.tf` the other group's number): nothing spent, the crews learn as at a drill; at its end
+  the other group's commander on the radio. On the screen (`BATTLE.kind` 'exercise', `WORK` role 'exercise'): three or four of ours in our
+  paint (a destroyer, frigates, corvettes) out at 3–4.5 km, fighting back on simulated rounds — their shells and every missile only mark a
+  hit (a small amber flash, `COL.sim`, `m.sim`), a ship "killed" is **ruled out** 12–20 s (`simOut`: nobody's target, her guns still, a
+  hollow mark on the plot) and comes back in; never blown up. The plot EXERCISE · SIMULATED ROUNDS, amber marks, "TF 12 · N IN PLAY · M RULED
+  OUT"; the markers "TF 12 · FRIGATE", not as the enemy. `?scene=exercise`.
+- **A courier run** (`courier`, two legs between stations, `join`/`drop` 0.2 h): a sealed case wanted by an hour (`cdlH` from the flights
+  there and on × 1.35 + 2–5 h; `m.cdl` from the acceptance) — **paid for the speed** (`m.bonus`: up to 60 % of the base by the time left),
+  **lost when late** (`lapse`: a point of the rating, the command says so). The card "wanted within / wanted in …", under way "the case aboard,
+  wanted in …".
+- **A flight recorder** (`recorder`, `at: 'giant'` — a low orbit over Jupiter's, Saturn's, Uranus's or Neptune's clouds, found as it is
+  offered; 1–2 h; `risk` 0.4 of the hulls an hour): a shuttle goes down 2.8–3.6 km under the group to the recorder's beacon (`WORK.recP`, a
+  red blink), a drone with her now and then; the director on the dive (`show`, the boat a subject, `atD`); the shuttle on the radio at the end.
+- **Those escorted fly with the group** (the user, 2026-12-17): on the second leg, under way with none of them about (the page started on the
+  flight, a pause played through), they are put in their places beside the group at once (`WORK.others`, before `quiet`); **the Covenant's
+  ship is one** (it was three haulers in its paint); a Covenant ship escorted draws an ambush as traders do (+0.2).
+- **Hits are blasts** (the user: "funny balls"): the soft ball of light that hung 1.25 s after every `boom` is gone, the white core shorter;
+  a shell's or a slug's hit, a drill's target, a base hit are small blasts of their own (`boom`: the fireball, the fragments, the light).
+- **The scuttled station abandoned and broken** (the user): what was moored gone, nothing turning (`S.still`: no wheel, no dishes, no lamps),
+  her guns off, her hull broken across — the far part a few metres off and bent, what stood on it gone (js/poi.js `scuttle`).
+- **City lights from a low orbit** (the user: at 450 km heaps of squares — a texel 5–10 km): near by the map is a density — each small cell has
+  a light or not, the likelier the brighter (`has`), each lit point brighter where they are few — and the map read askew a second, finer way.
+  Sheets `-g "earth night (spaceport|low close)"`.
+- `tests/stage26.spec.js`; sheets `-g "fight exercise|mission recorder|fight destroyer guns"`.
+- **The great guns again** (the user, 2026-12-17): the barrels' elevation seen eases to the one wanted (`t.ev`, 0.5 rad/s for a great mount) — a
+  shot before the reload was over snapped them up; **a ship's turrets fire in turn** (`t.pend`: 0.22 s apart); **a gun's flash by its size**
+  (`gunFlash(…, size)`: a great mount by its own scale × 0.85, an M one 0.26 — a destroyer's flashed as a battleship's) and **dimmer near the
+  camera** (to 0.45 within 150 m × its size).
+
 ## MENU's cards fold (the user, 2026-12-17: on a telephone the menu had grown long)
 - RANK, RADIO LOG (a small screen's), STANDING, SECURITY, SIGHTS: the head a button (`UI.fold(key, title, summary, body, cls)`, `data-fold`) with what
   matters in a line (the rank and the rating; the last speaker; both standings; the region the group is in and its security — not the lowest: the user; N of 14 seen), the body only when open;
@@ -1752,7 +1785,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=209`.
+  (WE's CEF caches aggressively). Current: `v=212`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

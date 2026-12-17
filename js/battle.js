@@ -52,7 +52,8 @@ const BATTLE = {
     shell: [2.6, 2.2, 1.6],
     slug: [2.2, 3.0, 4.6],
     ours: [2.4, 3.0, 4.2],
-    theirs: [4.2, 1.6, 0.7]
+    theirs: [4.2, 1.6, 0.7],
+    sim: [3.2, 2.7, 0.7] // (stage 26: an exercise's simulated rounds, the other group's)
   },
   /* a beat (js/audio.js): kept until this frame's fire is decided. low: the great guns and the railguns; mid: missiles; high (and mid): a burst from the point defence */
   b: { low: 0, mid: 0, high: 0 },
@@ -277,20 +278,24 @@ const BATTLE = {
   /* **a great gun's flash** (the user, 2026-12-17: "a more real flash"): in vacuum no smoke and no ball of fire that hangs — a white-hot core at
      the muzzle for a blink, the propellant's gas thrown forward in a glowing tongue that swells and is gone in a fraction of a second, burning
      grains flying out in a narrow cone. dir: the way she fires */
-  gunFlash(p, dir, L, glow) {
+  /* size: the gun's (the user, 2026-12-17: a destroyer's small guns flashed as a battleship's) — a great mount by its own scale, an M one a
+     quarter; dimmer the nearer the camera (the user: by the guns it was too bright) */
+  gunFlash(p, dir, L, glow, size) {
     const R = (a, b) => a + Math.random() * (b - a),
-      k = L ? 1 : 0.45,
+      k = size || (L ? 1 : 0.26),
+      near = typeof _bcam !== 'undefined' ? clamp(p.distanceTo(_bcam) / (150 * k), 0.45, 1) : 1,
+      dim = c => c.map(v => v * near),
       at = d => p.clone().addScaledVector(dir, d * k);
-    this.light(at(4), [1, 0.78, 0.5], L ? 3 : 1.4, L ? 70 : 32, 0.16);
-    this.flash(p, 22 * k * glow, [7, 6.4, 5.4], 0.06);
-    this.fireball(at(6), 34 * k * glow, 0.2, dir.clone().multiplyScalar(90 * k), 1.2);
+    this.light(at(4), [1, 0.78, 0.5], 3 * k * near, 70 * k, 0.16);
+    this.flash(p, 22 * k * glow, dim([7, 6.4, 5.4]), 0.06);
+    this.fireball(at(6), 34 * k * glow, 0.2, dir.clone().multiplyScalar(90 * k), 1.2 * near);
     for (const [d, sz, life, c] of [
       [12, 26, 0.16, [3.8, 2.0, 0.75]],
       [22, 21, 0.22, [2.6, 1.25, 0.45]],
       [34, 15, 0.3, [1.5, 0.65, 0.22]]
     ])
-      this.flash(at(d), sz * k * glow, c, life, dir.clone().multiplyScalar(R(90, 150) * k));
-    for (let i = 0; i < (L ? 9 : 5); i++) {
+      this.flash(at(d), sz * k * glow, dim(c), life, dir.clone().multiplyScalar(R(90, 150) * k));
+    for (let i = 0; i < (L ? 9 : 4); i++) {
       const v = dir
         .clone()
         .add(new V3(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(0.22))
@@ -317,7 +322,7 @@ const BATTLE = {
   boom(p, size, col, n) {
     const R = (a, b) => a + Math.random() * (b - a);
     this.light(p, [1, 0.62, 0.32], Math.min(4, size / 30), size * 1.8, 0.4);
-    this.flash(p, size * 0.5, [7, 6.2, 5.2], 0.14);
+    this.flash(p, size * 0.35, [7, 6.2, 5.2], 0.08);
     this.fireball(p, size * 1.35, 0.7);
     if (size > 60)
       for (let k = 0; k < 2; k++)
@@ -327,7 +332,7 @@ const BATTLE = {
           R(0.5, 0.8),
           new V3(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(size * 0.4)
         ); // (a great one: billows of its own)
-    this.flash(p, size * 1.7, col, 1.25);
+    // (no soft ball of light hanging after it any more — the user, 2026-12-17: "funny balls"; the fireball and the fragments are the blast)
     for (let k = 0; k < (n || 12) && this.shots.length < 380; k++) {
       const v = _bb
         .set(R(-1, 1), R(-1, 1), R(-1, 1))
@@ -366,7 +371,8 @@ const BATTLE = {
       hp: 0.5 + Math.random() * 1.3,
       under: 0,
       doom: side === 0 ? Math.random() < 0.3 : Math.random() < 0.94,
-      t: 0
+      t: 0,
+      sim: this.kind === 'exercise' // (stage 26: a simulated round — it marks where it would have struck, nothing more)
     };
     /* **lured off by decoys** (stage 25): an electronic-warfare ship of ours puts out a decoy; some of theirs go for it and burst there */
     if (side === 1) {
@@ -931,7 +937,8 @@ const BATTLE = {
       if (WORK.scene('sweep') && ammo) return 'sweep';
     } // stage 16: a hauler that fired when boarded; raiders at a station; its approaches cleared
     if (S && SIM.contactT > 0 && ammo && !S.dest) return 'raid'; // a patrol's contact (the user, 2026-12-17)
-    if (this.force === 'drill' || (typeof WORK !== 'undefined' && WORK.scene('drill') && ammo)) return 'drill';
+    if (typeof WORK !== 'undefined' && WORK.scene('exercise') && NAV.phase === 'orbit') return 'exercise'; // a war game with another task force (stage 26)
+    if (this.force === 'drill' || (typeof WORK !== 'undefined' && WORK.scene('drill'))) return 'drill'; // (simulated rounds: no munitions needed)
     if (L && SIM.op(NAV.loc) === 'strike' && it && ammo && (S ? L.hp > 0 : true)) return 'strike';
     if (S && L && it && ammo && SIM.hostile(NAV.loc)) return 'strike'; // the Covenant's zone, breached once too often
     if (this.force === 'battle') return it ? 'strike' : 'raid';
@@ -982,7 +989,7 @@ const BATTLE = {
         _bb.subVectors(hitP, _ba).normalize();
         if (!hit) _bb.add(_bd.set(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(0.02)).normalize();
         if (c.S.fired) c.S.fired(t, t.cool);
-        this.gunFlash(_ba, _bb, L, 1);
+        this.gunFlash(_ba, _bb, L, 1, L ? 0.85 * (t.mount.k || 1) : 0.26);
         this.heavyShots = (this.heavyShots || 0) + 1;
         this.shot(
           _ba,
@@ -991,24 +998,28 @@ const BATTLE = {
           hit ? d : d * R(1.2, 1.6),
           L ? 30 : 18,
           L ? 1.3 : 0.8,
-          this.COL.foe,
-          hit
-            ? () => {
-                this.flash(hitP, sz, this.COL.theirs, 0.4);
-                if (L && Math.random() < 0.35) {
-                  this.boom(hitP, sz * 0.8, this.COL.theirs, 4);
-                  this.note('hit', { wait: 0.4, see: sh, sub: sh.key }); // (the great ones only: their shells land all the time)
+          c.sim ? this.COL.sim : this.COL.foe,
+          hit && c.sim
+            ? () => this.flash(hitP, sz * 0.35, this.COL.sim, 0.25) // (an exercise: a marker's flash, no blast)
+            : hit
+              ? () => {
+                  this.boom(hitP, sz * 0.55, this.COL.theirs, 5); // (a shell's hit: a small blast of its own — the user, 2026-12-17)
+                  if (L && Math.random() < 0.35) {
+                    this.boom(hitP, sz * 0.8, this.COL.theirs, 4);
+                    this.note('hit', { wait: 0.4, see: sh, sub: sh.key }); // (the great ones only: their shells land all the time)
+                  }
+                  this.hitsOnUs = (this.hitsOnUs || 0) + 1;
                 }
-                this.hitsOnUs = (this.hitsOnUs || 0) + 1;
-              }
-            : null
+              : null
         );
       }
     }
   },
   foes() {
-    return typeof WORK !== 'undefined' ? WORK.guests.filter(c => c.prowler && !c.ally && !c.dead && !c.gone) : [];
-  },
+    return typeof WORK !== 'undefined'
+      ? WORK.guests.filter(c => c.prowler && !c.ally && !c.dead && !c.gone && !(c.simOut > 0))
+      : [];
+  }, // (an exercise's ship ruled out for a while is nobody's target: `simOut`)
   /* **damage that shows** (stage 6): the game keeps one number for the hulls; what each ship has of it is read from that — the same ships always take the most (by the save's seed;
      the flagship the least). Over 35: lights failing, a vent streaming from her side. Over 70: out of action — dark, her guns still, two vents. Mended with the hulls. */
   dmg(sh) {
@@ -1073,7 +1084,7 @@ const BATTLE = {
       SS = SIM.on && SIM.S;
     /* the fight's threat tier (plan item 19): what the enemy brings (js/work.js HEAVY); `?tier=` for a scene without the game */
     this.tier =
-      !kind || kind === 'drill' || kind === 'sweep' || this.eye
+      !kind || kind === 'drill' || kind === 'sweep' || kind === 'exercise' || this.eye
         ? 1
         : this.forceTier ||
           (!SS
@@ -1087,7 +1098,10 @@ const BATTLE = {
                   : SIM.tierAt(NAV.loc) || 1);
     /* **the enemy holds out by the odds** (the user, 2026-12-17: outmatched, and the raiders' flagships went down as quickly as ever): their
        ships on the screen are tougher by how far the group is outmatched by the tier (÷ `SIM.gain`, × 0.7 – 3) */
-    this.toughK = SS && kind && !this.eye && kind !== 'drill' ? clamp(1 / SIM.gain(this.tier), 0.7, 3) : 1;
+    this.toughK =
+      SS && kind && !this.eye && kind !== 'drill' && kind !== 'exercise' ? clamp(1 / SIM.gain(this.tier), 0.7, 3) : 1;
+    if (typeof WORK !== 'undefined')
+      for (const c of WORK.guests) if (c.simOut > 0 && (c.simOut -= dt) <= 0) c.simOut = 0; // (an exercise's ship back in)
     const bt = this.b,
       glow = 1 + (music ? AUD.pulse * 0.8 : 0);
     if (kind !== this.kind) {
@@ -1364,16 +1378,21 @@ const BATTLE = {
             if (m) m.boost = 0.6; // (out along the launcher's rails first, then on her target: the user, 2026-12-17 — they went into the hull)
           } else {
             const L = t.mount.size === 'L';
-            t.cool = (t.cool == null ? R(0, 4) : t.cool) - dt;
-            if (music ? !bt.low || (this.lowN + t.i + sh.i) % (L ? 2 : 1) : t.cool > 0) continue;
-            t.cool = L ? R(3, 4.5) : R(1.2, 2); // twice the pace it was (the user, 2026-12-17: the guns were seldom seen against the tracers)
+            if (t.pend == null) {
+              t.cool = (t.cool == null ? R(0, 4) : t.cool) - dt;
+              if (music ? !bt.low || (this.lowN + t.i + sh.i) % (L ? 2 : 1) : t.cool > 0) continue;
+              t.cool = L ? R(3, 4.5) : R(1.2, 2); // twice the pace it was (the user, 2026-12-17: the guns were seldom seen against the tracers)
+              t.pend = music ? 0 : (t.i % 4) * 0.22; // **in turn** (the user, 2026-12-17): a ship's turrets one after another, not all at once (to the music: on the beats, in turn as they come)
+            }
+            if ((t.pend -= dt) > 0) continue;
+            t.pend = null;
             sh.S.muzzle(t, _ba).applyQuaternion(g.quaternion).add(g.position);
             _bb.subVectors(tp, _ba);
             const d = _bb.length();
             _bb.multiplyScalar(1 / d);
             sh.busyT = T;
             sh.S.fired(t, t.cool);
-            this.gunFlash(_ba, _bb, L, glow);
+            this.gunFlash(_ba, _bb, L, glow, L ? 0.85 * (t.mount.k || 1) : 0.26);
             const hitP = tp
                 .clone()
                 .add(
@@ -1392,9 +1411,9 @@ const BATTLE = {
               L ? 1.3 : 0.8,
               this.COL.shell,
               tg === big && base
-                ? () => this.fireball(hitP, sz, 0.45)
+                ? () => this.boom(hitP, sz * 0.6, col, 5)
                 : tg.hulk
-                  ? () => this.fireball(hitP, sz * 0.45, 0.35)
+                  ? () => this.boom(hitP, sz * 0.3, col, 3)
                   : null
             );
             if (tg.under != null) tg.under += 0.5;
@@ -1418,7 +1437,7 @@ const BATTLE = {
           if (tg ? tg.prowler || base : base)
             this.note('rail', { wait: 0.2, see: sh, sub: this.what(tg).replace('plat', 'station') });
           this.shot(_ba, _bb, 7000, d, 240, 1.1, this.COL.slug, () => {
-            this.flash(hitP, base ? R(110, 180) : 50, this.COL.slug, 0.5);
+            this.boom(hitP, base ? R(70, 110) : 35, this.COL.slug, 8);
             if (tg && tg.prowler) tg.hurt = (tg.hurt || 0) + 30;
             if (tg && tg.under != null) tg.under += 20;
           });
@@ -1523,7 +1542,16 @@ const BATTLE = {
         }
         if (sh && kind !== 'drill' && this.due('fm' + (c.S.group.id % 7), 18, 40))
           this.missile(c.pos, _bd.subVectors(sh.slot, c.pos).normalize().multiplyScalar(80), sh, 1, sh);
-        if ((c.hurt || 0) > (c.tough || (c.tough = R(22, 60))) * this.toughK) this.down(c);
+        if ((c.hurt || 0) > (c.tough || (c.tough = R(22, 60))) * this.toughK) {
+          if (c.sim) {
+            c.simOut = R(12, 20);
+            c.hurt = 0;
+            c.aimS = c.aimL = null;
+            this.flash(c.pos, 26, [3, 2.6, 0.8], 0.5);
+            this.simKills = (this.simKills || 0) + 1;
+            this.note('down', { wait: 0.6, see: c });
+          } else this.down(c);
+        } // (an exercise: ruled out for a while — simulated rounds, nothing blows up — then back in)
       }
       /* a friend's cutter fires on what tries the group */
       for (const c of WORK.guests)
@@ -1553,7 +1581,7 @@ const BATTLE = {
         this.targets = this.targets.filter(t => {
           if (t.under < t.hp) return true;
           if (t.ax) this.boom(t.p, 30, [3, 1.6, 0.6], 5);
-          else this.flash(t.p, 40, this.COL.tracer, 0.4);
+          else this.boom(t.p, 22, this.COL.tracer, 4);
           this.kills++;
           return false;
         });
@@ -1708,7 +1736,6 @@ const BATTLE = {
         }
       }
       if (m.side === 1 ? m.under > m.hp || (m.doom && dist < 260) : m.doom && dist < 420) {
-        this.flash(m.p, 34, col, 0.4);
         this.boom(m.p, 40, col, 4);
         this.shotDown++;
         if (m.side) this.note('intercept', { wait: 0.5 });
@@ -1719,6 +1746,11 @@ const BATTLE = {
         this.lured = (this.lured || 0) + 1;
         return false;
       } // (gone for the decoy: burst on nothing)
+      if (m.sim && (dist < (m.side ? 30 + (m.ship ? m.ship.S.len * 0.12 : 0) : 40) || m.t > 40)) {
+        this.flash(m.p, 22, this.COL.sim, 0.3);
+        if (!m.side && m.tgt.prowler) m.tgt.hurt = (m.tgt.hurt || 0) + 14;
+        return false;
+      } // (an exercise: a simulated round marks the hit, nothing blows up)
       if (!m.lure && (dist < (m.side ? 30 + (m.ship ? m.ship.S.len * 0.12 : 0) : 40) || m.t > 40)) {
         this.boom(m.p, m.side ? 70 : 150, col);
         if (m.side) {
@@ -2013,7 +2045,12 @@ const MARKS = {
       out = [];
     if (!B.on || CFG.marks === false) return out;
     for (const c of B.foes())
-      out.push({ p: c.pos, R: c.S.R, name: (SHIPS[c.key] ? SHIPS[c.key].name : c.key).toUpperCase(), foe: true });
+      out.push({
+        p: c.pos,
+        R: c.S.R,
+        name: (c.sim ? `TF ${c.tf} · ` : '') + (SHIPS[c.key] ? SHIPS[c.key].name : c.key).toUpperCase(),
+        foe: !c.sim
+      }); // (an exercise's other group: its number, not marked as the enemy — stage 26)
     const it = B.kind === 'strike' && SETS.loc === NAV.loc && SETS.list[0],
       L = LOCATIONS[NAV.loc];
     if (it)

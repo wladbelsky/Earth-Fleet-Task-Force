@@ -1021,3 +1021,37 @@ test('a silent contact inspected: the boarding party says what it found — surv
   expect(r.kinds, 'many outcomes').toBeGreaterThan(6);
   expect(r.gain, 'now and then something left').toBeGreaterThan(0);
 });
+
+/* the user, 2026-12-17: the escorted ship did not seem to fly with the group */
+test('those escorted fly with the group on the second leg even when the page started on the flight; the Covenant ship is one', async ({
+  wp
+}) => {
+  test.setTimeout(3 * 60 * 1000);
+  await wp.boot({ query: '?sim=1&pace=0.12' });
+  const r = await wp.run(() => {
+    const S = SIM.S,
+      out = {};
+    for (const [type, pal] of [
+      ['escort', 'civil'],
+      ['pilgrim', 'covenant']
+    ]) {
+      jumpTo('earth');
+      S.loc = 'earth';
+      S.dest = S.trip = null;
+      SIM.leaving = null;
+      S.fuel = 100;
+      for (const c of WORK.guests) c.gone = true;
+      WORK.guests = [];
+      S.jobs = [{ id: 8100, type, to: 'yard', dest: 'yard', leg: 1, got: 0, need: 1, base: 100, far: 0, k: 1 }];
+      SIM.go('yard');
+      for (let i = 0; i < 4000 && NAV.phase !== 'burn1'; i++) step(0.05);
+      for (let i = 0; i < 40; i++) step(0.05);
+      const E = WORK.guests.filter(c => c.role === 'escort' && !c.gone);
+      out[type] = [E.length, E.every(c => c.S.group.parent === LOCAL)];
+    }
+    return out;
+  });
+  console.log('escorted', JSON.stringify(r));
+  expect(r.escort).toEqual([3, true]);
+  expect(r.pilgrim, 'the Covenant ship: one').toEqual([1, true]);
+});

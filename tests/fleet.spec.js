@@ -712,14 +712,21 @@ test('a great gun recoils at the shot, is brought to the loading angle while it 
     const a1 = look();
     for (let i = 0; i < 40; i++) S.tick(0.05, { drive: 0, alert: true, T: 0 });
     const a2 = look();
-    for (let i = 0; i < 40; i++) S.tick(0.05, { drive: 0, alert: true, T: 0 });
+    for (let i = 0; i < 60; i++) S.tick(0.05, { drive: 0, alert: true, T: 0 });
     const a3 = look();
+    S.fired(t, 4);
+    for (let i = 0; i < 36; i++) S.tick(0.05, { drive: 0, alert: true, T: 0 });
+    const mid = look().el;
+    S.fired(t, 4);
+    S.tick(0.05, { drive: 0, alert: true, T: 0 });
+    const jump = Math.abs(look().el - mid); // (fired again at the loading angle: the barrels rise, they do not snap)
     S.dispose();
-    return { a0, a1, a2, a3 };
+    return { a0, a1, a2, a3, jump };
   });
   console.log('recoil', JSON.stringify(r));
   expect(r.a1.along, 'thrown back').toBeLessThan(r.a0.along - 2);
   expect(Math.abs(r.a2.el - 0.09), 'at the loading angle').toBeLessThan(0.05);
   expect(Math.abs(r.a3.el - 0.6), 'laid again').toBeLessThan(0.05);
   expect(Math.abs(r.a3.along - r.a0.along)).toBeLessThan(0.01);
+  expect(r.jump, 'no snap').toBeLessThan(0.05);
 });

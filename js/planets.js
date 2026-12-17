@@ -226,8 +226,10 @@ function bodyMaterial(key, U, ring) {
     const pq = positionLocal.normalize();
     nodes.night = texture(
       map.night,
-      uv().add(T_.vec2(mx_noise_float(pq.mul(900)), mx_noise_float(pq.mul(900).add(17.3))).mul(1.2 / 4096))
-    );
+      uv()
+        .add(T_.vec2(mx_noise_float(pq.mul(900)), mx_noise_float(pq.mul(900).add(17.3))).mul(1.2 / 4096))
+        .add(T_.vec2(mx_noise_float(pq.mul(5200).add(4.1)), mx_noise_float(pq.mul(5200).add(8.7))).mul(0.6 / 4096))
+    ); // (and a finer one: the edges ragged — the user, 2026-12-17, from a low orbit)
   } /* the night map read a little askew by noise: a texel's straight edges do not show near by */
   m.colorNode = Fn(() => {
     const p = positionLocal.normalize(),
@@ -287,11 +289,18 @@ function bodyMaterial(key, U, ring) {
     /* **near by, a city is points of light, not a texel's soft square** (the user's screenshot, 2026-12-17, from high Earth orbit): the map's light gathered
        into small round points (a cellular noise), as bright on the whole as the map; they fade out where they would be under a pixel (far off: the map as it is) */
     if (map.night) {
+      /* **from a low orbit the map's light is a density, not a glow** (the user, 2026-12-17: at 450 km the cities were heaps of squares — a
+         texel is 5–10 km): each small cell has a light or not, the likelier the brighter the map there — a city's heart all lit, its edges
+         thinning out to single lights — so a texel's square scatters into points */
       const q = p.mul(4200),
         fade = smoothstep(1.2, 0.4, length(T_.fwidth(q))).mul(U.detail),
+        vv = nodes.night.r.mul(2.4).clamp(0, 1).sqrt(),
+        h = mx_noise_float(q.mul(0.43).add(3.3)).mul(0.55).add(0.5),
+        has = smoothstep(h.sub(0.06), h.add(0.06), vv),
         dots = smoothstep(0.42, 0.1, T_.mx_worley_noise_float(q))
           .mul(mx_noise_float(p.mul(700).add(9.1)).mul(0.4).add(0.8))
-          .mul(2.6),
+          .mul(has)
+          .mul(float(2.6).div(vv.max(0.2))),
         grain = mix(float(1), dots, fade),
         // how much of the 8k map a pixel takes in: by the map's own size, or by the distance
         texel = float(8192).div(T_.textureSize(nodes.night, 0).x.toFloat()),

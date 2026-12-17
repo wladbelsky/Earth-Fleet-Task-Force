@@ -873,7 +873,7 @@ test('a drill to the music is said so — the plot with its targets, the status 
     return { kind: BATTLE.kind, job: document.getElementById('job').textContent, foe: kinds.has('foe') };
   });
   expect(r.kind).toBe('drill');
-  expect(r.job).toContain('LIVE-FIRE DRILL');
+  expect(r.job).toContain('DRILL · SIMULATED ROUNDS');
   expect(r.foe).toBe(false);
 });
 
@@ -1262,10 +1262,11 @@ test('an enemy ship blown apart into pieces; a camera on the great guns as they 
     if (c) {
       BATTLE.down(c);
       const P = BATTLE.pieces.filter(s => s.m.parent === c.S.group),
-        d0 = P.length > 1 ? P[0].m.position.distanceTo(P[1].m.position) : 0;
+        far = () => Math.max(0, ...P.flatMap(a => P.map(b => a.m.position.distanceTo(b.m.position)))),
+        d0 = far();
       for (let i = 0; i < 20 * 6; i++) step(0.05);
       out.pieces = P.length;
-      out.apart = P.length > 1 ? P[0].m.position.distanceTo(P[1].m.position) - d0 : 0;
+      out.apart = far() - d0; // (the two farthest apart: of three pieces two may fly the same way)
       out.hull = c.S.group.children.find(o => o.name === 'hull').visible;
     }
     /* the great guns */

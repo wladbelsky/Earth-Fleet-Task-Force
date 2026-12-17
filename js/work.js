@@ -418,7 +418,14 @@ const WORK = {
       const n = bd.pos.clone().negate().normalize();
       stops = [st({ p: bd.pos.clone().addScaledVector(n, bd.S.R * 0.3 + 24), n }, R(40, 60), { board: bd })];
     } // alongside a hauler lying to: the boarding party (stage 16)
-    else if (this.drifter && k === 'shuttle' && (this.drifter.distress || Math.random() < 0.8))
+    else if (this.scene('recorder') && (k === 'shuttle' || (k === 'drone' && Math.random() < 0.5))) {
+      /* **a flight recorder** (stage 26): a boat goes down towards the clouds, kilometres below the group, to the recorder's beacon, and
+         lies there while it is taken; a drone with her now and then */
+      if (!this.recP)
+        this.recP = new V3((Math.random() - 0.5) * 1600, -(2800 + Math.random() * 800), (Math.random() - 0.5) * 1600);
+      const p = this.recP.clone().add(new V3(k === 'drone' ? 60 : 0, 30, k === 'drone' ? 40 : 0));
+      stops = [st({ p, n: new V3(0, 1, 0) }, k === 'drone' ? R(30, 50) : R(40, 60), { dive: k === 'shuttle' })];
+    } else if (this.drifter && k === 'shuttle' && (this.drifter.distress || Math.random() < 0.8))
       stops = [st(this.wreck(), R(40, 70), { wreck: true })]; // across to the hull adrift (a distress call: every time — her crew is the mission)
     else if (k === 'drone' && this.defRock && this.scene('deflect')) {
       // thrusters on the rock to be turned aside: on its near face, spread over it, a long while
@@ -620,6 +627,7 @@ const WORK = {
     c.load = false;
     c.cut = null;
     c.fit = null;
+    c.atD = false;
     c.drive = 0;
     c.w.set(0, 0, 0);
     c.jet.set(0, 0, 0);
@@ -1225,6 +1233,25 @@ const WORK = {
           if (c.S.group.parent) c.S.dispose();
         }
       }
+    /* **those escorted fly with the group whatever happened** (the user, 2026-12-17: the escorted ship did not seem to fly with us): on the
+       second leg, under way with none of them about — the page started anew on the flight, a pause played through — they are put in their
+       places beside the group at once */
+    {
+      const ej1 = this.job('escort') || this.job('pilgrim');
+      if (
+        ej1 &&
+        ej1.leg === 1 &&
+        (ph === 'align' || ph === 'burn1' || ph === 'flip' || ph === 'burn2') &&
+        !this.guests.some(c => c.role === 'escort' && !c.gone)
+      )
+        (ej1.type === 'pilgrim' ? ['freighter'] : ['freighter', 'lighter', 'freighter']).forEach((key, k) => {
+          const c = this.guest(key, ej1.type === 'pilgrim' ? COVENANT_PAL : CIVIL_PAL, this.ESCORT[k].clone());
+          Object.assign(c, { role: 'escort', hold: 2e9, TURN: 0.25, coast: Math.PI / 0.25 + 2, stops: [] });
+          c.q.copy(FLEET.ships[0].q);
+          LOCAL.add(c.S.group);
+          this.guests.push(c);
+        });
+    }
     if (!quiet) return;
     // a border watch (the pass over the missions, 2026-12-17): one of the Covenant's guardships comes out and lies off the group, watching
     // it watch; it goes when the watch is over (a Covenant that fires sends its own: js/battle.js)
@@ -1279,11 +1306,14 @@ const WORK = {
     if (((ej && ej.leg !== 1 && ej.to === NAV.loc) || this.force === 'escort') && !traders.length && this.station()) {
       this.rootLoc = NAV.loc;
       this.escT = this.T + 60;
-      [
-        ['freighter', 0.2, 0],
-        ['lighter', 0.55, 10],
-        ['freighter', 0.85, 20]
-      ].forEach(([key, u, late]) => {
+      (ej && ej.type === 'pilgrim'
+        ? [['freighter', 0.5, 0]]
+        : [
+            ['freighter', 0.2, 0],
+            ['lighter', 0.55, 10],
+            ['freighter', 0.85, 20]
+          ]
+      ).forEach(([key, u, late]) => {
         const at = this.station(110, u, true),
           c = this.guest(
             key,
@@ -1465,6 +1495,44 @@ const WORK = {
           c.hold = 0;
           c.stops = [{ p: c.pos.clone().setLength(FLEET.R + 9000), n: new V3(), hold: 0, home: true }];
         } // the fight over: those left go
+    /* **the exercise** (stage 26): the other task force — three or four of ours in our paint under another number — out at the range for a mock
+       battle on simulated rounds (js/battle.js: ruled out for a while, never blown up); they go when it is over */
+    const ex = typeof BATTLE !== 'undefined' && BATTLE.kind === 'exercise' && NAV.phase === 'orbit';
+    if (ex && !this.guests.some(c => c.role === 'exercise' && !c.gone)) {
+      this.rootLoc = NAV.loc;
+      const J = SIM.on && SIM.S && SIM.S.jobs.find(m => m.type === 'exercise' && m.to === NAV.loc),
+        tf = (J && J.tf) || 12,
+        keys =
+          Math.random() < 0.5 ? ['destroyer', 'frigate', 'corvette'] : ['frigate', 'frigate', 'corvette', 'corvette'];
+      keys.forEach((key, i) => {
+        const p = this.prowl().p;
+        p.setLength(FLEET.R + 3000 + i * 450);
+        const c = this.guest(key, {}, p);
+        Object.assign(c, {
+          role: 'exercise',
+          prowler: true,
+          heavy: true,
+          sim: true,
+          tf,
+          tough: 120 + 30 * i,
+          A: 1.2,
+          TURN: 0.45,
+          coast: Math.PI / 0.45 + 2,
+          hold: 2 + Math.random() * 4
+        });
+        this.guests.push(c);
+      });
+      BATTLE.note('contact', { wait: 1 });
+    }
+    if (!ex)
+      for (const c of this.guests)
+        if (c.role === 'exercise' && !c.gone && c.prowler) {
+          c.prowler = false;
+          c.simOut = 0;
+          c.leg = null;
+          c.hold = 0;
+          c.stops = [{ p: c.pos.clone().setLength(FLEET.R + 9000), n: new V3(), hold: 0, home: true }];
+        } // (the exercise over: they leave)
     /* a friend: where the Consortium trusts the group (standing 15 and over) one of its cutters stands by it at a rich claim and fights beside it */
     const friend =
         fight &&
@@ -2063,6 +2131,10 @@ const WORK = {
             c.stops = s;
             c.out = true;
             c.load = !!s[0].carry; // (a section for the outpost: on her collar from the start)
+            if (s[0].dive) {
+              this.show(c, 30, true);
+              BATTLE.note('wreck', { wait: 2, see: c });
+            } // (the dive for a flight recorder: the director on it)
             c.hold = c.key === 'drone' ? 0.5 : 4;
             c.from = h.n;
             this.launches++;
@@ -2131,6 +2203,8 @@ const WORK = {
           if (L.to.load != null) c.load = L.to.load;
           c.cut = L.to.cut ? L.to.rock : null;
           c.fit = L.to.fit || null;
+          c.atD = !!L.to.dive;
+          if (L.to.dive) this.show(c, 24, true); // (at the recorder: shown again)
           c.push = L.to.push ? L.to.rock : null;
           c.atW = !!L.to.wreck;
           c.atB = L.to.board || null;
@@ -2277,6 +2351,12 @@ const WORK = {
         }
       }
     }
+    /* the recorder's beacon, blinking far below (stage 26) */
+    if (this.recP && !this.scene('recorder')) this.recP = null;
+    if (this.recP && typeof BATTLE !== 'undefined' && (this.recT = (this.recT || 0) - dt) <= 0) {
+      this.recT = 1.2;
+      BATTLE.flash(this.recP, 9, [3.2, 0.5, 0.25], 0.35);
+    }
     if (J) {
       J.count = nj;
       if (nj) J.instanceMatrix.needsUpdate = true;
@@ -2420,8 +2500,13 @@ const WORK = {
       return out;
     }
     for (const c of this.craft) {
-      const msn = c.out && !c.rush && (c.leg ? c.leg.to.wreck || c.leg.to.board : (c.atW || c.atB) && c.hold > 4),
-        at = c.leg ? c.leg.to.board || (c.leg.to.wreck && this.drifter) : c.atB || (c.atW && this.drifter);
+      const msn =
+          c.out &&
+          !c.rush &&
+          (c.leg ? c.leg.to.wreck || c.leg.to.board || c.leg.to.dive : (c.atW || c.atB || c.atD) && c.hold > 4),
+        at = c.leg
+          ? c.leg.to.board || (c.leg.to.wreck && this.drifter) || (c.leg.to.dive && this.recP && { p: this.recP })
+          : c.atB || (c.atW && this.drifter) || (c.atD && this.recP && { p: this.recP });
       if (msn) out.push({ p: c.pos, R: 45, w: 2.5, ship: c, boat: true, at: at && (at.pos || at.p) });
       // a shuttle across to a hull adrift or alongside a hauler boarded: what the mission is (the camera stands back for both)
       else if (c.out && !c.rush && c.key !== 'drone' && c.leg && c.leg.T - c.leg.t > 24)

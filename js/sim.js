@@ -170,13 +170,47 @@ const SIM = {
     },
     drill: {
       kind: 'stay',
-      name: 'Live-fire drill',
+      name: 'Gunnery drill',
       at: 'orbit',
       hours: [1, 3],
       per: 32,
-      ammo: 7,
       w: 0.8,
-      text: 'Targets out, guns free. The crews need the practice.'
+      text: 'Targets out, simulated rounds. The crews need the practice.'
+    }, // (stage 26, the user: a drill costs nothing — simulated rounds, said so)
+    /* **stage 26** (the user, 2026-12-17): a war game with another task force — two groups fight a mock battle, nothing spent, nothing hurt,
+       the crews learn (`m.tf` the other group's number) */
+    exercise: {
+      kind: 'stay',
+      name: 'Exercise',
+      at: 'orbit',
+      hours: [2, 4],
+      per: 30,
+      w: 0.5,
+      text: 'Another task force waits for a war game. Simulated rounds: nothing spent, the crews learn.'
+    },
+    /* a sealed case to another station by a set hour (`m.cdl`, from the acceptance): paid more the sooner (`m.bonus`), lost if late */
+    courier: {
+      kind: 'two',
+      name: 'Courier run',
+      at: 'station',
+      base: [110, 180],
+      join: 0.2,
+      drop: 0.2,
+      w: 0.5,
+      courier: true,
+      under: 'The case is aboard',
+      text: 'A sealed case for another station, wanted there by a set hour. Paid for the speed.'
+    },
+    /* a ship lost in a giant's clouds, her recorder still calling: a boat goes down for it — a little risk to the hulls */
+    recorder: {
+      kind: 'stay',
+      name: 'Recover a flight recorder',
+      at: 'giant',
+      hours: [1, 2],
+      per: 70,
+      w: 0.35,
+      risk: 0.4,
+      text: 'A ship went down into the clouds and her recorder still calls. Send a boat down for it.'
     },
     inspect: {
       kind: 'stay',
@@ -755,7 +789,7 @@ const SIM = {
   SEC_BASE: 15,
   SEC_FORT: 22,
   /* the board's mix by it: the work against the raiders likelier where they are many, trade and the quiet work where it is safe */
-  CIVIL: ['deliver', 'survey', 'ferry', 'convoy', 'escort', 'drill', 'deflect'],
+  CIVIL: ['deliver', 'survey', 'ferry', 'convoy', 'escort', 'drill', 'deflect', 'exercise', 'courier'],
   regionOf(loc) {
     const L = LOCATIONS[loc] || (BODIES[loc] ? { body: loc } : null); // (a place, or a body by its key: `spawn`'s hosts)
     if (!L) return null;
@@ -1587,6 +1621,26 @@ const SIM = {
       return known.length && this.rnd() < 0.5
         ? this.pk(known)
         : this.spawn('rocks', local, true, false, from) || (known.length ? this.pk(known) : null);
+    if (at === 'giant') {
+      /* a low orbit over a giant's clouds (stage 26: a flight recorder) — near or far as asked, else none */
+      const G = ['jupiter', 'saturn', 'uranus', 'neptune'].filter(b => this.isLocal(b, from) === local);
+      if (!G.length) return null;
+      const b = this.pk(G),
+        id = 'g' + ++S.n,
+        L = {
+          body: b,
+          alt: Math.round(BODIES[b].R * (0.05 + this.rnd() * 0.05)),
+          inc: Math.round(this.rnd() * 30),
+          name: `${BODIES[b].name}, low over the clouds`,
+          gen: true,
+          born: S.ms,
+          seed: this.ri(1, 9),
+          low: true
+        };
+      S.places[id] = L;
+      LOCATIONS[id] = L;
+      return id;
+    }
     if (at === 'covenant')
       return known.length && this.rnd() < 0.5
         ? this.pk(known)
@@ -1690,6 +1744,9 @@ const SIM = {
         m.pax = who.replace('{n}', m.paxN);
       }
     }
+    if (type === 'exercise') m.tf = this.pk([3, 4, 5, 9, 11, 12, 14, 16, 21, 23, 28, 31]);
+    if (T.courier)
+      m.cdlH = Math.ceil((this.flightH(m.to, this.here()) + this.flightH(m.dest, m.to)) * 1.35 + this.ri(2, 5)); // (the hours from acceptance it is wanted by)
     if (T.air) {
       m.air = Math.ceil(f.days * 24 * 1.5 + this.ri(2, 4));
       m.until = Math.min(m.until, (now == null ? Date.now() : now) + Math.max(5, m.air * 20) * 60000);
@@ -1782,6 +1839,10 @@ const SIM = {
     S.offers = S.offers.filter(o => o !== m);
     delete m.until;
     if (m.air) m.dl = NAV.ms + m.air * 3600e3;
+    if (m.cdlH) {
+      m.t0 = NAV.ms;
+      m.cdl = NAV.ms + m.cdlH * 3600e3;
+    }
     S.jobs.push(m);
     if (m.type === 'intercept' && S.dest === m.to && S.trip && !S.trip.ret && !S.trip.icp) {
       const done = S.trip.T > 0 ? (NAV.ms - S.trip.t0) / 1000 / S.trip.T : 1;
@@ -1826,7 +1887,8 @@ const SIM = {
       w: 0,
       amb:
         this.rnd() <
-        ((near ? 0.1 : 0.35) + (S.jobs.some(m => m.type === 'escort' && m.leg === 1 && m.to === to) ? 0.2 : 0)) *
+        ((near ? 0.1 : 0.35) +
+          (S.jobs.some(m => (m.type === 'escort' || m.type === 'pilgrim') && m.leg === 1 && m.to === to) ? 0.2 : 0)) * // (an escort's flight: the raiders know of it — the Covenant's ship too)
           (0.4 + 0.6 * (this.danger(this.regionOf(S.loc)) + this.danger(this.regionOf(to)))) // (stage 20: by the two regions' danger — as before at a security of 50)
           ? 0.15 + 0.7 * this.rnd()
           : 0,
@@ -2341,7 +2403,7 @@ const SIM = {
     const L = LOCATIONS[S.loc],
       learn =
         (op === 'strike' && L.hp > 0 && S.ammo > 0 ? 0.6 : op === 'mine' && L.raid && S.ammo > 0 ? 0.3 : 0) +
-        (S.jobs.some(m => m.type === 'drill' && m.to === S.loc) && S.ammo > 0 ? 1 : 0);
+        (S.jobs.some(m => (m.type === 'drill' || m.type === 'exercise') && m.to === S.loc) ? 1 : 0); // (simulated rounds: no munitions needed — stage 26)
     if (learn) for (const s of S.ships) s.xp = Math.min(100, s.xp + learn * h * (q ? 1.25 : 1));
     if (this.count('tender') && op !== 'supply' && S.hull < 100)
       S.hull = Math.min(100, S.hull + (1 + this.sum('gear', 'tender') / 3) * h * (S.hull < hull0 - 1e-9 ? 0.25 : 1)); // (under fire — hulls lost this hour — a quarter: the user, 2026-12-17, outmatched and still at 100 %)
@@ -2793,6 +2855,7 @@ const SIM = {
       else if (!T.ammo || S.ammo > 0) {
         m.got = Math.min(m.need, m.got + h);
         if (T.ammo) S.ammo = Math.max(0, S.ammo - T.ammo * h);
+        if (T.risk) S.hull = Math.max(0, S.hull - T.risk * this.wear() * h); // (a boat down into a giant's clouds: a little risk — stage 26)
         if (T.contra && this.rnd() < T.contra * h) this.contraband(m);
       }
       if (m.got >= m.need - 1e-6) this.finish(m);
@@ -2818,6 +2881,12 @@ const SIM = {
     if (T.who && T.who === this.owner(S.loc)) (S.truce || (S.truce = {}))[S.loc] = this.date() + this.TRUCE_H * 3.6e6; // (its own done here: a while yet before its territory counts against the group)
     if (m.type === 'tow') this.drive(); // the tow let go: the whole thrust again
     S.budget += p;
+    if (m.cdl) {
+      const e = clamp((m.cdl - NAV.ms) / Math.max(1, m.cdl - m.t0), 0, 1);
+      m.bonus = Math.round((m.base * 0.6 * e) / 5) * 5;
+      S.budget += m.bonus;
+      if (m.bonus) this.note(`Courier run: there early, +${m.bonus} for the speed`);
+    } // (paid for the speed: the sooner, the more)
     S.done++;
     S.rating += (T.kind === 'destroy' ? 3 : 1) + Math.max(0, this.tierOf(m) - 1); // a heavier fight counts for more
     S.tally[m.type] = (S.tally[m.type] || 0) + 1;
@@ -2829,6 +2898,26 @@ const SIM = {
       this.secAdd(this.regionOf(m.to), this.SEC[m.type]); // (stage 20: its region safer)
     this.note(`${T.name} done: +${p} to the budget` + (m.skip ? ' (no grant for the distance)' : ''));
     if (m.type === 'inspect') this.silent(m);
+    if (m.type === 'recorder')
+      this.radio(
+        'SHUTTLE',
+        this.pk([
+          'Recorder aboard. She went down fighting the storm all the way. Coming up.',
+          'Got it. Hull crushed, the recorder whole. Climbing out.',
+          'Recorder recovered. Her last minutes are on it. Heading home.',
+          'We have the recorder. The clouds nearly had us too. Coming up.'
+        ])
+      ); // (stage 26)
+    if (m.type === 'exercise')
+      this.radio(
+        `TF ${m.tf || 12}`,
+        this.pk([
+          'Good exercise, Seven. We owe you a round when we are both in port.',
+          'Exercise complete. Your point defense was the better on the day. Next time.',
+          'That is the exercise. Our gunners have notes. So do yours, we expect.',
+          'Simulated rounds or not, you made us sweat. Exercise ends.'
+        ])
+      );
     this.dirty = 1;
   },
   /* **what the boarding party found** (the user, 2026-12-17: a silent contact inspected — "survivors, nobody, something strange"): one of these,
@@ -2894,6 +2983,14 @@ const SIM = {
   /* a distress call: there by her deadline (`met`), or too late — the mission is lost, and a point of the rating with it */
   lapse() {
     const S = this.S;
+    for (const m of S.jobs.slice())
+      if (m.cdl && NAV.ms > m.cdl) {
+        S.jobs = S.jobs.filter(o => o !== m);
+        S.rating = Math.max(0, S.rating - 1);
+        this.note('Too late: the courier case missed its hour');
+        this.radio('EARTH COMMAND', 'The case was wanted hours ago. It is no use to them now.');
+        this.dirty = 1;
+      } // (a courier run past its hour: lost)
     for (const m of S.jobs.slice()) {
       if (!m.dl || m.met) continue;
       if (S.loc === m.to && !S.dest && NAV.ms <= m.dl) m.met = true;

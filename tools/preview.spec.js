@@ -39,6 +39,11 @@ Object.assign(SHOTS, {
   'nomaps earth': '?loc=earth&shot=planet&maps=off',
   'earth europe': '?loc=earth&shot=planet&date=2026-06-21T10:20:00Z',
   'earth night lights': '?loc=earth&shot=planet&date=2026-06-21T03:01:00Z',
+  'earth night spaceport': '?loc=spaceport&shot=planet&date=2026-06-21T03:01:00Z',
+  'earth night low close': '?loc=spaceport&shot=planet&fov=18&date=2026-06-21T03:01:00Z',
+  'earth night india iso': '?loc=spaceport&cam=iso&date=2026-06-22T15:50:00Z', // (the spaceport over northern India at night: a low orbit's city lights near)
+  'earth night india': '?loc=spaceport&shot=planet&date=2026-06-22T15:50:00Z',
+  'earth night india close': '?loc=spaceport&shot=planet&fov=18&date=2026-06-22T15:50:00Z',
   'earth night yard': '?loc=yard&shot=planet&fov=14&date=2026-06-21T03:01:00Z',
   'earth night asia': '?loc=earth&cam=iso&date=2026-06-21T14:08:00Z&probe=1',
   'ship earth': '?loc=earth&shot=planet&ship=frigate&zoom=260',
@@ -1613,6 +1618,40 @@ const FIGHT = {
       for (let i = 0; i < 200 && !BATTLE.flashes.some(f => f.s.visible && f.t > 0.06 && f.size >= 28); i++) step(0.02);
     }
   ],
+  /* stage 26: an exercise with another task force on simulated rounds; a destroyer's guns (a quarter of a battleship's flash) */
+  'fight exercise': [
+    '?loc=earth&sim=0&tour=0&ui=0&map=1&scene=exercise',
+    () => {
+      for (let i = 0; i < 20 * 40; i++) step(0.05);
+      const c = WORK.guests.find(g => g.role === 'exercise' && !g.gone);
+      CAM.cue({ kind: 'foe', over: true, ship: FLEET.ships[1] });
+      CAM.shot = null;
+      for (let i = 0; i < 20 * 3; i++) step(0.05);
+    }
+  ],
+  'fight destroyer guns': [
+    '?loc=earth&sim=0&tour=0&ui=0&map=1&scene=battle&group=flagship,destroyer',
+    () => {
+      CAM.force = 'gun';
+      for (let i = 0; i < 20 * 60 && !(CAM.shot && CAM.shot.gun); i++) {
+        if (!(CAM.shot && CAM.shot.gun)) CAM.shot = null;
+        step(0.05);
+      }
+      CAM.shot.dur = 1e9;
+      for (let i = 0; i < 300 && !BATTLE.fires.some(f => f.t > 0.12); i++) step(0.02);
+    }
+  ],
+  'mission recorder': [
+    '?loc=jupiter&sim=0&tour=0&ui=0&map=1&scene=recorder',
+    () => {
+      for (const c of WORK.craft) c.wait = c.key === 'shuttle' ? 2 : 1e9;
+      for (let i = 0; i < 20 * 200 && !WORK.craft.some(c => c.atD); i++) step(0.05);
+      const c = WORK.craft.find(c => c.atD) || WORK.craft.find(c => c.key === 'shuttle');
+      CAM.cue({ kind: 'foe', over: true, ship: c });
+      CAM.shot = null;
+      for (let i = 0; i < 20 * 2; i++) step(0.05);
+    }
+  ],
   /* the great guns' recoil and their reload (the user, 2026-12-17): just after a shot, the barrels thrown back; at the loading angle */
   'fight turret recoil': [
     '?loc=earth&sim=0&tour=0&ui=0&map=1&scene=battle&group=flagship,battleship,destroyer,frigate',
@@ -1719,6 +1758,9 @@ const FIGHT = {
       for (let i = 0; i < 3; i++) step(0.05);
     }
   ],
+  // a hit on one of ours, near (the user, 2026-12-17: hits were balls): a shell's and a missile's, on the destroyer's near side
+  'fight boom shell': ['?loc=earth&sim=0&tour=0&ui=0&map=1&sub=destroyer&shot=planet', () => hitOn(45)],
+  'fight boom missile': ['?loc=earth&sim=0&tour=0&ui=0&map=1&sub=destroyer&shot=planet', () => hitOn(150)],
   'fight flight': [
     '?loc=earth&sim=0&tour=0&ui=0&map=1&scene=ambush&to=moon&pace=4&shot=stars&sub=group',
     () => {
@@ -1863,6 +1905,17 @@ for (const [name, [query, fn]] of Object.entries(MISSIONS))
 for (const [name, [query, fn]] of Object.entries(FIGHT))
   test(name, async ({ wp }) => {
     await wp.boot({ query: query + '&shotlen=600&maps=full' });
+    await wp.run(() => {
+      window.hitOn = size => {
+        __t.sim(3);
+        const sh = FLEET.ships.find(s => s.key === 'destroyer'),
+          p = LOCAL.worldToLocal(sh.S.group.getWorldPosition(new V3())),
+          c = LOCAL.worldToLocal(CAM.persp.getWorldPosition(new V3()));
+        p.addScaledVector(c.sub(p).normalize(), sh.S.R * 0.3);
+        BATTLE.boom(p, size, BATTLE.COL.theirs, size > 100 ? 8 : 5);
+        for (let i = 0; i < 3; i++) step(0.05);
+      };
+    });
     await wp.run(() => {
       for (const c of WORK.craft) c.wait = 1e9;
       WORK.nextDock = 1e9;

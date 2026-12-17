@@ -114,7 +114,7 @@ const CHART = {
       tk = typeof WORK !== 'undefined' && !B.on && !WORK.insp() ? WORK.called() : null; // the called tanker's way in
     const others =
       typeof WORK !== 'undefined'
-        ? WORK.guests.filter(c => !c.gone && !c.dead && !foes.includes(c) && c.pos.length() < 15000)
+        ? WORK.guests.filter(c => !c.gone && !c.dead && !c.sim && !foes.includes(c) && c.pos.length() < 15000)
         : []; // who else is there: friends green, a hauler not yet inspected yellow (the user, 2026-12-17)
     let far = 1200;
     for (const c of foes.concat(others)) far = Math.max(far, c.pos.length());
@@ -183,9 +183,23 @@ const CHART = {
       g.stroke();
     } // mines (stage 25): red rings — no marker on the screen, too many of them
     for (const m of B.miss) dot(m.p, 1.6, m.side ? red : blue);
+    if (typeof WORK !== 'undefined')
+      for (const c of WORK.guests)
+        if (c.sim && c.simOut > 0 && !c.gone) {
+          const [x, y] = P(c.pos);
+          g.strokeStyle = '#ffd24a';
+          g.lineWidth = 1;
+          g.beginPath();
+          g.moveTo(x, y - 5);
+          g.lineTo(x + 4, y);
+          g.lineTo(x, y + 5);
+          g.lineTo(x - 4, y);
+          g.closePath();
+          g.stroke();
+        } // (an exercise's ship ruled out for a while: hollow)
     for (const c of foes) {
       const [x, y] = P(c.pos);
-      g.fillStyle = red;
+      g.fillStyle = c.sim ? '#ffd24a' : red; // (an exercise's other group: amber — stage 26)
       g.beginPath();
       g.moveTo(x, y - 5);
       g.lineTo(x + 4, y);
@@ -260,7 +274,8 @@ const CHART = {
       {
         strike: 'STRIKE',
         raid: 'RAIDERS',
-        drill: 'LIVE-FIRE DRILL',
+        drill: 'DRILL · SIMULATED ROUNDS',
+        exercise: 'EXERCISE · SIMULATED ROUNDS',
         ambush: 'AMBUSH',
         watch: 'COVENANT',
         hv: 'HALDEN-VEY',
@@ -287,8 +302,14 @@ const CHART = {
               ? `${B.targets.length} TARGET${B.targets.length === 1 ? '' : 'S'} · PRACTICE`
               : B.kind === 'field'
                 ? `${(B.laid || []).length} MINES AHEAD`
-                : `${foes.length + (it ? 1 : 0)} CONTACT${foes.length + (it ? 1 : 0) === 1 ? '' : 'S'} · ${B.miss.filter(m => m.side).length} INBOUND` +
-                  ((B.laid || []).length ? ` · ${B.laid.length} MINES` : '')) +
+                : B.kind === 'exercise'
+                  ? (() => {
+                      const X = WORK.guests.filter(c => c.sim && !c.gone),
+                        o = X.filter(c => c.simOut > 0).length;
+                      return `TF ${X[0] ? X[0].tf : ''} · ${X.length - o} IN PLAY · ${o} RULED OUT`;
+                    })()
+                  : `${foes.length + (it ? 1 : 0)} CONTACT${foes.length + (it ? 1 : 0) === 1 ? '' : 'S'} · ${B.miss.filter(m => m.side).length} INBOUND` +
+                    ((B.laid || []).length ? ` · ${B.laid.length} MINES` : '')) +
               (fr ? ` · ${fr} FRIENDLY` : '') +
               (unk ? ` · ${unk} UNKNOWN` : ''),
         fs * 2.35,

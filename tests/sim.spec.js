@@ -137,6 +137,7 @@ test('missions: accepted they stay; destroy a base, deliver ore mined elsewhere,
   const r = await wp.run(() => {
     const S = SIM.S,
       now = Date.now();
+    SIM.PATROL_P = 0; // (a contact on patrol would teach the crews, and the base below be worn down a little faster)
     S.offers = [SIM.offer(false, now, 'destroy'), SIM.offer(true, now, 'deliver'), SIM.offer(true, now, 'patrol')];
     const [D, V, P] = S.offers;
     V.need = 50;
