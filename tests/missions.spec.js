@@ -967,7 +967,7 @@ test('the director is cued to a mission: a shuttle at a wreck seen over her shou
 });
 
 /* the user, 2026-12-17: escorting a Covenant ship the standing fell in its territory, and the way read "passengers aboard" */
-test('on the Covenant’s own business its territory is not held against the group — both ends of its mission, and a while after it is done', async ({
+test('on the Covenant’s own business its territory is not held against the group — both ends of its mission, and after it is done until the group leaves', async ({
   wp
 }) => {
   await wp.boot({ query: '?sim=1&pace=0.12' });
@@ -1003,7 +1003,13 @@ test('on the Covenant’s own business its territory is not held against the gro
     out.after = S.standing.covenant - s0;
     NAV.ms += 5 * 3.6e6;
     SIM.work(1);
-    out.later = S.standing.covenant - s0;
+    out.later = S.standing.covenant - s0; // (hours later, still lying there: held as it was — the user, 2026-12-18)
+    S.loc = 'hold';
+    SIM.fill();
+    jumpTo('vigil');
+    S.loc = 'vigil';
+    SIM.work(1);
+    out.back = S.standing.covenant - s0;
     m.leg = 1;
     m.to = 'vigil';
     S.jobs = [m];
@@ -1017,7 +1023,8 @@ test('on the Covenant’s own business its territory is not held against the gro
   expect(r.atDest, 'at its far end').toBe(0);
   expect(r.none, 'no mission: held against').toBeLessThan(0);
   expect(r.after, 'just done').toBe(0);
-  expect(r.later, 'hours later').toBeLessThan(0);
+  expect(r.later, 'hours later, still lying there').toBe(0);
+  expect(r.back, 'gone and back with nothing to do').toBeLessThan(0);
   expect(r.way).toContain('the Covenant ship with us');
   expect(r.way).not.toContain('passengers');
 });

@@ -1890,7 +1890,8 @@ const SIM = {
         delete LOCATIONS[k];
         n--;
       } // spent, a bare orbit nobody asks for, or one too many
-    if (S.truce) for (const k in S.truce) if (!(S.truce[k] > this.date()) || !LOCATIONS[k]) delete S.truce[k]; // (over, or its place gone: the save grew without end — the review, 2026-12-18)
+    if (S.stay && S.loc !== S.stay) S.stay = null; // (the group gone from where it did the faction's mission)
+    delete S.truce; // (an old save's hours of truce: none now — the user, 2026-12-18)
   },
   accept(id) {
     const S = this.S,
@@ -2131,14 +2132,14 @@ const SIM = {
      review, 2026-12-16: a peace-making mission at war was a fight) */
   /* **on a faction's own business at its place, its territory is not held against the group** (the user, 2026-12-17: escorting a Covenant
      ship, the standing fell in its territory): a mission of its own that goes to this place or on to it (a two-leg one's both ends), and
-     for `TRUCE_H` hours after one is done here */
-  TRUCE_H: 4,
+     for as long as the group lies where it did one or a leg of one (`S.stay`, let go once it is elsewhere — the user, 2026-12-18: no hours
+     after it; left there, or the PC off, it lost its standing) */
   truce(loc) {
     const o = this.owner(loc),
       S = this.S;
     if (!o || !S) return false;
     if (S.jobs.some(m => (m.to === loc || m.dest === loc) && this.TYPES[m.type].who === o)) return true;
-    return !!(S.truce && S.truce[loc] > this.date());
+    return S.stay === loc && S.loc === loc;
   },
   /* ===== stage 7: the group grows =====
      `S.ships`: who is in the group — class, crew aboard (numbers only), experience 0–100, what each of her three groups of mounts is for (`fit`: guns, missiles, pd; null — as built), her improvements (`up`). `S.fp0`: the firepower the game began with:
@@ -2916,6 +2917,7 @@ const SIM = {
           if (m.got >= T.join) {
             m.leg = 1;
             m.got = 0;
+            if (T.who && T.who === this.owner(S.loc)) S.stay = S.loc; // (a leg of its own done here: nothing held until the group leaves — the user, 2026-12-18)
             m.to = m.dest;
             if (T.tow) this.drive();
             this.note(`${T.under}: on to ${LOCATIONS[m.to] ? LOCATIONS[m.to].name : 'their station'}`);
@@ -2955,7 +2957,7 @@ const SIM = {
       T = this.TYPES[m.type],
       p = this.pay(m);
     S.jobs = S.jobs.filter(o => o !== m);
-    if (T.who && T.who === this.owner(S.loc)) (S.truce || (S.truce = {}))[S.loc] = this.date() + this.TRUCE_H * 3.6e6; // (its own done here: a while yet before its territory counts against the group)
+    if (T.who && T.who === this.owner(S.loc)) S.stay = S.loc; // (its own done here: its territory not held against the group until it leaves)
     if (m.type === 'tow') this.drive(); // the tow let go: the whole thrust again
     S.budget += p;
     if (m.cdl) {

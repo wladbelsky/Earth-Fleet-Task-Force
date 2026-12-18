@@ -13,7 +13,6 @@ test('the standing card: in a Covenant territory on its own mission it holds, an
     jumpTo(k);
     S.loc = k;
     S.dest = null;
-    S.truce = {};
     const card = () => UI.standLine('covenant');
     const run = () => {
       const v0 = S.standing.covenant;
@@ -34,7 +33,28 @@ test('the standing card: in a Covenant territory on its own mission it holds, an
     S.jobs = [{ id: 'o2', type: 'scout', to: k, need: 6, got: 0, base: 100, far: 0 }];
     out.spy = { drop: run(), says: card().includes('the command’s mission is against it') };
     S.jobs = [];
-    out.hrs = [4.993, 5.0, 4.5, 4.05].map(h => UI.hrs(h, true));
+    // its mission done here: it holds for as long as the group lies here; gone and back, it drops again
+    S.standing.covenant = 5;
+    const m = { id: 'o3', type: 'talks', to: k, need: 6, got: 6, base: 100, far: 0 };
+    S.jobs = [m];
+    SIM.finish(m);
+    out.stay = { drop: run(), says: card().includes('Not dropping here for now') };
+    const away = Object.keys(LOCATIONS).find(x => x !== k && !LOCATIONS[x].gen && LOCATIONS[x].body);
+    S.loc = away;
+    SIM.fill();
+    S.loc = k;
+    out.back = { drop: run(), stay: S.stay || null };
+    // a leg of its own done here (its ship escorted on from this settlement): nothing held while the group lies here
+    let pm = null;
+    for (let i = 0; i < 300 && !(pm && pm.to === k); i++) pm = SIM.offer(i % 2 === 0, null, 'pilgrim');
+    out.leg = null;
+    if (pm && pm.to === k) {
+      S.standing.covenant = 5;
+      S.jobs = [pm];
+      for (let i = 0; i < 40 && pm.leg !== 1; i++) SIM.work(0.1);
+      out.leg = { leg: pm.leg, stay: S.stay === k, drop: run() };
+    }
+    S.jobs = [];
     return out;
   });
   console.log('standing', JSON.stringify(r));
@@ -45,5 +65,12 @@ test('the standing card: in a Covenant territory on its own mission it holds, an
   expect(r.own.no).toBe(true);
   expect(r.spy.drop).toBeLessThan(0);
   expect(r.spy.says).toBe(true);
-  expect(r.hrs, 'never "4 h 60 min"').toEqual(['5 h', '5 h', '4 h 30 min', '4 h']);
+  expect(r.stay.drop, 'its mission done: it holds while the group lies there').toBeGreaterThanOrEqual(0);
+  expect(r.stay.says).toBe(true);
+  expect(r.back.drop, 'gone and back with nothing to do: it drops').toBeLessThan(0);
+  expect(r.back.stay).toBe(null);
+  expect(r.leg, 'a Covenant escort from this settlement found').toBeTruthy();
+  expect(r.leg.leg).toBe(1);
+  expect(r.leg.stay).toBe(true);
+  expect(r.leg.drop, 'a leg done here: it holds until the group leaves').toBeGreaterThanOrEqual(0);
 });

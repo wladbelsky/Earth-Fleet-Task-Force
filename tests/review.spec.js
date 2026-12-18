@@ -53,9 +53,9 @@ test('the review: outposts take none of the places kept; a station evacuated cal
     SIM.sellPost(k);
     out.jobs = S.jobs.length;
     // truces over are forgotten
-    S.truce = { [S.loc]: SIM.date() + 3.6e6, old: SIM.date() - 1, gone: SIM.date() + 3.6e6 };
+    S.truce = { [S.loc]: SIM.date() + 3.6e6, old: SIM.date() - 1 }; // (an old save's: no hours of truce now)
     SIM.fill();
-    out.truce = Object.keys(S.truce);
+    out.truce = S.truce === undefined;
     return out;
   });
   console.log('review', JSON.stringify(r));
@@ -68,7 +68,7 @@ test('the review: outposts take none of the places kept; a station evacuated cal
   expect(r.back, 'half of the module begun too').toBe(r.want);
   expect(r.tag).toBe('OUTPOST · UNPAID');
   expect(r.jobs, 'its defense goes with it').toBe(0);
-  expect(r.truce.length).toBe(1);
+  expect(r.truce, 'an old save’s truces let go').toBe(true);
 });
 
 test('the review: a Covenant lifter is kept as one; traffic made ready for another owner is not sent to this one; an exercise blows nothing up', async ({

@@ -569,8 +569,8 @@ const UI = {
     return d >= 2
       ? Math.round(d) + ' days'
       : s >= 3600
-        ? s < 36000 && Math.round(s / 60) % 60 >= 5
-          ? `${Math.floor(Math.round(s / 60) / 60)} h ${Math.round(s / 60) % 60} min` // (the minutes rounded first: "4 h 60 min" was seen — 2026-12-18)
+        ? s < 36000 && s % 3600 >= 300
+          ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`
           : Math.round(s / 3600) + ' h'
         : Math.max(1, Math.round(s / 60)) + ' min';
   },

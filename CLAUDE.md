@@ -1062,7 +1062,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
     apart from its middle, drifting slowly away and turning. `tests/battle.spec.js` "a base's end".
   - The auxiliaries' names: rivers, winds, lakes, mountains and seas in turn; no Limpopo (a ship of that name is named anew).
   - **The interface's times follow TIME**: a flight's (`SIM.flightH`: with the TIME chosen now, whatever the flight under way keeps), the
-    hours on station, what is left of a mission, a ship's and a module's building (`UI.hrs`: the minutes rounded first — "4 h 60 min" was seen, 2026-12-18); a ship ordered is ready that much sooner.
+    hours on station, what is left of a mission, a ship's and a module's building (`UI.hrs`); a ship ordered is ready that much sooner.
   **The MENU's captions short** (the user, 2026-12-18): RANK the grant and the next rank, STANDING / SECURITY / SIGHTS a line each, BUILD AN
   OUTPOST none; the XO's, TIME's and SKIP's as they were.
   - **An accepted mission given up**: DROP, then SURE? (six seconds), `SIM.drop` — a point of the rating, two for a base, never below none.
@@ -1272,8 +1272,9 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
     Covenant offers more of its own. Its own mission given up: −5. Contraband found on a hauler: a quarter of them the Consortium's, one in
     ten the Covenant's — −3 (not on the command's own boarding). Mining a Halden-Vey claim: −0.5 an hour. **The Covenant's zone costs only
     under +15, or while the command's business there is against it.** **Nor on its own business** (`SIM.truce`; the user, 2026-12-17: escorting a Covenant ship the standing
-    fell): a mission of its own that goes to this place or on to it (both ends of a two-leg one), and `TRUCE_H` 4 hours after one is done
-    here (`S.truce`). Escorting its ship the way reads "the Covenant ship with us" (it read "passengers aboard"), its forming up THE COVENANT
+    fell): a mission of its own that goes to this place or on to it (both ends of a two-leg one), and **for as long as the group lies where it
+    did one or a leg of one** (`S.stay`, let go once it is elsewhere; the user, 2026-12-18: no hours after it — left there, or the PC off,
+    it lost its standing; an old save's `S.truce` is let go). Escorting its ship the way reads "the Covenant ship with us" (it read "passengers aboard"), its forming up THE COVENANT
     SHIP FORMS UP. Standing above war is forgotten slowly elsewhere; at war it is not.
     The XO takes no mission against a faction that would bring it under −15.
 - **The screen** (`BATTLE.faction()`: a faction at war at its place, else the one a fighting mission here is against, else the raiders;
@@ -1284,7 +1285,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   Consortium's cutter does at a rich claim. The plot's head HALDEN-VEY or COVENANT, the markers the faction's names. The STANDING card (the user, 2026-12-16: a list, not a
   sentence): each faction's name, number and AT WAR / TRUSTED, then a list — what it gives now (+, green), what it costs now (−, red), what
   comes next and where war is (›, dim) (`UI.standLine`, `ul.stand-l`); the lines say no "it" / "its" (the user: under the faction's name
-  each is said without one — "Stations closed to you", "Ships come to help at rich claims" — the user, 2026-12-17: not "cutters" nor "stand by you", nor "held against you": "Standing drops each hour you stay in the territories"; in a territory on the Covenant's own mission, or its truce after one, "Not dropping here for now: on mission" — the user, 2026-12-18 — and on the command's mission against it while trusted, that it drops), and **the Covenant keeps territories, not
+  each is said without one — "Stations closed to you", "Ships come to help at rich claims" — the user, 2026-12-17: not "cutters" nor "stand by you", nor "held against you": "Standing drops each hour you stay in the territories"; in a territory on the Covenant's own mission, or lying where one was done, "Not dropping here for now: on mission" — the user, 2026-12-18 — and on the command's mission against it while trusted, that it drops), and **the Covenant keeps territories, not
   zones** (the user, 2026-12-16: in every word the player reads — the code keeps `zone`); a mission's card its effect ("Covenant +3",
   "Halden-Vey −4", `UI.standOf`). `tests/battle.spec.js` "the factions …"; sheets `-g "faction |covenant citadel|ui desk standing"`.
 - **The contraband hauler in her owner's paint** (the user, 2026-12-16): `SIM.contraband` says whose she is (`contraWho`; the note "A Halden-Vey
@@ -1912,7 +1913,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=227`.
+  (WE's CEF caches aggressively). Current: `v=228`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before
