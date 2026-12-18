@@ -608,9 +608,11 @@ test('a fight on the screen: the tactical plot, markers on the enemy (off by the
     }
     out.radar = radar;
     CAM.force = 'gun';
-    CAM.shot = null;
-    step(0.05);
-    out.gunNow = !!(CAM.shot && CAM.shot.gun);
+    for (let i = 0; i < 80 && !out.gunNow; i++) {
+      CAM.shot = null;
+      step(0.05);
+      out.gunNow = !!(CAM.shot && CAM.shot.gun);
+    } // (a gun camera wants a ship that fired these three seconds: asked for over a few seconds, not in one frame — on CI's timing none had)
     CAM.force = null;
     window.wallpaperPropertyListener.applyUserProperties({ markers: { value: false } });
     step(0.05);

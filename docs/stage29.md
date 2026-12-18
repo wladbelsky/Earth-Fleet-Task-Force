@@ -50,6 +50,29 @@ resolution whole), the 30 limit; at Cairn Outpost, Neptune, a drill on simulated
 0.35 M triangles. Against 2026-12-16 (drawn at 1.25: the card 4.5 ms): 2.6 times the pixels, twice the card's time — 30 held with room.
 The one step of 86 ms: not caught (likely a ship built — a drill's hulk or target drone, or the traffic at the outpost).
 
+## The telephone again (2026-12-18, c2afb21 with the lighter Earth and the kept ships)
+Meridian Spaceport, a low Earth orbit (the Earth's heavy frame), a drill on simulated rounds: **30.0 fps**, p95 33.3, max 149; **3 hitches of
+3482**; the processor 1.6 ms of steps (max **80**) and 12.0 of drawing (p95 15.8); **the card 9.1 ms** (p95 14.6); 177 draw calls, 0.35 M
+triangles. The card's time over the Earth from a low orbit no more than at Neptune's outpost before (9.8). The one step of 80 ms: likely a
+ship built the first time in this page (the kept ones are kept from then on) — in the dark between two shots, where it is not seen.
+
+## The UHD 770 again (2026-12-18, c2afb21; the user's other session)
+As before (the Browser pane on the screen, 1920 × 1080, WebGPU, low by `auto`, the 30 limit, `?sim=0&tour=0`, ~35 s to warm up), the card's
+time asked for at once (`&gputime=1`, which costs by itself); day against night by `&date=2026-12-18T08:01:00Z`.
+- **A low Earth orbit** (`loc=earth`, 520 km): day — 30.0 fps, no hitches, **the card 10.2 / p95 13.6 ms (was 22.3 / 23.1)**, 129 draw calls,
+  0.47 M triangles; night — 30.0, no hitches, 11.4 / 12.1 ms, 234 calls, 0.74 M. The director's `planet` shot: 10.1–10.6 ms by day, 12–17 by
+  night (was 18–21). **The Earth one and a half to two times lighter**, as the RTX 5080 had it.
+- **Meridian Spaceport**: shots of a ship or a body 4.8–7.5 ms (150–160 calls); `planet` at night with the station in the frame 18 ms (325–332
+  calls, 1.02 M); `perfReport(30)` 29.5 fps, 1 hitch, the card 14.1 / p95 25.4 ms. **Hitches: 2 in some 90 s (were 14 in 40 s)**, one with a
+  step of 24.6 ms (was up to 35): the kept ships work.
+- **The anchorage at Mars** (night): 29.9 fps, 1 hitch (one step of 36.3 ms), the card 12.4 / p95 14.5 ms, 431 calls, 1.42 M; `planet` with Mars
+  and the whole station 10.3–14.7 ms. Not comparable with the 8.8 before (194 calls, 0.52 M then: a lighter frame).
+- **30 held everywhere with room** (the card 5–18 ms of 33); the Earth from a low orbit no longer the heaviest frame. Left: single steps of
+  25–36 ms, about one in half a minute at the spaceport and the anchorage.
+- **Steps of 25–36 ms on the UHD 770** (2026-12-18, caught by wrapping the step's parts): the first of each kind of the traffic's ships built
+  in a page's life — a freighter at the anchorage 35 ms, a lighter 21.5 + a lifter 8.9 in one step at the spaceport 31 ms; both in the dark
+  between two shots (`CAM.fade` 0.03), as made: not seen. No other step over 10 ms in 3.5 minutes but the start.
+
 ## Done in stage 29 (pushed with stages 30 and 31, 2026-12-18)
 - **A lighter Earth on low** (js/planets.js, `CFG.low` at the material's making): one layer of detail noise over the day map (not two);
   the night map read askew by one noise, not two; the city lights near by `cheapDots` — one point a cell, anywhere inside it (no grid), lit
