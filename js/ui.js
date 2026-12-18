@@ -516,7 +516,7 @@ const UI = {
     }
   },
   n(v) {
-    return Math.round(v).toLocaleString('en-US');
+    return (Math.round(v) || 0).toLocaleString('en-US'); // (no "−0")
   },
   sgn(v) {
     v = Math.round(v);

@@ -942,7 +942,7 @@ const SIM = {
         ? 'raider'
         : o === 'watch'
           ? 'covenant'
-          : LOCATIONS[loc].set === 'habitat'
+          : LOCATIONS[loc].set === 'habitat' && LOCATIONS[loc].gen
             ? 'habitat'
             : o === 'supply' || ['works', 'relay'].includes(LOCATIONS[loc].set)
               ? 'station'
@@ -974,6 +974,7 @@ const SIM = {
       name: 'Memorial beacon'
     },
     build: { cat: 'traces', at: ['earth', 'moon', 'mars', 'ganymede', 'titan'], name: 'Construction site' },
+    city: { cat: 'traces', at: ['earth', 'moon', 'mars', 'ganymede', 'saturn'], name: 'City under construction' }, // (the user, 2026-12-18)
     shrine: { cat: 'traces', at: ['venus', 'mercury', 'titan', 'uranus', 'neptune'], name: 'Covenant shrine' },
     hvworks: { cat: 'traces', at: ['belt', 'trojans'], name: 'Abandoned Halden-Vey works' },
     hulks: { cat: 'traces', at: ['belt', 'trojans'], name: 'Raider ship graveyard' },
@@ -991,6 +992,7 @@ const SIM = {
     graveyard: 'Graveyard orbit',
     memorial: 'Memorial beacon',
     build: 'Construction site',
+    city: 'City going up',
     shrine: 'Covenant shrine',
     hvworks: 'Halden-Vey works',
     hulks: 'Raider graveyard',
@@ -1051,6 +1053,7 @@ const SIM = {
     debris: 'What is left of an old fight. No names on the plates. Logged.',
     graveyard: 'Hulls laid up in rows for the breakers. Logged.',
     build: 'A frame the size of a town, the welders at it day and night. Logged.',
+    city: 'A city going up: one drum sealed and lit inside, the next still bare ribs in the scaffold. Logged.',
     shrine: 'A Covenant shrine: its lamps lit, nobody in sight. We kept our distance.',
     hvworks: 'Halden-Vey left here in a hurry: the furnaces cold, the pods still in their racks.',
     hulks: 'Where the raiders leave what they cannot fly. Nothing worth taking.',
@@ -2870,7 +2873,7 @@ const SIM = {
       ); // (an outpost slowly, with a repair bay twice as fast as a station)
       if (add > 0) {
         S.hull += add;
-        S.budget -= add * 1.5;
+        S.budget = Math.max(0, S.budget - add * 1.5); // (bought up to what is left: never a hair under nothing — "−0" on the screen, the user, 2026-12-18)
       }
     }
     /* standing: every hour inside the Covenant's zone is held against the group; elsewhere it is slowly forgotten. Once hostile, lying there is a fight */
@@ -2901,7 +2904,7 @@ const SIM = {
         const add = Math.min((L.own && !L.mods.tanks ? 12 : 25) * h, 100 - S[k], S.budget / cost); // (an outpost without its tanks: half the pace)
         if (add > 0) {
           S[k] += add;
-          S.budget -= add * cost;
+          S.budget = Math.max(0, S.budget - add * cost);
         }
       }
     else if (op === 'strike' && L.hp > 0 && S.ammo > 0 && fight) {

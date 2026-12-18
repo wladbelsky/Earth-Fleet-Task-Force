@@ -370,6 +370,209 @@ const POIS = {
         );
     }; // the welders at the open ends
   },
+  /* **a city going up** (the user, 2026-12-18): a drum a few hundred meters across, turning one day for its weight — not yet. One section
+     sealed and lit, its fore end open on the spokes and the town inside; the next still bare ribs half plated; the whole in a cage of
+     scaffold in red primer, the welders at the open plating */
+  city(set, L, rnd) {
+    const B = shipBegin('frame', 'City under construction', FLEET_PAL, 6),
+      P = B.P,
+      Rc = 230,
+      x0 = -540,
+      xm = -10,
+      x1 = 470,
+      RUST = 0x8c4130,
+      seg = 40,
+      D = [];
+    /* the sealed section: its shell, plated in bands, rows of windows, and inside — seen through its open end — the streets' lights */
+    HULL.cyl(xm, x1, Rc, Rc, seg, P.hull, HK.paint, 0, 0);
+    HULL.cyl(xm + 6, x1 - 4, Rc - 7, Rc - 7, seg, P.hull2, HK.paint, 0, 0, true);
+    for (let x = xm + 40; x < x1 - 10; x += 60) HULL.ring(x, Rc + 0.4, 1.6, seg * 2, 5, P.metal, HK.metal);
+    HULL.ring(xm + 20, Rc + 0.6, 2.4, seg * 2, 5, P.accent, HK.mark);
+    for (let j = 0; j < 16; j++)
+      HULL.at(HULL.m4(0, 0, 0, (j * TAU) / 16 + 0.1, 0, 0), () => {
+        HULL.box((xm + x1) / 2, Rc + 0.5, 0, x1 - xm - 60, 0.6, 7, j % 2 ? P.plate : P.hull2);
+        if (j % 4 === 1)
+          for (let x = xm + 50; x < x1 - 30; x += 9) HULL.box(x, Rc + 0.9, 0, 4, 0.3, 1.4, P.lamp, HK.glow);
+      });
+    for (let i = 0; i < 70; i++) {
+      const a = rnd() * TAU,
+        x = xm + 30 + rnd() * (x1 - xm - 60),
+        n = 6 + Math.floor(rnd() * 12),
+        col = rnd() < 0.75 ? P.lamp : P.white;
+      for (let k = 0; k < n; k++) {
+        const w = 0.7 + rnd() * 1.4;
+        HULL.at(HULL.m4(0, 0, 0, a + (rnd() - 0.5) * 0.12, 0, 0), () =>
+          HULL.box(x + (rnd() - 0.5) * 34, Rc - 7.6, 0, w, 0.3, w * (0.6 + rnd() * 0.8), col, HK.glow)
+        );
+      }
+    } // (the town inside, on the floor that will be "down": its quarters, small lights in clusters — the user, 2026-12-18: they were too big)
+    /* its fore end: a rim, the spokes to the hub, a bulkhead far in behind them */
+    HULL.cyl(x1, x1 + 14, Rc + 4, Rc + 4, seg, P.hull2, HK.paint, 0, 0);
+    HULL.ring(x1 + 14, Rc - 2, 6, seg * 2, 6, P.hull, HK.paint);
+    for (let k = 0; k < 6; k++)
+      HULL.at(HULL.m4(0, 0, 0, (k * TAU) / 6, 0, 0), () => {
+        HULL.box(x1 + 6, (Rc + 24) / 2, 0, 12, Rc - 24, 16, P.hull2, HK.paint);
+        HULL.box(x1 + 6, (Rc + 30) / 2, 8.2, 12.4, Rc - 34, 0.6, P.accent, HK.mark);
+        for (let y = 60; y < Rc - 20; y += 26) HULL.box(x1 + 12, y, 0, 0.4, 2, 6, P.lamp, HK.glow);
+      });
+    HULL.cyl(x1 - 8, x1 + 20, 46, 46, 28, P.hull2, HK.paint, 0, 3); // the hub the spokes meet (they stopped short of it: the user, 2026-12-18)
+    HULL.ring(x1 + 20, 40, 2.4, 28, 5, P.accent, HK.mark);
+    HULL.cyl(xm + 4, xm + 6, Rc - 7, Rc - 7, seg, P.dark, HK.dark, 0, 2); // (the far bulkhead)
+    /* the spindle along the axis, the hub and its port, a mast beyond */
+    HULL.cyl(x0 - 60, x1 + 40, 30, 30, 20, P.metal, HK.metal, 0, 0);
+    HULL.cyl(x1 + 40, x1 + 90, 40, 26, 24, P.hull2, HK.paint, 0, 2);
+    HULL.cyl(x1 + 90, x1 + 260, 5, 1.5, 8, P.metal, HK.metal, 0, 2);
+    HULL.cyl(x0 - 110, x0 - 60, 26, 40, 24, P.hull2, HK.paint, 1, 0);
+    /* the section going up: rings of rib, stringers between them, its plates on in patches — fewer the further aft */
+    const bays = 8,
+      bl = (xm - x0) / bays,
+      ns = 28;
+    for (let i = 0; i <= bays; i++) HULL.ring(x0 + i * bl, Rc - 3, i % 4 ? 2.4 : 4, seg * 2, 6, P.hull2, HK.paint);
+    for (let j = 0; j < ns; j++)
+      HULL.at(HULL.m4(0, 0, 0, (j * TAU) / ns, 0, 0), () => {
+        HULL.box((x0 + xm) / 2, Rc - 3, 0, xm - x0, 3, 3, P.metal, HK.metal);
+        for (let i = 0; i < bays; i++)
+          if (rnd() < 0.15 + (0.8 * i) / bays)
+            HULL.box(
+              x0 + (i + 0.5) * bl,
+              Rc - 0.5,
+              (0.5 * (TAU * Rc)) / ns,
+              bl - 3,
+              1.4,
+              (TAU * Rc) / ns - 2,
+              P.hull,
+              HK.paint
+            );
+      });
+    for (let j = 0; j < 8; j++)
+      HULL.at(HULL.m4(0, 0, 0, (j * TAU) / 8 + 0.2, 0, 0), () =>
+        HULL.box(x0 + 2, (Rc + 30) / 2, 0, 6, Rc - 30, 8, P.hull2, HK.paint)
+      );
+    /* the scaffold: a cage of trusses in red primer — its four edges, square frames of truss at seven stations, short struts square to the
+       drum from the middle of each side (the user, 2026-12-18: beams and long stays read poorly) */
+    const H = Rc + 46,
+      cx0 = x0 - 30,
+      cx1 = x1 + 20,
+      v = (x, y, z) => new V3(x, y, z),
+      trussAB = (a, b, w, n, t, col) => {
+        const T = v().subVectors(b, a),
+          len = T.length();
+        T.normalize();
+        const z = v()
+            .crossVectors(T, Math.abs(T.y) < 0.9 ? v(0, 1, 0) : v(0, 0, 1))
+            .normalize(),
+          y = v().crossVectors(z, T);
+        HULL.at(new THREE.Matrix4().makeBasis(T, y, z).setPosition(a), () => HULL.truss(0, len, w, w, n, t, col));
+      },
+      CN = [
+        [-H, -H],
+        [H, -H],
+        [H, H],
+        [-H, H]
+      ];
+    for (const [y, z] of CN) HULL.at(HULL.m4(0, y, z), () => HULL.truss(cx0, cx1, 12, 12, 30, 1.1, RUST));
+    for (let i = 0; i <= 6; i++) {
+      const x = cx0 + ((cx1 - cx0) * i) / 6;
+      for (let k = 0; k < 4; k++) {
+        const [ya, za] = CN[k],
+          [yb, zb] = CN[(k + 1) % 4];
+        trussAB(v(x, ya * 0.97, za * 0.97), v(x, yb * 0.97, zb * 0.97), 8, 14, 0.9, RUST);
+        const ym = (ya + yb) / 2,
+          zm = (za + zb) / 2;
+        HULL.beam([x, ym * 0.97, zm * 0.97], [x, (ym / H) * (Rc + 1), (zm / H) * (Rc + 1)], 2.6, RUST, HK.paint); // a strut to the drum
+      }
+    }
+    /* **the machines at the work** (the user, 2026-12-18): arms on the cage's edges each holding a plate to the open drum, and gantries across
+       two faces, a plate hung from each trolley */
+    const ARM = 0xc9a23a;
+    for (const [i, k] of [
+      [1.5, 2],
+      [3.5, 0],
+      [5.2, 1],
+      [2.6, 3]
+    ]) {
+      const [cy, cz] = CN[k],
+        x = x0 + bl * i,
+        an = Math.atan2(cz, cy),
+        sh = v(x, cy * 0.95, cz * 0.95),
+        tip = v(x + 34, Math.cos(an) * (Rc + 20), Math.sin(an) * (Rc + 20)),
+        el = sh
+          .clone()
+          .add(tip)
+          .multiplyScalar(0.5)
+          .add(v(-46, 0, 0))
+          .addScaledVector(v(0, Math.cos(an), Math.sin(an)), 34);
+      HULL.box(sh.x, sh.y, sh.z, 22, 22, 22, ARM, HK.paint);
+      HULL.beam(sh.toArray(), el.toArray(), 8, ARM, HK.paint);
+      HULL.beam(el.toArray(), tip.toArray(), 6, ARM, HK.paint);
+      HULL.box(el.x, el.y, el.z, 12, 12, 12, P.metal, HK.metal);
+      HULL.at(HULL.m4(x + 34, 0, 0, an, 0, 0), () => {
+        HULL.box(0, Rc + 22, 0, 10, 5, 10, P.metal, HK.metal);
+        HULL.box(0, Rc + 18, 0, 34, 1.4, 26, P.hull, HK.paint); // the plate in its grip
+      });
+      B.lamp(tip.x, tip.y, tip.z, P.white, 3);
+    }
+    for (const [i, s] of [
+      [2.4, 1],
+      [6.1, -1]
+    ]) {
+      const x = x0 + bl * i,
+        zt = (rnd() - 0.5) * Rc;
+      trussAB(v(x, s * H, -H), v(x, s * H, H), 14, 16, 1.2, ARM); // the bridge from edge to edge
+      HULL.box(x, s * (H - 9), zt, 18, 8, 16, P.metal, HK.metal); // its trolley
+      HULL.beam([x - 3, s * (H - 12), zt], [x - 3, s * (Rc + 44), zt], 0.6, P.dark, HK.dark);
+      HULL.beam([x + 3, s * (H - 12), zt], [x + 3, s * (Rc + 44), zt], 0.6, P.dark, HK.dark);
+      HULL.box(x, s * (Rc + 42), zt, 40, 1.4, 30, P.hull, HK.paint); // a plate going down to the drum
+      B.lamp(x, s * (H - 14), zt, 0xffb050, 3, true);
+    }
+    for (const [y, z] of [
+      [-H, -H],
+      [H, -H],
+      [H, H],
+      [-H, H]
+    ])
+      for (const x of [cx0, cx1, (cx0 + cx1) / 2]) B.lamp(x, y, z, x === cx1 ? 0xff3020 : P.white, 4, x === cx1); // (the fore corners' red, blinking)
+    for (let i = 0; i < 10; i++) {
+      const a = rnd() * TAU,
+        x = x0 + bl * (rnd() * 3);
+      B.lamp(x, Math.cos(a) * (Rc + 4), Math.sin(a) * (Rc + 4), P.white, 3);
+      D.push(new V3(x, Math.cos(a) * (Rc + 14), Math.sin(a) * (Rc + 14)));
+    } // the work lights at the open plating, where the welders are
+    const S = shipEnd(B, { lids: false }),
+      c = this.at([0.3, 0.05, 0.95], this.fr() + S.R + 700);
+    set.add(S, c, 2.5);
+    S.group.rotation.set(0.15, 0.7, 0.05);
+    const W = D.map(p => p.applyEuler(S.group.rotation).add(c));
+    for (let i = 0; i < 3; i++) {
+      const d = this.dead(buildShip('drone'));
+      d.U.lights.value = 1;
+      set.add(d, W[i].clone().add(new V3(0, 16, 10)), 0.5);
+    }
+    /* the materials brought: freighters lying off it, tugs at the open end with plates and girders (the user, 2026-12-18) */
+    const put = (key, p, k) => {
+      const F = buildShip(key);
+      set.add(F, p.applyEuler(S.group.rotation).add(c), k);
+      F.group.rotation.copy(S.group.rotation);
+      return F;
+    };
+    put('freighter', v(x0 + 60, H + 300, 160), 1);
+    put('freighter', v(-120, -H - 340, -220), 1);
+    put('tug', v(x0 - 140, 80, H + 60), 0.5);
+    put('tug', v(x0 - 120, -150, -H - 50), 0.5);
+    let w = 0;
+    set.ptick = dt => {
+      if ((w -= dt) > 0 || !set.root.visible || typeof BATTLE === 'undefined' || !BATTLE.flashes) return;
+      w = 0.12 + Math.random() * 0.4;
+      const p = W[Math.floor(Math.random() * W.length)];
+      if (p)
+        BATTLE.flash(
+          p.clone().add(new V3((Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16)),
+          9,
+          [2.2, 2.0, 1.6],
+          0.12
+        );
+    }; // the welders
+  },
   /* a Covenant shrine: one of its vigils, warm lamps hung all round it */
   shrine(set, L) {
     const S = STATIONS.vigil.build(null, (L.seed % 5) + 2),

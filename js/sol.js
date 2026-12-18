@@ -195,7 +195,9 @@ const LOCATIONS = {
   lair: { lead: 'mars', deg: -60, name: 'Raider lair, Mars Trojans', set: 'lair' },
   spaceport: { body: 'earth', alt: 450, inc: 34, name: 'Meridian Spaceport, low Earth orbit', set: 'spaceport' }, // (stage 24)
   marsport: { body: 'mars', alt: 400, inc: 18, name: 'Tharsis Spaceport, low Mars orbit', set: 'spaceport' },
-  titanport: { body: 'titan', alt: 700, inc: 8, name: 'The Kraken Gate, low Titan orbit', set: 'cspaceport' } // (the Covenant's)
+  titanport: { body: 'titan', alt: 700, inc: 8, name: 'The Kraken Gate, low Titan orbit', set: 'cspaceport' }, // (the Covenant's)
+  kasei: { body: 'mars', r: 5.8, inc: 22, name: 'Kasei Station, high Mars orbit', set: 'habitat', shape: 'cross' }, // small civil stations (the user, 2026-12-18)
+  asgard: { body: 'callisto', alt: 900, inc: 12, name: 'Asgard Station, Callisto', set: 'habitat', shape: 'cross' }
 };
 
 /* ---- vectors as [x, y, z] (Float64) ---- */

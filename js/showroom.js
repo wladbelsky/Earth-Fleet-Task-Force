@@ -80,7 +80,9 @@ const SHOW = {
       };
       this.look = [-far * 0.36, 0, 0];
     } else {
-      ship = STATIONS[this.key] ? STATIONS[this.key].build(null, this.seed) : buildShip(this.key);
+      ship = STATIONS[this.key]
+        ? STATIONS[this.key].build(null, this.seed, { shape: QS.get('shape') })
+        : buildShip(this.key);
       scene.add(ship.group);
       this.all.push(ship);
     } // a station or the den too (js/stations.js): ?s=yard

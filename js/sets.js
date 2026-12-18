@@ -254,7 +254,9 @@ const SETS = {
     relay: 1,
     spaceport: 1,
     marsport: 2,
-    titanport: 1
+    titanport: 1,
+    kasei: 4,
+    asgard: 7
   }, // which of a type's variants stands at a place (the type's plan, seeded: js/stations.js stationPlan, js/bases.js basePlan)
   DIR: {
     rocks: [0.3, -0.08, 0.95],

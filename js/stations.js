@@ -529,6 +529,41 @@ const MOD = {
       });
     }
   },
+  /* **a cluster of modules** (the user, 2026-12-18: the small stations all alike): nodes on the axis, cans of decks out from each to the
+     sides — a cross, a T, a star; `arms`: per node, each arm's length (0: none), `rm` their radius */
+  cluster: {
+    len: (c, o) => (o.arms || [[1]]).length * Math.max(48, c.r * 4.6) + 12,
+    make(c, x, o, L) {
+      const { P, r } = c,
+        arms = o.arms || [[r * 4, r * 4, r * 4, r * 4]],
+        sp = (L - 12) / arms.length,
+        rn = r * 1.3,
+        rm = o.rm || r * 0.78;
+      c.trunk(x, x + L, { win: 0, gun: 0 });
+      arms.forEach((A, i) => {
+        const xc = x + 6 + sp * (i + 0.5),
+          tw = (o.tw || 0) + (i * Math.PI) / 4;
+        HULL.cyl(xc - rn * 1.15, xc + rn * 1.15, rn, rn, 24, P.hull, HK.paint, 0, 3); // the node
+        for (const f of [-1, 1]) HULL.ring(xc + f * rn * 1.15, rn + 0.2, 0.6, 24, 5, P.accent, HK.mark);
+        A.forEach((len, j) => {
+          if (!len) return;
+          HULL.at(HULL.m4(xc, 0, 0, tw + (j * TAU) / A.length, 0, Math.PI / 2), () => {
+            const y0 = rn * 0.8,
+              y1 = y0 + len;
+            HULL.cyl(y0, y0 + 3, rm * 0.55, rm * 0.55, 16, P.metal, HK.metal); // its neck
+            HULL.cyl(y0 + 3, y1 - rm * 0.5, rm, rm, 20, P.hull, HK.paint, 0, 0);
+            HULL.cyl(y1 - rm * 0.5, y1, rm, rm * 0.62, 20, P.hull2, HK.paint, 0, 2);
+            HULL.cyl(y1, y1 + 2.4, rm * 0.36, rm * 0.36, 12, P.metal, HK.metal); // a port at its end
+            for (let yy = y0 + 10; yy < y1 - 6; yy += 14) HULL.ring(yy, rm + 0.2, 0.45, 20, 4, P.metal, HK.metal);
+            HULL.box((y0 + y1) / 2, 0, rm + 0.05, len * 0.62, rm * 0.5, 0.2, P.plate);
+            for (let yy = y0 + 8; yy < y1 - 8; yy += 3.2)
+              for (const f of [-1, 1]) HULL.box(yy, f * rm * 0.42, rm * 0.92, 1.2, 0.6, 0.3, P.lamp, HK.glow); // its windows
+            HULL.box((y0 + y1) / 2, rm + 0.2, 0, len * 0.7, 0.35, 1.6, P.accent, HK.mark);
+          });
+        });
+      });
+    }
+  },
   /* solar wings, a pair or more */
   solar: {
     len: (c, o) => (o.pairs || 1) * (clamp(c.r * 2.9, 22, 120) + 10) + 2 * Math.min(18, c.r * 0.8),
@@ -1460,18 +1495,31 @@ function stationPlan(type, seed, o) {
     /* **a small civil station** (the user, 2026-12-18: an evacuation at a great port read oddly — it should be at a station found for it): a
        mining or a research habitat of nobody's in particular, a wheel or decks, its tanks and wings, a drum of cells against raiders */
     Object.assign(R, { name: 'Habitat', r: ri(8, 10), pal: PORT_PAL, heat: 0.22 });
-    add(
-      ['aft'],
-      ...sh([
-        ['tanks', { n: pk(2, 4), banks: 1 }],
-        ['power', { n: 2, span: ri(40, 60) }],
-        ch(0.6) ? ['wheel', { R: ri(34, 48) }] : ['hab', { len: ri(44, 70), tower: 0.5 }],
-        ['solar', { pairs: 1, len: ri(70, 110) }],
-        ['cells'],
-        ch(0.5) && ['cargo']
-      ]),
-      ['mast', { dishes: ri(1, 2) }]
-    );
+    const shape = (o && o.shape) || pk('spine', 'cross'); // (two shapes: the user, 2026-12-18 — they were all alike; a bola tried and not liked)
+    R.shape = shape;
+    if (shape === 'cross') {
+      const arm = () => ri(30, 52),
+        node = () => (ch(0.5) ? [arm(), arm(), arm(), arm()] : ch(0.5) ? [arm(), 0, arm(), 0] : [arm(), arm(), arm()]);
+      add(
+        ['aft'],
+        ...sh([['tanks', { n: pk(2, 4), banks: 1 }], ['power', { n: 2, span: ri(40, 60) }], ch(0.5) && ['cargo']]),
+        ['cluster', { arms: ch(0.5) ? [node(), node()] : [node()], tw: rnd() * 0.6 }],
+        ['solar', { pairs: ri(1, 2), len: ri(70, 110) }],
+        ['mast', { dishes: ri(1, 2) }]
+      );
+    } else
+      add(
+        ['aft'],
+        ...sh([
+          ['tanks', { n: pk(2, 4), banks: 1 }],
+          ['power', { n: 2, span: ri(40, 60) }],
+          ch(0.6) ? ['wheel', { R: ri(34, 48) }] : ['hab', { len: ri(44, 70), tower: 0.5 }],
+          ['solar', { pairs: 1, len: ri(70, 110) }],
+          ['cells'],
+          ch(0.5) && ['cargo']
+        ]),
+        ['mast', { dishes: ri(1, 2) }]
+      );
   } else if (type === 'depot') {
     Object.assign(R, { name: 'Halden-Vey depot', r: ri(10, 12), heat: 0.25, plats: 1 });
     const nb = ri(2, 4),
@@ -1488,6 +1536,15 @@ function stationPlan(type, seed, o) {
       ['hab', { len: ri(60, 90), tower: 0.5 }],
       ['berths', { n: ri(1, 2), boom: true, kids: ['tanker'] }]
     );
+    /* one found at a moon (`gen`) may be a cluster of modules where the decks are (the user, 2026-12-18: the cross liked; Thera's stays) */
+    if ((o && o.shape) === 'cross' || (o && o.gen && !o.shape && ch(0.5))) {
+      const arm = () => ri(34, 56);
+      M.splice(
+        M.findIndex(m => m[0] === 'hab'),
+        1,
+        ['cluster', { arms: [ch(0.5) ? [arm(), arm(), arm(), arm()] : [arm(), arm(), arm()]], tw: rnd() * 0.6 }]
+      );
+    }
   } else if (type === 'yard') {
     Object.assign(R, { name: 'Fleet yard', r: ri(20, 24), plats: 2 });
     const W = ri(54, 72),
@@ -1819,7 +1876,7 @@ for (const [k, who, plats] of [
   STATIONS[k] = {
     name: stationPlan(k, 1).name,
     who,
-    build: (pal, seed) => buildStation(stationPlan(k, seed || 1), pal)
+    build: (pal, seed, o) => buildStation(stationPlan(k, seed || 1, o ? { shape: o.shape, gen: o.gen } : null), pal) // (`shape`: a habitat's or a depot's, chosen; `gen`: one found)
   };
 STATIONS.post = {
   name: 'Task force outpost',

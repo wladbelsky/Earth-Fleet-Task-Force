@@ -100,6 +100,10 @@ MODELS['station raft'] = '?s=raft&az=28&el=24&fill=1'; // (stage 30: a raft of h
 MODELS['station raft 2'] = '?s=raft&seed=3&az=-30&el=16&fill=1';
 MODELS['station habitat'] = '?s=habitat&az=34&el=22&fill=1'; // (a small station an evacuation goes to: the user, 2026-12-18)
 MODELS['station habitat 2'] = '?s=habitat&seed=5&az=-40&el=16&fill=1';
+MODELS['station habitat cross'] = '?s=habitat&shape=cross&az=34&el=22&fill=1';
+MODELS['station habitat cross 2'] = '?s=habitat&shape=cross&seed=4&az=-30&el=28&fill=1';
+MODELS['station habitat cross 3'] = '?s=habitat&shape=cross&seed=7&az=60&el=14&fill=1';
+MODELS['station depot cross'] = '?s=depot&shape=cross&seed=2&az=34&el=22&fill=1'; // (one found at a moon may be so)
 MODELS['covenant citadel'] = '?s=citadel&az=34&el=28&fill=1';
 Object.assign(MODELS, {
   'miner side': '?s=miner&az=92&el=6&d=2.1&fill=1',
@@ -1886,6 +1890,18 @@ const MISSIONS = {
       __t.sim(90);
     }
   ],
+  'place kasei': [
+    '?loc=kasei&sim=0&tour=0&ui=0&map=1&sub=set',
+    () => {
+      __t.sim(60);
+    }
+  ],
+  'place asgard': [
+    '?loc=asgard&sim=0&tour=0&ui=0&map=1&sub=set',
+    () => {
+      __t.sim(60);
+    }
+  ],
   'mission evac habitat': [
     '?loc=moon&sim=0&tour=0&ui=0&map=1&scene=evac&sub=set',
     () => {
@@ -2812,6 +2828,8 @@ for (const kind of [
   'graveyard',
   'memorial',
   'build',
+  'city',
+  'city close',
   'shrine',
   'hvworks',
   'hulks',
@@ -2845,7 +2863,14 @@ for (const kind of [
           .clone()
           .addScaledVector(sun, -R * 2.2)
           .addScaledVector(side, R * 0.8);
-      else if (kk === 'comet close')
+      else if (kk === 'city close') {
+        const fore = new V3(1, 0, 0).applyQuaternion(SETS.list[0].S.group.quaternion); // (on its open fore end: the spokes, the town inside)
+        p = at
+          .clone()
+          .addScaledVector(fore, R * 1.5)
+          .addScaledVector(side, R * 0.45)
+          .add(new V3(0, R * 0.2, 0));
+      } else if (kk === 'comet close')
         p = at
           .clone()
           .addScaledVector(sun, R * 3.2)

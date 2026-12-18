@@ -635,8 +635,16 @@ asked for this one (2026-12-14), which replaces it:
 - **An evacuation goes to a small station only** (`SIM.SMALL`, `evac.at: 'habitat'`; the user, 2026-12-18: "Tharsis Spaceport" to evacuate — a
   yard's or a spaceport's would be too great an event): one found for it (`SIM.spawn('habitat')`: a mining or works habitat, a research or
   survey station — `stationPlan('habitat')`, a small civil one round a hab ring or wheel, tanks, panels, a mast), or now and then one that
-  is there already: Halcyon Outpost, Thera Depot, Occator Works (none of the group's own, none at war with it). Never a yard, a spaceport,
-  the port, the ring or the anchorage. Sheets `mission evac habitat`, `station habitat`.
+  is there already: Halcyon Outpost, Thera Depot, Occator Works, Kasei and Asgard stations (none of the group's own, none at war with it).
+  Never a yard, a spaceport, the port, the ring or the anchorage. Sheets `mission evac habitat`, `station habitat`.
+  **Two shapes of a habitat** (`o.shape`, else the seed's; the user, 2026-12-18: they were all alike): the spine (a wheel or decks) and
+  the cross (`MOD.cluster`: one or two nodes on the axis, cans of decks out to the sides — four, three or two, their lengths the seed's).
+  A bola (two pods on trusses turning) was tried and not liked. **A depot found at a moon** (`gen`) is a cross half the time (the cluster
+  where its decks are; Thera's stays). **Two small civil stations for good** (`kasei`: Kasei Station, high Mars orbit; `asgard`: Asgard
+  Station, Callisto; both crosses, `SETS.SEED` 4 and 7): nobody's, tagged STATION, sort `station` (missions to a station go there; a
+  habitat found for an evacuation alone sorts `habitat`), no supply. Sheets `station habitat cross`, `station depot cross`, `place kasei`,
+  `place asgard`.
+- **Bought to the last of the budget, never under it** (the user, 2026-12-18: "−0" after a resupply near nothing): resupply and mending take what the budget allows and clamp it at 0 (a float's hair under nothing); `UI.n` never writes −0.
 - **A new course while under way** (`SIM.reroute`, `NAV.halt` / `back`; the user, 2026-12-15, of a TURN BACK button made
   first: "better not a button to turn back — once a course is set the other places' buttons are not BUSY but override,
   with an 'are you sure', and the group re-routes"). The places' and the missions' buttons read REROUTE under way, then
@@ -1436,7 +1444,17 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   Hailed as the group comes, **its record answers on the radio** (MEMORIAL BEACON: one to three names — `SIM.FIRST` / `LAST` — the first
   crew to reach the place). The comet's nucleus is icy (`POIS.rock(…, icy)`: the geometry's colour, frost over a dark crust). The construction's
   ring is the kit's ring part way round (`HULL.ring(…, to, from)`), fine enough that its bands never sink into it.
-  `tests/poi.spec.js`; sheets `-g "poi "` (the camera put by hand on the sunlit side; `comet close`, `memorial dark`, `scuttle late`).
+  **A city going up** (`city`, traces; the user, 2026-12-18, a picture of a drum city in its scaffold — ours of our own): a drum 460 m across;
+  one section sealed, banded, a row of windows, its fore end open on six spokes to the hub, the town's lights on its inner floor and a dark
+  bulkhead far in; the next section bare rib rings and stringers, plated in patches (fewer aft); a spindle along the axis, a port and a mast;
+  a square cage of trusses in red primer round it all — its edges, square frames of truss at seven stations, short struts square to the
+  drum (no braces across its faces, no long stays: a tangle from afar) — red lamps blinking at its fore corners; the spokes meet a hub
+  round the spindle; the town's lights small, in clusters (the user, 2026-12-18: a gap at the hub, the lights too big, the scaffold
+  poor). **The machines** (the same): four yellow arms on the cage's edges each pressing a plate to the open drum, two gantries across
+  faces with a plate hung from the trolley, two freighters lying off it, two tugs at its open end; work lights, three drones and the
+  welders' flashes at the open plating. At the Earth, the Moon, Mars, Ganymede, Saturn.
+  `tests/poi.spec.js`; sheets `-g "poi "` (the camera put by hand on the sunlit side; `comet close`, `memorial dark`, `scuttle late`,
+  `city close`: on its open end).
 
 ### A code review of the board under way and the places (2026-12-17; the user: "fix what you think right")
 - **A course given past the midpoint is kept** (`S.next` among the places `fill` keeps; `here()` takes it only while it exists).
@@ -1920,7 +1938,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=231`.
+  (WE's CEF caches aggressively). Current: `v=234`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before
