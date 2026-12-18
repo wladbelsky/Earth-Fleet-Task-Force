@@ -646,6 +646,12 @@ asked for this one (2026-12-14), which replaces it:
   `place asgard`.
 - **A skiff is a boat with a gun** (`BATTLE.small`; the user, 2026-12-18: so many hits on her and she held together — some six hundred tracers seen to strike before she went): of the point defense's tracers that reach her 6 % are seen to strike, each 1 of her harm (a heavy's: 35 %, 0.065); a shell's strike 4 (a heavy 0.6); she goes at 6–12 (× the odds, at most 1.5) — six to twelve strikes seen (ten to twenty first: still a little many, the user). A skiff only (`key`): a heavy, a guardship, a cutter, a hauler turned rogue as before. The next skiff of a fight comes sooner (16–42 s, was 45–115: `WORK.foeT`) so the guns are not idle.
 - **A flash or a fireball is never taken while it burns if one is spent** (`BATTLE.slot`; the user, 2026-12-18: under many hits a blast was gone at the next): the pools (80 flashes, 24 fireballs) give a spent one, else the one nearest its end — they were taken in turn, and the guns' own flashes took the fireballs of hits still burning.
+- **The missile mounts keep six in the air of their own** (`m.tur`; the user, 2026-12-18: were they firing at all? — they were, once a minute: the cells' salvos filled the six the launchers were held to, and a launcher held waited its whole 10–22 s again). The cells' salvos are not counted against them.
+- **The review of 2026-12-18 (evening)**: an ally's tracers count where they land (`lead`, `landOn`: as each left the gun before); a missile
+  out of time (`m.t` > 40) hurts nobody; a ship ruled out of an exercise is not marked nor hurt by what was still in flight; a base's words
+  on its middle again (the isometric view's lowering wrote over it); Kasei and Asgard sort `station` (they sorted `orbit`); the family
+  view's line from a moon's place out of the family kept (points dropped near the place itself, not within twice its distance from the
+  planet). Left as it is: a missile or a slug that strikes a skiff takes her out at once — a blast that big is seen.
 - **Bought to the last of the budget, never under it** (the user, 2026-12-18: "−0" after a resupply near nothing): resupply and mending take what the budget allows and clamp it at 0 (a float's hair under nothing); `UI.n` never writes −0.
 - **A new course while under way** (`SIM.reroute`, `NAV.halt` / `back`; the user, 2026-12-15, of a TURN BACK button made
   first: "better not a button to turn back — once a course is set the other places' buttons are not BUSY but override,
@@ -943,6 +949,12 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   arrows by their bows, the enemy red, the base a square, missiles, the drill's targets (no sweep line: the user).
   Our boats out (shuttles, tugs, drones) small blue dots (the user, 2026-12-16).
 - **Markers on the enemy** (`MARKS`, js/battle.js; the property `markers`, on by default, `?marks=0`): brackets, the name and the range.
+- **Markers in the isometric view** (the user, 2026-12-18; they were not drawn there at all): the enemy's too (red) and, each its own
+  property, **our ships** (`markersown`, `?marksown=0`: blue, her name — her class without the game) and **allies** (`markersally`,
+  `?marksally=0`: green, a guardship or a cutter fighting beside the group, the haulers escorted or in convoy, with the range); ours and
+  allies a small diamond of one size. The isometric frame holds the group: **an enemy or an ally out of it is marked at its edge**, the
+  way it lies (`edge`). **Marks too close together are one** (each within 48 px of another of its side): the largest named and how many
+  more ("DESTROYER +1", "3 × RAIDER SKIFF"), the nearest's range; words that would lie over others go lower. Sheets `-g "iso marks"`.
 - **The director in a fight** (`CAM.fight`): cuts in 18–28 s (the user, twice: less quick, yet quicker than the 28–52 outside one; it was 7–17, then 14–24); a ship that fired these four seconds weighs three times, one that did not a
   quarter; the enemy's ships are subjects; the kind `foe` — over a subject's shoulder at what she fights (`aimOf`); **gun cameras**
   (`gunShot`, a cut in five, 11–15 s): behind and above a mount that has just fired, along its line of fire, the great mounts likelier; on-board
@@ -1940,7 +1952,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=238`.
+  (WE's CEF caches aggressively). Current: `v=241`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

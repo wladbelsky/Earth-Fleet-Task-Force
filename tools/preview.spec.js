@@ -1884,6 +1884,21 @@ const MISSIONS = {
       __t.sim(3);
     }
   ],
+  'iso marks fight': [
+    '?loc=den&cam=iso&scene=covally&sim=0&tour=0&ui=0&map=0',
+    () => {
+      __t.sim(40);
+      for (let i = 0; i < 120 && BATTLE.foes().length < 2; i++) __t.sim(1); // (when the skiffs are out)
+      MARKS.update();
+    }
+  ], // (markers in the isometric view: the enemy red, ours blue, an ally green — the user, 2026-12-18)
+  'iso marks off': [
+    '?loc=den&cam=iso&scene=covally&sim=0&tour=0&ui=0&map=0&marksown=0&marksally=0',
+    () => {
+      __t.sim(70);
+      MARKS.update();
+    }
+  ],
   'mission evac': [
     '?loc=yard&sim=0&tour=0&ui=0&map=1&scene=evac&sub=set',
     () => {

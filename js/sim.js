@@ -944,7 +944,7 @@ const SIM = {
           ? 'covenant'
           : LOCATIONS[loc].set === 'habitat' && LOCATIONS[loc].gen
             ? 'habitat'
-            : o === 'supply' || ['works', 'relay'].includes(LOCATIONS[loc].set)
+            : o === 'supply' || ['works', 'relay', 'habitat'].includes(LOCATIONS[loc].set) // (Kasei, Asgard: a station — the review, 2026-12-18)
               ? 'station'
               : o === 'mine'
                 ? LOCATIONS[loc].raid

@@ -472,8 +472,8 @@ const MAP = {
         B = in1 ? (mk1 ? [mk1.x, mk1.y] : at(last)) : null;
       if (A && B) way.push([A[0], A[1], 0], [B[0], B[1], 1]);
       else {
-        const c0 = in0 ? 2 * Math.hypot(first[0], first[1]) : -1,
-          c1 = in1 ? 2 * Math.hypot(last[0], last[1]) : -1;
+        const c0 = in0 ? 0.5 * Math.hypot(first[0], first[1]) : -1,
+          c1 = in1 ? 0.5 * Math.hypot(last[0], last[1]) : -1; // (near the place itself, half its distance from the planet: twice that from the planet dropped the whole line out of the Moon — the review, 2026-12-18)
         if (A) way.push([A[0], A[1], 0]);
         for (const p of Lr) {
           const r = Math.hypot(p[0], p[1]),
@@ -482,7 +482,11 @@ const MAP = {
             way.push(null);
             continue;
           } // (what lies beyond the family is not drawn)
-          if ((in0 && u < 0.5 && r < c0) || (in1 && u > 0.5 && r < c1)) continue; // (near a place at this end: straight to it)
+          if (
+            (in0 && u < 0.5 && Math.hypot(p[0] - first[0], p[1] - first[1]) < c0) ||
+            (in1 && u > 0.5 && Math.hypot(p[0] - last[0], p[1] - last[1]) < c1)
+          )
+            continue; // (near a place at this end: straight to it)
           const [x, y] = at(p);
           way.push([x, y, u]);
         }

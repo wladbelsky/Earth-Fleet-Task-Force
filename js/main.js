@@ -55,6 +55,8 @@ if (QS.has('pace')) {
 }
 if (QS.has('map')) CFG.map = QS.get('map') !== '0';
 if (QS.has('marks')) CFG.marks = QS.get('marks') !== '0';
+if (QS.has('marksown')) CFG.marksOwn = QS.get('marksown') !== '0';
+if (QS.has('marksally')) CFG.marksAlly = QS.get('marksally') !== '0';
 if (QS.has('ui')) CFG.ui = QS.get('ui') !== '0';
 SIM.on = QS.get('sim') !== '0' && QS.get('probe') !== '1' && !QS.has('to'); // the game (?sim=0: none — the group tours, or stays with ?tour=0)
 FLEET.force = QS.get('drive') === '1';
@@ -88,6 +90,8 @@ window.wallpaperPropertyListener = {
     if (has('interface')) CFG.ui = !!p.interface.value;
     if (has('routemap')) CFG.map = !!p.routemap.value;
     if (has('markers')) CFG.marks = !!p.markers.value;
+    if (has('markersown')) CFG.marksOwn = !!p.markersown.value; // (in the isometric view: the user, 2026-12-18)
+    if (has('markersally')) CFG.marksAlly = !!p.markersally.value;
     if (has('timecontrols')) CFG.timectl = !!p.timecontrols.value; // TIME and SKIP in the menu: hidden unless asked for (the user, 2026-12-15)
     if (has('bloom')) CFG.bloom = p.bloom.value && CFG.perf.bloom !== false;
     if (has('quality')) {

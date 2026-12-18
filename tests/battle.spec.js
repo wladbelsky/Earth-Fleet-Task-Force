@@ -1549,3 +1549,42 @@ test('manoeuvre in a fight: an escort stands out towards the enemy a while and c
   expect(r.out).toBeGreaterThan(250);
   expect(r.flag, 'the flagship in her place').toBeLessThan(1);
 });
+
+/* the user, 2026-12-18: markers in the isometric view — the enemy's, ours, allies', each switched off by itself; marks close together are one */
+test('markers in the isometric view: ours, allies and the enemy, each its own switch; out of the frame at its edge; marks close together made one', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?loc=den&cam=iso&scene=covally&sim=0&tour=0&ui=0&map=0' });
+  const r = await wp.run(() => {
+    __t.sim(40);
+    for (let i = 0; i < 120 && BATTLE.foes().length < 1; i++) __t.sim(1);
+    const L = MARKS.list(),
+      shown = () => MARKS.pool.filter(e => e.style.display !== 'none');
+    MARKS.update();
+    const out = {
+      own: L.filter(m => m.own).length,
+      ships: FLEET.ships.length,
+      ally: L.filter(m => m.ally).map(m => m.name),
+      foe: L.some(m => m.foe && !m.base),
+      shown: shown().length,
+      many: shown().some(e => e.classList.contains('many')),
+      words: shown().map(e => e.lastChild.textContent)
+    };
+    CFG.marksOwn = false;
+    CFG.marksAlly = false;
+    out.offOwn = MARKS.list().filter(m => m.own || m.ally).length;
+    CFG.marksOwn = CFG.marksAlly = true;
+    CAM.setMode('cine');
+    out.cine = MARKS.list().filter(m => m.own || m.ally).length;
+    return out;
+  });
+  console.log('iso marks', JSON.stringify(r));
+  expect(r.own, 'ours, every ship').toBe(r.ships);
+  expect(r.ally).toContain('GUARDSHIP');
+  expect(r.foe, 'the enemy too').toBe(true);
+  expect(r.shown, 'fewer marks than things: those close together made one').toBeLessThan(r.own + r.ally.length + 2);
+  expect(r.many).toBe(true);
+  expect(r.words.some(w => /\+\d|\d × /.test(w))).toBe(true);
+  expect(r.offOwn, 'switched off').toBe(0);
+  expect(r.cine, 'ours and allies in the isometric view only').toBe(0);
+});

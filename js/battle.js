@@ -1124,7 +1124,7 @@ const BATTLE = {
      mark) and her harm is counted — not as it leaves the gun */
   landOn(tg, aim, hurt, size) {
     return () => {
-      if (tg.dead || tg.gone || !tg.prowler || tg.pos.distanceTo(aim) > tg.S.R * 0.6 + 20) return;
+      if (tg.dead || tg.gone || !tg.prowler || tg.simOut > 0 || tg.pos.distanceTo(aim) > tg.S.R * 0.6 + 20) return; // (an exercise's ship ruled out: not marked)
       const p = _bh2.copy(aim).lerp(tg.pos, 0.7);
       if (tg.sim) this.flash(p, size * 0.6, this.COL.sim, 0.25);
       else if (size > 12) this.boom(p, size, this.COL.theirs, 3);
@@ -1503,7 +1503,7 @@ const BATTLE = {
             t.cool = (t.cool == null ? R(0, 12) : t.cool) - dt;
             if (music ? !bt.mid || (this.midN + t.i + sh.i * 3) % 8 : t.cool > 0) continue;
             t.cool = R(10, 22);
-            if (this.miss.filter(m => !m.side).length >= 6) continue;
+            if (this.miss.filter(m => !m.side && m.tur).length >= 6) continue; // (the launchers' own six: the cells' salvos took them all — the user, 2026-12-18)
             sh.S.muzzle(t, _ba).applyQuaternion(g.quaternion).add(g.position);
             _bb.subVectors(tp, _ba).normalize();
             sh.busyT = T;
@@ -1514,7 +1514,10 @@ const BATTLE = {
               tg === big && base ? { p: this.aimP.clone() } : tg,
               0
             );
-            if (m) m.boost = 0.6; // (out along the launcher's rails first, then on her target: the user, 2026-12-17 — they went into the hull)
+            if (m) {
+              m.boost = 0.6;
+              m.tur = true;
+            } // (out along the launcher's rails first, then on her target: the user, 2026-12-17 — they went into the hull)
           } else {
             const L = t.mount.size === 'L';
             if (t.pend == null) {
@@ -1714,13 +1717,24 @@ const BATTLE = {
           if (f && (c.gun = (c.gun || 0) - dt) <= 0) {
             c.gun = c.burst > 0 ? 0.08 : R(1, 2.5);
             c.burst = c.burst > 0 ? c.burst - 1 : 16;
+            const aim = this.lead(f, c.pos, 1500, new V3());
             _bb
-              .subVectors(f.pos, c.pos)
+              .subVectors(aim, c.pos)
               .normalize()
               .add(_bd.set(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(0.02))
               .normalize();
-            this.shot(c.pos, _bb, 1500, nd * R(0.95, 1.1), 15, 0.45, this.COL.tracer, null);
-            f.hurt = (f.hurt || 0) + 0.1;
+            this.shot(
+              c.pos,
+              _bb,
+              1500,
+              c.pos.distanceTo(aim),
+              15,
+              0.45,
+              this.COL.tracer,
+              Math.random() < (this.small(f) ? 0.06 : 0.35)
+                ? this.landOn(f, aim, this.small(f) ? 1 : 0.1 / 0.35, 7)
+                : null
+            ); // (counted where it lands, as ours are: it was as each left the gun — the review, 2026-12-18)
           }
         }
       if (kind === 'drill' || kind === 'sweep')
@@ -1900,7 +1914,7 @@ const BATTLE = {
       } // (gone for the decoy: burst on nothing)
       if (m.sim && (dist < (m.side ? 30 + (m.ship ? m.ship.S.len * 0.12 : 0) : 40) || m.t > 40)) {
         this.flash(m.p, 22, this.COL.sim, 0.3);
-        if (!m.side && m.tgt.prowler) m.tgt.hurt = (m.tgt.hurt || 0) + 14;
+        if (!m.side && m.tgt.prowler && m.t <= 40) m.tgt.hurt = (m.tgt.hurt || 0) + 14; // (one out of time hit nothing: the review)
         return false;
       } // (an exercise: a simulated round marks the hit, nothing blows up)
       if (!m.lure && (dist < (m.side ? 30 + (m.ship ? m.ship.S.len * 0.12 : 0) : 40) || m.t > 40)) {
@@ -1908,8 +1922,9 @@ const BATTLE = {
         if (m.side) {
           this.hitsOnUs++;
           this.note('hit', { wait: 0.5, see: m.ship, sub: m.ship && m.ship.key });
-        } else if (m.tgt.prowler) m.tgt.hurt = (m.tgt.hurt || 0) + 14;
-        else if (m.tgt.under != null) m.tgt.under += 6;
+        } else if (m.tgt.prowler && m.t <= 40)
+          m.tgt.hurt = (m.tgt.hurt || 0) + 14; // (one out of time bursts where it is, on nothing: the review, 2026-12-18)
+        else if (m.tgt.under != null && m.t <= 40) m.tgt.under += 6;
         return false;
       }
       return true;
@@ -2213,7 +2228,20 @@ const MARKS = {
   },
   list() {
     const B = BATTLE,
-      out = [];
+      out = [],
+      iso = CFG.cam === 'iso';
+    /* **in the isometric view: ours and our allies too** (the user, 2026-12-18; each its own property): our ships by their names, blue; an
+       ally fighting beside the group, the haulers it escorts, green — with the range */
+    if (iso && CFG.marksOwn !== false)
+      FLEET.ships.forEach((sh, i) => {
+        const s = SIM.on && SIM.S && SIM.S.ships[i],
+          cls = (SHIPS[sh.key] ? SHIPS[sh.key].name : sh.key).toUpperCase();
+        out.push({ p: sh.slot, R: sh.S.R, name: s && s.name ? s.name.toUpperCase() : cls, own: true }); // (her name; her class without the game)
+      });
+    if (iso && CFG.marksAlly !== false && typeof WORK !== 'undefined')
+      for (const c of WORK.guests)
+        if (!c.gone && !c.dead && c.S && (c.ally || c.role === 'escort' || c.role === 'convoy'))
+          out.push({ p: c.pos, R: c.S.R, name: (SHIPS[c.key] ? SHIPS[c.key].name : c.key).toUpperCase(), ally: true });
     if (!B.on || CFG.marks === false) return out;
     for (const c of B.foes())
       out.push({
@@ -2250,40 +2278,123 @@ const MARKS = {
   update() {
     if (!this.el) return;
     const L = this.list(),
-      P = CAM.persp,
+      iso = CFG.cam === 'iso',
+      P = iso ? CAM.ortho : CAM.persp,
       F = FLEET.ships[0],
-      h = innerHeight / 2 / Math.tan((P.fov * DEG) / 2);
-    let n = 0;
+      h = iso ? innerHeight / Math.max(1, P.top - P.bottom) : innerHeight / 2 / Math.tan((P.fov * DEG) / 2), // (iso: pixels a metre)
+      at = [];
     if (L.length) {
       LOCAL.updateMatrixWorld();
       P.updateMatrixWorld();
     } // the camera as it will be drawn (js/main.js frame: once a frame, just before it is)
-    if (L.length && CFG.cam !== 'iso' && !(CAM.fade < 0.5))
+    if (L.length && !(CAM.fade < 0.5))
       for (const m of L) {
         _mk.copy(m.p);
         LOCAL.localToWorld(_mk);
         const d = _mk.distanceTo(P.position);
         _mk.project(P);
+        /* the isometric frame holds the group: the enemy out of it is marked at the edge, the way it lies (the user, 2026-12-18) */
+        const edge = iso && !m.own && (Math.abs(_mk.x) > 0.94 || Math.abs(_mk.y) > 0.86);
+        if (edge) {
+          const k = Math.max(Math.abs(_mk.x) / 0.94, Math.abs(_mk.y) / 0.86);
+          _mk.x /= k;
+          _mk.y /= k;
+        }
         if (_mk.z > 1 || Math.abs(_mk.x) > 1.1 || Math.abs(_mk.y) > 1.1) continue;
-        const e = this.pool[n] || (this.pool[n] = this.make());
-        n++;
-        const r = clamp((m.R / Math.max(1, d)) * h * 1.3, 10, 140),
-          x = ((_mk.x + 1) / 2) * innerWidth,
-          y = ((1 - _mk.y) / 2) * innerHeight;
-        const tf = `translate(${(x - r).toFixed(1)}px, ${(y - r).toFixed(1)}px)`,
-          wd = (2 * r).toFixed(0) + 'px',
-          cl =
-            'mk' +
-            (m.foe ? '' : ' tgt') +
-            (m.base ? ' base' : ''); /* written only when changed: each write costs the page a restyle */
-        if (e.style.display) e.style.display = '';
-        if (e._tf !== tf) e.style.transform = e._tf = tf;
-        if (e._wd !== wd) e.style.width = e.style.height = e._wd = wd;
-        if (e.className !== cl) e.className = cl;
-        const rg = F ? m.p.distanceTo(F.slot) : d,
-          txt = `${m.name} · ${rg < 1000 ? Math.round(rg / 10) * 10 + ' m' : (rg / 1000).toFixed(1) + ' km'}`;
-        if (e.lastChild.textContent !== txt) e.lastChild.textContent = txt;
+        at.push({
+          m,
+          edge,
+          side: m.own ? 'own' : m.ally ? 'ally' : m.foe ? 'foe' : 'tgt',
+          x: ((_mk.x + 1) / 2) * innerWidth,
+          y: ((1 - _mk.y) / 2) * innerHeight,
+          r: edge
+            ? 6
+            : iso && (m.own || m.ally)
+              ? 8
+              : clamp(iso ? m.R * h * 0.9 : (m.R / Math.max(1, d)) * h * 1.3, 10, 140), // (ours and allies in the isometric view: a small diamond each, one size)
+          rg: F ? m.p.distanceTo(F.slot) : d,
+          n: 1
+        });
       }
+    /* **marks too close together are one** (the isometric view; the user, 2026-12-18): of one side, each within 48 px of another of them — the largest named and
+       how many more ("FLAGSHIP-DOCK +3", "3 × RAIDER SKIFF"), at their middle, the nearest's range */
+    const show = [];
+    if (iso)
+      for (const a of at) {
+        if (a.in || a.m.base) {
+          if (a.m.base) show.push(a);
+          continue;
+        }
+        const g = [a];
+        a.in = true;
+        for (let i = 0; i < g.length; i++)
+          for (const b of at)
+            if (!b.in && !b.m.base && b.side === a.side && Math.hypot(b.x - g[i].x, b.y - g[i].y) < 48) {
+              b.in = true;
+              g.push(b);
+            } // (a chain: one near any of them is one of them)
+        if (g.length < 2) {
+          show.push(a);
+          continue;
+        }
+        g.sort((u, v) => v.m.R - u.m.R);
+        const same = g.every(b => b.m.name === g[0].m.name);
+        show.push({
+          m: Object.assign({}, g[0].m, {
+            name: same ? `${g.length} × ${g[0].m.name}` : `${g[0].m.name} +${g.length - 1}`
+          }),
+          side: a.side,
+          edge: g.every(b => b.edge),
+          x: g.reduce((s, b) => s + b.x, 0) / g.length,
+          y: g.reduce((s, b) => s + b.y, 0) / g.length,
+          r: Math.max(...g.map(b => b.r)) + 2,
+          rg: Math.min(...g.map(b => b.rg)),
+          n: g.length
+        });
+      }
+    else show.push(...at);
+    let n = 0;
+    const taken = []; // (the isometric view's words placed so far: one that would lie over another goes lower)
+    for (const a of show) {
+      const { m, x, y, r, edge } = a,
+        e = this.pool[n] || (this.pool[n] = this.make());
+      n++;
+      const tf = `translate(${(x - r).toFixed(1)}px, ${(y - r).toFixed(1)}px)`,
+        wd = (2 * r).toFixed(0) + 'px',
+        cl =
+          'mk' +
+          (a.side === 'foe' ? '' : ' ' + a.side) +
+          (m.base ? ' base' : '') +
+          (edge ? ' edge' : '') +
+          (a.n > 1 ? ' many' : ''); /* written only when changed: each write costs the page a restyle */
+      if (e.style.display) e.style.display = '';
+      if (e._tf !== tf) e.style.transform = e._tf = tf;
+      if (e._wd !== wd) e.style.width = e.style.height = e._wd = wd;
+      if (e.className !== cl) e.className = cl;
+      const rg = a.rg,
+        txt = m.own
+          ? m.name
+          : `${m.name} · ${rg < 1000 ? Math.round(rg / 10) * 10 + ' m' : (rg / 1000).toFixed(1) + ' km'}`; // (ours: the name alone)
+      if (e.lastChild.textContent !== txt) e.lastChild.textContent = txt;
+      let dy = 0;
+      if (iso) {
+        const w = txt.length * 7.4 + 6,
+          ty = y + r + 12;
+        for (
+          let k = 0;
+          k < 8 && taken.some(b => Math.abs(b[0] - x) < (b[2] + w) / 2 && Math.abs(b[1] - (ty + dy)) < 12);
+          k++
+        )
+          dy += 12;
+        taken.push([x, ty + dy, w]);
+      }
+      const my = m.base ? '' : 12 + dy + 'px'; // (a base's words stand on it, as the sheet has them: the review, 2026-12-18)
+      if (e._my !== my) {
+        e._my = my;
+        e.lastChild.style.marginTop = my;
+        e.children[1].style.height = my ? 10 + dy + 'px' : '';
+      }
+    }
     for (let i = n; i < this.pool.length; i++)
       if (this.pool[i].style.display !== 'none') this.pool[i].style.display = 'none';
   },

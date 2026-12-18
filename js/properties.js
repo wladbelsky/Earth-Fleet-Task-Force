@@ -291,8 +291,20 @@ const WE_PROPERTIES = {
   "step": 10
  },
  "markers": {
-  "order": 9,
+  "order": 7,
   "text": "Enemy markers",
+  "type": "bool",
+  "value": true
+ },
+ "markersown": {
+  "order": 8,
+  "text": "Own ship markers (isometric)",
+  "type": "bool",
+  "value": true
+ },
+ "markersally": {
+  "order": 9,
+  "text": "Ally markers (isometric)",
   "type": "bool",
   "value": true
  }
