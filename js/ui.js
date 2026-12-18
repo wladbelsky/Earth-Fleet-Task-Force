@@ -116,15 +116,18 @@ const UI = {
         try {
           localStorage.setItem('eftf.menu', JSON.stringify(this.open));
         } catch (e) {}
-      } /* a MENU card opened or folded */ else if (d.tab) {
+        // a MENU card opened or folded
+      } else if (d.tab) {
         this.tab = this.tab === d.tab ? null : d.tab;
         this.pick = this.pp = null;
         this.q('board').scrollTop = 0;
-      } /* the open tab pressed again: the board is put away */ else if (d.sub) {
+        // the open tab pressed again: the board is put away
+      } else if (d.sub) {
         this.sub = d.sub;
         this.pick = this.pp = null;
         this.q('board').scrollTop = 0;
-      } /* leaving UPGRADE or PAINT lets the ship go: the camera too (the user) */ else if (d.pick) {
+        // leaving UPGRADE or PAINT lets the ship go: the camera too (the user)
+      } else if (d.pick) {
         this.pick = +d.pick < 0 ? null : +d.pick;
         this.q('board').scrollTop = 0;
       } else if (d.pp) {
@@ -149,7 +152,8 @@ const UI = {
           this.sure = k;
           this.sureT = Date.now();
         }
-      } /* asked twice (the user, 2026-12-17) */ else if (d.go) {
+        // asked twice (the user, 2026-12-17)
+      } else if (d.go) {
         if (!SIM.S.dest) {
           if (SIM.go(d.go)) MUSIC.say('course');
         } else if (this.sure === d.go && Date.now() - this.sureT < 6000) {
@@ -168,7 +172,8 @@ const UI = {
           this.sure = 'tanker';
           this.sureT = Date.now();
         }
-      } /* asked twice */ else if (d.act === 'xo') {
+        // asked twice
+      } else if (d.act === 'xo') {
         SIM.S.xo = !SIM.S.xo;
         SIM.xoT = 0;
         SIM.dirty = 1;
@@ -198,7 +203,8 @@ const UI = {
           this.sure = 'post';
           this.sureT = Date.now();
         }
-      } /* an outpost: asked twice (stage 21) */ else if (d.mod) {
+        // an outpost: asked twice (stage 21)
+      } else if (d.mod) {
         if (SIM.buildMod(d.mod)) MUSIC.say('build');
       } else if (d.sell) {
         if (this.sure === 's' + d.sell && Date.now() - this.sureT < 6000) {

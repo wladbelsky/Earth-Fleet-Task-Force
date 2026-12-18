@@ -1524,7 +1524,8 @@ const BATTLE = {
           if (tg ? tg.prowler || base : base)
             this.note('rail', { wait: 0.2, see: sh, sub: this.what(tg).replace('plat', 'station') });
           this.shot(_ba, _bb, 7000, d, 240, 1.1, this.COL.slug, () => {
-            this.boom(hitP, base ? R(70, 110) : 35, this.COL.slug, 8);
+            if (tg && tg.sim) this.flash(hitP, 30, this.COL.sim, 0.3);
+            else this.boom(hitP, base ? R(70, 110) : 35, this.COL.slug, 8); // (an exercise's ship: a marker's flash — the review, 2026-12-18)
             if (tg && tg.prowler) tg.hurt = (tg.hurt || 0) + 30;
             if (tg && tg.under != null) tg.under += 20;
           });
@@ -1826,13 +1827,15 @@ const BATTLE = {
         }
       }
       if (m.side === 1 ? m.under > m.hp || (m.doom && dist < 260) : m.doom && dist < 420) {
-        this.boom(m.p, 40, col, 4);
+        if (m.sim) this.flash(m.p, 18, this.COL.sim, 0.25);
+        else this.boom(m.p, 40, col, 4); // (a simulated round shot down: a marker's flash, no blast — the review, 2026-12-18)
         this.shotDown++;
         if (m.side) this.note('intercept', { wait: 0.5 });
         return false;
       }
       if (m.lure && (dist < 30 || m.t > 40)) {
-        this.boom(m.p, 45, col, 4);
+        if (m.sim) this.flash(m.p, 18, this.COL.sim, 0.25);
+        else this.boom(m.p, 45, col, 4);
         this.lured = (this.lured || 0) + 1;
         this.note('lured', { wait: 0.3 });
         return false;

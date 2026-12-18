@@ -134,7 +134,14 @@ The order is mine (the user may change it): security first — the outposts, the
     jump (`postHop`: no site while a tanker is called or without reaction mass for the hop); the time away without the XO played an hour
     at a time (a region's security no longer at its floor where the group lay); mines laid in a fight cleared once it is over, none
     through to a hull; a courier's deadline reckoned again from where it is accepted; the XO does not wait at a raided or damaged
-    outpost of ours with a deadline held.
+    outpost of ours with a deadline held. **And the second review's** (this PC's session, the same day): outposts take none of the 15
+    places kept (`fill`: with many, every place found went at once); a Covenant lifter kept in the pool as a `clifter` (`lnext.key`: her
+    hull's key is 'lifter' — one came up in bronze at Meridian); traffic made ready for another owner's station pooled, not sent there
+    (`tnext.who`); an exercise blows nothing up (a simulated round shot down or lured, a railgun's hit on its ships: the marker's flash);
+    no tanker called at a station being evacuated (`stranded`), nor a yard's work there (`atYard`); an outpost handed over gives back half
+    of a module begun and takes its accepted defense with it; OUTPOST · UNPAID while its upkeep is unpaid; truces over forgotten (`fill`);
+    no block comment mid-line before an `else`. `tests/review.spec.js`. Left: buttons to move the system map (it is moved by a drag only)
+    — a feature, to settle with the user.
 
 To settle with the user as we go: the regions' borders; the outposts' prices, upkeep, cap and build time; whether an outpost may be built in a
 Covenant territory or in a region at war with the Consortium.
@@ -1889,7 +1896,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=222`.
+  (WE's CEF caches aggressively). Current: `v=223`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

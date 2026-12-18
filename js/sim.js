@@ -113,7 +113,9 @@ const SIM = {
             ? 'OUTPOST · DAMAGED'
             : L.raided
               ? 'OUTPOST · UNDER ATTACK'
-              : 'OUTPOST · RESUPPLY';
+              : this.S && this.S.unpaid
+                ? 'OUTPOST · UNPAID'
+                : 'OUTPOST · RESUPPLY'; // (its upkeep unpaid: it serves nobody — the review, 2026-12-18)
     } // (stage 21)
     if (this.evacAt(loc)) return 'EVACUATION';
     return this.isYard(loc)
@@ -1250,8 +1252,11 @@ const SIM = {
     const L = LOCATIONS[k];
     if (!L || !L.own) return 0;
     return Math.round(
-      (this.POST.cost * Math.min(1, L.prog) + Object.keys(L.mods).reduce((a, m) => a + this.POSTMODS[m].cost, 0)) / 2
-    );
+      (this.POST.cost * Math.min(1, L.prog) +
+        Object.keys(L.mods).reduce((a, m) => a + this.POSTMODS[m].cost, 0) +
+        (L.mk ? this.POSTMODS[L.mk.k].cost : 0)) /
+        2
+    ); // (a module being built is paid for too: the review, 2026-12-18)
   },
   sellPost(k) {
     const S = this.S,
@@ -1263,6 +1268,7 @@ const SIM = {
     for (const f of ['own', 'set', 'word', 'prog', 'mods', 'mk', 'dmg', 'raided', 'raidH', 'held', 'fix']) delete L[f];
     L.name = `${BODIES[L.body].name} orbit, ` + (L.r ? `${L.r} radii` : `${Math.round(L.alt / 10) * 10} km`);
     S.offers = S.offers.filter(m => !(m.type === 'defend' && m.to === k));
+    S.jobs = S.jobs.filter(m => !(m.type === 'defend' && m.to === k)); // (its defense accepted goes with it: no raiders at a bare orbit — the review, 2026-12-18)
     this.radio('EARTH COMMAND', `${name} handed over to the command. ${back} returned to your budget.`);
     this.dirty = 1;
     return true;
@@ -1869,7 +1875,7 @@ const SIM = {
       ]), // (a two-leg mission's second place too: the review, 2026-12-16; and a course given past the midpoint, `S.next`: the review, 2026-12-17)
       gone = Object.keys(S.places).filter(k => !used.has(k));
     gone.sort((a, b) => S.places[a].born - S.places[b].born);
-    let n = Object.keys(S.places).length;
+    let n = Object.keys(S.places).filter(k => !S.places[k].own).length; // (outposts are never let go, so they take none of the 15: the review, 2026-12-18 — with many the rest went as soon as they were found)
     for (const k of gone)
       if (S.places[k].own)
         continue; // (an outpost is never forgotten: stage 21)
@@ -1884,6 +1890,7 @@ const SIM = {
         delete LOCATIONS[k];
         n--;
       } // spent, a bare orbit nobody asks for, or one too many
+    if (S.truce) for (const k in S.truce) if (!(S.truce[k] > this.date()) || !LOCATIONS[k]) delete S.truce[k]; // (over, or its place gone: the save grew without end — the review, 2026-12-18)
   },
   accept(id) {
     const S = this.S,
@@ -2329,7 +2336,7 @@ const SIM = {
     return 1 + 0.01 * this.sum('drive');
   },
   atYard() {
-    return !this.S.dest && this.isYard(this.S.loc);
+    return !this.S.dest && this.isYard(this.S.loc) && !this.evacAt(this.S.loc); // (a yard being evacuated builds and refits nothing: the review, 2026-12-18)
   },
   /* a line on the radio, stamped with the clock's time (in the time away: when it was said, `clock`) — the RADIO LOG shows them (js/ui.js) */
   radio(from, s) {
@@ -3101,6 +3108,7 @@ const SIM = {
   stranded() {
     const S = this.S;
     if (!S || S.dest || this.supplies(S.loc)) return false;
+    if (this.evacAt(S.loc) && this.op(S.loc, true) === 'supply' && !this.hostile(S.loc)) return false; // (it serves again once the crew is off: no tanker for that — the review, 2026-12-18)
     const sp = this.supplyNear();
     return !!sp && !this.can(sp);
   },

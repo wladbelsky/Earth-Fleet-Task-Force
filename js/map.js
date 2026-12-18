@@ -620,9 +620,8 @@ const MAP = {
       } else if (d.morbit) {
         const k = SIM.orbitAt(d.morbit);
         if (k && SIM.go(k) && typeof MUSIC !== 'undefined') MUSIC.say('course');
-      } /* a body with no orbit of its own yet: one laid out, and the group sent (the user, 2026-12-17) */ else if (
-        d.mbuild
-      ) {
+        // a body with no orbit of its own yet: one laid out, and the group sent (the user, 2026-12-17)
+      } else if (d.mbuild) {
         if (this.sure === 'b' + d.mbuild) {
           this.sure = null;
           if (SIM.buildPost(d.mbuild) && typeof MUSIC !== 'undefined') MUSIC.say('build');

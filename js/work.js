@@ -1775,6 +1775,18 @@ const WORK = {
   trafficReady(who) {
     const cine = typeof CAM !== 'undefined' && CFG.cam !== 'iso' && !!CAM.shot,
       dark = cine && CAM.fade < 0.03;
+    if (this.tnext && this.tnext.who !== who) {
+      for (const x of this.tnext) {
+        UNSEEN.end(x.job);
+        if (x.S.group.parent) x.S.group.parent.remove(x.S.group);
+        x.S.group.visible = false;
+        if (x.job.done && this.pool.filter(y => y.key === x.key).length < 2)
+          this.pool.push({ key: x.key, pal: x.pal || null, S: x.S });
+        else x.S.dispose();
+      }
+      while (this.pool.length > this.POOL) this.pool.shift().S.dispose();
+      this.tnext = null;
+    } // (made ready for another owner's station — a Consortium ore carrier met under way, a civil freighter at the Covenant's: kept for later, the review, 2026-12-18)
     if (this.tnext) return this.tnext.every(x => x.job.done);
     if (this.pool.length) {
       const pick = this.trafficPick(who);
@@ -1784,6 +1796,7 @@ const WORK = {
           this.root.add(S.group);
           return { key, pal, S, job: { done: true } };
         });
+        this.tnext.who = who;
         return true;
       }
     } // (all of them kept from before: ready at once, in the light too — nothing to build, nothing to wait for)
@@ -1796,6 +1809,7 @@ const WORK = {
       this.root.add(S.group);
       return { key, pal, S, job: UNSEEN.add(S.group, () => (S.group.visible = false)) };
     });
+    this.tnext.who = who;
     return false;
   },
   /* **the traffic's ships kept for the next** (stage 29: a hauler or a lifter built anew each time was one step of 10–50 ms, and its first
@@ -1938,11 +1952,12 @@ const WORK = {
   PORTS: ['spaceport', 'cspaceport'],
   liftReady() {
     if (this.lnext) return this.lnext.job.done;
+    const key = LOCATIONS[NAV.loc].set === 'cspaceport' ? 'clifter' : 'lifter'; // (her class, not her hull's key: the Covenant's is written as a 'lifter' too — the review, 2026-12-18: one came up in its bronze at Meridian)
     {
-      const S = this.fromPool(LOCATIONS[NAV.loc].set === 'cspaceport' ? 'clifter' : 'lifter', null);
+      const S = this.fromPool(key, null);
       if (S) {
         this.root.add(S.group);
-        this.lnext = { S, job: { done: true } };
+        this.lnext = { S, key, job: { done: true } };
         return true;
       }
     } // (one kept from before)
@@ -1952,9 +1967,9 @@ const WORK = {
     if (!dark && (this.lwait > 0 || (cine && !CAM.hold && (this.llight = (this.llight || 0) + 1) < 1500))) return false;
     this.llight = 0;
     this.lwait = 180;
-    const S = buildShip(LOCATIONS[NAV.loc].set === 'cspaceport' ? 'clifter' : 'lifter'); // (the Covenant's in its paint)
+    const S = buildShip(key); // (the Covenant's in its paint)
     this.root.add(S.group);
-    this.lnext = { S, job: UNSEEN.add(S.group, () => (S.group.visible = false)) };
+    this.lnext = { S, key, job: UNSEEN.add(S.group, () => (S.group.visible = false)) };
     return false;
   },
   lifts(dt) {
@@ -1982,7 +1997,7 @@ const WORK = {
       x = this.lnext;
     this.lnext = null;
     this.rootLoc = NAV.loc;
-    const c = this.guest(x.S.key || 'lifter', null, P0, null, x.S);
+    const c = this.guest(x.key, null, P0, null, x.S);
     UNSEEN.end(x.job);
     c.S.group.visible = true;
     Object.assign(c, {
