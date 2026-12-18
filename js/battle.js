@@ -253,9 +253,24 @@ const BATTLE = {
     f.s.material.color.setRGB(1.5 * I, 1.6 * I, 1.8 * I);
     f.s.visible = true;
   },
+  /* **a pool's next one: a spent one, else the one nearest its end** (the user, 2026-12-18: under many hits a blast was gone at the next —
+     taken in turn, the guns' own flashes took the fireballs of hits still burning) */
+  slot(pool, k) {
+    const n = pool.length;
+    let best = null;
+    for (let j = 1; j <= n; j++) {
+      const f = pool[((this[k] || 0) + j) % n];
+      if (f.t <= 0) {
+        this[k] = ((this[k] || 0) + j) % n;
+        return f;
+      }
+      if (!best || f.t < best.t) best = f;
+    }
+    return best;
+  },
   // v: m/s it drifts as it burns (a base's fireball, billow by billow)
   flash(p, size, col, life, v) {
-    const f = this.flashes[(this.fi = (this.fi + 1) % this.flashes.length)];
+    const f = this.slot(this.flashes, 'fi');
     f.v = v || null;
     f.s.position.copy(p);
     f.size = size;
@@ -331,7 +346,7 @@ const BATTLE = {
      flying out glowing; size in metres */
   /* a fireball (`fires`): at p, size m across at its largest, for life s, drifting by v */
   fireball(p, size, life, v, heat) {
-    const f = this.fires && this.fires[(this.fi2 = (this.fi2 + 1) % this.fires.length)];
+    const f = this.fires && this.slot(this.fires, 'fi2');
     if (!f) return;
     f.s.position.copy(p);
     f.size = size;
@@ -1117,6 +1132,12 @@ const BATTLE = {
       tg.hurt = (tg.hurt || 0) + hurt;
     };
   },
+  /* **a skiff is a boat with a gun** (the user, 2026-12-18: so many hits on her, and she held together): six to twelve strikes seen on her
+     take her out — a few of the point defense's tracers that reach her are seen to strike, each telling, a shell's more (it was some six
+     hundred, a third of the tracers each counting for a sliver); a heavy, a guardship, a cutter, a hauler turned rogue as before */
+  small(c) {
+    return c.key === 'skiff' && !c.heavy;
+  }, // (a skiff only: a guardship's or a cutter's toughness is its own)
   foes() {
     return typeof WORK !== 'undefined'
       ? WORK.guests.filter(c => c.prowler && !c.ally && !c.dead && !c.gone && !(c.simOut > 0))
@@ -1472,8 +1493,10 @@ const BATTLE = {
               15,
               0.45,
               this.COL.tracer,
-              aim && Math.random() < 0.35 ? this.landOn(tg, aim, (0.07 / 3) * 2.8, 7) : null
-            ); // (at a ship: a third of the tracers that reach her are seen to strike, and count for the rest)
+              aim && Math.random() < (this.small(tg) ? 0.06 : 0.35)
+                ? this.landOn(tg, aim, this.small(tg) ? 1 : (0.07 / 3) * 2.8, 7)
+                : null
+            ); // (at a ship: a third of the tracers that reach her are seen to strike, and count for the rest; at a skiff few, each one telling)
             if (tg.under != null) tg.under += 0.07 / 3;
           } else if (role === 'missiles') {
             if (tg.hulk) continue; // (the hulk is the guns')
@@ -1532,7 +1555,7 @@ const BATTLE = {
                 : tg.hulk
                   ? () => this.boom(hitP, sz * 0.3, col, 3)
                   : aim
-                    ? this.landOn(tg, aim, 0.6, sz * 0.3)
+                    ? this.landOn(tg, aim, this.small(tg) ? 4 : 0.6, sz * 0.3)
                     : null
             );
             if (tg.under != null) tg.under += 0.5;
@@ -1661,7 +1684,11 @@ const BATTLE = {
         }
         if (sh && kind !== 'drill' && this.due('fm' + (c.S.group.id % 7), 18, 40))
           this.missile(c.pos, _bd.subVectors(sh.slot, c.pos).normalize().multiplyScalar(80), sh, 1, sh);
-        if ((c.hurt || 0) > (c.tough || (c.tough = R(22, 60))) * this.toughK) {
+        if (
+          (c.hurt || 0) >
+          (c.tough || (c.tough = this.small(c) ? R(6, 12) : R(22, 60))) *
+            (this.small(c) ? Math.min(this.toughK, 1.5) : this.toughK)
+        ) {
           if (c.sim) {
             c.simOut = R(12, 20);
             c.hurt = 0;

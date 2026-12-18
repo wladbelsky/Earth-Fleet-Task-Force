@@ -644,6 +644,8 @@ asked for this one (2026-12-14), which replaces it:
   Station, Callisto; both crosses, `SETS.SEED` 4 and 7): nobody's, tagged STATION, sort `station` (missions to a station go there; a
   habitat found for an evacuation alone sorts `habitat`), no supply. Sheets `station habitat cross`, `station depot cross`, `place kasei`,
   `place asgard`.
+- **A skiff is a boat with a gun** (`BATTLE.small`; the user, 2026-12-18: so many hits on her and she held together — some six hundred tracers seen to strike before she went): of the point defense's tracers that reach her 6 % are seen to strike, each 1 of her harm (a heavy's: 35 %, 0.065); a shell's strike 4 (a heavy 0.6); she goes at 6–12 (× the odds, at most 1.5) — six to twelve strikes seen (ten to twenty first: still a little many, the user). A skiff only (`key`): a heavy, a guardship, a cutter, a hauler turned rogue as before. The next skiff of a fight comes sooner (16–42 s, was 45–115: `WORK.foeT`) so the guns are not idle.
+- **A flash or a fireball is never taken while it burns if one is spent** (`BATTLE.slot`; the user, 2026-12-18: under many hits a blast was gone at the next): the pools (80 flashes, 24 fireballs) give a spent one, else the one nearest its end — they were taken in turn, and the guns' own flashes took the fireballs of hits still burning.
 - **Bought to the last of the budget, never under it** (the user, 2026-12-18: "−0" after a resupply near nothing): resupply and mending take what the budget allows and clamp it at 0 (a float's hair under nothing); `UI.n` never writes −0.
 - **A new course while under way** (`SIM.reroute`, `NAV.halt` / `back`; the user, 2026-12-15, of a TURN BACK button made
   first: "better not a button to turn back — once a course is set the other places' buttons are not BUSY but override,
@@ -1938,7 +1940,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=234`.
+  (WE's CEF caches aggressively). Current: `v=238`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

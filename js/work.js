@@ -1462,7 +1462,14 @@ const WORK = {
       (this.foeT = (this.foeT == null ? 6 : this.foeT) - dt) <= 0
     ) {
       this.foeN = (this.foeN || 0) + 1;
-      this.foeT = def ? 6 + Math.random() * 8 : this.foeN < 2 ? 9 : 45 + Math.random() * 70;
+      const F0 = (this.FOE[fac] || this.FOE.raiders)[0];
+      this.foeT = def
+        ? 6 + Math.random() * 8
+        : this.foeN < 2
+          ? 9
+          : F0 === 'skiff'
+            ? 16 + Math.random() * 26
+            : 45 + Math.random() * 70; // (a skiff goes quickly now — six to twelve strikes: the next sooner, the fight kept going)
       this.rootLoc = NAV.loc;
       const from = BATTLE.kind === 'strike' && this.station(60);
       const F = this.FOE[fac] || this.FOE.raiders,
