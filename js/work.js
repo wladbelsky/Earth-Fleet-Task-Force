@@ -1860,6 +1860,11 @@ const WORK = {
         this.guests.push(c);
       });
       this.tnext = null;
+      const set = LOCATIONS[NAV.loc].set;
+      BATTLE.note('trade', {
+        wait: 4,
+        sub: at.who === 'Covenant' ? 'cov' : set === 'post' || set === 'outpost' ? 'small' : 'big'
+      }); // (stage 28: the talk on the station's net — its traffic control by its size, the Covenant's its own)
       return;
     }
     /* on a flight: a ship met, crossing the group's way on her own burn */
@@ -1883,6 +1888,7 @@ const WORK = {
     }
     this.tnext = null;
     Object.assign(c, { role: 'pass', A: 6, TURN: 0.3, coast: 0 });
+    BATTLE.note('pass', { wait: 6, see: c });
     c.stops = [{ p: new V3(9000, y + (Math.random() - 0.5) * 800, z), n: new V3(1, 0, 0), hold: 0, home: true }];
     this.guests.push(c);
   },
@@ -1972,6 +1978,7 @@ const WORK = {
         F.ph = 'close';
         F.t = 0;
         this.show(c, 26);
+        BATTLE.note('liftup', { wait: 2, see: c });
       }
     } else if (F.ph === 'close') {
       c.pos.lerpVectors(F.A, F.D, smoothstep(0, 50, F.t));
@@ -2005,6 +2012,7 @@ const WORK = {
           F.ph = 'burn';
           F.t = 0;
           this.show(c, 20);
+          BATTLE.note('liftburn', { wait: 2, see: c });
         }
       } else if (F.ph === 'burn') {
         face(_wa.set(-1, 0, 0), 0.8);
@@ -2133,7 +2141,7 @@ const WORK = {
             c.load = !!s[0].carry; // (a section for the outpost: on her collar from the start)
             if (s[0].dive) {
               this.show(c, 30, true);
-              BATTLE.note('wreck', { wait: 2, see: c });
+              BATTLE.note('dive', { wait: 2, see: c });
             } // (the dive for a flight recorder: the director on it)
             c.hold = c.key === 'drone' ? 0.5 : 4;
             c.from = h.n;

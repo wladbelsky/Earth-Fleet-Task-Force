@@ -408,6 +408,44 @@ test('what main brought is spoken of: the called tanker, war and peace, a promot
   for (const k of r.list) expect(list, k + ' has lines').toContain(`on: '${k}'`);
 });
 
+test('what the second plan brought is spoken of: every kind has lines; the game’s own events said live, never from the time away', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?sim=1&sound=1&cfg=1', we: false });
+  const r = await wp.run(() => {
+    const said = [];
+    RADIO.note = (k, o) => said.push(k + (o && o.sub ? ':' + o.sub : ''));
+    RADIO.see = {};
+    RADIO.watch();
+    const S = SIM.S,
+      reg = SIM.regionOf(S.loc);
+    S.done = 1;
+    S.sec[reg] = 20;
+    SIM.secTell(reg); // live: said
+    SIM.awayUp = 0;
+    SIM.ev('postraid'); // in the time away: not
+    SIM.awayUp = null;
+    SIM.silent({});
+    RADIO.watch();
+    const kinds = Object.keys(RADIO.NOTES),
+      on = [...AUDIO_FILES.radioOnCalm, ...AUDIO_FILES.radioOnFight]
+        .flatMap(f => f.on)
+        .map(t => t.split('@')[0].split(':')[0]);
+    return {
+      said,
+      missing: kinds.filter(k => !on.includes(k)),
+      mood: kinds.filter(k => !['calm', 'fight'].includes(RADIO.NOTES[k][0]))
+    };
+  });
+  expect(r.said[0]).toBe('secdown');
+  expect(r.said[1]).toMatch(/^silent:(crew|lost|empty|supplies|smuggler|odd)$/);
+  expect(r.said.length).toBe(2);
+  expect(r.missing).toEqual([]);
+  expect(r.mood).toEqual([]);
+  const list = fs.readFileSync('assets/audio/tracks.js', 'utf8');
+  for (const k of ['build', 'handover']) expect(list, k + ' has lines').toContain(`on: '${k}'`);
+});
+
 test('the fight’s own music is no call to a drill: after a fight at an inspection none is held; under the user’s music one is', async ({
   wp
 }) => {

@@ -416,6 +416,7 @@ const BATTLE = {
         this.flash(d.p, 12, [5, 4.6, 3.6], 0.25);
         m.lure = d;
         m.doom = false;
+        this.note('decoy', { wait: 0.3 });
       }
     }
     this.miss.push(m);
@@ -1573,7 +1574,7 @@ const BATTLE = {
             c.aimS = c.aimL = null;
             this.flash(c.pos, 26, [3, 2.6, 0.8], 0.5);
             this.simKills = (this.simKills || 0) + 1;
-            this.note('down', { wait: 0.6, see: c });
+            this.note('ruledout', { wait: 0.6, see: c });
           } else this.down(c);
         } // (an exercise: ruled out for a while — simulated rounds, nothing blows up — then back in)
       }
@@ -1652,6 +1653,7 @@ const BATTLE = {
             t.mine = 0;
             L.push(t);
             this.flash(t.p, 8, [3, 0.4, 0.3], 0.2);
+            this.note('minelay', { wait: 0.5, see: c });
           } // the minelayer at work: one out of a chute every few seconds
       this.laid = L.filter(t => {
         t.p.addScaledVector(t.v, dt);
@@ -1768,6 +1770,7 @@ const BATTLE = {
       if (m.lure && (dist < 30 || m.t > 40)) {
         this.boom(m.p, 45, col, 4);
         this.lured = (this.lured || 0) + 1;
+        this.note('lured', { wait: 0.3 });
         return false;
       } // (gone for the decoy: burst on nothing)
       if (m.sim && (dist < (m.side ? 30 + (m.ship ? m.ship.S.len * 0.12 : 0) : 40) || m.t > 40)) {

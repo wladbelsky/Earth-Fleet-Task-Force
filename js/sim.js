@@ -889,10 +889,12 @@ const SIM = {
         'EARTH COMMAND',
         `Raider activity is rising around ${R.name === 'The belt' ? 'the belt' : R.name === 'The far planets' ? 'the far planets' : R.name}. Ships there are asking for escorts.`
       );
+      this.ev('secdown');
     } else if (v > 35) t[r + '-'] = 0;
     if (v > 80 && !t[r + '+'] && S.done > 0) {
       t[r + '+'] = 1;
       this.radio('EARTH COMMAND', `${R.name} quiet: the lanes are safe. Well done, Task Force 7.`);
+      this.ev('secup');
     } else if (v < 70) t[r + '+'] = 0;
   },
   /* **the XO redeploys now and then** (the user, 2026-12-17: he took only near missions, so the group stayed at the Earth for ever): a chance of 1–5 %
@@ -1343,6 +1345,7 @@ const SIM = {
     S.budget -= this.POST.cost;
     S.ore -= this.POST.ore;
     this.radio('EARTH COMMAND', `Site approved: ${L.name}. Begin construction.`);
+    this.ev('postsite');
     this.dirty = 1;
     this.go(id) || jumpTo(id);
     if (S.loc !== id && !S.dest) S.loc = id; // (no flight to be had: the group is there — the same orbit's family)
@@ -1382,6 +1385,7 @@ const SIM = {
       if (L.prog >= 1) {
         S.tally.posts = (S.tally.posts || 0) + 1;
         this.radio('EARTH COMMAND', `${L.name} is up and running. It will supply any of our ships that call.`);
+        this.ev('postup');
         this.dirty = 1;
       }
       return;
@@ -1394,6 +1398,7 @@ const SIM = {
         L.dmg = false;
         L.fix = 0;
         this.radio(L.word.toUpperCase() + ' OUTPOST', 'Repairs done. We are back in service.');
+        this.ev('postfixed');
         this.dirty = 1;
       }
       return;
@@ -1410,6 +1415,7 @@ const SIM = {
       if (L.mk.p >= 1) {
         L.mods[L.mk.k] = 1;
         this.note(`${L.name}: the ${M.name.toLowerCase()} is built`);
+        this.ev('postmod', L.mk.k);
         L.mk = null;
         this.dirty = 1;
       }
@@ -1420,6 +1426,7 @@ const SIM = {
     L.held = 0;
     L.raidH = 0;
     this.radio(L.word.toUpperCase() + ' OUTPOST', 'The raiders are gone. Thank you, Task Force 7.');
+    this.ev('postsafe');
     this.dirty = 1;
   },
   /* by the hours of the world (`drift`): the raids where it is not safe; **the upkeep by the clock** — as the command's grant is paid (TIME
@@ -1443,6 +1450,7 @@ const SIM = {
             'EARTH COMMAND',
             'The budget will not cover the outposts’ upkeep. They supply nobody until it does.'
           );
+          this.ev('unpaid');
           this.dirty = 1;
         }
       } else {
@@ -1450,6 +1458,7 @@ const SIM = {
         if (S.unpaid && S.budget >= Math.max(0, day)) {
           S.unpaid = false;
           this.radio('EARTH COMMAND', 'The outposts’ upkeep is paid. They are back in service.');
+          this.ev('paid');
           this.dirty = 1;
         }
       }
@@ -1465,6 +1474,7 @@ const SIM = {
           L.dmg = true;
           L.fix = 0;
           this.radio('EARTH COMMAND', `${L.name} has been hit by raiders. It supplies nobody until it is repaired.`);
+          this.ev('postdmg');
           this.dirty = 1;
         }
         continue;
@@ -1473,11 +1483,13 @@ const SIM = {
       if (v >= 30 || !(this.rnd() < 1 - Math.exp((-h * (30 - v)) / 30 / 72))) continue;
       if (L.mods.def && this.rnd() < 0.7) {
         this.radio(L.word.toUpperCase() + ' OUTPOST', 'Raiders tried our defenses and were driven off.');
+        this.ev('postheld');
         continue;
       }
       L.raided = 1;
       L.raidH = 0;
       this.radio(L.word.toUpperCase() + ' OUTPOST', 'Raiders attacking! Requesting assistance.');
+      this.ev('postraid');
       const m = this.offer(this.isLocal(k), Date.now(), 'defend', k);
       if (m) {
         m.until = Date.now() + 24 * 3600e3;
@@ -2298,6 +2310,20 @@ const SIM = {
     if (L.length > 30) L.length = 30;
     this.dirty = 1;
   },
+  /* **what the page's radio may speak of** (stage 28): an event of the game's, live only — nothing is heard of the time away (`awayUp`). SIM
+     knows nothing of the screen: js/radio.js takes them (`events`), and one older than half a minute is let go unsaid */
+  evq: [],
+  ev(kind, sub = '') {
+    if (this.awayUp != null) return;
+    this.evq.push([kind, sub, performance.now()]);
+    if (this.evq.length > 8) this.evq.shift();
+  },
+  events() {
+    const now = performance.now(),
+      q = this.evq.filter(e => now - e[2] < 30000);
+    this.evq = [];
+    return q.map(e => [e[0], e[1]]);
+  },
   /* a group of her mounts (0 bow, 1 midships, 2 stern) to a role: guns, missiles, pd */
   refit(i, g, role) {
     const S = this.S,
@@ -2858,6 +2884,7 @@ const SIM = {
             m.to = m.dest;
             if (T.tow) this.drive();
             this.note(`${T.under}: on to ${LOCATIONS[m.to] ? LOCATIONS[m.to].name : 'their station'}`);
+            if (T.courier) this.ev('courier', 'aboard');
             this.dirty = 1;
           }
         } else if (m.got >= (T.drop || 0)) this.finish(m);
@@ -2913,6 +2940,8 @@ const SIM = {
       this.secAdd(this.regionOf(m.to), this.SEC[m.type]); // (stage 20: its region safer)
     this.note(`${T.name} done: +${p} to the budget` + (m.skip ? ' (no grant for the distance)' : ''));
     if (m.type === 'inspect') this.silent(m);
+    if (m.type === 'courier') this.ev('courier', 'delivered');
+    if (m.type === 'recorder') this.ev('recorder');
     if (m.type === 'recorder')
       this.radio(
         'SHUTTLE',
@@ -2957,6 +2986,23 @@ const SIM = {
     [1, 'A memorial ship: her crew is aboard, as they wished. We closed the hatch behind us.'],
     [1, 'The only soul aboard was the ship’s cat. She is ours now.']
   ],
+  /* the sort of each, for the voice on the page's radio (stage 28: the log keeps its own words, the voice says the sort) */
+  SILENT_S: [
+    'crew',
+    'crew',
+    'lost',
+    'crew',
+    'empty',
+    'supplies',
+    'supplies',
+    'smuggler',
+    'odd',
+    'odd',
+    'odd',
+    'odd',
+    'lost',
+    'odd'
+  ],
   silent(m) {
     const S = this.S,
       L = this.SILENT,
@@ -2969,6 +3015,7 @@ const SIM = {
     if (add.spares) S.spares = Math.min(100, S.spares + add.spares);
     if (add.ammo) S.ammo = Math.min(100, S.ammo + add.ammo);
     this.radio('BOARDING PARTY', line);
+    this.ev('silent', this.SILENT_S[L.indexOf(o)]);
     m.found = line;
   },
   /* a hauler boarded carries what she should not: a grant more for it; she runs (and is stopped) or fires (and is disabled), and the screen is told (`contra`, js/work.js) */

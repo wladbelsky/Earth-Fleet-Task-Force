@@ -19,7 +19,7 @@ set the mood — no names, ships, factions, logos, slang or recognisable silhoue
 every station, ship, faction and company is our own.
 
 Status: **the first plan (stages 1–19) is done, committed and pushed** (2026-12-17; the RTX 5080 measured in a browser, not yet in Wallpaper Engine).
-**The second plan (stages 20–29, below) is agreed with the user (2026-12-17). Stages 20–27 done and pushed (2026-12-18). Next: stage 28 — its notes in docs/stage28.md.**
+**The second plan (stages 20–29, below) is agreed with the user (2026-12-17). Stages 20–27 done and pushed (2026-12-18). Stage 28 done (2026-12-18, not committed yet). Next: stage 29 — its notes in docs/stage29.md.**
 
 ## Done: the first plan (stages 1–19) — what each was; the sections below say how it is built
 1 space, the planets and their maps · 2 the ships and the showroom · 3 transfers, the formation, the places · 4 `SIM`, the budget, the board,
@@ -106,7 +106,7 @@ The order is mine (the user may change it): security first — the outposts, the
     the exercise, the courier run, the flight recorder, a contact on patrol) and decide which need lines of their own on the page's radio
     (`RADIO.note` kinds, `NOTES`, `tts_cast/event_lines.py`); if any do, generate them the way the others were (see "The page's own sound").
     **Notes to start from: `docs/stage28.md`** (2026-12-18: what needs lines, the proposed kinds and where they are noted, draft lines to read
-    with the user first, the steps of the generation on the RTX 5080 PC).
+    with the user first, the steps of the generation on the RTX 5080 PC). **Written** (see "Voices for what is new").
 29. **Optimisation and a code review** (the user, 2026-12-17): frame times again on both PCs (the UHD 770 on low, the RTX 5080 on high), and
     memory — RAM and video memory (the measures of stage 12: `perfReport`, what WebGPU is asked for, the process's own) — with the outposts,
     the traffic and the spaceports in; then a code review of the whole plan's work and its fixes.
@@ -116,6 +116,8 @@ The order is mine (the user may change it): security first — the outposts, the
     PointLights fed each frame — `GLOW` in its js/effects.js; the bundle has `ClusteredLighting` already, tools/three-clustered.js): real lights
     on everything (stations, rocks, the missiles' bodies), but a cluster loop in every lit material always — keep it only if the UHD 770 holds
     30 on low with it.
+    **Notes to start from: `docs/stage29.md`** (2026-12-18: the UHD 770 measured — the Earth from a low orbit is the heavy frame, not the
+    spaceport; a lighter Earth for low proposed; hitches when the traffic's ships appear).
 
 To settle with the user as we go: the regions' borders; the outposts' prices, upkeep, cap and build time; whether an outpost may be built in a
 Covenant territory or in a region at war with the Consortium.
@@ -1648,6 +1650,28 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **Frame times at the busiest place** (the spaceport with its traffic and lifters) are left to stage 29: the Browser pane was hidden.
 - `tests/balance.spec.js`.
 
+## Voices for what is new (stage 28, 2026-12-18)
+- **Read with the user first** (docs/stage28.md: what needs lines, the kinds, the lines as said). **The group is never named on the air** (the
+  user: Task Force 7 stays in the interface; a line says "Commander" or "task force").
+- **The lines** (`D:\ace_step\tts_cast\stage28_lines.py` → lines.json, tags_new.json, `who.json`): 104 runs and 12 of the Covenant's own,
+  185 phrases, 10 answers to the player, by the same cast, heard again by Whisper, put on the air (`air_all.py`: only the new — what is in
+  the packs stays as it was), into the event packs (`pack.py`: a kind of one or two runs in every one of the three; stage 28's kinds shuffled
+  by a stream of their own so the packs of ours are byte for byte the same). The drill's "Live fire drill" run left out (`bad.json`): a
+  drill is on simulated rounds. `AUDIO_V` 8.
+- **The Covenant's traffic control** (`trade:cov`; the user heard samples first: "only a little formal"): always the one measured voice
+  (ctrl_04, fixed by `who.json` in gen.py), the haulers' crews the others.
+- **The kinds** (`RADIO.NOTES`): `secdown` / `secup`, `postsite`, `postup`, `postmod` (sub the module), `postraid` (fight), `postheld`,
+  `postdmg`, `postsafe`, `postfixed`, `unpaid` / `paid`, `trade` (sub `big` / `small` — `@post` lines at an outpost of ours only,
+  `RADIO.holds('post')` — / `cov`), `pass`, `liftup` / `liftburn`, `decoy`, `lured`, `mines`, `minelay`, `exercise`, `ruledout`, `courier`
+  (sub `aboard` / `delivered`), `dive`, `recorder`, `silent` (sub the sort: `SIM.SILENT_S` — crew, lost, empty, supplies, smuggler, odd;
+  the log keeps each outcome's own words). Weights low for the traffic (1): it never steps on the work's own lines.
+- **The game's own events** (`SIM.ev(kind, sub)` → `SIM.evq`, taken by `RADIO.watch` through `SIM.events()`): **live only** — nothing
+  of the time away (`awayUp`), one older than 30 s let go unsaid, eight at most kept. The screen's by `BATTLE.note` where they happen
+  (a decoy put out and a missile lured, a minelayer laying, a ship ruled out, a dive, a hauler in to a station, a ship met, a lifter).
+- **The voice** answers BUILD AN OUTPOST and a module's BUILD (`build`), HAND OVER and a ship's HAND BACK (`handover`).
+- `tests/music.spec.js` "what the second plan brought …": every `NOTES` kind has lines in the packs; a security event said live and none from
+  the time away; a boarding party's sort.
+
 ## MENU's cards fold (the user, 2026-12-17: on a telephone the menu had grown long)
 - RANK, RADIO LOG (a small screen's), STANDING, SECURITY, SIGHTS: the head a button (`UI.fold(key, title, summary, body, cls)`, `data-fold`) with what
   matters in a line (the rank and the rating; the last speaker; both standings; the region the group is in and its security — not the lowest: the user; N of 14 seen), the body only when open;
@@ -1808,7 +1832,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=215`.
+  (WE's CEF caches aggressively). Current: `v=216`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

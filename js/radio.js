@@ -95,7 +95,34 @@ const RADIO = {
     peace: ['calm', 10, 1, 6],
     trust: ['calm', 10, 1, 5],
     talks: ['calm', 100, 0.7, 3],
-    pilgrim: ['calm', 150, 0, 2]
+    pilgrim: ['calm', 150, 0, 2],
+    // stage 28: what the second plan added (docs/stage28.md) — the game's own events come through `SIM.evq`, the screen's through `note`
+    postraid: ['fight', 30, 1, 6],
+    decoy: ['fight', 40, 0.5, 3],
+    lured: ['fight', 30, 0.6, 3],
+    mines: ['fight', 60, 1, 5],
+    minelay: ['fight', 60, 0.6, 4],
+    secdown: ['calm', 600, 1, 4],
+    secup: ['calm', 600, 1, 4],
+    postsite: ['calm', 30, 1, 5],
+    postup: ['calm', 30, 1, 6],
+    postmod: ['calm', 60, 1, 4],
+    postheld: ['calm', 60, 1, 4],
+    postdmg: ['calm', 60, 1, 5],
+    postsafe: ['calm', 60, 1, 5],
+    postfixed: ['calm', 60, 1, 4],
+    unpaid: ['calm', 600, 1, 4],
+    paid: ['calm', 600, 1, 4],
+    trade: ['calm', 150, 0.3, 1],
+    pass: ['calm', 200, 0.3, 1],
+    liftup: ['calm', 120, 0.6, 3],
+    liftburn: ['calm', 120, 0.6, 3],
+    exercise: ['calm', 30, 1, 4],
+    ruledout: ['calm', 25, 0.7, 3],
+    courier: ['calm', 60, 1, 3],
+    dive: ['calm', 60, 1, 4],
+    recorder: ['calm', 60, 1, 5],
+    silent: ['calm', 60, 1, 4]
   },
   call: null, // what is to be spoken of next: { kind, sub, t: s till then, r }
   callT: -99,
@@ -268,9 +295,11 @@ const RADIO = {
     this.said1.push(p.f.on[i]);
     if (this.said1.length > 50) this.said1.shift();
   },
-  /* a line that is true only of some: '@raiders' — the enemy is the raiders, '@skiff' — and only their skiffs, '@rock' — a base on a rock */
+  /* a line that is true only of some: '@raiders' — the enemy is the raiders, '@skiff' — and only their skiffs, '@rock' — a base on a rock,
+     '@post' — the group at an outpost of its own */
   holds(only) {
     if (!only) return true;
+    if (only === 'post') return !!(LOCATIONS[NAV.loc] && LOCATIONS[NAV.loc].own); // (stage 28: at an outpost of ours)
     if (only === 'rock') return !!(SETS.list[0] && SETS.list[0].S && SETS.list[0].S.rock);
     const raiders = !BATTLE.on || BATTLE.faction() === 'raiders';
     return raiders && (only !== 'skiff' || !BATTLE.foes().some(c => c.heavy));
@@ -339,6 +368,10 @@ const RADIO = {
       else if (W['war ' + f] && !now['war ' + f]) this.note('peace', { wait: 2, sub: f });
       else if (up('trust ' + f)) this.note('trust', { wait: 2, sub: f });
     if (now.kind === 'drill' && W.kind !== 'drill') this.note('drill', { wait: 1 });
+    if (now.kind === 'exercise' && W.kind !== 'exercise') this.note('exercise', { wait: 1 });
+    if (now.kind === 'field' && W.kind !== 'field') this.note('mines', { wait: 1.5 });
+    // the game's own (stage 28): what SIM did live — an outpost, a region's security, the courier's case, what a boarding party found
+    for (const [k, sub] of SIM.events()) this.note(k, { wait: 1.5, sub });
     if (now.kind === 'sweep' && now.kills > W.kills) this.note('sweep', { wait: 0.6 });
     if (now.near < 2500 && W.near >= 2500) this.note('close', { wait: 0.2 });
     // the last raider gone: said a little after the word that he is down, if nobody else has come — and one was put down in this fight

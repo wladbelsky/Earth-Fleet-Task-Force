@@ -619,7 +619,7 @@ const MAP = {
       ) {
         if (this.sure === 'b' + d.mbuild) {
           this.sure = null;
-          SIM.buildPost(d.mbuild);
+          if (SIM.buildPost(d.mbuild) && typeof MUSIC !== 'undefined') MUSIC.say('build');
         } else {
           this.sure = 'b' + d.mbuild;
           this.sureT = Date.now();

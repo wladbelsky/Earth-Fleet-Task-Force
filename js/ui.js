@@ -170,6 +170,7 @@ const UI = {
         if (this.sure === k && Date.now() - this.sureT < 6000) {
           this.sure = null;
           if (SIM.retire(+d.retire)) {
+            MUSIC.say('handover');
             this.pick = null;
             this.pp = null;
           }
@@ -180,16 +181,17 @@ const UI = {
       } else if (d.act === 'post') {
         if (this.sure === 'post' && Date.now() - this.sureT < 6000) {
           this.sure = null;
-          SIM.buildPost();
+          if (SIM.buildPost()) MUSIC.say('build');
         } else {
           this.sure = 'post';
           this.sureT = Date.now();
         }
-      } /* an outpost: asked twice (stage 21) */ else if (d.mod) SIM.buildMod(d.mod);
-      else if (d.sell) {
+      } /* an outpost: asked twice (stage 21) */ else if (d.mod) {
+        if (SIM.buildMod(d.mod)) MUSIC.say('build');
+      } else if (d.sell) {
         if (this.sure === 's' + d.sell && Date.now() - this.sureT < 6000) {
           this.sure = null;
-          SIM.sellPost(d.sell);
+          if (SIM.sellPost(d.sell)) MUSIC.say('handover');
         } else {
           this.sure = 's' + d.sell;
           this.sureT = Date.now();

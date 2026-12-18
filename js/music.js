@@ -266,7 +266,8 @@ const MUSIC = {
   heat() {
     return typeof BATTLE !== 'undefined' ? BATTLE.heat() : 0;
   },
-  /* an order's answer, or a mission done: one of the voice's lines of that kind ('course', 'reroute', 'accept', 'drop', 'tanker', 'done', 'promoted') */
+  /* an order's answer, or a mission done: one of the voice's lines of that kind ('course', 'reroute', 'accept', 'drop', 'tanker', 'done', 'promoted', and
+     since stage 28 'build' — an outpost or a module of one — and 'handover' — an outpost or a ship given back) */
   /* after: not over another answer — once it is said */
   say(kind, after) {
     if (after && this.ch.voice) {
