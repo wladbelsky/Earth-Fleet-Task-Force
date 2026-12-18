@@ -1,5 +1,5 @@
 // Stage 27, the balance (the user, 2026-12-18, after the measurement `-g balance`): a mission's grant for the work smaller at the quicker TIMEs;
-// security falls by the clock, not quickened by TIME; a damaged outpost costs half its upkeep; the XO looks after an outpost near at hand
+// security falls by the clock, not quickened by TIME; the time away played through up to a cap by TIME; a damaged outpost costs half its upkeep; the XO looks after an outpost near at hand
 const { test, expect } = require('./support/harness');
 
 test('the balance: the grant by TIME, security by the clock, a damaged outpost at half the upkeep, the XO at a raided outpost near', async ({
@@ -84,6 +84,17 @@ test('the balance: the grant by TIME, security by the clock, a damaged outpost a
     SIM.arrive();
     out.k = j.k;
     out.payNum = Number.isFinite(SIM.pay(j));
+    /* the time away played through, by TIME (the user, 2026-12-18): a month at Realistic … a day at Very fast; the card says so */
+    out.caps = [1, 10, 100, 1000].map(r => (SIM.setRate(r), SIM.awayCap() / 86400));
+    S.xo = false;
+    S.jobs = [];
+    S.dest = S.trip = null;
+    SIM.setRate(1000);
+    const a = SIM.away(5 * 86400);
+    out.capped = a.capped;
+    SIM.summary = a;
+    UI.draw();
+    out.card = document.getElementById('away').textContent;
     return out;
   });
   console.log('balance', JSON.stringify(r));
@@ -103,4 +114,7 @@ test('the balance: the grant by TIME, security by the clock, a damaged outpost a
   expect(r.deadline, 'a deadline first').toBe(true);
   expect(r.k).toBe(1);
   expect(r.payNum).toBe(true);
+  expect(r.caps).toEqual([30, 7, 2, 1]);
+  expect(r.capped).toBe(1);
+  expect(r.card).toContain('only the first day counts');
 });

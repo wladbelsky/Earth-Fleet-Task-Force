@@ -20,7 +20,7 @@
    command, and the missions' grants. It is spent on resupply (from stage 7: ships, refits).
    **The XO** (off by default — the user's word) flies the group when he is on: resupplies when low, accepts the
    best offers, goes where the accepted missions want it, mines for a delivery. **Away**: the time since the wallpaper
-   was last seen, up to seven days, is played through — a flight under way ends, the work on station goes on, the XO
+   was last seen, up to a cap by TIME (`awayCap`), is played through — a flight under way ends, the work on station goes on, the XO
    (if on) carries on — and told once.
    Board: most offers are local (a flight under `LOCAL_DAYS`), `DISTANT` of them far.
    State: { v, seed, n, budget, fuel, ammo, spares, ore, rating, done, standing, xo, loc, dest, ms, extra, seen, places
@@ -44,7 +44,14 @@ const SIM = {
   DISTANT: 2,
   LOCAL_DAYS: 2,
   XO_WAIT: 14,
-  AWAY_CAP: 7 * 86400,
+  AWAY_CAP: 7 * 86400, // (the time-lapse's, and any TIME not in AWAY_CAPS)
+  /* **the time away played through, by TIME** (the user, 2026-12-18: at Realistic a week was not enough to reach the far planets; at Very fast,
+     the group waiting with the XO off, every region fell to its floor): some three to four weeks of the game's work at any TIME — a month at
+     Realistic, a week at Brisk, two days at Fast, a day at Very fast */
+  AWAY_CAPS: { 1: 30 * 86400, 10: 7 * 86400, 100: 2 * 86400, 1000: 86400 },
+  awayCap() {
+    return this.cine ? this.AWAY_CAP : this.AWAY_CAPS[this.S.rate] || this.AWAY_CAP;
+  },
   TELL: 600,
   GRANT_CAP: 24 * 3600,
   RATE0: 10, // TIME a new game begins with: Brisk (the user, 2026-12-17)
@@ -3247,7 +3254,8 @@ const SIM = {
     const S = this.S;
     if (!(sec > 90)) return null;
     const R = this.rate(),
-      t = Math.min(sec, this.AWAY_CAP),
+      cap = this.awayCap(),
+      t = Math.min(sec, cap),
       b0 = S.budget,
       d0 = S.done,
       o0 = S.ore,
@@ -3323,7 +3331,7 @@ const SIM = {
     this.fill();
     return {
       hours: sec / 3600,
-      capped: sec > this.AWAY_CAP,
+      capped: sec > cap ? cap / 86400 : 0, // (the days that count)
       missions: S.done - d0,
       trips,
       budget: S.budget - b0,

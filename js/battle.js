@@ -228,6 +228,30 @@ const BATTLE = {
       LOCAL.add(s);
       this.flashes.push({ s, t: 0, life: 0, size: 0 });
     }
+    /* the vents' puffs (the user, 2026-12-18: four rods in a line read as a dashed line): soft white glows of the flashes' kind, a pool of
+       their own so a vent never takes a fight's flashes; made here with the rest (no new program) */
+    this.puffs = [];
+    this.pi = 0;
+    for (let i = 0; i < 56; i++) {
+      const s = new THREE.Sprite(
+        glowBlend(new THREE.SpriteMaterial({ map: TEX.glow, color: 0xffffff, depthWrite: false, transparent: true }))
+      );
+      s.visible = false;
+      s.renderOrder = 12;
+      LOCAL.add(s);
+      this.puffs.push({ s, v: new V3(), t: 0, life: 1, size: 1 });
+    }
+  },
+  /* a puff of gas from a vent: at p, drifting by v, size m across at its widest */
+  puff(p, v, size, life, I) {
+    const f = this.puffs[(this.pi = (this.pi + 1) % this.puffs.length)];
+    f.s.position.copy(p);
+    f.v.copy(v);
+    f.size = size;
+    f.t = f.life = life;
+    f.I = I;
+    f.s.material.color.setRGB(1.5 * I, 1.6 * I, 1.8 * I);
+    f.s.visible = true;
   },
   // v: m/s it drifts as it burns (a base's fireball, billow by billow)
   flash(p, size, col, life, v) {
@@ -1791,19 +1815,25 @@ const BATTLE = {
             .applyQuaternion(g.quaternion)
             .add(sh.slot)
             .addScaledVector(_bb, 5 + sh.S.len * 0.02);
-          for (let k = 0; k < 4; k++) {
-            const u = (T * 0.9 + k / 4 + sh.i * 0.37) % 1,
-              c = 0.55 * (1 - u);
-            put(
-              _bp2.copy(_ba).addScaledVector(_bb, 6 + u * 46),
-              _bb,
-              9 * (1 - u * 0.5),
-              0.5 + u * 1.6,
-              [c, c * 1.05, c * 1.15],
-              0,
-              true
+          /* puffs of white gas, as a gun's flash without its fire (the user): out of her side in a cone, swelling and thinning away */
+          const key = sh.i * 2 + v;
+          this.ventT = this.ventT || {};
+          for (
+            this.ventT[key] = (this.ventT[key] || 0) - dt;
+            this.ventT[key] < 0;
+            this.ventT[key] += 0.07 + Math.random() * 0.05
+          )
+            this.puff(
+              _bp2.copy(_ba).addScaledVector(_bb, 3),
+              _bt
+                .copy(_bb)
+                .add(_bv.set(_bR2(), _bR2(), _bR2()).multiplyScalar(0.28))
+                .normalize()
+                .multiplyScalar(22 + Math.random() * 26),
+              7 + sh.S.len * 0.035 + Math.random() * 5,
+              0.9 + Math.random() * 0.6,
+              0.18 + Math.random() * 0.12
             );
-          }
           if (sh.dmg > 70 && Math.random() < dt * 0.6) this.flash(_ba, 8, [3, 1.6, 0.6], 0.15);
         }
       }
@@ -2000,6 +2030,15 @@ const BATTLE = {
           f.s.visible = f.t > 0;
         }
     }
+    for (const f of this.puffs || [])
+      if (f.t > 0) {
+        f.t -= dt;
+        f.s.position.addScaledVector(f.v, dt);
+        const k = Math.max(0, f.t / f.life);
+        f.s.scale.setScalar(f.size * (0.35 + 1.4 * (1 - k)));
+        f.s.material.opacity = k * k;
+        f.s.visible = f.t > 0;
+      } // (a vent's puff: it swells as it thins)
     for (const f of this.flashes)
       if (f.t > 0) {
         f.t -= dt;

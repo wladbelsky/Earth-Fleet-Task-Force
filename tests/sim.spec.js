@@ -405,7 +405,7 @@ test('away: the work on station goes on (the holds fill and no more); with the X
   expect(r.on.budget).toBeGreaterThan(3 * 24 * 60);
   expect(r.on.fuel).toBeGreaterThan(0);
   expect(r.on.nav).toBe(true);
-  expect(r.cap.capped).toBe(true);
+  expect(r.cap.capped, 'the days that count (the time-lapse: seven)').toBe(7);
   expect(r.cap.grant, 'the grant for the first day away and no more').toBeLessThanOrEqual(24 * r.cap.hour + 1);
   expect(r.card).toContain('WHILE YOU WERE AWAY');
   expect(r.card).toContain('3.0 days');

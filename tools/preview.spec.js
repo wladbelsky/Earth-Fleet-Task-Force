@@ -579,6 +579,19 @@ const GAME = {
       CAM.shot = null;
     }
   ],
+  'battle damage vent': [
+    '?loc=earth&sim=1&shot=stars&sub=group',
+    () => {
+      SIM.S.hull = 45;
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      __t.sim(8);
+      const sh = FLEET.ships.find(s => s.dmg > 70);
+      CAM.subjects = () => [{ p: sh.slot, R: sh.S.R * 0.6, w: 1 }];
+      CAM.forceSub = null;
+      CAM.shot = null;
+    }
+  ], // (the vents' puffs against the stars: the user, 2026-12-18 — the rods read as a dashed line)
   'board flagship': [
     '?loc=earth&sim=0&tour=0&ui=0&sub=flagship',
     () => {

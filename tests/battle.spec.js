@@ -422,7 +422,7 @@ test('damage shows: the same ships take the most, lights fail, vents stream, a s
     out.D = D;
     out.flag = D[0] === Math.min(...D);
     out.state = BATTLE.state();
-    out.vents = BATTLE.trails.count;
+    out.vents = BATTLE.puffs.filter(f => f.t > 0).length; // (puffs of gas since 2026-12-18, not rods)
     out.lights = FLEET.ships.map(s => +s.S.U.lights.value.toFixed(2));
     out.mean = D.reduce((x, y) => x + y, 0) / D.length;
     UI.draw();

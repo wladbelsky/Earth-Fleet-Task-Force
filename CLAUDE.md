@@ -623,7 +623,9 @@ asked for this one (2026-12-14), which replaces it:
   by the TIME's work factor, the second flight of a two-place one, twice as long in tow) — the user, 2026-12-17: an
   18-day flight to Uranus for one interception was taken over the work next door; the time is weighed, the pay is
   not cut. (Time away in the screen's pace, `cine`, meets the interception's raider ship on the flight too.)
-- **Away** (`away(sec)`, up to **seven days** — the user; thirty at first, cut to seven on 2026-12-17): a flight under way ends, the work on station goes on for
+- **Away** (`away(sec)`, up to **a cap by TIME** — `AWAY_CAPS`, `awayCap()`: a month at Realistic, a week at Brisk, two days at Fast, a day at
+  Very fast, some three to four weeks of the game's work at any of them (the user, 2026-12-18: at Realistic a week did not reach the far planets,
+  at Very fast every region fell to its floor while the group waited); the time-lapse's `AWAY_CAP` seven days. Thirty at first, seven from 2026-12-17): a flight under way ends, the work on station goes on for
   the whole time (so the holds are full, the tanks are full), the XO, if on, carries on; **the grant accrues for the first 24 hours only** (`GRANT_CAP`: the user — else a month off was 43 000 for nothing). Told once, **and only after ten minutes away** (`TELL`; a shorter absence is played through without the card).
 - **The save** (`SAVE`): one slot in `localStorage` (`eftf.save`), every half minute and on every event; the found
   places come back with it. `SAVE.code()` / `load()` (no interface yet). A save of another version is not read.
@@ -719,7 +721,8 @@ going on while it does. No sound; every shot is a thing that flies.
   free, no ship turned from the burn; away, it is only counted.
 - **Damage that shows** (`BATTLE.dmg`): the game keeps one number for the hulls; each ship's share is read from it —
   the same ships always take the most (the save's seed; the flagship the least). Over 35: lights failing, a vent
-  streaming from her side. Over 70: out of action — dark, her guns still (HUD: "1 OUT"). Mended with the hulls.
+  streaming from her side. **A vent is puffs of white gas** (`BATTLE.puffs`, a pool of 56 glows of the flashes' kind made at the
+  start, `puff`: out of her side in a cone, swelling as they thin — the user, 2026-12-18: four rods in a line read as a dashed line). Over 70: out of action — dark, her guns still (HUD: "1 OUT"). Mended with the hulls.
   (No ship is lost for good: that comes with the requests for ships, stage 7.)
 - **Standing** (`S.standing`; the MENU's card): **the Covenant** — every hour inside one of its zones is held against
   the group (0.25), forgotten slowly elsewhere; at −25 it fires: its place fights as a base does, its guardships come
@@ -1805,7 +1808,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=213`.
+  (WE's CEF caches aggressively). Current: `v=215`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before
