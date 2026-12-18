@@ -567,7 +567,11 @@ function shipEnd(B, o) {
           g.add(im);
           return im;
         };
-      const a = { W, list: by[kind], house: mk(pr.house), gun: mk(pr.gun) };
+      if (pr.tip == null) {
+        pr.gun.computeBoundingBox();
+        pr.tip = pr.gun.boundingBox.max.x;
+      } // (the barrels' ends: where a shot leaves — the user, 2026-12-18: tracers began behind the gun)
+      const a = { W, list: by[kind], house: mk(pr.house), gun: mk(pr.gun), tip: pr.tip };
       a.list.forEach((t, i) => {
         t.arm = a;
         t.i = i;
@@ -858,8 +862,8 @@ function shipEnd(B, o) {
       .multiply(_mt.makeTranslation(0, MOUNTS[t.mount.size].h, 0))
       .multiply(_mt.makeRotationY(t.a))
       .multiply(_mt.makeTranslation(t.arm.W.pivot[0], t.arm.W.pivot[1], 0))
-      .multiply(_mt.makeRotationZ(t.e));
-    return out.set(t.mount.size === 'L' ? 16 : t.mount.size === 'M' ? 7 : 3.2, 0, 0).applyMatrix4(_mh);
+      .multiply(_mt.makeRotationZ(t.ev == null ? t.e : t.ev));
+    return out.set(t.arm.tip, 0, 0).applyMatrix4(_mh);
   };
   /* a refit: mount i takes another weapon of its size (the next one, unless named); every mount at once with refitAll */
   S.refit = (i, kind) => {

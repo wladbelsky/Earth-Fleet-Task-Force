@@ -378,7 +378,16 @@ const BATTLE = {
   } /* (fragments: thin, dying as they fly) */,
   shot(p, dir, speed, dist, len, w, col, hit) {
     if (this.shots.length > 380) return;
-    this.shots.push({ p: p.clone(), v: dir.clone().multiplyScalar(speed), life: dist / speed, len, w, col, hit });
+    this.shots.push({
+      p: p.clone(),
+      p0: p.clone(),
+      v: dir.clone().multiplyScalar(speed),
+      life: dist / speed,
+      len,
+      w,
+      col,
+      hit
+    });
     this.fired++;
   },
   /* a missile: steers at tgt (a thing with .p, or a point) all the way. side 0 ours, 1 theirs; ship: whom theirs is for */
@@ -1747,7 +1756,7 @@ const BATTLE = {
       nt = 0;
     const B = this.bolts,
       TR = this.trails,
-      put = (p, v, len, w, col, grow, tr) => {
+      put = (p, v, len, w, col, grow, tr, max) => {
         if (tr ? nt >= 700 : n >= this.CAP) return;
         const sp = v.length();
         if (sp < 1e-6) return;
@@ -1756,6 +1765,7 @@ const BATTLE = {
           w = Math.max(w, d * 0.0012);
           if (grow !== 2) len = Math.max(len, d * 0.02);
         }
+        if (max < len) len = max; // (no longer than the way she has come: a tracer's tail began behind the gun — the user, 2026-12-18)
         /* 2: the width only */ _bq.setFromUnitVectors(_bX, _bd.copy(v).multiplyScalar(1 / sp));
         _bp.copy(p).addScaledVector(_bd, -len);
         const M = tr ? TR : B,
@@ -2049,7 +2059,8 @@ const BATTLE = {
         put(s.p, s.v, s.len, s.w, _bh.set(s.col[0] * k, s.col[1] * k, s.col[2] * k).toArray(_bha), 2);
         return true;
       } /* a fragment: no head, no dash grown with distance, dimmer as it dies */
-      put(s.p, s.v, s.len, s.w, s.col, true);
+      const way = s.p0 ? s.p.distanceTo(s.p0) : Infinity;
+      put(s.p, s.v, s.len, s.w, s.col, true, false, way);
       if (s.len < 100 && s.p.distanceTo(_bcam) * 0.02 < s.len * 0.6)
         put(
           s.p,
@@ -2057,7 +2068,9 @@ const BATTLE = {
           s.len * 0.22,
           s.w * 2.4,
           _bh.set(s.col[0] * 1.6, s.col[1] * 1.5, s.col[2] * 1.4).toArray(_bha),
-          true
+          true,
+          false,
+          way
         );
       return true;
     }); // a hot head on every shell and tracer near enough for it to show

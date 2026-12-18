@@ -115,6 +115,7 @@ const SIM = {
               ? 'OUTPOST · UNDER ATTACK'
               : 'OUTPOST · RESUPPLY';
     } // (stage 21)
+    if (this.evacAt(loc)) return 'EVACUATION';
     return this.isYard(loc)
       ? 'SHIPYARD'
       : this.hostile(loc)
@@ -919,13 +920,19 @@ const SIM = {
   can(to) {
     return this.S.fuel >= this.burn(this.far(to).au);
   },
-  op(loc) {
+  /* raw: what the place is for, whatever goes on there now (`sort`: which missions it takes) */
+  op(loc, raw) {
     const L = LOCATIONS[loc];
     if (L && L.own) return L.prog < 1 ? 'build' : L.dmg ? 'mend' : 'supply'; // an outpost of the group's (stage 21)
-    return (L && this.OPS[L.set]) || 'idle';
+    const o = (L && this.OPS[L.set]) || 'idle';
+    return o === 'supply' && !raw && this.evacAt(loc) ? 'idle' : o;
+  },
+  /* a station being evacuated serves nobody (the user, 2026-12-18: the group resupplied from it meanwhile) */
+  evacAt(loc) {
+    return !!this.S && this.S.jobs.some(m => m.type === 'evac' && m.to === loc);
   },
   sort(loc) {
-    const o = this.op(loc);
+    const o = this.op(loc, true);
     if (LOCATIONS[loc] && LOCATIONS[loc].own) return 'post'; // (no mission goes to an outpost but its own defense: stage 21)
     return o === 'observe'
       ? 'poi'

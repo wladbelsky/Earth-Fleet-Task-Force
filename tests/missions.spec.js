@@ -549,6 +549,23 @@ test('the game, part two: an escort and a passage are met at one station and don
     }
     const e = get('evac');
     out.evac = { air: e.air || 0, sort: SIM.sort(e.to), near: !SIM.offer(false, null, 'evac') };
+    // a station being evacuated serves nobody (the user, 2026-12-18): no resupply there until it is done
+    jumpTo(e.to);
+    S.loc = e.to;
+    S.jobs = [e];
+    S.fuel = S.ammo = S.spares = 40;
+    S.budget = 5000;
+    SIM.work(0.5);
+    out.evac.held = {
+      sup: SIM.supplies(e.to),
+      op: SIM.op(e.to),
+      sort: SIM.sort(e.to),
+      tag: SIM.tag(e.to),
+      fuel: S.fuel,
+      line: UI.doing()
+    };
+    S.jobs = [];
+    out.evac.after = SIM.supplies(e.to);
     return out;
   });
   console.log('part two', JSON.stringify(r));
@@ -565,6 +582,13 @@ test('the game, part two: an escort and a passage are met at one station and don
   expect(r.evac.air).toBeGreaterThanOrEqual(2); // (two hours at least: at the station the group lies at, the flight is none)
   expect(r.evac.sort).toBe('station');
   expect(r.evac.near).toBe(true);
+  expect(r.evac.held.sup, 'no resupply at a station being evacuated').toBe(false);
+  expect(r.evac.held.op).toBe('idle');
+  expect(r.evac.held.sort, 'still a station for the missions').toBe('station');
+  expect(r.evac.held.tag).toBe('EVACUATION');
+  expect(r.evac.held.fuel).toBe(40);
+  expect(r.evac.held.line).not.toContain('RESUPPL');
+  expect(r.evac.after, 'it serves again once the mission is over').toBe(true);
 });
 
 /* the user's screenshot: "then on, undefined" — a passage to the station the group lies at; "Jupiter's Trojans orbit, NaN km" — a bare point found there */

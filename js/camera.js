@@ -122,6 +122,7 @@ const CAM = {
   /* what a subject is shooting at (or, for one of theirs, the nearest of ours), a point in the group's frame */
   aimOf(sub) {
     if (sub.at) return sub.at; // a boat at work: at the hull she is at
+    if (sub.ship && BATTLE.kind === 'drill') return BATTLE.hulk ? BATTLE.hulk.p : null; // (a drill: at the hulk only)
     if (sub.ship) {
       const t = sub.ship.tL || sub.ship.tS;
       if (t && t.p === BATTLE.aimP && SETS.list[0]) return SETS.list[0].p;
@@ -686,7 +687,7 @@ const CAM = {
     for (const k of [dest, nearest]) if (k && !others.includes(k)) others.push(k); // a dot though it be
     if (others.length) kinds.push(['body', dest ? 4 : 2]);
     const fight = this.fight();
-    if (fight && BATTLE.kind !== 'drill') kinds.push(['foe', 7]); // (not at a drill: its targets go in a blink, and the shot over a ship's shoulder swung from one to the next — the user, 2026-12-17)
+    if (fight && (BATTLE.kind !== 'drill' || BATTLE.hulk)) kinds.push(['foe', 7]); // (at a drill only at the hulk: its small targets go in a blink, and the shot over a ship's shoulder swung from one to the next — the user, 2026-12-17; the hulk is there for a minute — 2026-12-18)
     /* the great guns as they fire (the user, 2026-12-16): a battleship's main battery the likelier */
     if (
       (fight &&

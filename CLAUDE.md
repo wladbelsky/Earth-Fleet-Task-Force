@@ -917,7 +917,10 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   (`gunShot`, a cut in five, 11–15 s): behind and above a mount that has just fired, along its line of fire, the great mounts likelier; on-board
   shots rarer (8 %).
 - **Tracers with a body**: bright at the head, dying along the tail (the bolt material), never thinner than ~2 px nor shorter than a dash
-  however far the camera (`put(..., grow)`), a hot head on every shell and tracer; 900 instances.
+  however far the camera (`put(..., grow)`), a hot head on every shell and tracer; 900 instances. **Never longer than the way it has
+  flown** (`s.p0`, `put`'s `max`), and **a shot leaves from the barrels' end** (`S.muzzle`: the gun geometry's own reach, `t.arm.tip`, at the
+  drawn elevation `t.ev`; it was 16 / 7 / 3.2 m by the mount's size, inside a great gun's 23.6 m barrel — the user, 2026-12-18: tracers began
+  behind the gun). `tests/shots.spec.js`.
 - **DOCKING** (`WORK.docking`): while the flagship comes in to a pier or the tanker alongside, before RESUPPLYING; the director shows the
   flagship coming in six times in ten.
 - **Music on a flight** (the user: "I liked the ambush on a flight"): a drill or raiders shadowing the burn, even odds, **in bouts** of two or three
@@ -1112,8 +1115,8 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   Sheets `-g "paint (number|miner)"` (a camera on the hull square to the sunlit name).
 - **The ribbons smaller** (they stood as tall as the name): 20 × 15 of a 96-pixel row.
 - **A drill to the music is said so** (the user): the plot stands in for the route map in orbit (LIVE-FIRE DRILL, "N TARGETS · PRACTICE"),
-  the status line LIVE-FIRE DRILL · to the music; **no `foe` shot at a drill** (its targets go in a blink: the shot swung from one to the
-  next). `tests/battle.spec.js`; sheet `-g "drill said"`.
+  the status line LIVE-FIRE DRILL · to the music; **no `foe` shot at a drill but at its hulk** (its targets go in a blink: the shot swung from one to the
+  next; the hulk is there a minute or more — the user, 2026-12-18: `CAM.aimOf` at a drill is the hulk or nothing). `tests/shots.spec.js`. `tests/battle.spec.js`; sheet `-g "drill said"`.
 - **The drill's targets** (the user): now and then two put out at once; and **a target drone on her drive** every 18–35 s — out of the
   dark 3.5 km off, across the field at 110–150 m/s a kilometre or so from the group, tougher (18–30), a missile's body (theirs) and a
   streak behind her; gone past 4 km if she lives. Sheet `-g "drill drone"`.
@@ -1156,7 +1159,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   `m.pax`) — and `to` becomes `dest`, told in the log; at the second the escort is done on arrival, the passengers go ashore (`drop` 1 h).
   An escort's flight draws an ambush more often (+0.2). The card: A → B, the passengers, "onward flight …" (the user, 2026-12-17: it read "then on, flight …"); under way: waiting /
   forming up / boarding / under way / going ashore.
-- **Evacuate the station** (`evac`): hours on station against a deadline, as a distress call (offered near only, `air`).
+- **Evacuate the station** (`evac`): hours on station against a deadline, as a distress call (offered near only, `air`). **While it is held the station serves nobody** (`SIM.evacAt`: its `op` is idle, `supplies` false, tagged EVACUATION; `op(loc, true)` — what it is for — keeps its `sort`; the user, 2026-12-18: the group resupplied from it).
 - **On the screen**: the escort's three haulers (`CIVIL_PAL` / the Consortium's) come in and lie off the station; on the second leg they
   take places in the group's own frame (`WORK.ESCORT`, clear of the formation and the plumes; parented to `LOCAL` as an ambush's skiffs,
   kept through a move — `clearGuests`), their bows as the flagship's and their drives lit with hers; at the far end they go in to the
@@ -1881,7 +1884,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=219`.
+  (WE's CEF caches aggressively). Current: `v=221`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before
