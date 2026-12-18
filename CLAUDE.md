@@ -1062,7 +1062,9 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
     apart from its middle, drifting slowly away and turning. `tests/battle.spec.js` "a base's end".
   - The auxiliaries' names: rivers, winds, lakes, mountains and seas in turn; no Limpopo (a ship of that name is named anew).
   - **The interface's times follow TIME**: a flight's (`SIM.flightH`: with the TIME chosen now, whatever the flight under way keeps), the
-    hours on station, what is left of a mission, a ship's and a module's building (`UI.hrs`); a ship ordered is ready that much sooner.
+    hours on station, what is left of a mission, a ship's and a module's building (`UI.hrs`: the minutes rounded first — "4 h 60 min" was seen, 2026-12-18); a ship ordered is ready that much sooner.
+  **The MENU's captions short** (the user, 2026-12-18): RANK the grant and the next rank, STANDING / SECURITY / SIGHTS a line each, BUILD AN
+  OUTPOST none; the XO's, TIME's and SKIP's as they were.
   - **An accepted mission given up**: DROP, then SURE? (six seconds), `SIM.drop` — a point of the rating, two for a base, never below none.
   - **A salvo is seen from its start**: when the director takes it (`CAM.salvo`) the launch waits for the shot to fade in (`V.wait`), and the
     missile is ridden only once the last has left.
@@ -1282,7 +1284,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   Consortium's cutter does at a rich claim. The plot's head HALDEN-VEY or COVENANT, the markers the faction's names. The STANDING card (the user, 2026-12-16: a list, not a
   sentence): each faction's name, number and AT WAR / TRUSTED, then a list — what it gives now (+, green), what it costs now (−, red), what
   comes next and where war is (›, dim) (`UI.standLine`, `ul.stand-l`); the lines say no "it" / "its" (the user: under the faction's name
-  each is said without one — "Stations closed to you", "Ships come to help at rich claims" — the user, 2026-12-17: not "cutters" nor "stand by you", nor "held against you": "Standing drops each hour you stay in the territories"), and **the Covenant keeps territories, not
+  each is said without one — "Stations closed to you", "Ships come to help at rich claims" — the user, 2026-12-17: not "cutters" nor "stand by you", nor "held against you": "Standing drops each hour you stay in the territories"; in a territory on the Covenant's own mission, or its truce after one, "Not dropping here for now: on mission" — the user, 2026-12-18 — and on the command's mission against it while trusted, that it drops), and **the Covenant keeps territories, not
   zones** (the user, 2026-12-16: in every word the player reads — the code keeps `zone`); a mission's card its effect ("Covenant +3",
   "Halden-Vey −4", `UI.standOf`). `tests/battle.spec.js` "the factions …"; sheets `-g "faction |covenant citadel|ui desk standing"`.
 - **The contraband hauler in her owner's paint** (the user, 2026-12-16): `SIM.contraband` says whose she is (`contraWho`; the note "A Halden-Vey
@@ -1532,7 +1534,10 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   the user). The tests' harness gives its properties as Wallpaper Engine's: `CFG.we` is true there.
 - **A flight within a planet's family is drawn there** (the user, 2026-12-18: from the Earth to the Moon no line): the route seen from the
   planet (`MAP.line`, its own cache — the route map keeps `CHART.line`'s), what lies past the family not drawn; the group under way on it;
-  **where it set out from a point and its name** (the user: the line began in the empty — a low orbit is far out on the map's logarithm).
+  **where it set out from a point and its name** (the user: the line began in the empty — a low orbit is far out on the map's logarithm);
+  **its ends on the places' marks** (the user, 2026-12-18: zoomed, it stopped short of where it was bound — a mark is spread from its body
+  faster than the map grows): its first and last quarter bent onto them (`MAP.warp`, the group on it too); a point and a name at an end
+  with no mark. Sheet `-g "map family zoom"`.
   `tests/map.spec.js`; sheet `-g "map family trip"`.
 - **A telephone's back button closes the map** (the user: it closed the page): opening pushes a step of the history, `popstate` puts the map
   away, CLOSE takes the step back itself (`pushed`).
@@ -1907,7 +1912,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=226`.
+  (WE's CEF caches aggressively). Current: `v=227`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

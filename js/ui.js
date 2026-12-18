@@ -294,7 +294,7 @@ const UI = {
       'sights',
       'SIGHTS',
       `${seen} of ${all} seen`,
-      `<small>Points of interest the group has watched. See every kind in a group to earn a citation.</small>` +
+      `<small>Points of interest the group has watched.</small>` +
         Object.keys(SIM.POICAT)
           .map(c => {
             const ks = SIM.poiOf(c),
@@ -316,9 +316,13 @@ const UI = {
   /* the STANDING card's lines (plan item 19, part three; the user: a list, not a sentence): each faction's name and number, then what it
      gives now (+), what it costs now (−), and what comes next (›) */
   standLine(f) {
-    const v = SIM.S.standing[f],
+    const S = SIM.S,
+      v = S.standing[f],
       war = v <= SIM.WAR,
       cov = f === 'covenant',
+      here = cov && !S.dest && SIM.op(S.loc) === 'watch',
+      spy = here && S.jobs.some(m => m.to === S.loc && SIM.TYPES[m.type].against === 'covenant'),
+      calm = here && SIM.truce(S.loc), // (in a territory on its own business, or just after: standing holds — js/sim.js `truce`)
       L = [];
     const ok = t => L.push(['ok', t]),
       bad = t => L.push(['bad', t]),
@@ -336,7 +340,9 @@ const UI = {
       if (v >= 15) {
         ok('Territories open to you');
         ok('Ships come to help in your fights');
-      } else bad('Standing drops each hour you stay in the territories, unless on its own missions');
+        if (spy && !calm) bad('Standing drops each hour here: the command’s mission is against it');
+      } else if (calm) ok('Not dropping here for now: on mission');
+      else bad('Standing drops each hour you stay in the territories, unless on its own missions'); // (the user, 2026-12-18: it said so while it held)
       if (v >= 30) ok('Settlements resupply you');
       if (v < 15) next('At +15: territories open to you');
       else if (v < 30) next('At +30: settlements resupply you');
@@ -407,8 +413,7 @@ const UI = {
       'p-build',
       'BUILD AN OUTPOST',
       `${BODIES[L.body].name}${why ? ' · ' + need(why) : ''}`,
-      `<small>It supplies the group whenever it passes. One per body; it costs an upkeep a day.</small>` +
-        `<small class="facts"><em>${P.cost} budget</em><em>${P.ore} t of ore</em><em>${this.hrs(P.hours)}</em><em>upkeep ${P.upkeep} a day</em></small>` +
+      `<small class="facts"><em>${P.cost} budget</em><em>${P.ore} t of ore</em><em>${this.hrs(P.hours)}</em><em>upkeep ${P.upkeep} a day</em></small>` +
         `<div><i>${why ? need(why) : ''}</i><button data-act="post" class="${this.sure === 'post' ? 'sure' : ''}"${why ? ' disabled' : ''}>${this.sure === 'post' ? 'SURE?' : 'BUILD'}</button></div>`,
       'mis post'
     );
@@ -452,7 +457,7 @@ const UI = {
       'security',
       'SECURITY',
       here ? `${SIM.REGIONS[here].short} ${this.secV(here)}` : '',
-      `<small>Raider activity by region. It rises with patrols, inspections, escorts and bases destroyed, and falls by itself.</small>` +
+      `<small>Raider activity by region.</small>` +
         Object.keys(SIM.REGIONS)
           .map(r => {
             const v = Math.round(SIM.sec(r));
@@ -564,8 +569,8 @@ const UI = {
     return d >= 2
       ? Math.round(d) + ' days'
       : s >= 3600
-        ? s < 36000 && s % 3600 >= 300
-          ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`
+        ? s < 36000 && Math.round(s / 60) % 60 >= 5
+          ? `${Math.floor(Math.round(s / 60) / 60)} h ${Math.round(s / 60) % 60} min` // (the minutes rounded first: "4 h 60 min" was seen — 2026-12-18)
           : Math.round(s / 3600) + ' h'
         : Math.max(1, Math.round(s / 60)) + ' min';
   },
@@ -1140,7 +1145,7 @@ const UI = {
               'rank',
               'RANK',
               `${R[k].name} · rating ${S.rating}`,
-              `<span class="rank">${this.badge(k)}<i>${R[k].name.toUpperCase()}</i></span><small>The command's grant: ${SIM.grant()} an hour. ${nx ? `Next: ${nx.name}, at a rating of ${nx.at} (now ${S.rating}), with ${Math.round(SIM.GRANT * (1 + 0.1 * (k + 1)))} an hour. Missions raise it; destroying a base gives three times the rating.` : 'The highest rank there is.'}</small>`
+              `<span class="rank">${this.badge(k)}<i>${R[k].name.toUpperCase()}</i></span><small>Grant: ${SIM.grant()} an hour. ${nx ? `Next: ${nx.name} at rating ${nx.at} (now ${S.rating}).` : 'The highest rank.'}</small>`
             );
           })() +
           (document.body.classList.contains('small')
@@ -1159,7 +1164,7 @@ const UI = {
             'standing',
             'STANDING',
             `Halden-Vey <i class="${S.standing.consortium <= SIM.WAR ? 'low' : S.standing.consortium >= 15 ? 'up' : ''}">${this.sgn(S.standing.consortium)}</i> · Covenant <i class="${S.standing.covenant <= SIM.WAR ? 'low' : S.standing.covenant >= 15 ? 'up' : ''}">${this.sgn(S.standing.covenant)}</i>`,
-            `<small>How the factions regard the group. Their own missions raise it; the command's against them lower it.</small>${this.standLine('consortium')}${this.standLine('covenant')}`
+            `<small>How the factions regard the group.</small>${this.standLine('consortium')}${this.standLine('covenant')}`
           ) +
           this.secCard() +
           this.sights() +

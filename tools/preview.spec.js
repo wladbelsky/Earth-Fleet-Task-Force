@@ -1293,6 +1293,22 @@ const UIS = {
       UI.unfold();
     }
   ],
+  /* the user, 2026-12-18: in a Covenant territory on its own mission the standing holds — the card says so */
+  'ui desk standing held': [
+    1920,
+    1080,
+    () => {
+      const S = SIM.S,
+        k = Object.keys(LOCATIONS).find(x => SIM.op(x) === 'watch' && !LOCATIONS[x].gen);
+      jumpTo(k);
+      S.loc = k;
+      S.dest = null;
+      S.standing = { consortium: -30, covenant: 6 };
+      S.jobs = [{ id: 'h1', type: 'talks', to: k, need: 6, got: 1, base: 100, far: 0 }];
+      UI.tab = 'menu';
+      UI.unfold();
+    }
+  ],
   'ui phone standing': [
     390,
     844,
@@ -2697,6 +2713,34 @@ test('map family trip', async ({ wp }) => {
   });
   fs.mkdirSync('test-results', { recursive: true });
   await wp.page.screenshot({ path: 'test-results/map-family-trip.png' });
+});
+
+/* zoomed on the Earth with the group coming in from the Moon (the user, 2026-12-18: the line stopped short of the place it was bound for) —
+   -g "map family zoom" */
+test('map family zoom', async ({ wp }) => {
+  test.setTimeout(6 * 60 * 1000);
+  await wp.page.setViewportSize({ width: 1920, height: 1080 });
+  await wp.boot({ query: '?sim=1&pace=0.3&loc=port&map=1&maps=far' });
+  await wp.run(() => {
+    const S = SIM.S;
+    jumpTo('port');
+    S.loc = 'port';
+    for (const c of WORK.craft) c.wait = 1e9;
+    WORK.nextDock = 1e9;
+    const k = SIM.spawn('orbit', true, false, false, 'earth') || 'earth'; // (a found orbit, with a mark of its own: the user's case)
+    S.jobs = [{ id: 'z1', type: 'patrol', to: k, need: 4, got: 0, base: 100, far: 0 }]; // (a mission there: its mark, ringed)
+    SIM.go(k);
+    for (let i = 0; i < 20 * 900 && !(NAV.phase === 'burn2' && NAV.x > NAV.trip.d * 0.97); i++) step(0.05);
+    MAP.open('earth');
+    MAP.draw();
+    const h = MAP.hits.find(o => o.body === 'earth'),
+      r = MAP.cv.getBoundingClientRect();
+    MAP.zoomAt(r.left + h.x, r.top + h.y, 3);
+    MAP.draw();
+    __t.render();
+  });
+  fs.mkdirSync('test-results', { recursive: true });
+  await wp.page.screenshot({ path: 'test-results/map-family-zoom.png' });
 });
 
 /* Neptune to Triton (the user, 2026-12-17: the line went across the disc): the way passes three radii under the planet — hidden by it — -g "chart under" */

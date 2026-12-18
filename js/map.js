@@ -140,7 +140,7 @@ const MAP = {
       const x = tr.d * (0.5 - 0.5 * Math.cos((Math.PI * i) / 72)),
         t = NAV.when(tr, x),
         p = vsub(NAV.pathAt(tr, x, t), SOL.posAt(F, t));
-      out.push([p[0], p[2]]);
+      out.push([p[0], p[2], x]);
     }
     return (this.route = out);
   },
@@ -323,6 +323,7 @@ const MAP = {
         return [cx + x * q, cy + z * q];
       };
     this.hits = [];
+    this.warp = null;
     g.font = `${Math.round(fs * Math.min(zk, 1.4))}px ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace`;
     g.textBaseline = 'middle';
     const text = (s, x, y, col, al) => {
@@ -456,28 +457,50 @@ const MAP = {
       g.setLineDash([5, 4]);
       g.lineWidth = 1.4;
       g.beginPath();
+      /* **its ends on the places' marks** (the user, 2026-12-18: zoomed, the line stopped short of where it was bound): a mark is spread
+         from its body faster than the map grows, so the first and the last quarter of the way are drawn bent onto the marks (`warp`, the
+         group on it too) */
+      const at = p => (fam ? P([p[0] + fp[0], 0, p[1] + fp[2]]) : P([p[0], 0, p[1]])),
+        first = Lr[0],
+        last = Lr[Lr.length - 1],
+        mk0 = this.hits.find(h => h.loc && h.loc === tr.from),
+        mk1 = this.hits.find(h => h.loc && h.loc === tr.to),
+        a0 = mk0 && first ? at(first) : null,
+        a1 = mk1 && last ? at(last) : null,
+        d0 = a0 ? [mk0.x - a0[0], mk0.y - a0[1]] : [0, 0],
+        d1 = a1 ? [mk1.x - a1[0], mk1.y - a1[1]] : [0, 0];
+      const warp = (xy, u) => {
+        const w0 = 1 - smoothstep(0, 0.25, u),
+          w1 = smoothstep(0.75, 1, u);
+        return [xy[0] + d0[0] * w0 + d1[0] * w1, xy[1] + d0[1] * w0 + d1[1] * w1];
+      };
+      this.warp = warp;
       let pen = false;
       for (const p of Lr) {
         if (fam && Math.hypot(p[0], p[1]) > rmax * 1.1) {
           pen = false;
           continue;
         } // (in a planet's family: what lies beyond it is not drawn)
-        const [x, y] = fam ? P([p[0] + fp[0], 0, p[1] + fp[2]]) : P([p[0], 0, p[1]]);
+        const [x, y] = warp(at(p), tr.d > 0 ? p[2] / tr.d : 0);
         pen ? g.lineTo(x, y) : g.moveTo(x, y);
         pen = true;
       }
       g.stroke();
       g.setLineDash([]);
-      /* where it set out from: a point and its name (the user, 2026-12-18: the line began in the empty — an orbit or a station there) */
-      const p0 = Lr[0],
-        L0 = LOCATIONS[tr.from];
-      if (p0 && (!fam || Math.hypot(p0[0], p0[1]) <= rmax * 1.1)) {
-        const [x, y] = fam ? P([p0[0] + fp[0], 0, p0[1] + fp[2]]) : P([p0[0], 0, p0[1]]);
+      /* where it set out from and where it is bound: a point and its name where no mark is (the user, 2026-12-18: the line began and
+         ended in the empty — a bare orbit has no mark) */
+      for (const [pe, k, mk] of [
+        [first, tr.from, mk0],
+        [last, tr.to, mk1]
+      ]) {
+        const Le = LOCATIONS[k];
+        if (!pe || mk || (fam && Math.hypot(pe[0], pe[1]) > rmax * 1.1)) continue;
+        const [x, y] = at(pe);
         g.fillStyle = 'rgba(255,180,84,0.9)';
         g.beginPath();
         g.arc(x, y, 3.2 * zk, 0, TAU);
         g.fill();
-        if (fam && L0 && !small) text(L0.name.split(',')[0], x + 8 * zk, y - fs * 0.9, 'rgba(255,200,130,0.8)');
+        if (fam && Le && !small) text(Le.name.split(',')[0], x + 8 * zk, y - fs * 0.9, 'rgba(255,200,130,0.8)');
       }
     } // (in a planet's family too: the user, 2026-12-18 — from the Earth to the Moon there was no line)
     /* the group */
@@ -485,10 +508,11 @@ const MAP = {
       const me = NAV.at.pos,
         Lh = LOCATIONS[S.loc];
       let x, y;
-      if (!fam) [x, y] = P(me);
+      const u = NAV.trip && NAV.trip.d > 0 ? clamp(NAV.x / NAV.trip.d, 0, 1) : 0;
+      if (!fam) [x, y] = NAV.trip && this.warp ? this.warp(P(me), u) : P(me);
       else if (NAV.trip) {
-        if (Math.hypot(me[0] - fp[0], me[2] - fp[2]) < rmax * 1.1) [x, y] = P(me);
-      } // (under way within the family: where it is)
+        if (Math.hypot(me[0] - fp[0], me[2] - fp[2]) < rmax * 1.1) [x, y] = this.warp ? this.warp(P(me), u) : P(me);
+      } // (under way within the family: where it is, on the line)
       else if (Lh && Lh.body && (BODIES[Lh.body].parent || Lh.body) === F) {
         const h = Lh.body === F ? F : Lh.body;
         [x, y] = pos[h] ? [pos[h][0], pos[h][1] + (h === F ? this.disc(R, h) + 16 * zk : 14 * zk)] : [null, null];
