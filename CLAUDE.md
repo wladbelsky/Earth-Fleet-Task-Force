@@ -1536,9 +1536,11 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **A flight within a planet's family is drawn there** (the user, 2026-12-18: from the Earth to the Moon no line): the route seen from the
   planet (`MAP.line`, its own cache — the route map keeps `CHART.line`'s), what lies past the family not drawn; the group under way on it;
   **where it set out from a point and its name** (the user: the line began in the empty — a low orbit is far out on the map's logarithm);
-  **its ends on the places' marks** (the user, 2026-12-18: zoomed, it stopped short of where it was bound — a mark is spread from its body
-  faster than the map grows): its first and last quarter bent onto them (`MAP.warp`, the group on it too); a point and a name at an end
-  with no mark. Sheet `-g "map family zoom"`.
+  **the marks stand round their body as drawn, not where the places are**, so (the user, 2026-12-18: zoomed, the line stopped short of
+  the mark; bent onto it, it made a V the route map did not show) a hop within the family is a straight dash from where it set out to where
+  it is bound — a mark, or a point and a name where there is none — the group on it by the way flown; a flight in from or out to another
+  family is its way until near the place at this end (twice its distance from the planet), then straight to it. Sheets
+  `-g "map family (trip|zoom|mars)"`.
   `tests/map.spec.js`; sheet `-g "map family trip"`.
 - **A telephone's back button closes the map** (the user: it closed the page): opening pushes a step of the history, `popstate` puts the map
   away, CLOSE takes the step back itself (`pushed`).
@@ -1913,7 +1915,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=228`.
+  (WE's CEF caches aggressively). Current: `v=229`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

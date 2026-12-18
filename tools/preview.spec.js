@@ -2743,6 +2743,27 @@ test('map family zoom', async ({ wp }) => {
   await wp.page.screenshot({ path: 'test-results/map-family-zoom.png' });
 });
 
+/* a hop within Mars's family (the user, 2026-12-18: the line bent onto the anchorage's mark made a V) — -g "map family mars" */
+test('map family mars', async ({ wp }) => {
+  test.setTimeout(6 * 60 * 1000);
+  await wp.page.setViewportSize({ width: 1920, height: 1080 });
+  await wp.boot({ query: '?sim=1&pace=0.3&loc=mars&map=1&maps=far' });
+  await wp.run(() => {
+    const S = SIM.S;
+    jumpTo('mars');
+    S.loc = 'mars';
+    for (const c of WORK.craft) c.wait = 1e9;
+    WORK.nextDock = 1e9;
+    SIM.go('anchorage');
+    for (let i = 0; i < 20 * 900 && !(NAV.phase === 'burn1' && NAV.x > NAV.trip.d * 0.3); i++) step(0.05);
+    MAP.open('mars');
+    MAP.draw();
+    __t.render();
+  });
+  fs.mkdirSync('test-results', { recursive: true });
+  await wp.page.screenshot({ path: 'test-results/map-family-mars.png' });
+});
+
 /* Neptune to Triton (the user, 2026-12-17: the line went across the disc): the way passes three radii under the planet — hidden by it — -g "chart under" */
 test('chart under', async ({ wp }) => {
   test.setTimeout(6 * 60 * 1000);

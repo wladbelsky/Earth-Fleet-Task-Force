@@ -323,7 +323,6 @@ const MAP = {
         return [cx + x * q, cy + z * q];
       };
     this.hits = [];
-    this.warp = null;
     g.font = `${Math.round(fs * Math.min(zk, 1.4))}px ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace`;
     g.textBaseline = 'middle';
     const text = (s, x, y, col, al) => {
@@ -450,57 +449,72 @@ const MAP = {
       this.hits.push({ x, y, r: 10 * zk, loc: k });
     }
     /* the route */
-    const tr = NAV.trip;
+    /* **in a planet's family the marks stand round their body as drawn, not where the places are**, so (the user, 2026-12-18: the line
+       stopped short of the mark it was bound for; then, bent onto it, made a V the route map did not show): a hop within the family is a
+       straight dash from where it set out to where it is bound (a mark, or a point and a name where there is none), the group on it by the
+       way flown; a flight in from or out to another family is its way until it is near the place at this end, then straight to it */
+    const tr = NAV.trip,
+      way = [];
     if (tr) {
-      const Lr = fam ? this.line(tr, F) : CHART.line(tr, 'sun');
+      const Lr = fam ? this.line(tr, F) : CHART.line(tr, 'sun'),
+        at = p => (fam ? P([p[0] + fp[0], 0, p[1] + fp[2]]) : P([p[0], 0, p[1]])),
+        famOf = k => {
+          const L = LOCATIONS[k];
+          return L && L.body ? BODIES[L.body].parent || L.body : null;
+        },
+        first = Lr[0],
+        last = Lr[Lr.length - 1],
+        in0 = fam && famOf(tr.from) === F,
+        in1 = fam && famOf(tr.to) === F,
+        mk0 = in0 && this.hits.find(h => h.loc && h.loc === tr.from),
+        mk1 = in1 && this.hits.find(h => h.loc && h.loc === tr.to),
+        A = in0 ? (mk0 ? [mk0.x, mk0.y] : at(first)) : null,
+        B = in1 ? (mk1 ? [mk1.x, mk1.y] : at(last)) : null;
+      if (A && B) way.push([A[0], A[1], 0], [B[0], B[1], 1]);
+      else {
+        const c0 = in0 ? 2 * Math.hypot(first[0], first[1]) : -1,
+          c1 = in1 ? 2 * Math.hypot(last[0], last[1]) : -1;
+        if (A) way.push([A[0], A[1], 0]);
+        for (const p of Lr) {
+          const r = Math.hypot(p[0], p[1]),
+            u = tr.d > 0 ? p[2] / tr.d : 0;
+          if (fam && r > rmax * 1.1) {
+            way.push(null);
+            continue;
+          } // (what lies beyond the family is not drawn)
+          if ((in0 && u < 0.5 && r < c0) || (in1 && u > 0.5 && r < c1)) continue; // (near a place at this end: straight to it)
+          const [x, y] = at(p);
+          way.push([x, y, u]);
+        }
+        if (B) way.push([B[0], B[1], 1]);
+      }
       g.strokeStyle = 'rgba(255,180,84,0.75)';
       g.setLineDash([5, 4]);
       g.lineWidth = 1.4;
       g.beginPath();
-      /* **its ends on the places' marks** (the user, 2026-12-18: zoomed, the line stopped short of where it was bound): a mark is spread
-         from its body faster than the map grows, so the first and the last quarter of the way are drawn bent onto the marks (`warp`, the
-         group on it too) */
-      const at = p => (fam ? P([p[0] + fp[0], 0, p[1] + fp[2]]) : P([p[0], 0, p[1]])),
-        first = Lr[0],
-        last = Lr[Lr.length - 1],
-        mk0 = this.hits.find(h => h.loc && h.loc === tr.from),
-        mk1 = this.hits.find(h => h.loc && h.loc === tr.to),
-        a0 = mk0 && first ? at(first) : null,
-        a1 = mk1 && last ? at(last) : null,
-        d0 = a0 ? [mk0.x - a0[0], mk0.y - a0[1]] : [0, 0],
-        d1 = a1 ? [mk1.x - a1[0], mk1.y - a1[1]] : [0, 0];
-      const warp = (xy, u) => {
-        const w0 = 1 - smoothstep(0, 0.25, u),
-          w1 = smoothstep(0.75, 1, u);
-        return [xy[0] + d0[0] * w0 + d1[0] * w1, xy[1] + d0[1] * w0 + d1[1] * w1];
-      };
-      this.warp = warp;
       let pen = false;
-      for (const p of Lr) {
-        if (fam && Math.hypot(p[0], p[1]) > rmax * 1.1) {
+      for (const w of way) {
+        if (!w) {
           pen = false;
           continue;
-        } // (in a planet's family: what lies beyond it is not drawn)
-        const [x, y] = warp(at(p), tr.d > 0 ? p[2] / tr.d : 0);
-        pen ? g.lineTo(x, y) : g.moveTo(x, y);
+        }
+        pen ? g.lineTo(w[0], w[1]) : g.moveTo(w[0], w[1]);
         pen = true;
       }
       g.stroke();
       g.setLineDash([]);
-      /* where it set out from and where it is bound: a point and its name where no mark is (the user, 2026-12-18: the line began and
-         ended in the empty — a bare orbit has no mark) */
-      for (const [pe, k, mk] of [
-        [first, tr.from, mk0],
-        [last, tr.to, mk1]
+      /* where it set out from and where it is bound, where no mark is: a point and its name (the user, 2026-12-18: the line began in the empty) */
+      for (const [E, k, mk] of [
+        [in0 && A, tr.from, mk0],
+        [in1 && B, tr.to, mk1]
       ]) {
         const Le = LOCATIONS[k];
-        if (!pe || mk || (fam && Math.hypot(pe[0], pe[1]) > rmax * 1.1)) continue;
-        const [x, y] = at(pe);
+        if (!E || mk) continue;
         g.fillStyle = 'rgba(255,180,84,0.9)';
         g.beginPath();
-        g.arc(x, y, 3.2 * zk, 0, TAU);
+        g.arc(E[0], E[1], 3.2 * zk, 0, TAU);
         g.fill();
-        if (fam && Le && !small) text(Le.name.split(',')[0], x + 8 * zk, y - fs * 0.9, 'rgba(255,200,130,0.8)');
+        if (Le && !small) text(Le.name.split(',')[0], E[0] + 8 * zk, E[1] - fs * 0.9, 'rgba(255,200,130,0.8)');
       }
     } // (in a planet's family too: the user, 2026-12-18 — from the Earth to the Moon there was no line)
     /* the group */
@@ -508,11 +522,20 @@ const MAP = {
       const me = NAV.at.pos,
         Lh = LOCATIONS[S.loc];
       let x, y;
-      const u = NAV.trip && NAV.trip.d > 0 ? clamp(NAV.x / NAV.trip.d, 0, 1) : 0;
-      if (!fam) [x, y] = NAV.trip && this.warp ? this.warp(P(me), u) : P(me);
+      if (!fam) [x, y] = P(me);
       else if (NAV.trip) {
-        if (Math.hypot(me[0] - fp[0], me[2] - fp[2]) < rmax * 1.1) [x, y] = this.warp ? this.warp(P(me), u) : P(me);
-      } // (under way within the family: where it is, on the line)
+        const u = NAV.trip.d > 0 ? clamp(NAV.x / NAV.trip.d, 0, 1) : 0;
+        for (let i = 1; i < way.length && x == null; i++) {
+          const a = way[i - 1],
+            b = way[i];
+          if (a && b && u >= a[2] && u <= b[2]) {
+            const f = b[2] > a[2] ? (u - a[2]) / (b[2] - a[2]) : 0;
+            x = a[0] + (b[0] - a[0]) * f;
+            y = a[1] + (b[1] - a[1]) * f;
+          }
+        } // (on the line as drawn)
+        if (x == null && Math.hypot(me[0] - fp[0], me[2] - fp[2]) < rmax * 1.1) [x, y] = P(me);
+      } // (under way within the family)
       else if (Lh && Lh.body && (BODIES[Lh.body].parent || Lh.body) === F) {
         const h = Lh.body === F ? F : Lh.body;
         [x, y] = pos[h] ? [pos[h][0], pos[h][1] + (h === F ? this.disc(R, h) + 16 * zk : 14 * zk)] : [null, null];
