@@ -1,0 +1,164 @@
+[
+ {
+  "name": "c2_orbit",
+  "caption": "calm space ambient, slow evolving warm synth pads, deep low drone, soft distant piano notes, wide reverb, weightless, peaceful, vast, cinematic, beatless",
+  "lyrics": "[Instrumental]",
+  "dur": 240,
+  "bpm": 60,
+  "key": "D major",
+  "time": "4",
+  "seeds": [
+   401,
+   402,
+   403,
+   404
+  ]
+ },
+ {
+  "name": "c2c_orbit",
+  "caption": "calm space ambient, slow evolving warm synth pads, deep low drone, soft distant piano notes, wide reverb, weightless, peaceful, vast, cinematic, beatless",
+  "lyrics": "[Instrumental]",
+  "dur": 240,
+  "bpm": 60,
+  "key": "D major",
+  "time": "4",
+  "seeds": [
+   411,
+   412
+  ],
+  "x": {
+   "task_type": "cover",
+   "src_audio": "D:/ace_step/src/liked/q_orbit_301.wav",
+   "audio_cover_strength": 0.5
+  }
+ },
+ {
+  "name": "c2_belt",
+  "caption": "dark ambient space music, deep sub drone, glassy bell tones, slow strings, lonely, mysterious, immense, beatless, long reverb",
+  "lyrics": "[Instrumental]",
+  "dur": 240,
+  "bpm": 60,
+  "key": "A minor",
+  "time": "4",
+  "seeds": [
+   401,
+   402,
+   403,
+   404
+  ]
+ },
+ {
+  "name": "c2c_belt",
+  "caption": "dark ambient space music, deep sub drone, glassy bell tones, slow strings, lonely, mysterious, immense, beatless, long reverb",
+  "lyrics": "[Instrumental]",
+  "dur": 240,
+  "bpm": 60,
+  "key": "A minor",
+  "time": "4",
+  "seeds": [
+   411,
+   412
+  ],
+  "x": {
+   "task_type": "cover",
+   "src_audio": "D:/ace_step/src/liked/q_belt_311.wav",
+   "audio_cover_strength": 0.5
+  }
+ },
+ {
+  "name": "c2_titan",
+  "caption": "orchestral ambient, slow soft string swells, solo cello, gentle synth pads, contemplative, melancholic, awe, deep space documentary score",
+  "lyrics": "[Instrumental]",
+  "dur": 240,
+  "bpm": 60,
+  "key": "F major",
+  "time": "4",
+  "seeds": [
+   401,
+   402,
+   403,
+   404
+  ]
+ },
+ {
+  "name": "c2c_titan",
+  "caption": "orchestral ambient, slow soft string swells, solo cello, gentle synth pads, contemplative, melancholic, awe, deep space documentary score",
+  "lyrics": "[Instrumental]",
+  "dur": 240,
+  "bpm": 60,
+  "key": "F major",
+  "time": "4",
+  "seeds": [
+   411,
+   412
+  ],
+  "x": {
+   "task_type": "cover",
+   "src_audio": "D:/ace_step/src/liked/q_titan_321.wav",
+   "audio_cover_strength": 0.5
+  }
+ },
+ {
+  "name": "c2_drift",
+  "caption": "downtempo space ambient, soft analog synth arpeggio, warm bass, airy pads, floating, hopeful, serene, slow",
+  "lyrics": "[Instrumental]",
+  "dur": 240,
+  "bpm": 70,
+  "key": "C major",
+  "time": "4",
+  "seeds": [
+   401,
+   402,
+   403,
+   404
+  ]
+ },
+ {
+  "name": "c2c_drift",
+  "caption": "downtempo space ambient, soft analog synth arpeggio, warm bass, airy pads, floating, hopeful, serene, slow",
+  "lyrics": "[Instrumental]",
+  "dur": 240,
+  "bpm": 70,
+  "key": "C major",
+  "time": "4",
+  "seeds": [
+   411,
+   412
+  ],
+  "x": {
+   "task_type": "cover",
+   "src_audio": "D:/ace_step/src/liked/q_drift_331.wav",
+   "audio_cover_strength": 0.5
+  }
+ },
+ {
+  "name": "c2_nebula",
+  "caption": "space ambient, shimmering glassy pads, slow choir of soft voices without words, low warm drone, distant chimes, wide reverb, calm, vast, luminous, beatless",
+  "lyrics": "[Instrumental]",
+  "dur": 240,
+  "bpm": 60,
+  "key": "E major",
+  "time": "4",
+  "seeds": [
+   421,
+   422,
+   423,
+   424
+  ]
+ },
+ {
+  "name": "c2_watch",
+  "caption": "ambient cinematic score for a quiet night watch on a starship, soft french horn melody far away, slow strings, warm synth pads, gentle low piano, calm, reflective, hopeful, beatless",
+  "lyrics": "[Instrumental]",
+  "dur": 240,
+  "bpm": 60,
+  "key": "G major",
+  "time": "4",
+  "seeds": [
+   431,
+   432,
+   433,
+   434
+  ]
+ }
+]

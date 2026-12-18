@@ -1,0 +1,90 @@
+[
+ {
+  "name": "ctrl_03",
+  "mood": "calm",
+  "ref": "tts_cast/ctrl_03.wav",
+  "text": "Survey drone is out. Signal's weak, but readable.",
+  "tempo": 1.0,
+  "noise": false
+ },
+ {
+  "name": "ctrl_04",
+  "mood": "calm",
+  "ref": "tts_cast/ctrl_04.wav",
+  "text": "All stations, next burn is in twenty minutes. Secure for thrust.",
+  "tempo": 0.88,
+  "noise": false
+ },
+ {
+  "name": "ctrl_free_06",
+  "mood": "calm",
+  "ref": "tts_cast/ctrl_free_06.wav",
+  "text": "Roger. Course is set, burn in two minutes.",
+  "tempo": 1.0,
+  "noise": false
+ },
+ {
+  "name": "calm_03",
+  "mood": "calm",
+  "ref": "tts_cast/calm_03.wav",
+  "text": "Survey drone is out. Signal's weak, but readable.",
+  "tempo": 1.0,
+  "noise": false
+ },
+ {
+  "name": "c_comms",
+  "mood": "calm",
+  "ref": "tts_cast/c_comms.wav",
+  "text": "Flight, Tug two. Pod is clamped, coming home now.",
+  "tempo": 1.0,
+  "noise": false
+ },
+ {
+  "name": "pilot_07",
+  "mood": "fight",
+  "ref": "tts_cast/pilot_07.wav",
+  "text": "Railgun charged... firing!",
+  "tempo": 1.0,
+  "noise": false
+ },
+ {
+  "name": "xo",
+  "mood": "fight",
+  "ref": "tts_cast/xo.wav",
+  "text": "Contact! Bearing two seven zero, closing fast!",
+  "tempo": 1.0,
+  "noise": false
+ },
+ {
+  "name": "tactical",
+  "mood": "fight",
+  "ref": "tts_cast/tactical.wav",
+  "text": "Contact! Bearing two seven zero, closing fast!",
+  "tempo": 1.1,
+  "noise": true
+ },
+ {
+  "name": "f_cic",
+  "mood": "fight",
+  "ref": "tts_cast/f_cic.wav",
+  "text": "Contact! Bearing two seven zero, closing fast!",
+  "tempo": 1.0,
+  "noise": false
+ },
+ {
+  "name": "f_lead",
+  "mood": "fight",
+  "ref": "tts_cast/f_lead.wav",
+  "text": "Contact! Bearing two seven zero, closing fast!",
+  "tempo": 1.0,
+  "noise": false
+ },
+ {
+  "name": "f_gunnery",
+  "mood": "fight",
+  "ref": "tts_cast/f_gunnery.wav",
+  "text": "Contact! Bearing two seven zero, closing fast!",
+  "tempo": 1.0,
+  "noise": false
+ }
+]

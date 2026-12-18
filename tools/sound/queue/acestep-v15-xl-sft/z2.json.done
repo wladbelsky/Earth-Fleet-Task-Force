@@ -1,0 +1,254 @@
+[
+ {
+  "name": "z2_be",
+  "caption": "Cinematic progressive metal with symphony orchestra, the low brass section dominates the mix: four trombones, two bass trombones, tuba and cimbasso play the main theme loud in unison, deep brass growls and blasts, horns in low octaves, brass stabs answering odd time riffs, polyrhythmic drums, racing strings, choir, dark space opera, epic and intricate, intense from the first second",
+  "lyrics": "[Intro - low brass and percussion build tension]\n\n[Theme A - trombones and tuba carry the theme, full orchestra]\n\n[Development - new counter melody in the horns, faster rhythm]\n\n[Breakdown - choir and low brass chorale]\n\n[Build - drums accelerate]\n\n[Climax - everything at once, brass in octaves]\n\n[Finale]",
+  "dur": 165,
+  "bpm": 165,
+  "key": "F# minor",
+  "seeds": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16
+  ]
+ },
+ {
+  "name": "z2_bl",
+  "caption": "Enormous hybrid trailer battle music, the low brass dominates the mix: massive trombones, bass trombones, tubas and cimbasso carry the heroic theme front and center, eight horns in low octaves, brass swells and blasts, fast string ostinato, braams, aggressive synth pulses, multilayered percussion, chugging guitars, huge choir, dark, unstoppable, explosive climax",
+  "lyrics": "[Intro - low brass and percussion build tension]\n\n[Theme A - trombones and tuba carry the theme, full orchestra]\n\n[Development - new counter melody in the horns, faster rhythm]\n\n[Breakdown - choir and low brass chorale]\n\n[Build - drums accelerate]\n\n[Climax - everything at once, brass in octaves]\n\n[Finale]",
+  "dur": 165,
+  "bpm": 160,
+  "key": "B minor",
+  "seeds": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16
+  ]
+ },
+ {
+  "name": "z2c_xn_e2_1_5",
+  "caption": "Cinematic progressive metal with symphony orchestra, the low brass section dominates the mix: four trombones, two bass trombones, tuba and cimbasso play the main theme loud in unison, deep brass growls and blasts, horns in low octaves, brass stabs answering odd time riffs, polyrhythmic drums, racing strings, choir, dark space opera, epic and intricate, intense from the first second",
+  "lyrics": "[Intro - low brass and percussion build tension]\n\n[Theme A - trombones and tuba carry the theme, full orchestra]\n\n[Development - new counter melody in the horns, faster rhythm]\n\n[Breakdown - choir and low brass chorale]\n\n[Build - drums accelerate]\n\n[Climax - everything at once, brass in octaves]\n\n[Finale]",
+  "dur": 165,
+  "bpm": 165,
+  "key": "F# minor",
+  "seeds": [
+   11,
+   12,
+   13
+  ],
+  "x": {
+   "task_type": "cover",
+   "src_audio": "D:/ace_step/src/liked/xn_e2_1.wav",
+   "audio_cover_strength": 0.5
+  }
+ },
+ {
+  "name": "z2c_xn_e2_1_6",
+  "caption": "Cinematic progressive metal with symphony orchestra, the low brass section dominates the mix: four trombones, two bass trombones, tuba and cimbasso play the main theme loud in unison, deep brass growls and blasts, horns in low octaves, brass stabs answering odd time riffs, polyrhythmic drums, racing strings, choir, dark space opera, epic and intricate, intense from the first second",
+  "lyrics": "[Intro - low brass and percussion build tension]\n\n[Theme A - trombones and tuba carry the theme, full orchestra]\n\n[Development - new counter melody in the horns, faster rhythm]\n\n[Breakdown - choir and low brass chorale]\n\n[Build - drums accelerate]\n\n[Climax - everything at once, brass in octaves]\n\n[Finale]",
+  "dur": 165,
+  "bpm": 165,
+  "key": "F# minor",
+  "seeds": [
+   11,
+   12,
+   13
+  ],
+  "x": {
+   "task_type": "cover",
+   "src_audio": "D:/ace_step/src/liked/xn_e2_1.wav",
+   "audio_cover_strength": 0.6
+  }
+ },
+ {
+  "name": "z2c_y_e2_6_5",
+  "caption": "Cinematic progressive metal with symphony orchestra, the low brass section dominates the mix: four trombones, two bass trombones, tuba and cimbasso play the main theme loud in unison, deep brass growls and blasts, horns in low octaves, brass stabs answering odd time riffs, polyrhythmic drums, racing strings, choir, dark space opera, epic and intricate, intense from the first second",
+  "lyrics": "[Intro - low brass and percussion build tension]\n\n[Theme A - trombones and tuba carry the theme, full orchestra]\n\n[Development - new counter melody in the horns, faster rhythm]\n\n[Breakdown - choir and low brass chorale]\n\n[Build - drums accelerate]\n\n[Climax - everything at once, brass in octaves]\n\n[Finale]",
+  "dur": 165,
+  "bpm": 165,
+  "key": "F# minor",
+  "seeds": [
+   11,
+   12,
+   13
+  ],
+  "x": {
+   "task_type": "cover",
+   "src_audio": "D:/ace_step/src/liked/y_e2_6.wav",
+   "audio_cover_strength": 0.5
+  }
+ },
+ {
+  "name": "z2c_y_e2_6_6",
+  "caption": "Cinematic progressive metal with symphony orchestra, the low brass section dominates the mix: four trombones, two bass trombones, tuba and cimbasso play the main theme loud in unison, deep brass growls and blasts, horns in low octaves, brass stabs answering odd time riffs, polyrhythmic drums, racing strings, choir, dark space opera, epic and intricate, intense from the first second",
+  "lyrics": "[Intro - low brass and percussion build tension]\n\n[Theme A - trombones and tuba carry the theme, full orchestra]\n\n[Development - new counter melody in the horns, faster rhythm]\n\n[Breakdown - choir and low brass chorale]\n\n[Build - drums accelerate]\n\n[Climax - everything at once, brass in octaves]\n\n[Finale]",
+  "dur": 165,
+  "bpm": 165,
+  "key": "F# minor",
+  "seeds": [
+   11,
+   12,
+   13
+  ],
+  "x": {
+   "task_type": "cover",
+   "src_audio": "D:/ace_step/src/liked/y_e2_6.wav",
+   "audio_cover_strength": 0.6
+  }
+ },
+ {
+  "name": "z2c_xn_l2_1_5",
+  "caption": "Enormous hybrid trailer battle music, the low brass dominates the mix: massive trombones, bass trombones, tubas and cimbasso carry the heroic theme front and center, eight horns in low octaves, brass swells and blasts, fast string ostinato, braams, aggressive synth pulses, multilayered percussion, chugging guitars, huge choir, dark, unstoppable, explosive climax",
+  "lyrics": "[Intro - low brass and percussion build tension]\n\n[Theme A - trombones and tuba carry the theme, full orchestra]\n\n[Development - new counter melody in the horns, faster rhythm]\n\n[Breakdown - choir and low brass chorale]\n\n[Build - drums accelerate]\n\n[Climax - everything at once, brass in octaves]\n\n[Finale]",
+  "dur": 165,
+  "bpm": 160,
+  "key": "B minor",
+  "seeds": [
+   11,
+   12,
+   13
+  ],
+  "x": {
+   "task_type": "cover",
+   "src_audio": "D:/ace_step/src/liked/xn_l2_1.wav",
+   "audio_cover_strength": 0.5
+  }
+ },
+ {
+  "name": "z2c_xn_l2_1_6",
+  "caption": "Enormous hybrid trailer battle music, the low brass dominates the mix: massive trombones, bass trombones, tubas and cimbasso carry the heroic theme front and center, eight horns in low octaves, brass swells and blasts, fast string ostinato, braams, aggressive synth pulses, multilayered percussion, chugging guitars, huge choir, dark, unstoppable, explosive climax",
+  "lyrics": "[Intro - low brass and percussion build tension]\n\n[Theme A - trombones and tuba carry the theme, full orchestra]\n\n[Development - new counter melody in the horns, faster rhythm]\n\n[Breakdown - choir and low brass chorale]\n\n[Build - drums accelerate]\n\n[Climax - everything at once, brass in octaves]\n\n[Finale]",
+  "dur": 165,
+  "bpm": 160,
+  "key": "B minor",
+  "seeds": [
+   11,
+   12,
+   13
+  ],
+  "x": {
+   "task_type": "cover",
+   "src_audio": "D:/ace_step/src/liked/xn_l2_1.wav",
+   "audio_cover_strength": 0.6
+  }
+ },
+ {
+  "name": "z2c_zc_y_e2_6_5_1_5",
+  "caption": "Cinematic progressive metal with symphony orchestra, the low brass section dominates the mix: four trombones, two bass trombones, tuba and cimbasso play the main theme loud in unison, deep brass growls and blasts, horns in low octaves, brass stabs answering odd time riffs, polyrhythmic drums, racing strings, choir, dark space opera, epic and intricate, intense from the first second",
+  "lyrics": "[Intro - low brass and percussion build tension]\n\n[Theme A - trombones and tuba carry the theme, full orchestra]\n\n[Development - new counter melody in the horns, faster rhythm]\n\n[Breakdown - choir and low brass chorale]\n\n[Build - drums accelerate]\n\n[Climax - everything at once, brass in octaves]\n\n[Finale]",
+  "dur": 165,
+  "bpm": 165,
+  "key": "F# minor",
+  "seeds": [
+   11,
+   12,
+   13
+  ],
+  "x": {
+   "task_type": "cover",
+   "src_audio": "D:/ace_step/src/liked/zc_y_e2_6_5_1.wav",
+   "audio_cover_strength": 0.5
+  }
+ },
+ {
+  "name": "z2c_zc_y_e2_6_5_1_6",
+  "caption": "Cinematic progressive metal with symphony orchestra, the low brass section dominates the mix: four trombones, two bass trombones, tuba and cimbasso play the main theme loud in unison, deep brass growls and blasts, horns in low octaves, brass stabs answering odd time riffs, polyrhythmic drums, racing strings, choir, dark space opera, epic and intricate, intense from the first second",
+  "lyrics": "[Intro - low brass and percussion build tension]\n\n[Theme A - trombones and tuba carry the theme, full orchestra]\n\n[Development - new counter melody in the horns, faster rhythm]\n\n[Breakdown - choir and low brass chorale]\n\n[Build - drums accelerate]\n\n[Climax - everything at once, brass in octaves]\n\n[Finale]",
+  "dur": 165,
+  "bpm": 165,
+  "key": "F# minor",
+  "seeds": [
+   11,
+   12,
+   13
+  ],
+  "x": {
+   "task_type": "cover",
+   "src_audio": "D:/ace_step/src/liked/zc_y_e2_6_5_1.wav",
+   "audio_cover_strength": 0.6
+  }
+ },
+ {
+  "name": "z2c_z_bl_7_5",
+  "caption": "Enormous hybrid trailer battle music, the low brass dominates the mix: massive trombones, bass trombones, tubas and cimbasso carry the heroic theme front and center, eight horns in low octaves, brass swells and blasts, fast string ostinato, braams, aggressive synth pulses, multilayered percussion, chugging guitars, huge choir, dark, unstoppable, explosive climax",
+  "lyrics": "[Intro - low brass and percussion build tension]\n\n[Theme A - trombones and tuba carry the theme, full orchestra]\n\n[Development - new counter melody in the horns, faster rhythm]\n\n[Breakdown - choir and low brass chorale]\n\n[Build - drums accelerate]\n\n[Climax - everything at once, brass in octaves]\n\n[Finale]",
+  "dur": 165,
+  "bpm": 160,
+  "key": "B minor",
+  "seeds": [
+   11,
+   12,
+   13
+  ],
+  "x": {
+   "task_type": "cover",
+   "src_audio": "D:/ace_step/src/liked/z_bl_7.wav",
+   "audio_cover_strength": 0.5
+  }
+ },
+ {
+  "name": "z2c_z_bl_7_6",
+  "caption": "Enormous hybrid trailer battle music, the low brass dominates the mix: massive trombones, bass trombones, tubas and cimbasso carry the heroic theme front and center, eight horns in low octaves, brass swells and blasts, fast string ostinato, braams, aggressive synth pulses, multilayered percussion, chugging guitars, huge choir, dark, unstoppable, explosive climax",
+  "lyrics": "[Intro - low brass and percussion build tension]\n\n[Theme A - trombones and tuba carry the theme, full orchestra]\n\n[Development - new counter melody in the horns, faster rhythm]\n\n[Breakdown - choir and low brass chorale]\n\n[Build - drums accelerate]\n\n[Climax - everything at once, brass in octaves]\n\n[Finale]",
+  "dur": 165,
+  "bpm": 160,
+  "key": "B minor",
+  "seeds": [
+   11,
+   12,
+   13
+  ],
+  "x": {
+   "task_type": "cover",
+   "src_audio": "D:/ace_step/src/liked/z_bl_7.wav",
+   "audio_cover_strength": 0.6
+  }
+ },
+ {
+  "name": "z2c_z_be_8_5",
+  "caption": "Cinematic progressive metal with symphony orchestra, the low brass section dominates the mix: four trombones, two bass trombones, tuba and cimbasso play the main theme loud in unison, deep brass growls and blasts, horns in low octaves, brass stabs answering odd time riffs, polyrhythmic drums, racing strings, choir, dark space opera, epic and intricate, intense from the first second",
+  "lyrics": "[Intro - low brass and percussion build tension]\n\n[Theme A - trombones and tuba carry the theme, full orchestra]\n\n[Development - new counter melody in the horns, faster rhythm]\n\n[Breakdown - choir and low brass chorale]\n\n[Build - drums accelerate]\n\n[Climax - everything at once, brass in octaves]\n\n[Finale]",
+  "dur": 165,
+  "bpm": 165,
+  "key": "F# minor",
+  "seeds": [
+   11,
+   12,
+   13
+  ],
+  "x": {
+   "task_type": "cover",
+   "src_audio": "D:/ace_step/src/liked/z_be_8.wav",
+   "audio_cover_strength": 0.5
+  }
+ },
+ {
+  "name": "z2c_z_be_8_6",
+  "caption": "Cinematic progressive metal with symphony orchestra, the low brass section dominates the mix: four trombones, two bass trombones, tuba and cimbasso play the main theme loud in unison, deep brass growls and blasts, horns in low octaves, brass stabs answering odd time riffs, polyrhythmic drums, racing strings, choir, dark space opera, epic and intricate, intense from the first second",
+  "lyrics": "[Intro - low brass and percussion build tension]\n\n[Theme A - trombones and tuba carry the theme, full orchestra]\n\n[Development - new counter melody in the horns, faster rhythm]\n\n[Breakdown - choir and low brass chorale]\n\n[Build - drums accelerate]\n\n[Climax - everything at once, brass in octaves]\n\n[Finale]",
+  "dur": 165,
+  "bpm": 165,
+  "key": "F# minor",
+  "seeds": [
+   11,
+   12,
+   13
+  ],
+  "x": {
+   "task_type": "cover",
+   "src_audio": "D:/ace_step/src/liked/z_be_8.wav",
+   "audio_cover_strength": 0.6
+  }
+ }
+]

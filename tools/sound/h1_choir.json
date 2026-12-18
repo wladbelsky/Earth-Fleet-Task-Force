@@ -1,0 +1,136 @@
+[
+ {
+  "name": "h1_ferrum",
+  "caption": "Epic space opera battle score at its most powerful, full symphony orchestra and large choir from the first bar to the last. Low brass dominates: four trombones, two bass trombones, tuba and cimbasso play the main theme in unison, racing string ostinato, taikos and bass drums. A large mixed choir (sopranos, altos, tenors, basses) sings together in full voice, no soloist, no lead singer, no pop vocals, no English, in Latin, doubling the brass theme in octaves, always together with the whole orchestra and the drums, one massive wall of sound, never a cappella, dark, heroic, huge",
+  "lyrics": "[Intro - full orchestra and choir]\nIgnis! Ignis!\n[Chorus - choir with low brass]\nTenebrae cadunt, stellae ardent\nFerrum et ignis, nox aeterna\nSurgite, surgite, umbrae belli\nFerrum et ignis, nox aeterna\n[Instrumental break - strings and drums, choir on long notes]\nAeterna, aeterna\n[Chorus - horns and choir in harmony]\nCaelum tremit, mare siderum\nGloria mortis, gloria lucis\nIgnis in astris, ignis in nocte\n[Climax - choir in full voice over everything]\nSurgite! Surgite! Ferrum et ignis!\nLux in tenebris, lux aeterna!\n[Outro - orchestra and choir together]\nAeterna",
+  "dur": 170,
+  "bpm": 160,
+  "key": "D minor",
+  "time": "4",
+  "seeds": [
+   941,
+   942,
+   943,
+   944
+  ],
+  "x": {
+   "instrumental": false,
+   "vocal_language": "la"
+  }
+ },
+ {
+  "name": "h1_dies",
+  "caption": "Epic space opera battle score at its most powerful, full symphony orchestra and large choir from the first bar to the last. Slow crushing trailer orchestra, half-time drums, giant brass chords, organ and double basses underneath. A large mixed choir (sopranos, altos, tenors, basses) sings together in full voice, no soloist, no lead singer, no pop vocals, no English, in Latin, four-part harmony riding on the brass, always together with the whole orchestra and the drums, one massive wall of sound, never a cappella, dark, heroic, huge",
+  "lyrics": "[Intro - full orchestra and choir]\nDies irae, dies illa\n[Chorus - choir with the brass]\nDies irae, dies illa\nSolvet saeclum in favilla\nTeste David cum Sibylla\n[Verse - choir over pounding drums]\nQuantus tremor est futurus\nQuando iudex est venturus\nCuncta stricte discussurus\n[Chorus - full choir and brass]\nTuba mirum spargens sonum\nPer sepulcra regionum\nCoget omnes ante thronum\n[Climax - choir in full voice over everything]\nDies irae, dies illa\nSolvet saeclum in favilla\n[Outro - orchestra and choir together]\nDies irae",
+  "dur": 170,
+  "bpm": 144,
+  "key": "E minor",
+  "time": "4",
+  "seeds": [
+   941,
+   942,
+   943
+  ],
+  "x": {
+   "instrumental": false,
+   "vocal_language": "la"
+  }
+ },
+ {
+  "name": "h1_ah",
+  "caption": "Epic space opera battle score at its most powerful, full symphony orchestra and large choir from the first bar to the last. Low brass dominates: four trombones, two bass trombones, tuba and cimbasso play the main theme in unison, racing string ostinato, taikos and bass drums. A large mixed choir (sopranos, altos, tenors, basses) sings together in full voice, no soloist, no lead singer, no pop vocals, no English, wordless open vowels ah and oh only, doubling the brass theme, always together with the whole orchestra and the drums, one massive wall of sound, never a cappella, dark, heroic, huge",
+  "lyrics": "[Intro - full orchestra and choir]\nAh ah ah ah\n[Chorus - choir with low brass]\nAh ah oh, ah ah oh\nOh oh oh ah, oh oh oh ah\nAh ah oh, ah ah oh\n[Bridge - choir on long notes over racing strings]\nOh, ah, oh, ah\n[Chorus - horns and choir in harmony]\nAh ah ah oh, ah ah ah oh\nOh oh ah, oh oh ah\n[Climax - choir in full voice over everything]\nAh! Ah! Ah! Oh!\nAh ah ah ah\n[Outro - orchestra and choir together]\nAh, oh",
+  "dur": 170,
+  "bpm": 160,
+  "key": "D minor",
+  "time": "4",
+  "seeds": [
+   941,
+   942,
+   943,
+   944
+  ],
+  "x": {
+   "instrumental": false,
+   "vocal_language": "unknown"
+  }
+ },
+ {
+  "name": "h1_gallop",
+  "caption": "Epic space opera battle score at its most powerful, full symphony orchestra and large choir from the first bar to the last. Galloping strings and horns, snare and taiko drive, heroic horn theme. A large mixed choir (sopranos, altos, tenors, basses) sings together in full voice, no soloist, no lead singer, no pop vocals, no English, in Latin, short chanted phrases on the accents and long chords over the brass, always together with the whole orchestra and the drums, one massive wall of sound, never a cappella, dark, heroic, huge",
+  "lyrics": "[Intro - full orchestra and choir]\nIgnis! Ignis!\n[Chorus - choir with low brass]\nTenebrae cadunt, stellae ardent\nFerrum et ignis, nox aeterna\nSurgite, surgite, umbrae belli\nFerrum et ignis, nox aeterna\n[Instrumental break - strings and drums, choir on long notes]\nAeterna, aeterna\n[Chorus - horns and choir in harmony]\nCaelum tremit, mare siderum\nGloria mortis, gloria lucis\nIgnis in astris, ignis in nocte\n[Climax - choir in full voice over everything]\nSurgite! Surgite! Ferrum et ignis!\nLux in tenebris, lux aeterna!\n[Outro - orchestra and choir together]\nAeterna",
+  "dur": 170,
+  "bpm": 158,
+  "key": "B minor",
+  "time": "4",
+  "seeds": [
+   941,
+   942,
+   943
+  ],
+  "x": {
+   "instrumental": false,
+   "vocal_language": "la"
+  }
+ },
+ {
+  "name": "h1_metal",
+  "caption": "Epic space opera battle score at its most powerful, full symphony orchestra and large choir from the first bar to the last. Cinematic progressive metal: heavy low-tuned guitars, double-kick drums, trombones and tuba carry the theme. A large mixed choir (sopranos, altos, tenors, basses) sings together in full voice, no soloist, no lead singer, no pop vocals, no English, in Latin, chanting on the accents above the riff, always together with the whole orchestra and the drums, one massive wall of sound, never a cappella, dark, heroic, huge",
+  "lyrics": "[Intro - full orchestra and choir]\nDies irae, dies illa\n[Chorus - choir with the brass]\nDies irae, dies illa\nSolvet saeclum in favilla\nTeste David cum Sibylla\n[Verse - choir over pounding drums]\nQuantus tremor est futurus\nQuando iudex est venturus\nCuncta stricte discussurus\n[Chorus - full choir and brass]\nTuba mirum spargens sonum\nPer sepulcra regionum\nCoget omnes ante thronum\n[Climax - choir in full voice over everything]\nDies irae, dies illa\nSolvet saeclum in favilla\n[Outro - orchestra and choir together]\nDies irae",
+  "dur": 170,
+  "bpm": 164,
+  "key": "C minor",
+  "time": "4",
+  "seeds": [
+   941,
+   942,
+   943
+  ],
+  "x": {
+   "instrumental": false,
+   "vocal_language": "la"
+  }
+ },
+ {
+  "name": "h1c_la",
+  "caption": "Epic space opera battle score at its most powerful, full symphony orchestra and large choir from the first bar to the last. Low brass dominates: four trombones, two bass trombones, tuba and cimbasso play the main theme in unison, racing string ostinato, taikos and bass drums. A large mixed choir (sopranos, altos, tenors, basses) sings together in full voice, no soloist, no lead singer, no pop vocals, no English, in Latin, doubling the brass theme in octaves, always together with the whole orchestra and the drums, one massive wall of sound, never a cappella, dark, heroic, huge",
+  "lyrics": "[Intro - full orchestra and choir]\nIgnis! Ignis!\n[Chorus - choir with low brass]\nTenebrae cadunt, stellae ardent\nFerrum et ignis, nox aeterna\nSurgite, surgite, umbrae belli\nFerrum et ignis, nox aeterna\n[Instrumental break - strings and drums, choir on long notes]\nAeterna, aeterna\n[Chorus - horns and choir in harmony]\nCaelum tremit, mare siderum\nGloria mortis, gloria lucis\nIgnis in astris, ignis in nocte\n[Climax - choir in full voice over everything]\nSurgite! Surgite! Ferrum et ignis!\nLux in tenebris, lux aeterna!\n[Outro - orchestra and choir together]\nAeterna",
+  "dur": 170,
+  "bpm": 160,
+  "key": "D minor",
+  "time": "4",
+  "seeds": [
+   951,
+   952,
+   953
+  ],
+  "x": {
+   "instrumental": false,
+   "vocal_language": "la",
+   "task_type": "cover",
+   "src_audio": "D:/ace_step/src/liked/g1_titan_931.wav",
+   "audio_cover_strength": 0.5
+  }
+ },
+ {
+  "name": "h1c_ah",
+  "caption": "Epic space opera battle score at its most powerful, full symphony orchestra and large choir from the first bar to the last. Low brass dominates: four trombones, two bass trombones, tuba and cimbasso play the main theme in unison, racing string ostinato, taikos and bass drums. A large mixed choir (sopranos, altos, tenors, basses) sings together in full voice, no soloist, no lead singer, no pop vocals, no English, wordless open vowels ah and oh only, doubling the brass theme, always together with the whole orchestra and the drums, one massive wall of sound, never a cappella, dark, heroic, huge",
+  "lyrics": "[Intro - full orchestra and choir]\nAh ah ah ah\n[Chorus - choir with low brass]\nAh ah oh, ah ah oh\nOh oh oh ah, oh oh oh ah\nAh ah oh, ah ah oh\n[Bridge - choir on long notes over racing strings]\nOh, ah, oh, ah\n[Chorus - horns and choir in harmony]\nAh ah ah oh, ah ah ah oh\nOh oh ah, oh oh ah\n[Climax - choir in full voice over everything]\nAh! Ah! Ah! Oh!\nAh ah ah ah\n[Outro - orchestra and choir together]\nAh, oh",
+  "dur": 170,
+  "bpm": 160,
+  "key": "D minor",
+  "time": "4",
+  "seeds": [
+   951,
+   952,
+   953
+  ],
+  "x": {
+   "instrumental": false,
+   "vocal_language": "unknown",
+   "task_type": "cover",
+   "src_audio": "D:/ace_step/src/liked/g1_titan_931.wav",
+   "audio_cover_strength": 0.6
+  }
+ }
+]

@@ -1,0 +1,3061 @@
+{
+"calm": [
+[
+"Flight, Tug one. Pod is clamped, starting back.",
+"Copy, Tug one. Starboard arm is clear for you."
+],
+[
+"Shuttle two, Flight. Say your fuel.",
+"Flight, Shuttle two. Sixty percent, plenty for the round trip."
+],
+[
+"All stations, burn in ten minutes. Secure for thrust."
+],
+[
+"Picket drone, report.",
+"Picket reports nothing on the scope. Quiet out here."
+],
+[
+"Tanker, Flight. You're clear to detach, take it slow.",
+"Copy, detaching now. Thrusters only."
+],
+[
+"Dock control, Shuttle one. Request the forward pad.",
+"Shuttle one, the forward pad is yours. Watch the crane."
+],
+[
+"Survey drone is out. Signal's weak, but readable."
+],
+[
+"Flight, Corvette one-one. Drive is cold, we're coasting. All green.",
+"Copy, one-one. Report at the hour."
+],
+[
+"Radiators are warm on the frigate. Dumping heat now."
+],
+[
+"Mining ship reports the hold at half. Cutting continues.",
+"Copy that. Keep the drones off the north face."
+],
+[
+"Tug two, you're drifting a little high. Bring her down five meters.",
+"Copy, down five."
+],
+[
+"Comm check, comm check. How do you read?",
+"Loud and clear, Flight."
+],
+[
+"Deck crew, Shuttle one is on the pad. Secure her."
+],
+[
+"Flight, the welding drones are back in the hangar. The frame is done for today."
+],
+[
+"Requesting a fuel transfer, port side, one hour.",
+"Approved. The tanker is coming around to you now."
+],
+[
+"Crew rotation in twenty minutes. Shuttle two, stand by."
+],
+[
+"Station traffic, Flight. We're holding at four kilometers.",
+"Copy, Flight. Hold there, you're next for the pier."
+],
+[
+"Pier is clear. Flight, you're cleared to come alongside.",
+"Coming in on thrusters. Slow and easy."
+],
+[
+"Contact at long range. A Consortium hauler, squawking normal.",
+"Copy. Log it and keep an eye on her."
+],
+[
+"Shuttle one, Flight. Say passengers.",
+"Twelve aboard, all strapped in."
+],
+[
+"Two hours to the claim. Crews, get some rest while you can."
+],
+[
+"Drone three, return to the hangar. Your battery's low.",
+"Drone three, returning."
+],
+[
+"The destroyer reports her railgun cold. Standing by."
+],
+[
+"Flight, Tug one. One more pod and we're done for the shift.",
+"Copy. Bring it home, then call it a day."
+],
+[
+"Frigate two, you're out of station. Close up two hundred meters.",
+"Closing up, two hundred."
+],
+[
+"Covenant guardship on the scope, holding at the zone line.",
+"Copy. Keep well clear of their zone."
+],
+[
+"Hull check on the corvette is complete. Some scoring, nothing serious."
+],
+[
+"Flight, Medical. All crews checked, no issues."
+],
+[
+"Quiet shift tonight.",
+"Don't say that out loud."
+],
+[
+"Shuttle two lifting off, heading for the station.",
+"Copy, Shuttle two. Have a good flight."
+],
+[
+"Repair crew to the port gangway, please."
+],
+[
+"Ore pod seven is sealed and on the conveyor."
+],
+[
+"Flight, Tanker. Transfer complete, tanks at full.",
+"Thank you, Tanker. Return to your slot."
+],
+[
+"Picket two, extend your patrol another kilometer.",
+"Wilco, extending."
+],
+[
+"Navigation update. The burn plan is in your queue.",
+"Got it. Checking now."
+],
+[
+"Docking clamps engaged. We're fast to the pier."
+],
+[
+"Shuttle one, you're cleared to depart. Mind the drones."
+],
+[
+"Flight, Dock control. Your berth is ready when you are.",
+"Thanks, Dock. Inbound in ten."
+],
+[
+"All hands, the wheel is spinning up. Expect weight in five minutes."
+],
+[
+"Tug two, cancel that last order. Hold where you are.",
+"Holding."
+],
+[
+"Long range scan complete. The way ahead is clear."
+],
+[
+"Comms, patch me through to the yard.",
+"Stand by. You're through."
+],
+[
+"Corvette one-one, radio check.",
+"One-one reads you five by five."
+],
+[
+"Mining drones are out on the rock, cutting now."
+],
+[
+"Flight, we've got a slow leak in the forward tank. Isolating it.",
+"Copy. Keep me posted."
+],
+[
+"Station traffic, Drone four. Request permission to dump heat for ten minutes.",
+"Drone four, Station traffic. Approved. Keep it short."
+],
+[
+"Drone four, Flight. Move three hundred meters up.",
+"Copy, moving three hundred up."
+],
+[
+"Frigate two, Flight. Time check, burn in thirty minutes.",
+"Copy, thirty minutes. We'll be ready."
+],
+[
+"Frigate three, Flight. Say your status.",
+"Flight, Frigate three. All green, holding station."
+],
+[
+"Yard control, Frigate three. Request permission to launch the survey drone.",
+"Frigate three, Yard control. Approved. Launch when ready."
+],
+[
+"Mining ship, Station traffic. Say your status.",
+"Station traffic, Mining ship. Radiators warm, everything else nominal."
+],
+[
+"Flight, Drone four. Hatch is closed, pressure holding.",
+"Copy that."
+],
+[
+"Drone four, Station traffic. Move three hundred meters down.",
+"Copy, moving three hundred down."
+],
+[
+"Frigate two, Yard control. Say your status.",
+"Yard control, Frigate two. Holding position, nothing to report."
+],
+[
+"Tug one, Flight. Time check, burn in twenty minutes.",
+"Copy, twenty minutes. We'll be ready."
+],
+[
+"Corvette one-one, Dock control. Time check, burn in ten minutes.",
+"Copy, ten minutes. We'll be ready."
+],
+[
+"Frigate three, Station traffic. Say your status.",
+"Station traffic, Frigate three. Holding position, nothing to report."
+],
+[
+"Mining ship, Station traffic. Time check, burn in five minutes.",
+"Copy, five minutes. We'll be ready."
+],
+[
+"Flight, Tug one. Back in our slot.",
+"Copy that."
+],
+[
+"Dock control, Mining ship. Radio check.",
+"Mining ship, Dock control. Five by five."
+],
+[
+"Repair ship, Yard control. Time check, burn in twenty minutes.",
+"Copy, twenty minutes. We'll be ready."
+],
+[
+"Flight, Mining ship. Starting our sweep now.",
+"Copy that."
+],
+[
+"Picket two, Station traffic. Say your status.",
+"Station traffic, Picket two. Fuel at eighty percent, all systems normal."
+],
+[
+"Flight, Tug one. Hatch is closed, pressure holding.",
+"Copy that."
+],
+[
+"Flight, Picket one. Radio check.",
+"Picket one, Flight. Five by five."
+],
+[
+"Tanker, Station traffic. Time check, burn in fifteen minutes.",
+"Copy, fifteen minutes. We'll be ready."
+],
+[
+"Drone four, Flight. Say your status.",
+"Flight, Drone four. Fuel at eighty percent, all systems normal."
+],
+[
+"Picket two, Dock control. Time check, burn in thirty minutes.",
+"Copy, thirty minutes. We'll be ready."
+],
+[
+"Flight, Destroyer. Request permission to move to the starboard arm.",
+"Destroyer, Flight. Approved, go ahead."
+],
+[
+"Flight, Tug two. Radio check.",
+"Tug two, Flight. Weak but readable."
+],
+[
+"Drone four, Flight. Move two hundred meters aft.",
+"Copy, moving two hundred aft."
+],
+[
+"Tanker, Station traffic. Move two hundred meters to port.",
+"Copy, moving two hundred to port."
+],
+[
+"Dock control, Frigate three. Request permission to leave the formation.",
+"Frigate three, Dock control. Approved. Watch your spacing."
+],
+[
+"Frigate two, Dock control. Move fifty meters forward.",
+"Copy, moving fifty forward."
+],
+[
+"Flight, Corvette one-one. Starting our sweep now.",
+"Copy that."
+],
+[
+"Yard control, Frigate three. Request permission to bring the pod aboard.",
+"Frigate three, Yard control. Granted. Hangar door is opening."
+],
+[
+"Drone four, Dock control. Say your status.",
+"Dock control, Drone four. All green, holding station."
+],
+[
+"Picket one, Flight. Time check, burn in fifteen minutes.",
+"Copy, fifteen minutes. We'll be ready."
+],
+[
+"Station traffic, Destroyer. Request permission to start the cutting run.",
+"Destroyer, Station traffic. Granted. Keep the drones clear."
+],
+[
+"Flight, Tanker. Cargo is secure.",
+"Copy that."
+],
+[
+"Destroyer, Dock control. Say your status.",
+"Dock control, Destroyer. Minor fault in a pump. We're on it."
+],
+[
+"Flight, Tanker. Sweep complete, nothing found.",
+"Copy that."
+],
+[
+"Drone four, Station traffic. Time check, burn in ten minutes.",
+"Copy, ten minutes. We'll be ready."
+],
+[
+"Mining ship, Dock control. Time check, burn in ten minutes.",
+"Copy, ten minutes. We'll be ready."
+],
+[
+"Tug two, Yard control. Time check, burn in five minutes.",
+"Copy, five minutes. We'll be ready."
+],
+[
+"Repair ship, Yard control. Say your status.",
+"Yard control, Repair ship. Holding position, nothing to report."
+],
+[
+"Station traffic, Drone four. Radio check.",
+"Drone four, Station traffic. Weak but readable."
+],
+[
+"Mining ship, Flight. Time check, burn in thirty minutes.",
+"Copy, thirty minutes. We'll be ready."
+],
+[
+"Tug two, Dock control. Say your status.",
+"Dock control, Tug two. Fuel at eighty percent, all systems normal."
+],
+[
+"Repair ship, Yard control. Move two hundred meters down.",
+"Copy, moving two hundred down."
+],
+[
+"Station traffic, Picket two. Request permission to launch the survey drone.",
+"Picket two, Station traffic. Approved. Launch when ready."
+],
+[
+"Flight, Tug two. Starting our sweep now.",
+"Copy that."
+],
+[
+"Yard control, Mining ship. Request permission to dump heat for ten minutes.",
+"Mining ship, Yard control. Approved. Keep it short."
+],
+[
+"Station traffic, Shuttle one. Request permission to launch the survey drone.",
+"Shuttle one, Station traffic. Approved. Launch when ready."
+],
+[
+"Frigate two, Yard control. Move two hundred meters aft.",
+"Copy, moving two hundred aft."
+],
+[
+"Yard control, Picket one. Request permission to dump heat for ten minutes.",
+"Picket one, Yard control. Approved. Keep it short."
+],
+[
+"Frigate two, Flight. Move two hundred meters to port.",
+"Copy, moving two hundred to port."
+],
+[
+"Corvette one-one, Dock control. Say your status.",
+"Dock control, Corvette one-one. Crew rested, systems green."
+],
+[
+"Mining ship, Flight. Time check, burn in fifteen minutes.",
+"Copy, fifteen minutes. We'll be ready."
+],
+[
+"Mining ship, Station traffic. Move fifty meters forward.",
+"Copy, moving fifty forward."
+],
+[
+"Yard control, Frigate two. Request permission to start the cutting run.",
+"Frigate two, Yard control. Granted. Keep the drones clear."
+],
+[
+"Tanker, Yard control. Move three hundred meters aft.",
+"Copy, moving three hundred aft."
+],
+[
+"Picket one, Yard control. Say your status.",
+"Yard control, Picket one. All green, holding station."
+],
+[
+"Flight, Picket one. Sweep complete, nothing found.",
+"Copy that."
+],
+[
+"Destroyer, Station traffic. Say your status.",
+"Station traffic, Destroyer. Holding position, nothing to report."
+],
+[
+"Dock control, Drone four. Request permission to move to the starboard arm.",
+"Drone four, Dock control. Approved, go ahead."
+],
+[
+"Repair ship, Dock control. Time check, burn in thirty minutes.",
+"Copy, thirty minutes. We'll be ready."
+],
+[
+"Flight, Picket two. Back in our slot.",
+"Copy that."
+],
+[
+"Shuttle one, Station traffic. Move two hundred meters to port.",
+"Copy, moving two hundred to port."
+],
+[
+"Frigate three, Yard control. Say your status.",
+"Yard control, Frigate three. Fuel at eighty percent, all systems normal."
+],
+[
+"Corvette one-one, Flight. Move one hundred meters to starboard.",
+"Copy, moving one hundred to starboard."
+],
+[
+"Flight, Shuttle one. Starting our sweep now.",
+"Copy that."
+],
+[
+"Flight, Corvette one-one. Back in our slot.",
+"Copy that."
+],
+[
+"Shuttle two, Dock control. Move two hundred meters up.",
+"Copy, moving two hundred up."
+],
+[
+"Flight, Tug one. Request permission to bring the pod aboard.",
+"Tug one, Flight. Granted. Hangar door is opening."
+],
+[
+"Station traffic, Corvette one-one. Request permission to bring the pod aboard.",
+"Corvette one-one, Station traffic. Granted. Hangar door is opening."
+],
+[
+"Yard control, Tanker. Request permission to come alongside for fuel.",
+"Tanker, Yard control. Approved. Tanker is waiting for you."
+],
+[
+"Mining ship, Flight. Move two hundred meters up.",
+"Copy, moving two hundred up."
+],
+[
+"Tug one, Flight. Time check, burn in five minutes.",
+"Copy, five minutes. We'll be ready."
+],
+[
+"Tug one, Yard control. Say your status.",
+"Yard control, Tug one. Minor fault in a pump. We're on it."
+],
+[
+"Frigate three, Dock control. Time check, burn in ten minutes.",
+"Copy, ten minutes. We'll be ready."
+],
+[
+"Dock control, Tug one. Request permission to bring the pod aboard.",
+"Tug one, Dock control. Granted. Hangar door is opening."
+],
+[
+"Flight, Tanker. Starting our sweep now.",
+"Copy that."
+],
+[
+"Flight, Frigate three. Request permission to dump heat for ten minutes.",
+"Frigate three, Flight. Approved. Keep it short."
+],
+[
+"Mining ship, Flight. Say your status.",
+"Flight, Mining ship. Fuel at eighty percent, all systems normal."
+],
+[
+"Dock control, Picket one. Request permission to start the cutting run.",
+"Picket one, Dock control. Granted. Keep the drones clear."
+],
+[
+"Flight, Frigate three. Hatch is closed, pressure holding.",
+"Copy that."
+],
+[
+"Picket one, Station traffic. Time check, burn in twenty minutes.",
+"Copy, twenty minutes. We'll be ready."
+],
+[
+"Station traffic, Shuttle one. Request permission to move to the starboard arm.",
+"Shuttle one, Station traffic. Approved, go ahead."
+],
+[
+"Dock control, Picket two. Request permission to bring the pod aboard.",
+"Picket two, Dock control. Granted. Hangar door is opening."
+],
+[
+"Flight, Repair ship. Spares are aboard and lashed down.",
+"Copy that."
+],
+[
+"Corvette one-one, Flight. Move one hundred meters up.",
+"Copy, moving one hundred up."
+],
+[
+"Yard control, Frigate three. Radio check.",
+"Frigate three, Yard control. Five by five."
+],
+[
+"Dock control, Shuttle one. Request permission to run a drive test.",
+"Shuttle one, Dock control. Negative. Hold until the shuttle is clear."
+],
+[
+"Dock control, Frigate two. Request permission to dump heat for ten minutes.",
+"Frigate two, Dock control. Approved. Keep it short."
+],
+[
+"Frigate three, Flight. Say your status.",
+"Flight, Frigate three. Holding position, nothing to report."
+],
+[
+"Station traffic, Tanker. Radio check.",
+"Tanker, Station traffic. Five by five."
+],
+[
+"Tug two, Flight. Move three hundred meters down.",
+"Copy, moving three hundred down."
+],
+[
+"Yard control, Shuttle two. Radio check.",
+"Shuttle two, Yard control. Five by five."
+],
+[
+"Frigate two, Yard control. Time check, burn in thirty minutes.",
+"Copy, thirty minutes. We'll be ready."
+],
+[
+"Dock control, Picket two. Request permission to run a drive test.",
+"Picket two, Dock control. Negative. Hold until the shuttle is clear."
+],
+[
+"Repair ship, Station traffic. Time check, burn in fifteen minutes.",
+"Copy, fifteen minutes. We'll be ready."
+],
+[
+"Flight, Tanker. Radio check.",
+"Tanker, Flight. Five by five."
+],
+[
+"Flight, Corvette one-one. Spares are aboard and lashed down.",
+"Copy that."
+],
+[
+"Shuttle two, Station traffic. Say your status.",
+"Station traffic, Shuttle two. Holding position, nothing to report."
+],
+[
+"Flight, Destroyer. Cargo is secure.",
+"Copy that."
+],
+[
+"Flight, Tug one. Cargo is secure.",
+"Copy that."
+],
+[
+"Flight, Mining ship. We're done here, heading back.",
+"Copy that."
+],
+[
+"Picket two, Flight. Move one hundred meters to starboard.",
+"Copy, moving one hundred to starboard."
+],
+[
+"Repair ship, Dock control. Say your status.",
+"Dock control, Repair ship. All green, holding station."
+],
+[
+"Flight, Destroyer. Request permission to come alongside for fuel.",
+"Destroyer, Flight. Approved. Tanker is waiting for you."
+],
+[
+"Dock control, Repair ship. Request permission to move to the starboard arm.",
+"Repair ship, Dock control. Approved, go ahead."
+],
+[
+"Flight, Picket one. Back in our slot.",
+"Copy that."
+],
+[
+"Flight, Tug one. Starting our sweep now.",
+"Copy that."
+],
+[
+"Picket two, Yard control. Say your status.",
+"Yard control, Picket two. All green, holding station."
+],
+[
+"Flight, Repair ship. Starting our sweep now.",
+"Copy that."
+],
+[
+"Frigate two, Yard control. Move two hundred meters to starboard.",
+"Copy, moving two hundred to starboard."
+],
+[
+"Flight, Picket two. Spares are aboard and lashed down.",
+"Copy that."
+],
+[
+"Tug two, Yard control. Move one hundred meters forward.",
+"Copy, moving one hundred forward."
+],
+[
+"Yard control, Tug one. Request permission to leave the formation.",
+"Tug one, Yard control. Approved. Watch your spacing."
+],
+[
+"Station traffic, Tug one. Radio check.",
+"Tug one, Station traffic. Five by five."
+],
+[
+"Flight, Frigate two. Spares are aboard and lashed down.",
+"Copy that."
+],
+[
+"Picket one, Station traffic. Say your status.",
+"Station traffic, Picket one. Fuel at eighty percent, all systems normal."
+],
+[
+"Flight, Tug two. Request permission to leave the formation.",
+"Tug two, Flight. Approved. Watch your spacing."
+],
+[
+"Yard control, Tug one. Radio check.",
+"Tug one, Yard control. Five by five."
+],
+[
+"Station traffic, Picket one. Radio check.",
+"Picket one, Station traffic. Reading you fine."
+],
+[
+"Yard control, Tug two. Radio check.",
+"Tug two, Yard control. Weak but readable."
+],
+[
+"Flight, Destroyer. Drive is warm, standing by.",
+"Copy that."
+],
+[
+"Station traffic, Shuttle two. Request permission to move to the starboard arm.",
+"Shuttle two, Station traffic. Approved, go ahead."
+],
+[
+"Flight, Frigate two. Drive is warm, standing by.",
+"Copy that."
+],
+[
+"Tug two, Yard control. Time check, burn in twenty minutes.",
+"Copy, twenty minutes. We'll be ready."
+],
+[
+"Station traffic, Destroyer. Request permission to launch the survey drone.",
+"Destroyer, Station traffic. Approved. Launch when ready."
+],
+[
+"Flight, Frigate two. Hatch is closed, pressure holding.",
+"Copy that."
+],
+[
+"Flight, Repair ship. Request permission to leave the formation.",
+"Repair ship, Flight. Approved. Watch your spacing."
+],
+[
+"Dock control, Tug one. Request permission to come alongside for fuel.",
+"Tug one, Dock control. Approved. Tanker is waiting for you."
+],
+[
+"Station traffic, Tanker. Request permission to start the cutting run.",
+"Tanker, Station traffic. Granted. Keep the drones clear."
+],
+[
+"Dock control, Frigate two. Request permission to start the cutting run.",
+"Frigate two, Dock control. Granted. Keep the drones clear."
+],
+[
+"Station traffic, Drone four. Request permission to start the cutting run.",
+"Drone four, Station traffic. Granted. Keep the drones clear."
+],
+[
+"Tug one, Dock control. Say your status.",
+"Dock control, Tug one. Holding position, nothing to report."
+],
+[
+"Flight, Tug two. Hatch is closed, pressure holding.",
+"Copy that."
+],
+[
+"Station traffic, Shuttle two. Request permission to bring the pod aboard.",
+"Shuttle two, Station traffic. Granted. Hangar door is opening."
+],
+[
+"Station traffic, Frigate three. Radio check.",
+"Frigate three, Station traffic. Five by five."
+],
+[
+"Tanker, Station traffic. Move two hundred meters to starboard.",
+"Copy, moving two hundred to starboard."
+],
+[
+"Picket two, Flight. Say your status.",
+"Flight, Picket two. All green, holding station."
+],
+[
+"Mining ship, Dock control. Time check, burn in thirty minutes.",
+"Copy, thirty minutes. We'll be ready."
+],
+[
+"Flight, Tug two. Drive is warm, standing by.",
+"Copy that."
+],
+[
+"Station traffic, Mining ship. Radio check.",
+"Mining ship, Station traffic. Reading you fine."
+],
+[
+"Tanker, Station traffic. Say your status.",
+"Station traffic, Tanker. Radiators warm, everything else nominal."
+],
+[
+"Tug one, Flight. Move three hundred meters to starboard.",
+"Copy, moving three hundred to starboard."
+],
+[
+"Flight, Picket one. Radio check.",
+"Picket one, Flight. Loud and clear."
+],
+[
+"Flight, Repair ship. Hatch is closed, pressure holding.",
+"Copy that."
+],
+[
+"Frigate two, Station traffic. Say your status.",
+"Station traffic, Frigate two. Holding position, nothing to report."
+],
+[
+"Flight, Destroyer. Back in our slot.",
+"Copy that."
+],
+[
+"Repair ship, Flight. Move three hundred meters aft.",
+"Copy, moving three hundred aft."
+],
+[
+"Picket one, Dock control. Say your status.",
+"Dock control, Picket one. Radiators warm, everything else nominal."
+],
+[
+"Frigate two, Yard control. Move one hundred meters up.",
+"Copy, moving one hundred up."
+],
+[
+"Destroyer, Station traffic. Say your status.",
+"Station traffic, Destroyer. Fuel at eighty percent, all systems normal."
+],
+[
+"Yard control, Corvette one-one. Request permission to launch the survey drone.",
+"Corvette one-one, Yard control. Approved. Launch when ready."
+],
+[
+"Picket one, Flight. Move two hundred meters forward.",
+"Copy, moving two hundred forward."
+],
+[
+"Tug two, Dock control. Time check, burn in fifteen minutes.",
+"Copy, fifteen minutes. We'll be ready."
+],
+[
+"Flight, Frigate two. We're done here, heading back.",
+"Copy that."
+],
+[
+"Flight, Shuttle two. Cargo is secure.",
+"Copy that."
+],
+[
+"Flight, Tug two. Radio check.",
+"Tug two, Flight. Loud and clear."
+],
+[
+"Flight, Frigate three. Spares are aboard and lashed down.",
+"Copy that."
+],
+[
+"Yard control, Shuttle two. Request permission to bring the pod aboard.",
+"Shuttle two, Yard control. Granted. Hangar door is opening."
+],
+[
+"Dock control, Shuttle two. Request permission to come alongside for fuel.",
+"Shuttle two, Dock control. Approved. Tanker is waiting for you."
+],
+[
+"Shuttle one, Yard control. Say your status.",
+"Yard control, Shuttle one. Radiators warm, everything else nominal."
+],
+[
+"Flight, Frigate two. Radio check.",
+"Frigate two, Flight. Loud and clear."
+],
+[
+"Yard control, Shuttle two. Request permission to launch the survey drone.",
+"Shuttle two, Yard control. Approved. Launch when ready."
+],
+[
+"Picket two, Yard control. Time check, burn in twenty minutes.",
+"Copy, twenty minutes. We'll be ready."
+],
+[
+"Tug one, Flight. Move fifty meters aft.",
+"Copy, moving fifty aft."
+],
+[
+"Picket one, Dock control. Move three hundred meters aft.",
+"Copy, moving three hundred aft."
+],
+[
+"Tanker, Dock control. Say your status.",
+"Dock control, Tanker. Holding position, nothing to report."
+],
+[
+"Picket two, Dock control. Move one hundred meters up.",
+"Copy, moving one hundred up."
+],
+[
+"Corvette one-one, Station traffic. Time check, burn in ten minutes.",
+"Copy, ten minutes. We'll be ready."
+],
+[
+"Yard control, Picket one. Request permission to leave the formation.",
+"Picket one, Yard control. Approved. Watch your spacing."
+],
+[
+"Mining ship, Dock control. Time check, burn in twenty minutes.",
+"Copy, twenty minutes. We'll be ready."
+],
+[
+"Yard control, Destroyer. Radio check.",
+"Destroyer, Yard control. Five by five."
+],
+[
+"Yard control, Tanker. Radio check.",
+"Tanker, Yard control. Weak but readable."
+],
+[
+"Repair ship, Dock control. Move one hundred meters aft.",
+"Copy, moving one hundred aft."
+],
+[
+"Frigate three, Station traffic. Say your status.",
+"Station traffic, Frigate three. Fuel at eighty percent, all systems normal."
+],
+[
+"Repair ship, Yard control. Move fifty meters forward.",
+"Copy, moving fifty forward."
+],
+[
+"Repair ship, Station traffic. Move fifty meters forward.",
+"Copy, moving fifty forward."
+],
+[
+"Flight, Destroyer. Spares are aboard and lashed down.",
+"Copy that."
+],
+[
+"Station traffic, Repair ship. Radio check.",
+"Repair ship, Station traffic. Loud and clear."
+],
+[
+"All ships, main drives in three, two, one. Burn."
+],
+[
+"Drives lit. We're under way."
+],
+[
+"Burn confirmed on all ships. Here comes the weight."
+],
+[
+"All ships, we are leaving orbit. Keep your spacing.",
+"Copy, Flight. Right behind you."
+],
+[
+"Ignition. Good burn, good burn."
+],
+[
+"Course is laid in, drives are lit. See you on the other side."
+],
+[
+"All ships, come about to the departure heading."
+],
+[
+"Turning to the burn heading. Thrusters only."
+],
+[
+"Formation, swing your bows round. Burn follows."
+],
+[
+"Bows on the mark, all ships. Drives on my word."
+],
+[
+"Midpoint. All ships, drives out, stand by to flip."
+],
+[
+"Flip in progress. Mind your neighbors."
+],
+[
+"We're halfway there. Turning end for end."
+],
+[
+"Drives are cold. Swinging round to brake."
+],
+[
+"All ships flipping. Nice and slow.",
+"Copy, coming round."
+],
+[
+"Braking burn. All ships, hold it steady."
+],
+[
+"Drives lit again. We're slowing down."
+],
+[
+"Braking burn is good. It's all downhill from here."
+],
+[
+"All ships braking. Numbers look right."
+],
+[
+"Drives out. We've arrived, people."
+],
+[
+"Orbit is good. All ships, take your stations."
+],
+[
+"That's the place. Parking orbit confirmed."
+],
+[
+"Braking complete. Welcome to the neighborhood."
+],
+[
+"We're on station. Boats, you're free to launch."
+],
+[
+"Drives are cold. Let's get to work."
+],
+[
+"Flagship is coming in to the pier. Clear the approach."
+],
+[
+"Bringing the flagship in. Thrusters only."
+],
+[
+"Dock control, flagship on final. Slow and steady.",
+"We see you. Looking good."
+],
+[
+"Two hundred meters to the pier. Drifting in."
+],
+[
+"Contact with the pier. Clamps are closed."
+],
+[
+"Flagship is fast to the pier. Open the gangways."
+],
+[
+"We're docked. Start the transfer."
+],
+[
+"Tanker is going alongside. Get the hoses ready."
+],
+[
+"Tanker at the station. Transfer's starting."
+],
+[
+"Reaction mass is flowing. Pressure's good."
+],
+[
+"Tanker, you're lined up. Come on in.",
+"Coming in, easy does it."
+],
+[
+"Mining ship is at the rock. Starting the cut."
+],
+[
+"Jaws are on the rock. Crusher's running."
+],
+[
+"Good vein here. Keep the drones on it.",
+"Drones are on it."
+],
+[
+"Cutters are hot. Ore is coming in."
+],
+[
+"Mining ship, how's the rock?",
+"Hard as they come. We'll get it."
+],
+[
+"Crusher's running smooth. Pods are filling."
+],
+[
+"Drone on the rock. Cutting beam's on."
+],
+[
+"Drones are cutting. Watch the dust."
+],
+[
+"Drone two is at the face, beam is steady."
+],
+[
+"Cutting drone's on target. Nice clean line."
+],
+[
+"Tug has the pod. Bringing it home."
+],
+[
+"Full pod on the hook, heading back."
+],
+[
+"Tug's inbound with a load. Clear the arm."
+],
+[
+"Another pod on the way in.",
+"Arm's ready for it."
+],
+[
+"Shuttle's away. Clear of the deck."
+],
+[
+"Shuttle in transit. All good."
+],
+[
+"Shuttle, we have you on the scope. Safe trip."
+],
+[
+"Shuttle run is on schedule."
+],
+[
+"Escort coming alongside. Gangways, stand by."
+],
+[
+"Easy on the thrusters. You're almost there.",
+"Almost there. Thrusters only."
+],
+[
+"Come in port side. The gangway's yours."
+],
+[
+"Escort's drifting in. Looks good from here."
+],
+[
+"Escort's leaving formation for a sweep."
+],
+[
+"Going out for a look around.",
+"Copy. Don't go too far."
+],
+[
+"Sweep started. Scope is clean so far."
+],
+[
+"Patrol leg one. Nothing out here but us."
+],
+[
+"Shuttle's at the wreck. We're going across."
+],
+[
+"I can see lights inside. Somebody's alive in there.",
+"Copy. Bring them home."
+],
+[
+"Alongside the wreck. Lock is jammed, cutting it."
+],
+[
+"Boarding party is at the hull. She's in bad shape."
+],
+[
+"Docked with her. Going in."
+],
+[
+"She's dark. No drive, no answer.",
+"Send the shuttle over."
+],
+[
+"That hull's been drifting a long time."
+],
+[
+"No beacon, no lights. Go and have a look."
+],
+[
+"She's tumbling slowly. Watch your approach."
+],
+[
+"Boarding team is alongside the hauler."
+],
+[
+"We're at her airlock. Papers, please."
+],
+[
+"Inspection team going aboard."
+],
+[
+"Hauler, keep your drive cold. We're coming aboard.",
+"Understood. The lock's open."
+],
+[
+"Hauler coming in. She's slowing down for us."
+],
+[
+"Hauler, hold there for inspection.",
+"Holding. We've got nothing to hide."
+],
+[
+"One more hauler on the approach. Hail her."
+],
+[
+"She's lying to. Send the team."
+],
+[
+"She's running! The hauler's running!"
+],
+[
+"Hauler, cut your drive! Cut your drive now!"
+],
+[
+"There she goes! She's got something to hide!"
+],
+[
+"Runner! Runner! Somebody stop that hauler!"
+],
+[
+"Survey drone is on station. Taking pictures."
+],
+[
+"Scan's running. The ground looks quiet."
+],
+[
+"Drone's over the target. Data's coming in."
+],
+[
+"Good picture from the survey drone."
+],
+[
+"Covenant ship just came out. She's watching us.",
+"Let her watch. Stay off the line."
+],
+[
+"Guardship on the zone line. Nobody make a move."
+],
+[
+"They've sent a guardship. Keep it polite."
+],
+[
+"Drones are on the rock. Thrusters pushing."
+],
+[
+"She's starting to move. Slowly, but she's moving."
+],
+[
+"Keep pushing. Every meter counts."
+],
+[
+"The rock's course is changing. It's working."
+],
+[
+"Tugs have her. Lines are tight."
+],
+[
+"Hauler's in tow. Take it slow, everybody."
+],
+[
+"Grapples are on. She's ours now."
+],
+[
+"Towing. Keep the thrust low."
+],
+[
+"Haulers are keeping formation. Nice flying."
+],
+[
+"Convoy's all together. No stragglers."
+],
+[
+"Haulers, stay close to us.",
+"Right beside you."
+],
+[
+"Shuttle's loading people. Hurry it up."
+],
+[
+"Next group to the airlock. Keep moving."
+],
+[
+"We've got room for twelve more. Come on."
+],
+[
+"Shuttle's full, heading back.",
+"Medical's waiting."
+],
+[
+"Passengers are coming aboard. Mind the step."
+],
+[
+"Shuttle with passengers on the way."
+],
+[
+"Last of them are boarding now."
+],
+[
+"New ship leaving the yard. Welcome to the task force."
+],
+[
+"She's clear of the dock. Come and join us.",
+"On our way. Good to be here."
+],
+[
+"Make some room. We've got a new ship."
+],
+[
+"Live fire drill. Targets are out."
+],
+[
+"This is a drill. Guns, show me something."
+],
+[
+"Practice targets away. Fire when ready."
+],
+[
+"Got one. That mine's gone."
+],
+[
+"Mine destroyed. Next one, left of it."
+],
+[
+"One more off the list. Keep clearing."
+],
+[
+"Good shot. The lane's getting cleaner."
+],
+[
+"That's a big station. Plenty of traffic today."
+],
+[
+"Station traffic, we have you in sight.",
+"Welcome. Keep to the outer lane."
+],
+[
+"Nice to see some lights out here."
+],
+[
+"Command's tanker is on the scope, coming in."
+],
+[
+"There's our tanker. Hold position, all ships."
+],
+[
+"Tanker on her way in. Port side, clear the approach."
+],
+[
+"Tanker's alongside. Reaction mass is flowing."
+],
+[
+"Hoses are on. Fill her up."
+],
+[
+"Command's tanker is fast to us. Start the transfer."
+],
+[
+"Tanker's casting off. Thanks for the ride home."
+],
+[
+"Transfer complete. Tanker's clear, we're free to go."
+],
+[
+"Hoses off. Safe trip, Tanker."
+],
+[
+"Target hulk is out. Main battery, she's yours."
+],
+[
+"Old freighter's in position. Big guns, take your time."
+],
+[
+"Hulk is drifting into range. Railguns, line her up."
+],
+[
+"Hulk's breaking up. Nice work, big guns."
+],
+[
+"Target hulk destroyed. Send out another."
+],
+[
+"That's the hulk done. Good grouping."
+],
+[
+"Word from Command. The Covenant is hostile now. Stay out of their space."
+],
+[
+"Covenant's closed its borders to us. Weapons stay warm out there."
+],
+[
+"It's official. We're at war with the Covenant."
+],
+[
+"Word from Command. The Consortium's turned on us. Their stations are closed."
+],
+[
+"Company ships are hostile now. Keep your eyes open."
+],
+[
+"It's official. We're at war with the Consortium."
+],
+[
+"The Covenant's standing down. It's peace."
+],
+[
+"Good news. The Covenant will let us pass again."
+],
+[
+"War with the Covenant is over. Easy on the triggers."
+],
+[
+"The Consortium's calling it off. It's peace."
+],
+[
+"Good news. Company stations are open to us again."
+],
+[
+"War with the Consortium is over. Easy on the triggers."
+],
+[
+"The Covenant trusts us now. Never thought I'd say that."
+],
+[
+"Covenant says we may pass. And they'll stand by us."
+],
+[
+"The Consortium trusts us now. Their cutters will back us up."
+],
+[
+"Company's happy with us. That's good to have."
+],
+[
+"Talks are under way. Guns cold, everybody."
+],
+[
+"Keep it quiet out here while they talk."
+],
+[
+"Nobody points a turret at anybody. Let them talk."
+],
+[
+"We're guests here. Best behavior, all ships."
+],
+[
+"Covenant ship's keeping formation with us."
+],
+[
+"Stay close to the Covenant ship. She's slow, be patient."
+],
+[
+"Covenant ship, how's your heading?",
+"Steady. We follow you."
+],
+[
+"Hauler, this is the task force. Cut your drive and stand by.",
+"Standing by. Is there a problem?"
+],
+[
+"Here's the next one. Looks heavy."
+],
+[
+"She's a little nervous on the radio. Check her twice."
+],
+[
+"Match speeds and hold her there."
+],
+[
+"Cargo hold's open. This'll take a while."
+],
+[
+"Counting containers. The list says forty.",
+"And what do you see?"
+],
+[
+"Crew's lined up in the galley. Polite so far."
+],
+[
+"Papers look fine. Now let's see the cargo."
+],
+[
+"Something smells funny in hold two.",
+"Then look in hold two."
+],
+[
+"She's clean. Let her go."
+],
+[
+"All in order. Hauler, you're free to go.",
+"Thank you. Safe flying."
+],
+[
+"Nothing but machine parts. Wave her through."
+],
+[
+"Inspection's done. Sorry for the wait, hauler."
+],
+[
+"Papers match, cargo matches. Next one, please."
+],
+[
+"She's cut her drive. She's stopping."
+],
+[
+"Runner's dead in space. Go and get her."
+],
+[
+"That got her attention. She's giving up."
+],
+[
+"She's stopped. Keep a gun on her."
+],
+[
+"Contraband in hold three. Crates of it."
+],
+[
+"Found it. Weapons, under the grain.",
+"Seal the hold. Command will want to see that."
+],
+[
+"No wonder she ran. It's all undeclared."
+],
+[
+"That's a false wall. Good catch, team."
+]
+],
+"fight": [
+[
+"Contact! Two skiffs, bearing zero four five, closing fast!",
+"I see them. Point defense, wake up!"
+],
+[
+"Missiles away!",
+"Two inbound, tracking!"
+],
+[
+"Point defense, cover the tanker!"
+],
+[
+"They're inside two kilometers! All guns, free fire!"
+],
+[
+"Splash one! The other one's breaking off!",
+"Stay on him, don't let him run!"
+],
+[
+"Hit! We're hit, port side! Damage control, go!",
+"Damage control on the way!"
+],
+[
+"Railgun charged... firing!",
+"Good hit, good hit!"
+],
+[
+"Incoming missile, port bow! Brace, brace!"
+],
+[
+"Flak up! Fill that sky!"
+],
+[
+"Skiff is turning in for another pass!",
+"Let him come. Guns, wait for it."
+],
+[
+"Corvette, break right, break right!",
+"Breaking right!"
+],
+[
+"Missile intercepted! Two more behind it!"
+],
+[
+"I've lost track on the second skiff!",
+"He's behind the rock. Watch the far side."
+],
+[
+"Main battery, target the base. Fire for effect!"
+],
+[
+"Their guns are down on the north face!"
+],
+[
+"Fire on the frigate's aft deck! Sealing the section!",
+"Get those crews out of there first!"
+],
+[
+"Launch, launch, launch! Cells two and four!"
+],
+[
+"Target is tumbling, no drive. She's done."
+],
+[
+"More contacts! Three, coming out of the rock's shadow!",
+"All ships, tighten up!"
+],
+[
+"Point defense is dry on mount three! Reloading!"
+],
+[
+"The tanker's taking fire! Somebody cover her!",
+"On it, moving in!"
+],
+[
+"Railgun is overheating! Ten seconds to cool!"
+],
+[
+"Hard burn, hard burn! Get us out of their arc!"
+],
+[
+"Good kill! That's two!"
+],
+[
+"They're jamming us. Switching to the backup channel."
+],
+[
+"Say again? You're breaking up!",
+"I said, missiles inbound, starboard!"
+],
+[
+"Cease fire, cease fire! Target destroyed."
+],
+[
+"Hold your fire! Friendly in the line!"
+],
+[
+"Damage report!",
+"Hull breach sealed. We're still in the fight."
+],
+[
+"Their base is breaking up! Look at that!"
+],
+[
+"All guns, shift fire to the skiffs!"
+],
+[
+"Splash two! The sky is clear!",
+"Stay sharp. There may be more."
+],
+[
+"Decoys out! Decoys out!"
+],
+[
+"Missile lock! They've got a lock on us!",
+"Flak and decoys, now!"
+],
+[
+"Engaging, engaging!"
+],
+[
+"He's running! Railgun, take the shot!",
+"Firing!"
+],
+[
+"Shift fire left! Left, left!"
+],
+[
+"Corvette is hit! She's venting air!",
+"Get her out of the line!"
+],
+[
+"Contact! Three raiders, bearing one two zero, holding at range!",
+"Copy! Point defense up!"
+],
+[
+"Corvette, break right!",
+"Copy!"
+],
+[
+"Missiles inbound, three, low!",
+"Flak, flak, flak!"
+],
+[
+"Destroyer, break left!",
+"On it!"
+],
+[
+"Railgun firing, target the far contact!"
+],
+[
+"Railgun recharging, thirty seconds!"
+],
+[
+"Point defense at twenty percent ammo!"
+],
+[
+"Frigate two is hit! Fire in the aft section!",
+"Get her out of the line!"
+],
+[
+"Contact! Three raiders, bearing two seven zero, five kilometers out!",
+"Copy! Guns tracking!"
+],
+[
+"Contact! Three skiffs, bearing two seven zero, coming around!",
+"Copy! Turning to engage!"
+],
+[
+"He's breaking up!",
+"Good shooting, corvette!"
+],
+[
+"Frigate two is hit! Her drive is down!",
+"Cover her, cover her!"
+],
+[
+"Contact! Three raiders, bearing one two zero, five kilometers out!",
+"Copy! Bringing the railgun around!"
+],
+[
+"Splash one!",
+"Good shooting, tanker!"
+],
+[
+"Missiles inbound, one, starboard!",
+"Brace for impact!"
+],
+[
+"Destroyer is hit! Her drive is down!",
+"Damage control, go!"
+],
+[
+"Frigate three is hit! She's venting air!",
+"Damage control, go!"
+],
+[
+"Contact! Four skiffs, bearing one two zero, coming around!",
+"Copy! Bringing the railgun around!"
+],
+[
+"Contact! Two skiffs, bearing zero four five, closing fast!",
+"Copy! Decoys ready!"
+],
+[
+"Corvette, fire at will!",
+"Copy!"
+],
+[
+"Missiles inbound, two, port side!",
+"Brace for impact!"
+],
+[
+"Frigate two, hold your fire!",
+"On it!"
+],
+[
+"Point defense at eighty percent ammo!"
+],
+[
+"Main battery firing, target the lead skiff!"
+],
+[
+"Contact! Four contacts, bearing one eight zero, five kilometers out!",
+"Copy! Turning to engage!"
+],
+[
+"Frigate two is hit! Fire in the aft section!",
+"Cover her, cover her!"
+],
+[
+"Frigate three is hit! She's losing power!",
+"Get her out of the line!"
+],
+[
+"Contact! Four contacts, bearing zero four five, holding at range!",
+"Copy! Decoys ready!"
+],
+[
+"Contact! Two raiders, bearing three three zero, coming around!",
+"Copy! Bringing the railgun around!"
+],
+[
+"Contact! Two raiders, bearing zero four five, five kilometers out!",
+"Copy! Turning to engage!"
+],
+[
+"Contact! Two contacts, bearing two seven zero, closing fast!",
+"Copy! Turning to engage!"
+],
+[
+"Frigate two is hit! She's losing power!",
+"Damage control, go!"
+],
+[
+"Tanker is hit! Her drive is down!",
+"Damage control, go!"
+],
+[
+"Corvette, break left!",
+"Copy!"
+],
+[
+"Contact! Four contacts, bearing one eight zero, five kilometers out!",
+"Copy! Bringing the railgun around!"
+],
+[
+"Missiles inbound, one, starboard!",
+"Point defense, engage!"
+],
+[
+"Destroyer, stay on him!",
+"On it!"
+],
+[
+"That's a hit!",
+"Good shooting, destroyer!"
+],
+[
+"Railgun firing, target the base!"
+],
+[
+"Missiles inbound, one, low!",
+"Flak, flak, flak!"
+],
+[
+"Corvette, take the shot!",
+"Copy!"
+],
+[
+"Tanker, hold your fire!",
+"Copy!"
+],
+[
+"Tanker, take the shot!",
+"Copy!"
+],
+[
+"Mining ship, close up!",
+"On it!"
+],
+[
+"Contact! Two contacts, bearing one two zero, closing fast!",
+"Copy! Guns tracking!"
+],
+[
+"Contact! Two contacts, bearing one two zero, holding at range!",
+"Copy! Point defense up!"
+],
+[
+"Contact! Three contacts, bearing one eight zero, five kilometers out!",
+"Copy! Bringing the railgun around!"
+],
+[
+"Contact! Four contacts, bearing one eight zero, five kilometers out!",
+"Copy! Point defense up!"
+],
+[
+"Contact! Four raiders, bearing zero nine zero, holding at range!",
+"Copy! Turning to engage!"
+],
+[
+"Missiles inbound, one, starboard!",
+"Flak, flak, flak!"
+],
+[
+"Destroyer is hit! Her drive is down!",
+"Cover her, cover her!"
+],
+[
+"Missiles inbound, one, low!",
+"Decoys out!"
+],
+[
+"Missiles inbound, three, starboard!",
+"Decoys out!"
+],
+[
+"Tanker is hit! Her drive is down!",
+"Get her out of the line!"
+],
+[
+"That's a hit!",
+"Good shooting, Frigate two!"
+],
+[
+"Target destroyed!",
+"Good shooting, mining ship!"
+],
+[
+"Contact! Four raiders, bearing one two zero, holding at range!",
+"Copy! Point defense up!"
+],
+[
+"Missiles inbound, three, low!",
+"Point defense, engage!"
+],
+[
+"Contact! Three raiders, bearing zero nine zero, five kilometers out!",
+"Copy! Decoys ready!"
+],
+[
+"Splash two!",
+"Good shooting, corvette!"
+],
+[
+"Tanker, stay on him!",
+"Copy!"
+],
+[
+"Contact! Three raiders, bearing one two zero, coming around!",
+"Copy! Turning to engage!"
+],
+[
+"Contact! Two raiders, bearing two seven zero, closing fast!",
+"Copy! Decoys ready!"
+],
+[
+"Mining ship is hit! Fire in the aft section!",
+"Cover her, cover her!"
+],
+[
+"That's a hit!",
+"Good shooting, mining ship!"
+],
+[
+"Mining ship, shift fire to the base!",
+"On it!"
+],
+[
+"Mining ship, break left!",
+"Copy!"
+],
+[
+"Contact! Two skiffs, bearing one two zero, coming around!",
+"Copy! Point defense up!"
+],
+[
+"Missiles inbound, three, high!",
+"Brace for impact!"
+],
+[
+"Target destroyed!",
+"Good shooting, Frigate three!"
+],
+[
+"Target destroyed!",
+"Good shooting, corvette!"
+],
+[
+"Frigate three is hit! She's losing power!",
+"Damage control, go!"
+],
+[
+"Mining ship, cover the tanker!",
+"Copy!"
+],
+[
+"Missiles inbound, three, dead ahead!",
+"Point defense, engage!"
+],
+[
+"Splash one!",
+"Good shooting, Frigate two!"
+],
+[
+"Good kill, good kill!",
+"Good shooting, Frigate two!"
+],
+[
+"Splash one!",
+"Good shooting, corvette!"
+],
+[
+"Missiles away, target the lead skiff!"
+],
+[
+"Contact! Four skiffs, bearing one eight zero, closing fast!",
+"Copy! Decoys ready!"
+],
+[
+"Frigate two, cover the tanker!",
+"Copy!"
+],
+[
+"Corvette, close up!",
+"Copy!"
+],
+[
+"Contact! Four skiffs, bearing one eight zero, five kilometers out!",
+"Copy! Decoys ready!"
+],
+[
+"Destroyer, pull back!",
+"On it!"
+],
+[
+"Missiles inbound, two, starboard!",
+"Brace for impact!"
+],
+[
+"Contact! Four raiders, bearing one eight zero, five kilometers out!",
+"Copy! Decoys ready!"
+],
+[
+"Frigate two is hit! Her drive is down!",
+"Get her out of the line!"
+],
+[
+"Corvette, pull back!",
+"Copy!"
+],
+[
+"Railgun firing, target the hulk!"
+],
+[
+"Destroyer is hit! She's venting air!",
+"Cover her, cover her!"
+],
+[
+"Point defense at sixty percent ammo!"
+],
+[
+"Contact! Three skiffs, bearing three three zero, holding at range!",
+"Copy! Point defense up!"
+],
+[
+"Good kill, good kill!",
+"Good shooting, corvette!"
+],
+[
+"Missiles inbound, one, port side!",
+"Flak, flak, flak!"
+],
+[
+"Missiles inbound, two, low!",
+"Point defense, engage!"
+],
+[
+"Destroyer is hit! She's losing power!",
+"Cover her, cover her!"
+],
+[
+"Destroyer is hit! She's losing power!",
+"Get her out of the line!"
+],
+[
+"Contact! Three contacts, bearing two seven zero, coming around!",
+"Copy! Guns tracking!"
+],
+[
+"Contact! Two raiders, bearing two seven zero, five kilometers out!",
+"Copy! Decoys ready!"
+],
+[
+"Mining ship, pull back!",
+"Copy!"
+],
+[
+"Contact! Four skiffs, bearing zero nine zero, coming around!",
+"Copy! Decoys ready!"
+],
+[
+"Contact! Four raiders, bearing three three zero, closing fast!",
+"Copy! Turning to engage!"
+],
+[
+"Contact! Three raiders, bearing one eight zero, coming around!",
+"Copy! Point defense up!"
+],
+[
+"Missiles away, target the hulk!"
+],
+[
+"Launching, target the base!"
+],
+[
+"Frigate two, break right!",
+"Copy!"
+],
+[
+"Contact! Four contacts, bearing three three zero, coming around!",
+"Copy! Turning to engage!"
+],
+[
+"Tanker is hit! Fire in the aft section!",
+"Cover her, cover her!"
+],
+[
+"Target destroyed!",
+"Good shooting, destroyer!"
+],
+[
+"Missiles inbound, one, dead ahead!",
+"Brace for impact!"
+],
+[
+"Corvette, shift fire to the base!",
+"On it!"
+],
+[
+"Contact! Three raiders, bearing three three zero, coming around!",
+"Copy! Decoys ready!"
+],
+[
+"Railgun recharging, ten seconds!"
+],
+[
+"Missiles inbound, one, low!",
+"Point defense, engage!"
+],
+[
+"Good kill, good kill!",
+"Good shooting, Frigate three!"
+],
+[
+"Missiles inbound, three, low!",
+"Brace for impact!"
+],
+[
+"Missiles inbound, two, low!",
+"Flak, flak, flak!"
+],
+[
+"Missiles inbound, three, port side!",
+"Point defense, engage!"
+],
+[
+"Tanker is hit! Fire in the aft section!",
+"Damage control, go!"
+],
+[
+"Missiles inbound, three, starboard!",
+"Flak, flak, flak!"
+],
+[
+"Contact! Three skiffs, bearing three three zero, closing fast!",
+"Copy! Point defense up!"
+],
+[
+"Mining ship, take the shot!",
+"On it!"
+],
+[
+"Contact! Two raiders, bearing two two five, closing fast!",
+"Copy! Turning to engage!"
+],
+[
+"Contact! Two raiders, bearing two two five, five kilometers out!",
+"Copy! Bringing the railgun around!"
+],
+[
+"Frigate two is hit! Her drive is down!",
+"Damage control, go!"
+],
+[
+"Contact! Two raiders, bearing three three zero, holding at range!",
+"Copy! Bringing the railgun around!"
+],
+[
+"Contact! Four contacts, bearing two seven zero, closing fast!",
+"Copy! Point defense up!"
+],
+[
+"Missiles inbound, three, high!",
+"Point defense, engage!"
+],
+[
+"Main battery firing, target the base!"
+],
+[
+"Contact! Three contacts, bearing zero four five, five kilometers out!",
+"Copy! Bringing the railgun around!"
+],
+[
+"Good kill, good kill!",
+"Good shooting, mining ship!"
+],
+[
+"Missiles inbound, three, starboard!",
+"Point defense, engage!"
+],
+[
+"Tanker is hit! She's losing power!",
+"Cover her, cover her!"
+],
+[
+"Missiles inbound, three, low!",
+"Decoys out!"
+],
+[
+"Missiles inbound, two, port side!",
+"Point defense, engage!"
+],
+[
+"Railgun recharging, twenty seconds!"
+],
+[
+"Contact! Three raiders, bearing three three zero, coming around!",
+"Copy! Bringing the railgun around!"
+],
+[
+"Contact! Four contacts, bearing zero nine zero, coming around!",
+"Copy! Decoys ready!"
+],
+[
+"Destroyer, hold your fire!",
+"Copy!"
+],
+[
+"Tanker is hit! She's losing power!",
+"Damage control, go!"
+],
+[
+"Contact! Two skiffs, bearing zero nine zero, holding at range!",
+"Copy! Decoys ready!"
+],
+[
+"Mining ship is hit! Her drive is down!",
+"Cover her, cover her!"
+],
+[
+"Contact! Three raiders, bearing two two five, five kilometers out!",
+"Copy! Guns tracking!"
+],
+[
+"Frigate three, pull back!",
+"On it!"
+],
+[
+"Contact! Four contacts, bearing zero nine zero, holding at range!",
+"Copy! Point defense up!"
+],
+[
+"Splash one!",
+"Good shooting, destroyer!"
+],
+[
+"Mining ship is hit! She's losing power!",
+"Cover her, cover her!"
+],
+[
+"Frigate two, break left!",
+"On it!"
+],
+[
+"Splash one!",
+"Good shooting, mining ship!"
+],
+[
+"Corvette is hit! Her drive is down!",
+"Damage control, go!"
+],
+[
+"Corvette is hit! Fire in the aft section!",
+"Damage control, go!"
+],
+[
+"Mining ship, hold your fire!",
+"On it!"
+],
+[
+"Contact! Two skiffs, bearing zero nine zero, closing fast!",
+"Copy! Turning to engage!"
+],
+[
+"Contact! Two skiffs, bearing zero nine zero, coming around!",
+"Copy! Decoys ready!"
+],
+[
+"Tanker, fire at will!",
+"Copy!"
+],
+[
+"Contact! Three contacts, bearing one eight zero, holding at range!",
+"Copy! Bringing the railgun around!"
+],
+[
+"Missiles away, target the base!"
+],
+[
+"Contact! Two skiffs, bearing two seven zero, coming around!",
+"Copy! Turning to engage!"
+],
+[
+"Contact! Two raiders, bearing one eight zero, five kilometers out!",
+"Copy! Bringing the railgun around!"
+],
+[
+"Missiles inbound, two, low!",
+"Brace for impact!"
+],
+[
+"Tanker, cover the tanker!",
+"On it!"
+],
+[
+"Contact! Four contacts, bearing two seven zero, coming around!",
+"Copy! Bringing the railgun around!"
+],
+[
+"Contact! Four raiders, bearing two two five, coming around!",
+"Copy! Decoys ready!"
+],
+[
+"He's breaking up!",
+"Good shooting, tanker!"
+],
+[
+"Point defense at forty percent ammo!"
+],
+[
+"Contact! Three skiffs, bearing zero four five, coming around!",
+"Copy! Guns tracking!"
+],
+[
+"He's breaking up!",
+"Good shooting, Frigate two!"
+],
+[
+"Mining ship is hit! She's losing power!",
+"Get her out of the line!"
+],
+[
+"Frigate two, shift fire to the base!",
+"On it!"
+],
+[
+"Contact! Two raiders, bearing two seven zero, five kilometers out!",
+"Copy! Turning to engage!"
+],
+[
+"Contact! Two skiffs, bearing one eight zero, five kilometers out!",
+"Copy! Turning to engage!"
+],
+[
+"Frigate three is hit! Fire in the aft section!",
+"Cover her, cover her!"
+],
+[
+"Contact! Two skiffs, bearing two two five, holding at range!",
+"Copy! Decoys ready!"
+],
+[
+"Frigate three, stay on him!",
+"Copy!"
+],
+[
+"Railgun firing, target the lead skiff!"
+],
+[
+"Mining ship is hit! She's losing power!",
+"Damage control, go!"
+],
+[
+"Tanker is hit! Fire in the aft section!",
+"Get her out of the line!"
+],
+[
+"Birds away! Birds away!"
+],
+[
+"Cells open... launching now!"
+],
+[
+"Salvo away! Tracking clean!"
+],
+[
+"Missiles are off the rails!",
+"Copy, guiding!"
+],
+[
+"Full salvo, launch, launch!"
+],
+[
+"They're out! Good launch, good launch!"
+],
+[
+"Hatches open! Stand by... fire!"
+],
+[
+"Launching! Clear the deck side!"
+],
+[
+"Missiles away, turning on target!"
+],
+[
+"Fire the cells! All of them!",
+"Cells firing!"
+],
+[
+"Launch confirmed! Closing the hatches!"
+],
+[
+"Contact! Raider coming in!"
+],
+[
+"New drive flare, coming our way!",
+"I see it. Guns, stand by!"
+],
+[
+"Here comes another one!"
+],
+[
+"We've got company!",
+"All ships, weapons free!"
+],
+[
+"Raider on the scope! He's heading for us!"
+],
+[
+"Skiff inbound! Guns, find him!"
+],
+[
+"He's right on top of us!"
+],
+[
+"He's coming through the formation!"
+],
+[
+"Too close, too close! All guns on him!"
+],
+[
+"Skiff crossing the bow! Take him!"
+],
+[
+"He's inside our guns! Point defense, get him!"
+],
+[
+"Watch it! He's passing between us!"
+],
+[
+"Missile launch! They've fired on us!"
+],
+[
+"Incoming! Incoming!"
+],
+[
+"They've launched! Point defense, look alive!"
+],
+[
+"Missile in the air! It's coming for us!"
+],
+[
+"Got it! Missile down!"
+],
+[
+"Missile destroyed! Nice work, guns!"
+],
+[
+"Intercepted! That was close!"
+],
+[
+"Scratch one missile!"
+],
+[
+"Point defense got it!"
+],
+[
+"Missile's gone! Keep watching!"
+],
+[
+"Good intercept, good intercept!"
+],
+[
+"That one won't make it. Missile down!"
+],
+[
+"Impact! Impact! We're hit!"
+],
+[
+"Something got through! Check the hull!"
+],
+[
+"We took one! Still holding!",
+"Damage teams, move!"
+],
+[
+"Hit on the hull! Armor held!"
+],
+[
+"That one got through! Sound off!"
+],
+[
+"We're hit, but we're still flying!"
+],
+[
+"The flagship's hit!",
+"She can take it. Keep firing!"
+],
+[
+"Hit on the flagship! Damage control, go!"
+],
+[
+"Flagship's taken one, upper deck!"
+],
+[
+"He's done! Drive's out!"
+],
+[
+"Raider down! He's drifting!"
+],
+[
+"That's a kill! Nice shooting!"
+],
+[
+"Scratch one raider!"
+],
+[
+"Got him! He's tumbling!"
+],
+[
+"He's finished! Find the next one!"
+],
+[
+"Good hits, good hits! He's dead in space!"
+],
+[
+"One less raider out there!"
+],
+[
+"Railgun, on the raider! Fire!"
+],
+[
+"Slug away! Watch him!"
+],
+[
+"Railgun lined up... firing!"
+],
+[
+"Bow's on him! Shoot!"
+],
+[
+"Slug away, on the base!"
+],
+[
+"Railgun firing on the base!",
+"Solid hit!"
+],
+[
+"Bow on the target... fire!"
+],
+[
+"Another slug into the rock! Good hit!"
+],
+[
+"Main guns, keep pounding that base!"
+],
+[
+"Broadside on the base! Fire!"
+],
+[
+"Turrets on target! Keep it up!"
+],
+[
+"Guns are hitting! Pour it on!"
+],
+[
+"Guns are on him! Keep firing!"
+],
+[
+"Tracking, tracking... firing!"
+],
+[
+"Lead him a little! There!"
+],
+[
+"Keep the fire on him!"
+],
+[
+"She's going up! The whole base is going up!"
+],
+[
+"Look at that! Base destroyed!"
+],
+[
+"That's it! The base is gone!",
+"All ships, keep clear of the debris!"
+],
+[
+"Target's breaking apart! All ships, hold fire!"
+],
+[
+"Secondary explosions all over it! She's finished!"
+],
+[
+"Scope's clear. Nobody left out there.",
+"Good work. Stay alert."
+],
+[
+"No more contacts. Guns, stand easy."
+],
+[
+"That's the last of them, for now."
+],
+[
+"Sky's clear. Check your ammo."
+],
+[
+"All clear. Catch your breath, people."
+],
+[
+"Nothing on the scope. Cool the guns down."
+],
+[
+"All ships, contacts are down. Resume stations."
+],
+[
+"One shot, across her bow! Make her stop!"
+],
+[
+"Warning shot away!"
+],
+[
+"That's your warning! Cut your drive!"
+],
+[
+"Across the bow, fire!"
+],
+[
+"She's firing at us! The hauler's firing!"
+],
+[
+"That's no hauler! She's armed!"
+],
+[
+"Hauler opened fire! All guns, disable her!"
+],
+[
+"She's got guns under the cargo! Take her drive out!"
+],
+[
+"Ambush! Raiders on our flank!"
+],
+[
+"They were waiting for us! Weapons free!"
+],
+[
+"Raiders coming in under the burn! Hold the formation!"
+],
+[
+"Contacts all around! Keep the drives lit and shoot!"
+],
+[
+"It's an ambush! Guns free, hold the burn!"
+],
+[
+"There she is! Raider ship, dead ahead!"
+],
+[
+"We've caught her! Close in and take her!"
+],
+[
+"Target ship in range! Go for her drive!"
+],
+[
+"Big contact! Armed hulk, holding at range!"
+],
+[
+"There's a hulk out there with guns on her!",
+"Main battery, she's yours!"
+],
+[
+"Old freighter, new guns! Big guns on the hulk!"
+],
+[
+"That's one of ours! They've captured a warship!"
+],
+[
+"Captured warship, coming about! Watch her guns!"
+],
+[
+"She's got our hull and their crew! Open fire!"
+],
+[
+"Warship on the scope! She's no skiff, people!",
+"Main battery, shift to the warship!"
+],
+[
+"Raider flagship! She's a battleship!"
+],
+[
+"Big one! Biggest I've ever seen them fly!",
+"All ships, everything on the flagship!"
+],
+[
+"Their flagship's here! Hold the line!"
+],
+[
+"Covenant monitor, coming about! Siege guns!"
+],
+[
+"Monitor on the scope! Keep moving, all ships!"
+],
+[
+"That's a monitor! Her armor's thick, keep hitting!"
+],
+[
+"Citadel! They've sent the citadel!"
+],
+[
+"Covenant battleship, dead ahead! All guns on her!"
+],
+[
+"I've never seen one that size. Open fire!",
+"All guns, fire!"
+],
+[
+"Consortium warden, closing! She's fast for her size!"
+],
+[
+"Warden on the scope! Company security, weapons hot!"
+],
+[
+"Two drives, big hull! That's a warden!"
+],
+[
+"Covenant guardship, coming out at us!"
+],
+[
+"Guardship inbound! She's slow, but she hits hard!"
+],
+[
+"Covenant ship, weapons hot! Guns, stand by!"
+],
+[
+"Company cutter, coming in fast!"
+],
+[
+"Consortium cutter on the scope! She's hostile!"
+],
+[
+"Cutter inbound! Guns, track her!"
+],
+[
+"She's breaking up! The big one's down!"
+],
+[
+"That's it! She's dead in space!",
+"Good shooting, all ships!"
+],
+[
+"Heavy's down! She's drifting!"
+],
+[
+"Her drive's out, her guns are silent! We got her!"
+],
+[
+"Big kill! Big kill! She's finished!"
+],
+[
+"Scratch one heavy!",
+"Find me the next one!"
+],
+[
+"Gun platform's gone! Next one!"
+],
+[
+"Platform down! Shift fire!"
+],
+[
+"That platform's scrap! Keep going!"
+],
+[
+"One less gun platform! Who's next?"
+],
+[
+"Platform's burning! Good hits!"
+],
+[
+"Their batteries are out! Now the station!"
+],
+[
+"Batteries are silent! All guns on the station!"
+],
+[
+"That's their heavy guns gone! Finish it!"
+],
+[
+"Guns on the platform! Take it apart!"
+],
+[
+"Hit the platform first! Keep firing!"
+],
+[
+"Platform's still shooting! More fire on it!"
+],
+[
+"Guns on the station! Keep it up!"
+],
+[
+"Steady fire! Make every shell count!"
+],
+[
+"Their armor's holding. Hit it again!"
+],
+[
+"Slug away, at the station!"
+],
+[
+"Railgun's firing! Solid hit on the station!"
+],
+[
+"Bow's on the target! Fire!"
+],
+[
+"Company cutter's fighting with us! Don't shoot her!"
+],
+[
+"Friendly cutter, on our side! Good to see her!"
+],
+[
+"Consortium ship's joining in! She's a friend!"
+],
+[
+"Covenant guardship's with us! Check your targets!"
+],
+[
+"The Covenant's on our side today! Watch your fire!"
+],
+[
+"Guardship's covering our flank! She's a friend!"
+],
+[
+"We can't take any more! Break off, break off!"
+],
+[
+"All ships, hold fire and stand off! We're too badly hurt!"
+],
+[
+"No more! We need a yard, not a fight!"
+],
+[
+"Something just lit its drive out there!",
+"Yeah, I've got it. He's coming in."
+],
+[
+"Eyes open! Drive plume, off the stern!"
+],
+[
+"There! Behind the debris! He's hiding!"
+],
+[
+"New track. Fast mover, no transponder!"
+],
+[
+"He's burning straight at us! Is he crazy?",
+"Crazy or desperate. Shoot him."
+],
+[
+"Scope just lit up. Here they come again."
+],
+[
+"I knew it was too quiet!"
+],
+[
+"Another one wants to play. Guns, help him out."
+],
+[
+"Hostile drive, close and getting closer!"
+],
+[
+"They're not done yet! Stand to your guns!"
+],
+[
+"A pair of them, splitting up!",
+"Take the near one first!"
+],
+[
+"Two drives! One high, one low!"
+],
+[
+"Two of them this time! Watch both sides!"
+],
+[
+"Three of them! They're coming all at once!"
+],
+[
+"That's three plumes! Tighten the formation!"
+],
+[
+"A whole pack of them! Pick your targets!"
+],
+[
+"Hold her steady... steady... shot!"
+],
+[
+"Coils are hot. Sending it!"
+],
+[
+"He's in my sights. Firing!"
+],
+[
+"One slug, one ship. Let's see it."
+],
+[
+"Bow's lined up. Let him have it!"
+],
+[
+"Big shot going out! Clear the line!"
+],
+[
+"Coils charged. Put one through their front door!"
+],
+[
+"Shot out! Straight through the plating!"
+],
+[
+"Keep the bow on it. Fire when ready!",
+"Ready. Firing!"
+],
+[
+"Send another one! They felt that!"
+],
+[
+"Coils charged. Put one through her middle!"
+],
+[
+"Shot out! Right through the armor!"
+],
+[
+"Hold the bow steady. Sending it!"
+],
+[
+"Missile's in the air! Who's got it?",
+"I've got it, I've got it!"
+],
+[
+"They're shooting back! Watch for missiles!"
+],
+[
+"Fast one coming in! Guns, knock it down!"
+],
+[
+"Something's locked on us! Countermeasures!"
+],
+[
+"One missile, coming in hot!"
+],
+[
+"How's the ammo holding?",
+"Enough for now. Don't waste it."
+],
+[
+"Damage control to frame nine. We've got smoke."
+],
+[
+"Somebody tell me that was our shot!",
+"That was ours."
+],
+[
+"Keep the flagship behind us. Whatever happens."
+],
+[
+"Turret four is jammed! Give me a minute!",
+"You've got thirty seconds."
+],
+[
+"Radiators are in the red! Ease off!",
+"Not yet. Two more minutes."
+],
+[
+"Stay in formation! Nobody chases!"
+],
+[
+"Medics to the aft lock, quickly!"
+],
+[
+"He's good, that one.",
+"Not good enough."
+],
+[
+"I've lost the link to turret two. Switching to manual."
+],
+[
+"Who's covering the port side?",
+"We are. Nothing gets through."
+],
+[
+"Power's back on deck three!"
+],
+[
+"Nice and easy. Pick your shots."
+],
+[
+"That was close. Too close."
+],
+[
+"Breathe. Aim. Then shoot."
+],
+[
+"Reload's complete! Back in the fight!"
+],
+[
+"We're losing pressure in section six! Seal it!",
+"Sealing! Everybody out!"
+],
+[
+"Their shooting's getting better.",
+"Then let's get better too."
+],
+[
+"Watch the debris! Something big off the bow!"
+],
+[
+"Hull's holding. She's a tough old girl."
+],
+[
+"Comms are patchy. Say that again?",
+"I said, stay close!"
+],
+[
+"Spare barrel for turret one, on the double!"
+],
+[
+"All right, people, they know we're here now."
+],
+[
+"Don't let them get behind us!"
+],
+[
+"Cooling's down to half! Watch your heat!"
+],
+[
+"Check your fire! That's one of ours!"
+],
+[
+"Somebody get that fire out!",
+"It's out, it's out!"
+],
+[
+"I can see the hits from here. Keep it up!"
+],
+[
+"Gun crews, you're doing fine. Keep going."
+],
+[
+"Any word from engineering?",
+"They're swearing a lot. That's good."
+],
+[
+"They're turning away! Don't let up!"
+],
+[
+"Loader's stuck! Clear it, clear it!"
+],
+[
+"We're drifting out of line. Bring her back."
+],
+[
+"Three hundred rounds left on this mount."
+],
+[
+"Hold on to something!"
+],
+[
+"Where did he go?",
+"Below us! Look below!"
+],
+[
+"Drive's good, guns are good. What else do you want?"
+],
+[
+"Keep talking to me, people. Who's hurt?"
+],
+[
+"That's going to need a new coat of paint."
+],
+[
+"Shift crews, now! Move, move!"
+],
+[
+"Hauler's disabled! Cease fire, cease fire!"
+],
+[
+"Her drive's out! Hold your fire, we want that cargo!"
+],
+[
+"She's done shooting! Boarding team, get ready!"
+],
+[
+"That's enough! She's dead in space!"
+]
+],
+"voice": {
+"course": [
+"Copy, setting course now.",
+"Course laid in. Burn when ready.",
+"Roger, plotting the transfer.",
+"Aye, new heading coming up.",
+"Copy that. All ships, prepare for the burn.",
+"Course set. We're on our way.",
+"Understood. Turning to the burn now.",
+"Wilco. Navigation is plotting it."
+],
+"reroute": [
+"Copy, changing course.",
+"Roger, new destination. Turning around.",
+"Understood. Breaking off and re-routing.",
+"Copy that, scrapping the old plan.",
+"New course, aye. Bringing her about.",
+"Roger, re-routing now. Stand by.",
+"Change of plans, copy. All ships, follow me.",
+"Understood. Recalculating the burn."
+],
+"accept": [
+"Mission accepted. We'll take it.",
+"Copy, the job is ours.",
+"Roger, adding it to the board.",
+"Understood. We'll see it done.",
+"Command, we accept the assignment.",
+"Copy. Tasking received.",
+"Got it. I'll brief the crews.",
+"Roger, mission logged."
+],
+"done": [
+"Good work, everyone. That's the job done.",
+"Mission complete. Nice flying, all of you.",
+"That's it, we're done here. Well done.",
+"Command reports the mission complete. Thank you, all.",
+"Job's done. Outstanding work.",
+"Well done, crews. Take a breath.",
+"Mission accomplished. Good job, everyone.",
+"That's a wrap. Fine work today.",
+"All done. Command sends its thanks.",
+"Nice work. Let's see what's next."
+],
+"tanker": [
+"Copy. Tanker's on her way to you. Stay where you are.",
+"Call received. Tanker is under way. Sit tight.",
+"Understood. We'll send a tanker. Hold your position.",
+"Roger, tanker dispatched. She'll find you."
+],
+"drop": [
+"Copy. Mission dropped. Command's been told.",
+"Understood, we're standing down from that one.",
+"Roger. That mission's off the board.",
+"Aye. Mission's canceled. Not our best day."
+],
+"promoted": [
+"Congratulations. Your promotion's come through.",
+"Word from Command. You've been promoted. Well earned.",
+"New rank's confirmed. Congratulations from all ships.",
+"Promotion's official. The whole task force sends congratulations."
+]
+}
+}

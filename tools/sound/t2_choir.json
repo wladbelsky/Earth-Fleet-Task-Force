@@ -1,0 +1,62 @@
+[
+ {
+  "name": "t2_choir",
+  "caption": "Instrumental space opera score with wordless choir, tense and restrained, the moment before a battle, waiting under threat, no climax, no solo a cappella. Dark cinematic orchestra and male choir together: low strings ostinato, soft trombones, bass trombones and tuba, deep taiko pulse like a heartbeat, sub drone, men's choir singing long low 'ah' notes blended inside the brass and strings, the choir is one layer of the orchestra from start to finish, always sounding together with the instruments and never alone",
+  "lyrics": "[Intro - low strings, drums pulse and soft choir pad together]\n[Theme A - low brass theme, choir doubling the harmony, strings ostinato]\n[Development - orchestra and choir rise together a little and fall back]\n[Theme B - horns and choir in harmony over the pulse, full low strings]\n[Outro - strings, brass and choir fade together]",
+  "dur": 180,
+  "bpm": 84,
+  "key": "E minor",
+  "time": "4",
+  "seeds": [
+   921,
+   922,
+   923,
+   924
+  ]
+ },
+ {
+  "name": "t2_mixed",
+  "caption": "Instrumental space opera score with wordless choir, tense and restrained, the moment before a battle, waiting under threat, no climax, no solo a cappella. Full symphony orchestra with mixed choir pads behind it, pulsing cellos and double basses carry the rhythm, French horns and low brass carry the theme, the choir doubles the brass harmony softly, timpani rolls, heavy and dark, the choir is one layer of the orchestra from start to finish, always sounding together with the instruments and never alone",
+  "lyrics": "[Intro - low strings, drums pulse and soft choir pad together]\n[Theme A - low brass theme, choir doubling the harmony, strings ostinato]\n[Development - orchestra and choir rise together a little and fall back]\n[Theme B - horns and choir in harmony over the pulse, full low strings]\n[Outro - strings, brass and choir fade together]",
+  "dur": 180,
+  "bpm": 92,
+  "key": "D minor",
+  "time": "4",
+  "seeds": [
+   921,
+   922,
+   923,
+   924
+  ]
+ },
+ {
+  "name": "t2_hybrid",
+  "caption": "Instrumental space opera score with wordless choir, tense and restrained, the moment before a battle, waiting under threat, no climax, no solo a cappella. Hybrid trailer underscore: ticking percussion, pulsing low synth bass, trembling violins, distant horns, with a dark choir pad woven through the whole arrangement, cold and patient, the choir is one layer of the orchestra from start to finish, always sounding together with the instruments and never alone",
+  "lyrics": "[Intro - low strings, drums pulse and soft choir pad together]\n[Theme A - low brass theme, choir doubling the harmony, strings ostinato]\n[Development - orchestra and choir rise together a little and fall back]\n[Theme B - horns and choir in harmony over the pulse, full low strings]\n[Outro - strings, brass and choir fade together]",
+  "dur": 180,
+  "bpm": 104,
+  "key": "C minor",
+  "time": "4",
+  "seeds": [
+   921,
+   922,
+   923,
+   924
+  ]
+ },
+ {
+  "name": "t2_metal",
+  "caption": "Instrumental space opera score with wordless choir, tense and restrained, the moment before a battle, waiting under threat, no climax, no solo a cappella. Restrained progressive metal with orchestra: palm-muted low guitar pulse held back, toms, cellos doubling the riff, low brass pads and a deep male choir layered over them, half-time groove, menacing, the choir is one layer of the orchestra from start to finish, always sounding together with the instruments and never alone",
+  "lyrics": "[Intro - low strings, drums pulse and soft choir pad together]\n[Theme A - low brass theme, choir doubling the harmony, strings ostinato]\n[Development - orchestra and choir rise together a little and fall back]\n[Theme B - horns and choir in harmony over the pulse, full low strings]\n[Outro - strings, brass and choir fade together]",
+  "dur": 180,
+  "bpm": 116,
+  "key": "B minor",
+  "time": "4",
+  "seeds": [
+   921,
+   922,
+   923,
+   924
+  ]
+ }
+]

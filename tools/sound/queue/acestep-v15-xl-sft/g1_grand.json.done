@@ -1,0 +1,66 @@
+[
+ {
+  "name": "g1_titan",
+  "caption": "Instrumental, epic space opera battle score at its most powerful, a fight against a huge enemy flagship, full symphony orchestra and large mixed choir together from the first bar. Low brass dominates: four trombones, two bass trombones, tuba and cimbasso play the main theme in unison, the choir doubles the theme in octaves, racing string ostinato, taikos and bass drums, the choir sings powerful wordless syllables over the orchestra and always together with the brass and drums, choir and instruments in one massive wall of sound, never a cappella, dark, heroic, huge",
+  "lyrics": "[Intro - full orchestra hit, drums, brass and choir together]\n[Theme A - low brass theme with choir doubling it]\n[Development - strings race, choir chants with the drums]\n[Theme B - horns and choir in harmony over the full orchestra]\n[Build - drums, brass and choir rise]\n[Climax - everything at once, choir in full voice over brass in octaves]\n[Finale - orchestra and choir together]",
+  "dur": 170,
+  "bpm": 160,
+  "key": "D minor",
+  "time": "4",
+  "seeds": [
+   931,
+   932,
+   933,
+   934,
+   935
+  ]
+ },
+ {
+  "name": "g1_metal",
+  "caption": "Instrumental, epic space opera battle score at its most powerful, a fight against a huge enemy flagship, full symphony orchestra and large mixed choir together from the first bar. Cinematic progressive metal: heavy low-tuned guitars and polyrhythmic double-kick drums, trombones and tuba carry the theme, choir chanting on the accents and in long chords above the riff, the choir sings powerful wordless syllables over the orchestra and always together with the brass and drums, choir and instruments in one massive wall of sound, never a cappella, dark, heroic, huge",
+  "lyrics": "[Intro - full orchestra hit, drums, brass and choir together]\n[Theme A - low brass theme with choir doubling it]\n[Development - strings race, choir chants with the drums]\n[Theme B - horns and choir in harmony over the full orchestra]\n[Build - drums, brass and choir rise]\n[Climax - everything at once, choir in full voice over brass in octaves]\n[Finale - orchestra and choir together]",
+  "dur": 170,
+  "bpm": 164,
+  "key": "C minor",
+  "time": "4",
+  "seeds": [
+   931,
+   932,
+   933,
+   934,
+   935
+  ]
+ },
+ {
+  "name": "g1_judgement",
+  "caption": "Instrumental, epic space opera battle score at its most powerful, a fight against a huge enemy flagship, full symphony orchestra and large mixed choir together from the first bar. Slow crushing trailer orchestra, half-time drums, giant brass chords, full choir in four-part harmony riding on the brass, church organ and double basses underneath, the choir sings powerful wordless syllables over the orchestra and always together with the brass and drums, choir and instruments in one massive wall of sound, never a cappella, dark, heroic, huge",
+  "lyrics": "[Intro - full orchestra hit, drums, brass and choir together]\n[Theme A - low brass theme with choir doubling it]\n[Development - strings race, choir chants with the drums]\n[Theme B - horns and choir in harmony over the full orchestra]\n[Build - drums, brass and choir rise]\n[Climax - everything at once, choir in full voice over brass in octaves]\n[Finale - orchestra and choir together]",
+  "dur": 170,
+  "bpm": 144,
+  "key": "E minor",
+  "time": "4",
+  "seeds": [
+   931,
+   932,
+   933,
+   934,
+   935
+  ]
+ },
+ {
+  "name": "g1_charge",
+  "caption": "Instrumental, epic space opera battle score at its most powerful, a fight against a huge enemy flagship, full symphony orchestra and large mixed choir together from the first bar. Galloping strings and horns, snare and taiko drive, heroic horn theme answered by the choir, trumpets and trombones on top at the climax with the choir in full voice, the choir sings powerful wordless syllables over the orchestra and always together with the brass and drums, choir and instruments in one massive wall of sound, never a cappella, dark, heroic, huge",
+  "lyrics": "[Intro - full orchestra hit, drums, brass and choir together]\n[Theme A - low brass theme with choir doubling it]\n[Development - strings race, choir chants with the drums]\n[Theme B - horns and choir in harmony over the full orchestra]\n[Build - drums, brass and choir rise]\n[Climax - everything at once, choir in full voice over brass in octaves]\n[Finale - orchestra and choir together]",
+  "dur": 170,
+  "bpm": 158,
+  "key": "B minor",
+  "time": "4",
+  "seeds": [
+   931,
+   932,
+   933,
+   934,
+   935
+  ]
+ }
+]

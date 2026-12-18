@@ -1360,6 +1360,10 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   the element's own volume stays 1 (read-only on iOS, and it weakened what `AUD` heard at a low volume). The service worker does not keep the
   music and the radio's packs (`sw.js`: only `tracks.js` and the voice lines). With every switch off the settings ask for nothing (a switch put on asks).
 - `tests/music.spec.js`.
+- **How it is all made, in the repository** (the user, 2026-12-18: for another PC or somebody else): `tools/sound/` mirrors `D:\ace_step` —
+  every script of the music, the real voices and ours, the cast's takes, the lines, the prompts; `tools/sound/README.md` (what to install, what
+  is not there and why, how to add lines), `tools/sound/WORKFLOW.ru.md` (the notes kept during the work). No model, no generated audio, no
+  `proxy.env`.
 
 ## Points of interest (`js/sim.js` `POI`, `js/poi.js`; the user, 2026-12-17)
 - **Places with nothing to do but go and look** (the user: no gameplay beyond seeing them; a citation for every kind of a sort). Found and lost

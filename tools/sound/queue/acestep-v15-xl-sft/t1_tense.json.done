@@ -1,0 +1,62 @@
+[
+ {
+  "name": "t1_watch",
+  "caption": "Instrumental, space opera, tense and restrained, the moment before a battle, waiting under threat, no climax, no drops. Dark cinematic orchestra, low string ostinato played short and quiet, muffled taiko pulse like a heartbeat, long low brass swells from trombones and tuba, deep sub drone, sparse metallic hits, slow burn tension",
+  "lyrics": "[Intro - quiet pulse and drone]\n[Theme A - low strings and soft brass]\n[Development - tension rises a little and falls back]\n[Theme B - brass chorale, restrained]\n[Outro - back to the pulse]",
+  "dur": 180,
+  "bpm": 100,
+  "key": "D minor",
+  "time": "4",
+  "seeds": [
+   901,
+   902,
+   903,
+   904
+  ]
+ },
+ {
+  "name": "t1_scope",
+  "caption": "Instrumental, space opera, tense and restrained, the moment before a battle, waiting under threat, no climax, no drops. Dark hybrid trailer underscore, ticking clock percussion, pulsing low synth bass, distant French horns, trembling violins holding one note, cold and patient, film score suspense",
+  "lyrics": "[Intro - quiet pulse and drone]\n[Theme A - low strings and soft brass]\n[Development - tension rises a little and falls back]\n[Theme B - brass chorale, restrained]\n[Outro - back to the pulse]",
+  "dur": 180,
+  "bpm": 110,
+  "key": "C minor",
+  "time": "4",
+  "seeds": [
+   901,
+   902,
+   903,
+   904
+  ]
+ },
+ {
+  "name": "t1_silent",
+  "caption": "Instrumental, space opera, tense and restrained, the moment before a battle, waiting under threat, no climax, no drops. Brooding low brass chorale, trombones, bass trombones, cimbasso and tuba very soft, double basses, slow timpani, wordless male choir far away, heavy and dark",
+  "lyrics": "[Intro - quiet pulse and drone]\n[Theme A - low strings and soft brass]\n[Development - tension rises a little and falls back]\n[Theme B - brass chorale, restrained]\n[Outro - back to the pulse]",
+  "dur": 180,
+  "bpm": 80,
+  "key": "E minor",
+  "time": "4",
+  "seeds": [
+   901,
+   902,
+   903,
+   904
+  ]
+ },
+ {
+  "name": "t1_prowl",
+  "caption": "Instrumental, space opera, tense and restrained, the moment before a battle, waiting under threat, no climax, no drops. Progressive metal restrained: palm-muted low guitar pulse held back, toms only, cellos doubling the riff, low brass pads, half-time groove, dark and menacing, mid intensity",
+  "lyrics": "[Intro - quiet pulse and drone]\n[Theme A - low strings and soft brass]\n[Development - tension rises a little and falls back]\n[Theme B - brass chorale, restrained]\n[Outro - back to the pulse]",
+  "dur": 180,
+  "bpm": 120,
+  "key": "B minor",
+  "time": "4",
+  "seeds": [
+   901,
+   902,
+   903,
+   904
+  ]
+ }
+]
