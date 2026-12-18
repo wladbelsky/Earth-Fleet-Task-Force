@@ -1720,18 +1720,19 @@ const BATTLE = {
       this.laid = L.filter(t => {
         t.p.addScaledVector(t.v, dt);
         if (Math.sin(T * 5 + t.w * 40) > 0.93) this.flash(t.p, 6, [3, 0.4, 0.3], 0.1);
-        if (t.under >= t.hp) {
+        if (t.under >= t.hp || (!kind && Math.random() < dt * 0.8)) {
           this.boom(t.p, 30, [3, 1.6, 0.6], 5);
           this.kills++;
           return false;
-        }
-        for (const sh of ships)
-          if (t.p.distanceTo(sh.slot) < sh.S.R * 0.35 + 25) {
-            this.boom(t.p, 70, this.COL.theirs, 6);
-            this.hitsOnUs++;
-            this.note('hit', { wait: 0.5, see: sh, sub: sh.key });
-            return false;
-          }
+        } // (the fight over: the point defense clears the last of them, none comes through to a hull — the review, 2026-12-18)
+        if (kind)
+          for (const sh of ships)
+            if (t.p.distanceTo(sh.slot) < sh.S.R * 0.35 + 25) {
+              this.boom(t.p, 70, this.COL.theirs, 6);
+              this.hitsOnUs++;
+              this.note('hit', { wait: 0.5, see: sh, sub: sh.key });
+              return false;
+            }
         return t.p.length() < 9000 && !(t.bow && t.p.dot(t.bow) < -3500);
       });
     }

@@ -19,7 +19,7 @@ set the mood — no names, ships, factions, logos, slang or recognisable silhoue
 every station, ship, faction and company is our own.
 
 Status: **the first plan (stages 1–19) is done, committed and pushed** (2026-12-17; the RTX 5080 measured in a browser, not yet in Wallpaper Engine).
-**The second plan (stages 20–32, below) is agreed with the user (2026-12-17; 30–32 added 2026-12-18). Stages 20–28 done and pushed (2026-12-18). Stages 29 (in part: see docs/stage29.md), 30 and 31 done and pushed (2026-12-18). Next: the user measures on the telephone and the UHD 770, then 32 (the user's code review).**
+**The second plan (stages 20–32, below) is agreed with the user (2026-12-17; 30–32 added 2026-12-18). Stages 20–28 done and pushed (2026-12-18). Stages 29 (in part: see docs/stage29.md), 30, 31 and 32 (the code review and its fixes) done (2026-12-18).**
 
 ## Done: the first plan (stages 1–19) — what each was; the sections below say how it is built
 1 space, the planets and their maps · 2 the ships and the showroom · 3 transfers, the formation, the places · 4 `SIM`, the budget, the board,
@@ -129,7 +129,12 @@ The order is mine (the user may change it): security first — the outposts, the
     made again with the game as it is now, and **a few more** of what the second plan added (to choose with the user: e.g. a spaceport with a
     lifter, an outpost, the system map, a fight with the raiders' heavies, the exercise); the README's text beside them brought up to date.
 32. **A code review of the whole second plan's work** (the user, 2026-12-18): the user runs the `/code-review` command after stage 31;
-    its findings fixed as the user decides.
+    its findings fixed as the user decides. **Done** (2026-12-18, the user: "fix what you think right"): a traffic ship kept for the next
+    no longer let go under the next one (gone guests dropped under way too, js/work.js); BUILD AN OUTPOST never puts the group there by a
+    jump (`postHop`: no site while a tanker is called or without reaction mass for the hop); the time away without the XO played an hour
+    at a time (a region's security no longer at its floor where the group lay); mines laid in a fight cleared once it is over, none
+    through to a hull; a courier's deadline reckoned again from where it is accepted; the XO does not wait at a raided or damaged
+    outpost of ours with a deadline held.
 
 To settle with the user as we go: the regions' borders; the outposts' prices, upkeep, cap and build time; whether an outpost may be built in a
 Covenant territory or in a region at war with the Consortium.
@@ -1884,7 +1889,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=221`.
+  (WE's CEF caches aggressively). Current: `v=222`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

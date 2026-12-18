@@ -353,7 +353,13 @@ const UI = {
     const S = SIM.S,
       L = LOCATIONS[S.loc],
       P = SIM.POST,
-      need = w => (w === 'the budget' ? 'not enough budget' : w === 'the ore' ? 'not enough ore' : w);
+      need = w =>
+        ({
+          'the budget': 'not enough budget',
+          'the ore': 'not enough ore',
+          'reaction mass': 'not enough reaction mass',
+          'the tanker': 'waiting for the tanker'
+        })[w] || w;
     if (busy || !L) return '';
     if (L.own) {
       const state =

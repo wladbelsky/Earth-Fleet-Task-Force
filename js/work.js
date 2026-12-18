@@ -1254,6 +1254,7 @@ const WORK = {
           this.guests.push(c);
         });
     }
+    this.guests = this.guests.filter(c => !c.gone); // (under way too: a ship kept for the next is the next one's, and a record of her left here would let her go under her — the review, 2026-12-18)
     if (!quiet) return;
     // a border watch (the pass over the missions, 2026-12-17): one of the Covenant's guardships comes out and lies off the group, watching
     // it watch; it goes when the watch is over (a Covenant that fires sends its own: js/battle.js)

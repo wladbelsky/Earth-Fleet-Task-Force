@@ -1281,7 +1281,16 @@ const SIM = {
     if (this.hostile(S.loc)) return 'under fire';
     if (S.budget < P.cost) return 'the budget';
     if (S.ore < P.ore) return 'the ore';
-    return null;
+    return this.postHop(L.body, 'reaction mass');
+  },
+  /* the hop to the site must be flown (the review, 2026-12-18: a flight that could not be had put the group there by a jump — no reaction
+     mass, or a called tanker on her way): none while a tanker is called, and enough reaction mass for it */
+  postHop(b, short) {
+    if (this.tanking()) return 'the tanker';
+    LOCATIONS.__post = { body: b, alt: Math.round(BODIES[b].R * 0.4 + 150), inc: 10 };
+    const ok = this.can('__post');
+    delete LOCATIONS.__post;
+    return ok ? null : short;
   },
   /* a bare orbit at a body (the system map, 2026-12-17: a body with no place of its own could not be gone to): the one there is, or one
      laid out as `spawn` lays out a found orbit */
@@ -1317,13 +1326,7 @@ const SIM = {
     if (this.postAt(b)) return 'one is here';
     if (S.budget < P.cost) return 'the budget';
     if (S.ore < P.ore) return 'the ore';
-    if (!(LOCATIONS[S.loc] && LOCATIONS[S.loc].body === b)) {
-      LOCATIONS.__post = { body: b, alt: Math.round(BODIES[b].R * 0.4 + 150), inc: 10 };
-      const ok = this.can('__post');
-      delete LOCATIONS.__post;
-      if (!ok) return 'too far';
-    }
-    return null;
+    return this.postHop(b, LOCATIONS[S.loc] && LOCATIONS[S.loc].body === b ? 'reaction mass' : 'too far');
   },
   /* the site laid out: a place of its own in the body's orbit (the one the group lies at, or `at` from the map), paid for, and the group sent to it */
   buildPost(at) {
@@ -1349,15 +1352,18 @@ const SIM = {
       prog: 0,
       mods: {}
     });
-    S.places[id] = L;
     LOCATIONS[id] = L;
+    if (!this.can(id)) {
+      delete LOCATIONS[id];
+      return null;
+    } // (the hop not to be flown after all: nothing laid out, nothing paid)
+    S.places[id] = L;
     S.budget -= this.POST.cost;
     S.ore -= this.POST.ore;
     this.radio('EARTH COMMAND', `Site approved: ${L.name}. Begin construction.`);
     this.ev('postsite');
     this.dirty = 1;
-    this.go(id) || jumpTo(id);
-    if (S.loc !== id && !S.dest) S.loc = id; // (no flight to be had: the group is there — the same orbit's family)
+    this.go(id); // (flown there, never put there by a jump: the review, 2026-12-18)
     return id;
   },
   /* a module of it: at the outpost, built, nothing else being built there */
@@ -1887,6 +1893,7 @@ const SIM = {
     delete m.until;
     if (m.air) m.dl = NAV.ms + m.air * 3600e3;
     if (m.cdlH) {
+      m.cdlH = Math.max(m.cdlH, Math.ceil((this.flightH(m.to, S.loc) + this.flightH(m.dest, m.to)) * 1.35 + 2)); // (reckoned again from where it is taken, with the TIME now: an offer taken far from where it was made could not be met — the review, 2026-12-18)
       m.t0 = NAV.ms;
       m.cdl = NAV.ms + m.cdlH * 3600e3;
     }
@@ -3168,7 +3175,8 @@ const SIM = {
     }
     {
       const H = LOCATIONS[S.loc];
-      if (H && H.own && H.prog >= 1 && (H.raided || (H.dmg && S.budget > 60))) return 'stay';
+      if (H && H.own && H.prog >= 1 && (H.raided || (H.dmg && S.budget > 60)) && !S.jobs.some(m => m.dl || m.cdl))
+        return 'stay';
     } // (at our outpost while the raiders are there or it is being mended)
     if (!S.jobs.some(m => m.dl || m.cdl)) {
       const k = this.posts().find(k => {
@@ -3382,7 +3390,7 @@ const SIM = {
         if (a === 'go' || a === 'accept') continue;
         if (!a) this.fill(now);
       }
-      const c = S.xo ? Math.min(left, 600) : left;
+      const c = Math.min(left, S.xo ? 600 : 3600); // (an hour at most without the XO too: the security's fall and the group's showing the flag reckoned hour by hour, not all of it at once — the review, 2026-12-18)
       this.work((c * R) / 3600);
       NAV.ms += c * (this.cine ? R : 1) * 1000;
       left -= c;

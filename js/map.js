@@ -549,7 +549,13 @@ const MAP = {
           k => k !== '__post' && LOCATIONS[k].body === b && !LOCATIONS[k].way && SIM.alive(k)
         ), // (every place at it, a bare orbit too: the user, 2026-12-17 — Triton's orbit was on LOCAL and not here)
         s = this.sure === 'b' + b,
-        need = w => (w === 'the budget' ? 'not enough budget' : w === 'the ore' ? 'not enough ore' : w);
+        need = w =>
+          ({
+            'the budget': 'not enough budget',
+            'the ore': 'not enough ore',
+            'reaction mass': 'not enough reaction mass',
+            'the tanker': 'waiting for the tanker'
+          })[w] || w;
       h =
         `<b>${BODIES[b].name.toUpperCase()}</b><span>${SIM.REGIONS[r].name} · security ${UI.secV(r)}</span>` +
         (post
