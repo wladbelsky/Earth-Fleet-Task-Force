@@ -26,7 +26,7 @@ test("a strike on a raiders' rock: the guns train and fire, railgun ships turn t
       base = SETS.list[0];
     for (const c of WORK.craft) c.wait = 1e9;
     WORK.nextDock = 1e9;
-    const fr = FLEET.ships.find(s => s.key === 'frigate');
+    const rails = FLEET.ships.filter(s => s.key === 'frigate' || s.key === 'destroyer'); // (any of them: one may be out on a manoeuvre the whole while — stage 27)
     let bow = -1;
     const seenFoes = new Set();
     for (let i = 0; i < 20 * 260; i++) {
@@ -55,7 +55,8 @@ test("a strike on a raiders' rock: the guns train and fire, railgun ships turn t
           }
         }
       if (i > 20 * 60)
-        bow = Math.max(bow, new V3(1, 0, 0).applyQuaternion(fr.q).dot(base.p.clone().sub(fr.slot).normalize()));
+        for (const fr of rails)
+          bow = Math.max(bow, new V3(1, 0, 0).applyQuaternion(fr.q).dot(base.p.clone().sub(fr.slot).normalize()));
     }
     Object.assign(out, {
       came: seenFoes.size,
@@ -93,7 +94,7 @@ test("a strike on a raiders' rock: the guns train and fire, railgun ships turn t
   expect(r.tracers).toBeGreaterThan(200);
   expect(r.shells).toBeGreaterThan(50);
   expect(r.slugs, 'the railguns').toBeGreaterThan(2);
-  expect(r.bow, "a frigate's bow on the base").toBeGreaterThan(0.995);
+  expect(r.bow, "a railgun ship's bow on the base").toBeGreaterThan(0.995);
   expect(r.missOurs).toBeGreaterThan(100);
   expect(r.missTheirs).toBeGreaterThan(100);
   expect(r.launched).toBeGreaterThan(15);
