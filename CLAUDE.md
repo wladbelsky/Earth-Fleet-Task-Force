@@ -141,7 +141,7 @@ The order is mine (the user may change it): security first — the outposts, the
     no tanker called at a station being evacuated (`stranded`), nor a yard's work there (`atYard`); an outpost handed over gives back half
     of a module begun and takes its accepted defense with it; OUTPOST · UNPAID while its upkeep is unpaid; truces over forgotten (`fill`);
     no block comment mid-line before an `else`. `tests/review.spec.js`. Left: buttons to move the system map (it is moved by a drag only)
-    — a feature, to settle with the user.
+    — done since (the user, 2026-12-18: "as Motherbase has them"), see "The system map".
 
 To settle with the user as we go: the regions' borders; the outposts' prices, upkeep, cap and build time; whether an outpost may be built in a
 Covenant territory or in a region at war with the Consortium.
@@ -1523,6 +1523,11 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **Zoom and pan** (the user, 2026-12-17: a must on a telephone): a pinch and a finger's drag; the wheel (about the pointer) and a drag in a
   browser; + − ⟲ on the bar everywhere (Wallpaper Engine has no wheel). `MAP.z` 1–14, `ox` / `oy` the middle's shift: the drawing's middle and
   scale only (marks and words keep their size); a drag or a pinch is no tap (`dragT`); a new view or opening resets it (`unzoom`).
+  **◀ ▲ ▼ ▶ on the bar** (the user, 2026-12-18, Motherbase's way: Wallpaper Engine passes no drag to speak of) move it a quarter of the screen,
+  kept within the drawing (`MAP.Rm`); idle until zoomed, not shown on a telephone (a finger drags).
+- **A flight within a planet's family is drawn there** (the user, 2026-12-18: from the Earth to the Moon no line): the route seen from the
+  planet (`MAP.line`, its own cache — the route map keeps `CHART.line`'s), what lies past the family not drawn; the group under way on it.
+  `tests/map.spec.js`; sheet `-g "map family trip"`.
 - **A telephone's back button closes the map** (the user: it closed the page): opening pushes a step of the history, `popstate` puts the map
   away, CLOSE takes the step back itself (`pushed`).
 - **On a telephone the planets' buttons scroll sideways with an arrow at a side there is more** (`.vw.r` / `.l`, `›` / `‹` over a fade).
@@ -1896,7 +1901,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=223`.
+  (WE's CEF caches aggressively). Current: `v=224`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

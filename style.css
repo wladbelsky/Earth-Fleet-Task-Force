@@ -195,7 +195,8 @@ body.mapon #ui, body.mapon #chart { visibility: hidden; }
 #sysmap .mapcard .row small + small { grid-column: 1; }
 #board .card.mapnote { margin-top: 6px; } #board .card.mapnote small { display: block !important; }
 #sysmap canvas { touch-action: none; cursor: grab; } #sysmap .bar .zoom { display: flex; gap: 4px; margin-left: auto; } #sysmap .bar .zoom button { min-width: 2.4em; }
-body.small #sysmap .bar .zoom { margin-left: 4px; }
+body.small #sysmap .bar .zoom { margin-left: 4px; } body.small #sysmap .bar .zoom .pan { display: none; }   /* a finger drags the map: no room on the bar (the arrows are for Wallpaper Engine) */
+#sysmap .bar .zoom button.pan:disabled { opacity: .35; }
 #sysmap .bar .vw { position: relative; display: flex; flex: 1; min-width: 0; } #sysmap .bar .vw .views { flex: 1; min-width: 0; }
 #sysmap .bar .vw::before, #sysmap .bar .vw::after { position: absolute; top: 0; bottom: 0; width: 22px; display: none; align-items: center; justify-content: center; color: #ffb454; font-size: 15px; pointer-events: none; z-index: 1; }
 #sysmap .bar .vw::after { content: '›'; right: 0; background: linear-gradient(90deg, rgba(2,6,11,0), rgba(2,6,11,.95) 55%); }

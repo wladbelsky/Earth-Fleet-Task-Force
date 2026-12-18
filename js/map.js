@@ -130,6 +130,20 @@ const MAP = {
     if (z === 1) this.ox = this.oy = 0;
     this.draw();
   },
+  /* the route as seen from a planet (`CHART.line`'s, kept apart: the route map keeps its own) */
+  line(tr, F) {
+    const key = tr.t0 + tr.to + F;
+    if (this.rkey === key) return this.route;
+    this.rkey = key;
+    const out = [];
+    for (let i = 0; i <= 72; i++) {
+      const x = tr.d * (0.5 - 0.5 * Math.cos((Math.PI * i) / 72)),
+        t = NAV.when(tr, x),
+        p = vsub(NAV.pathAt(tr, x, t), SOL.posAt(F, t));
+      out.push([p[0], p[2]]);
+    }
+    return (this.route = out);
+  },
   unzoom() {
     this.z = 1;
     this.ox = this.oy = 0;
@@ -286,7 +300,7 @@ const MAP = {
       by = (this.by = top + (H - top - bot) / 2),
       cx = bx + this.ox,
       cy = by + this.oy,
-      Rm = Math.max(60, Math.min((W - right) / 2, (H - top - bot) / 2) - 24) * this.z,
+      Rm = (this.Rm = Math.max(60, Math.min((W - right) / 2, (H - top - bot) / 2) - 24) * this.z),
       zk = clamp(Math.pow(this.z, 0.6), 1, 3.5), // the marks grow as the map is zoomed (the user, 2026-12-17: Neptune's stayed as small as ever)
       sp = clamp(Math.pow(this.z, 0.9), 1, 7), // and spread out from their body faster than they grow (the user: they should draw apart too)
       F = this.view,
@@ -436,26 +450,35 @@ const MAP = {
     }
     /* the route */
     const tr = NAV.trip;
-    if (tr && !fam) {
-      const Lr = CHART.line(tr, 'sun');
+    if (tr) {
+      const Lr = fam ? this.line(tr, F) : CHART.line(tr, 'sun');
       g.strokeStyle = 'rgba(255,180,84,0.75)';
       g.setLineDash([5, 4]);
       g.lineWidth = 1.4;
       g.beginPath();
-      Lr.forEach((p, i) => {
-        const [x, y] = P([p[0], 0, p[1]]);
-        i ? g.lineTo(x, y) : g.moveTo(x, y);
-      });
+      let pen = false;
+      for (const p of Lr) {
+        if (fam && Math.hypot(p[0], p[1]) > rmax * 1.1) {
+          pen = false;
+          continue;
+        } // (in a planet's family: what lies beyond it is not drawn)
+        const [x, y] = fam ? P([p[0] + fp[0], 0, p[1] + fp[2]]) : P([p[0], 0, p[1]]);
+        pen ? g.lineTo(x, y) : g.moveTo(x, y);
+        pen = true;
+      }
       g.stroke();
       g.setLineDash([]);
-    }
+    } // (in a planet's family too: the user, 2026-12-18 — from the Earth to the Moon there was no line)
     /* the group */
     {
       const me = NAV.at.pos,
         Lh = LOCATIONS[S.loc];
       let x, y;
       if (!fam) [x, y] = P(me);
-      else if (Lh && Lh.body && (BODIES[Lh.body].parent || Lh.body) === F && !S.dest) {
+      else if (NAV.trip) {
+        if (Math.hypot(me[0] - fp[0], me[2] - fp[2]) < rmax * 1.1) [x, y] = P(me);
+      } // (under way within the family: where it is)
+      else if (Lh && Lh.body && (BODIES[Lh.body].parent || Lh.body) === F) {
         const h = Lh.body === F ? F : Lh.body;
         [x, y] = pos[h] ? [pos[h][0], pos[h][1] + (h === F ? this.disc(R, h) + 16 * zk : 14 * zk)] : [null, null];
       }
@@ -478,7 +501,7 @@ const MAP = {
   /* the bar along the top: the views, CLOSE */
   bar() {
     const B = this.el.querySelector('.bar'),
-      key = this.view + '|' + (this.sure || '');
+      key = this.view + '|' + (this.sure || '') + '|' + (this.z > 1);
     if (B.dataset.k === key) return;
     B.dataset.k = key;
     B.innerHTML =
@@ -489,7 +512,16 @@ const MAP = {
             `<button data-view="${v}" class="${this.view === v ? 'on' : ''}">${v === 'sun' ? 'SYSTEM' : BODIES[v].name.toUpperCase()}</button>`
         )
         .join('') +
-      `</span></span><span class="zoom"><button data-zoom="1">+</button><button data-zoom="-1">−</button><button data-zoom="0">⟲</button></span><button data-close="1" class="close">CLOSE</button>`;
+      `</span></span><span class="zoom">` +
+      [
+        ['l', '◀'],
+        ['u', '▲'],
+        ['d', '▼'],
+        ['r', '▶']
+      ]
+        .map(([k, t]) => `<button class="pan" data-pan="${k}"${this.z > 1 ? '' : ' disabled'}>${t}</button>`)
+        .join('') +
+      `<button data-zoom="1">+</button><button data-zoom="-1">−</button><button data-zoom="0">⟲</button></span><button data-close="1" class="close">CLOSE</button>`;
     /* (the user, 2026-12-17: on a telephone the planets' buttons do not all fit — a small arrow at the side there is more to scroll to) */
     const V = B.querySelector('.views'),
       W = B.querySelector('.vw'),
@@ -602,6 +634,18 @@ const MAP = {
         this.draw();
         return;
       } // (+ − ⟲: about the middle)
+      if (d.pan) {
+        const st = Math.min(this.W, this.H) * 0.25,
+          m = this.Rm || st * 4;
+        if (d.pan === 'l') this.ox += st;
+        else if (d.pan === 'r') this.ox -= st;
+        else if (d.pan === 'u') this.oy += st;
+        else this.oy -= st;
+        this.ox = clamp(this.ox, -m, m);
+        this.oy = clamp(this.oy, -m, m);
+        this.draw();
+        return;
+      } // (◀ ▲ ▼ ▶: the view moved a quarter of the screen — Wallpaper Engine has no drag to speak of; Motherbase's way, the user, 2026-12-18)
       if (d.view) {
         this.unzoom();
         this.view = d.view;

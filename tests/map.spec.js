@@ -212,3 +212,64 @@ test('a body’s card lists every place at it, a bare orbit too; a body with non
   expect(r.went[0]).toBe('io');
   expect(r.went[1]).toMatch(/^Io orbit, /);
 });
+
+/* the user, 2026-12-18: the arrows that move the map (Wallpaper Engine passes no drag to speak of: Motherbase's way); a flight from the Earth
+   to the Moon drawn in the Earth's family, the group on it */
+test('the system map moves by ◀ ▲ ▼ ▶ once zoomed; a flight within a planet’s family is drawn there, the group on it', async ({
+  wp
+}) => {
+  test.setTimeout(4 * 60 * 1000);
+  await wp.boot({ query: '?sim=1&group=corvette&pace=0.3&loc=earth' });
+  const r = await wp.run(() => {
+    const S = SIM.S,
+      out = {};
+    jumpTo('earth');
+    S.loc = 'earth';
+    for (const c of WORK.craft) c.wait = 1e9;
+    WORK.nextDock = 1e9;
+    MAP.open('sun');
+    MAP.draw();
+    const pan = k => MAP.el.querySelector(`[data-pan="${k}"]`);
+    out.off = ['l', 'u', 'd', 'r'].map(k => !!pan(k) && pan(k).disabled);
+    const c = MAP.cv.getBoundingClientRect();
+    MAP.zoomAt(c.left + MAP.bx, c.top + MAP.by, 3);
+    MAP.draw();
+    out.on = ['l', 'u', 'd', 'r'].map(k => pan(k).disabled);
+    const o0 = [MAP.ox, MAP.oy];
+    pan('l').click();
+    pan('u').click();
+    out.moved = [MAP.ox - o0[0], MAP.oy - o0[1]];
+    for (let i = 0; i < 40; i++) pan('r').click();
+    out.kept = Math.abs(MAP.ox) <= MAP.Rm + 1;
+    MAP.close();
+    SIM.go('port');
+    for (let i = 0; i < 20 * 600 && !(NAV.phase === 'burn1' && NAV.tp > 8); i++) step(0.05);
+    MAP.open('earth');
+    MAP.draw();
+    const L = MAP.line(NAV.trip, 'earth'),
+      moon = SOL.posAt('moon', NAV.ms),
+      earth = SOL.posAt('earth', NAV.ms),
+      end = L[L.length - 1];
+    out.line = L.length;
+    out.toMoon = Math.hypot(end[0] - (moon[0] - earth[0]), end[1] - (moon[2] - earth[2]));
+    let n = 0;
+    const g0 = MAP.g.arc.bind(MAP.g);
+    MAP.g.arc = (...a) => (n++, g0(...a));
+    const t0 = MAP.g.fillText.bind(MAP.g),
+      txt = [];
+    MAP.g.fillText = (s, ...a) => (txt.push(s), t0(s, ...a));
+    MAP.draw();
+    out.tf = txt.includes('TF 7');
+    MAP.close();
+    return out;
+  });
+  console.log('map pan', JSON.stringify(r));
+  expect(r.off, 'the arrows idle until zoomed').toEqual([true, true, true, true]);
+  expect(r.on).toEqual([false, false, false, false]);
+  expect(r.moved[0]).toBeGreaterThan(0);
+  expect(r.moved[1]).toBeGreaterThan(0);
+  expect(r.kept, 'never moved off the map').toBe(true);
+  expect(r.line).toBeGreaterThan(10);
+  expect(r.toMoon, 'the route ends at the Moon').toBeLessThan(20000);
+  expect(r.tf, 'the group drawn in the family').toBe(true);
+});

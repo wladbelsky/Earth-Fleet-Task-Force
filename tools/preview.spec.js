@@ -2672,6 +2672,32 @@ test('chart hop', async ({ wp }) => {
   await wp.page.screenshot({ path: 'test-results/chart-hop.png', clip: { x: 0, y: 360, width: 460, height: 360 } });
 });
 
+/* a flight in a planet's family on the system map (the user, 2026-12-18: from the Earth to the Moon there was no line), zoomed: the arrows
+   that move it (Wallpaper Engine's way) — -g "map family trip" */
+test('map family trip', async ({ wp }) => {
+  test.setTimeout(6 * 60 * 1000);
+  await wp.page.setViewportSize({ width: 1920, height: 1080 });
+  await wp.boot({ query: '?sim=1&pace=0.3&loc=earth&map=1&maps=far' });
+  await wp.run(() => {
+    const S = SIM.S;
+    jumpTo('earth');
+    S.loc = 'earth';
+    for (const c of WORK.craft) c.wait = 1e9;
+    WORK.nextDock = 1e9;
+    SIM.go('port');
+    for (let i = 0; i < 20 * 600 && !(NAV.phase === 'burn1' && NAV.tp > 8); i++) step(0.05);
+    MAP.open('earth');
+    MAP.draw();
+    const r = MAP.cv.getBoundingClientRect();
+    MAP.zoomAt(r.left + MAP.bx, r.top + MAP.by, 1.6);
+    MAP.el.querySelector('[data-pan="l"]').click();
+    MAP.draw();
+    __t.render();
+  });
+  fs.mkdirSync('test-results', { recursive: true });
+  await wp.page.screenshot({ path: 'test-results/map-family-trip.png' });
+});
+
 /* Neptune to Triton (the user, 2026-12-17: the line went across the disc): the way passes three radii under the planet — hidden by it — -g "chart under" */
 test('chart under', async ({ wp }) => {
   test.setTimeout(6 * 60 * 1000);
