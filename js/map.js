@@ -468,6 +468,17 @@ const MAP = {
       }
       g.stroke();
       g.setLineDash([]);
+      /* where it set out from: a point and its name (the user, 2026-12-18: the line began in the empty — an orbit or a station there) */
+      const p0 = Lr[0],
+        L0 = LOCATIONS[tr.from];
+      if (p0 && (!fam || Math.hypot(p0[0], p0[1]) <= rmax * 1.1)) {
+        const [x, y] = fam ? P([p0[0] + fp[0], 0, p0[1] + fp[2]]) : P([p0[0], 0, p0[1]]);
+        g.fillStyle = 'rgba(255,180,84,0.9)';
+        g.beginPath();
+        g.arc(x, y, 3.2 * zk, 0, TAU);
+        g.fill();
+        if (fam && L0 && !small) text(L0.name.split(',')[0], x + 8 * zk, y - fs * 0.9, 'rgba(255,200,130,0.8)');
+      }
     } // (in a planet's family too: the user, 2026-12-18 — from the Earth to the Moon there was no line)
     /* the group */
     {
@@ -501,7 +512,7 @@ const MAP = {
   /* the bar along the top: the views, CLOSE */
   bar() {
     const B = this.el.querySelector('.bar'),
-      key = this.view + '|' + (this.sure || '') + '|' + (this.z > 1);
+      key = this.view + '|' + (this.sure || '') + '|' + (this.z > 1) + '|' + !!CFG.we;
     if (B.dataset.k === key) return;
     B.dataset.k = key;
     B.innerHTML =
@@ -513,14 +524,16 @@ const MAP = {
         )
         .join('') +
       `</span></span><span class="zoom">` +
-      [
-        ['l', '◀'],
-        ['u', '▲'],
-        ['d', '▼'],
-        ['r', '▶']
-      ]
-        .map(([k, t]) => `<button class="pan" data-pan="${k}"${this.z > 1 ? '' : ' disabled'}>${t}</button>`)
-        .join('') +
+      (CFG.we
+        ? [
+            ['l', '◀'],
+            ['u', '▲'],
+            ['d', '▼'],
+            ['r', '▶']
+          ]
+            .map(([k, t]) => `<button class="pan" data-pan="${k}"${this.z > 1 ? '' : ' disabled'}>${t}</button>`)
+            .join('')
+        : '') + // (in Wallpaper Engine only: a browser has the drag and the wheel — the user, 2026-12-18)
       `<button data-zoom="1">+</button><button data-zoom="-1">−</button><button data-zoom="0">⟲</button></span><button data-close="1" class="close">CLOSE</button>`;
     /* (the user, 2026-12-17: on a telephone the planets' buttons do not all fit — a small arrow at the side there is more to scroll to) */
     const V = B.querySelector('.views'),

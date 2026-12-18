@@ -227,6 +227,12 @@ test('the system map moves by ◀ ▲ ▼ ▶ once zoomed; a flight within a pla
     S.loc = 'earth';
     for (const c of WORK.craft) c.wait = 1e9;
     WORK.nextDock = 1e9;
+    CFG.we = false; // (the harness's properties come as Wallpaper Engine's)
+    MAP.open('sun');
+    MAP.draw();
+    out.web = MAP.el.querySelectorAll('[data-pan]').length; // (a browser: none — the drag and the wheel)
+    MAP.close();
+    CFG.we = true;
     MAP.open('sun');
     MAP.draw();
     const pan = k => MAP.el.querySelector(`[data-pan="${k}"]`);
@@ -260,10 +266,12 @@ test('the system map moves by ◀ ▲ ▼ ▶ once zoomed; a flight within a pla
     MAP.g.fillText = (s, ...a) => (txt.push(s), t0(s, ...a));
     MAP.draw();
     out.tf = txt.includes('TF 7');
+    out.from = txt.includes('Low Earth orbit');
     MAP.close();
     return out;
   });
   console.log('map pan', JSON.stringify(r));
+  expect(r.web, 'no arrows in a browser').toBe(0);
   expect(r.off, 'the arrows idle until zoomed').toEqual([true, true, true, true]);
   expect(r.on).toEqual([false, false, false, false]);
   expect(r.moved[0]).toBeGreaterThan(0);
@@ -272,4 +280,5 @@ test('the system map moves by ◀ ▲ ▼ ▶ once zoomed; a flight within a pla
   expect(r.line).toBeGreaterThan(10);
   expect(r.toMoon, 'the route ends at the Moon').toBeLessThan(20000);
   expect(r.tf, 'the group drawn in the family').toBe(true);
+  expect(r.from, 'where it set out from named').toBe(true);
 });

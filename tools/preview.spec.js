@@ -2686,6 +2686,7 @@ test('map family trip', async ({ wp }) => {
     WORK.nextDock = 1e9;
     SIM.go('port');
     for (let i = 0; i < 20 * 600 && !(NAV.phase === 'burn1' && NAV.tp > 8); i++) step(0.05);
+    CFG.we = true; // (the arrows are Wallpaper Engine's)
     MAP.open('earth');
     MAP.draw();
     const r = MAP.cv.getBoundingClientRect();
