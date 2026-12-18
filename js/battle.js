@@ -726,7 +726,7 @@ const BATTLE = {
     c.prowler = false;
     c.leg = null;
     c.stops = [];
-    c.drift = (c.vel || new V3(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(20)).clone();
+    c.drift = c.vel ? c.vel.clone().clampLength(0, 40) : new V3(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(20);
     c.spin = new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize();
     c.deadT = 0;
     this.kills++;
@@ -1097,6 +1097,26 @@ const BATTLE = {
       }
     }
   },
+  /* **where to aim at a ship that moves** (the user, 2026-12-18: guarding the miners the shells never touched the skiff, and she was gone —
+     her harm was counted as each shot left, wherever it fell): the point she will be at when the shot gets there (her way so far, `c.vel`) */
+  lead(tg, from, speed, out) {
+    out.copy(tg.pos);
+    if (!tg.vel) return out;
+    for (let k = 0; k < 2; k++) out.copy(tg.pos).addScaledVector(tg.vel, from.distanceTo(out) / speed);
+    return out;
+  },
+  /* a shot at a ship that moves lands on her only if she is still where it was aimed: then the hit shows (a blast, or a simulated round's
+     mark) and her harm is counted — not as it leaves the gun */
+  landOn(tg, aim, hurt, size) {
+    return () => {
+      if (tg.dead || tg.gone || !tg.prowler || tg.pos.distanceTo(aim) > tg.S.R * 0.6 + 20) return;
+      const p = _bh2.copy(aim).lerp(tg.pos, 0.7);
+      if (tg.sim) this.flash(p, size * 0.6, this.COL.sim, 0.25);
+      else if (size > 12) this.boom(p, size, this.COL.theirs, 3);
+      else this.flash(p, size, [3.4, 2.2, 1], 0.12);
+      tg.hurt = (tg.hurt || 0) + hurt;
+    };
+  },
   foes() {
     return typeof WORK !== 'undefined'
       ? WORK.guests.filter(c => c.prowler && !c.ally && !c.dead && !c.gone && !(c.simOut > 0))
@@ -1437,15 +1457,24 @@ const BATTLE = {
             t.cool = 0.07;
             sh.busyT = T;
             sh.S.muzzle(t, _ba).applyQuaternion(g.quaternion).add(g.position);
-            _bb.subVectors(tp, _ba);
+            const aim = tg.prowler ? this.lead(tg, _ba, 1500, new V3()) : null;
+            _bb.subVectors(aim || tp, _ba);
             const d = _bb.length();
             _bb
               .multiplyScalar(1 / d)
               .add(_bd.set(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar(0.012))
               .normalize();
-            this.shot(_ba, _bb, 1500, d * R(0.92, 1.12), 15, 0.45, this.COL.tracer, null);
+            this.shot(
+              _ba,
+              _bb,
+              1500,
+              aim ? d : d * R(0.92, 1.12),
+              15,
+              0.45,
+              this.COL.tracer,
+              aim && Math.random() < 0.35 ? this.landOn(tg, aim, (0.07 / 3) * 2.8, 7) : null
+            ); // (at a ship: a third of the tracers that reach her are seen to strike, and count for the rest)
             if (tg.under != null) tg.under += 0.07 / 3;
-            else if (tg.prowler) tg.hurt = (tg.hurt || 0) + 0.07 / 3;
           } else if (role === 'missiles') {
             if (tg.hulk) continue; // (the hulk is the guns')
             t.cool = (t.cool == null ? R(0, 12) : t.cool) - dt;
@@ -1474,7 +1503,8 @@ const BATTLE = {
             if ((t.pend -= dt) > 0) continue;
             t.pend = null;
             sh.S.muzzle(t, _ba).applyQuaternion(g.quaternion).add(g.position);
-            _bb.subVectors(tp, _ba);
+            const aim = tg.prowler ? this.lead(tg, _ba, 1100, new V3()) : null;
+            _bb.subVectors(aim || tp, _ba);
             const d = _bb.length();
             _bb.multiplyScalar(1 / d);
             sh.busyT = T;
@@ -1501,10 +1531,11 @@ const BATTLE = {
                 ? () => this.boom(hitP, sz * 0.6, col, 5)
                 : tg.hulk
                   ? () => this.boom(hitP, sz * 0.3, col, 3)
-                  : null
+                  : aim
+                    ? this.landOn(tg, aim, 0.6, sz * 0.3)
+                    : null
             );
             if (tg.under != null) tg.under += 0.5;
-            else if (tg.prowler) tg.hurt = (tg.hurt || 0) + 0.6;
           }
         }
         /* the railgun in her hull: her bow on the target, a streak, a flash where it lands */
@@ -2127,6 +2158,7 @@ const _blq = new THREE.Quaternion(),
   _bR2 = () => Math.random() * 2 - 1,
   _bha2 = [0, 0, 0],
   _bv = new V3(),
+  _bh2 = new V3(),
   _bt = new V3(),
   _bcam = new V3(),
   _bh = new V3(),

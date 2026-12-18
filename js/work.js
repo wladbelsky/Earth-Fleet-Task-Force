@@ -2356,6 +2356,10 @@ const WORK = {
         this.fly(c, c.stops.shift(), c.A, c.from);
       }
       if (c.gone) continue; // (a lifter gone into the air)
+      if (c.guest && dt > 0) {
+        if (c.pp) (c.vel || (c.vel = new V3())).subVectors(c.pos, c.pp).multiplyScalar(1 / dt);
+        (c.pp || (c.pp = new V3())).copy(c.pos);
+      } // her way now (js/battle.js aims ahead of her)
       const g = c.S.group;
       g.quaternion.copy(c.q);
       g.position.set(-c.S.cx, 0, 0).applyQuaternion(c.q).add(c.pos);

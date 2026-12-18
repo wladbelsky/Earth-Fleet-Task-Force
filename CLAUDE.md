@@ -741,6 +741,10 @@ going on while it does. No sound; every shot is a thing that flies.
   kick. The drill under music goes on for as long as the music plays (the user: all the time, not in rounds), the place's
   own work beside it, and costs nothing. Properties `music` (off: never), `audiosensitivity`.
 - `tests/battle.spec.js`; sheets `-g battle`.
+- **A ship that moves is hit where she will be, and harmed only when hit** (the user, 2026-12-18: guarding the miners the shells never touched
+  the skiff and she was gone — her harm was counted as each shot left the gun): `BATTLE.lead` aims a shell or a tracer ahead of her by her
+  way (`c.vel`, js/work.js), `landOn` counts the harm when the shot gets there and she is still where it was aimed — a small blast on her (a
+  third of the tracers a flash), a simulated round's mark at an exercise. A wreck drifts on her own way (40 m/s at most).
 - **An ambush on a flight** (`S.trip.amb`: one flight in ten of the short, one in three of the long, at a share of the
   way; `SIM.ambush`): munitions and hulls are spent, far more of the hulls with no munitions. Live, three skiffs fly
   with the group under its burn for a couple of minutes (`ambushT`, `WORK.ambush`: in the group's own frame), the guns
@@ -1903,7 +1907,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=225`.
+  (WE's CEF caches aggressively). Current: `v=226`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before
