@@ -39,7 +39,7 @@ test('the EW ship and the minelayer: built, asked for at a yard; each EW ship ta
   expect(r.hitK, 'her 15 % off (and her own little firepower)').toBeLessThan(0.86);
   expect(r.ew1g).toBeCloseTo(0.3, 5);
   expect(r.ew2, 'capped').toBeCloseTo(0.35, 5);
-  expect(r.ask).toContain('enemy hits −15%');
+  expect(r.ask, 'no line of what she does: no other class has one').not.toContain('enemy hits');
 });
 
 test('decoys: with an EW ship in the group some of the enemy missiles go for her decoys and burst on nothing', async ({

@@ -548,24 +548,36 @@ test('the game, part two: an escort and a passage are met at one station and don
       out[t].done = !S.jobs.length;
     }
     const e = get('evac');
-    out.evac = { air: e.air || 0, sort: SIM.sort(e.to), near: !SIM.offer(false, null, 'evac') };
-    // a station being evacuated serves nobody (the user, 2026-12-18): no resupply there until it is done
-    jumpTo(e.to);
-    S.loc = e.to;
-    S.jobs = [e];
+    out.evac = {
+      air: e.air || 0,
+      sort: SIM.sort(e.to),
+      near: !SIM.offer(false, null, 'evac'),
+      found: SIM.SMALL.includes(LOCATIONS[e.to].set),
+      name: LOCATIONS[e.to].name
+    }; // (a small station found for it, never a great one: the user, 2026-12-18)
+    out.evac.places = [];
+    for (let i = 0; i < 30; i++) {
+      const x = get('evac');
+      if (x) out.evac.places.push(LOCATIONS[x.to].set);
+    }
+    // a station being evacuated serves nobody (the user, 2026-12-18): no resupply there until it is done — an old save's at a port
+    const ev = Object.assign({}, e, { to: 'port' });
+    jumpTo('port');
+    S.loc = 'port';
+    S.jobs = [ev];
     S.fuel = S.ammo = S.spares = 40;
     S.budget = 5000;
     SIM.work(0.5);
     out.evac.held = {
-      sup: SIM.supplies(e.to),
-      op: SIM.op(e.to),
-      sort: SIM.sort(e.to),
-      tag: SIM.tag(e.to),
+      sup: SIM.supplies('port'),
+      op: SIM.op('port'),
+      sort: SIM.sort('port'),
+      tag: SIM.tag('port'),
       fuel: S.fuel,
       line: UI.doing()
     };
     S.jobs = [];
-    out.evac.after = SIM.supplies(e.to);
+    out.evac.after = SIM.supplies('port');
     return out;
   });
   console.log('part two', JSON.stringify(r));
@@ -580,7 +592,13 @@ test('the game, part two: an escort and a passage are met at one station and don
   }
   expect(r.ferry.pax).toBeTruthy();
   expect(r.evac.air).toBeGreaterThanOrEqual(2); // (two hours at least: at the station the group lies at, the flight is none)
-  expect(r.evac.sort).toBe('station');
+  expect(['habitat', 'station']).toContain(r.evac.sort);
+  expect(r.evac.places, 'a habitat found now and then').toContain('habitat');
+  expect(r.evac.found, 'a small station found for it').toBe(true);
+  expect(
+    r.evac.places.every(k => ['habitat', 'outpost', 'depot', 'works'].includes(k)),
+    'never a great station'
+  ).toBe(true);
   expect(r.evac.near).toBe(true);
   expect(r.evac.held.sup, 'no resupply at a station being evacuated').toBe(false);
   expect(r.evac.held.op).toBe('idle');

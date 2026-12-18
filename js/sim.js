@@ -372,7 +372,7 @@ const SIM = {
     evac: {
       kind: 'stay',
       name: 'Evacuate the station',
-      at: 'station',
+      at: 'habitat', // (a small station found for it, never a great one: the user, 2026-12-18)
       hours: [2, 3],
       per: 50,
       air: true,
@@ -942,15 +942,17 @@ const SIM = {
         ? 'raider'
         : o === 'watch'
           ? 'covenant'
-          : o === 'supply' || ['works', 'relay'].includes(LOCATIONS[loc].set)
-            ? 'station'
-            : o === 'mine'
-              ? LOCATIONS[loc].raid
-                ? 'contested'
-                : LOCATIONS[loc].hv
-                  ? 'hvclaim'
-                  : 'rocks'
-              : 'orbit';
+          : LOCATIONS[loc].set === 'habitat'
+            ? 'habitat'
+            : o === 'supply' || ['works', 'relay'].includes(LOCATIONS[loc].set)
+              ? 'station'
+              : o === 'mine'
+                ? LOCATIONS[loc].raid
+                  ? 'contested'
+                  : LOCATIONS[loc].hv
+                    ? 'hvclaim'
+                    : 'rocks'
+                : 'orbit';
   }, // the sort of place a mission asks for
   alive(loc) {
     const L = LOCATIONS[loc];
@@ -1540,19 +1542,21 @@ const SIM = {
           ? 'Supply depot'
           : set === 'vigil'
             ? 'Covenant vigil'
-            : set === 'den'
-              ? 'Raider den'
-              : set === 'fort'
-                ? 'Raider stronghold'
-                : set === 'hideout'
-                  ? 'Raider hideout'
-                  : set === 'raft'
-                    ? 'Raider raft'
-                    : set === 'lair'
-                      ? 'Raider lair'
-                      : set === 'rocks'
-                        ? (raid ? 'Rich claim ' : hv ? 'Halden-Vey claim ' : 'Claim ') + this.ri(101, 899)
-                        : null;
+            : set === 'habitat'
+              ? `${this.pk(['Mining habitat', 'Research station', 'Survey station', 'Works habitat'])} ${this.ri(11, 98)}`
+              : set === 'den'
+                ? 'Raider den'
+                : set === 'fort'
+                  ? 'Raider stronghold'
+                  : set === 'hideout'
+                    ? 'Raider hideout'
+                    : set === 'raft'
+                      ? 'Raider raft'
+                      : set === 'lair'
+                        ? 'Raider lair'
+                        : set === 'rocks'
+                          ? (raid ? 'Rich claim ' : hv ? 'Halden-Vey claim ' : 'Claim ') + this.ri(101, 899)
+                          : null;
     /* the raiders' places found where it is least safe (stage 20): out in the belt, among the Trojans or at a giant, each as likely as before
        but by its region's danger — `open` the one chosen */
     const base = ['den', 'lair', 'fort', 'hideout', 'raft'].includes(set),
@@ -1629,6 +1633,7 @@ const SIM = {
   /* a place for a mission: of a sort (TYPES[].at), near or far; a known one, or — for what comes and goes — a newly found one */
   /* the stations with nobody aboard (the user, 2026-12-17: marines carried to the relay): only a mission marked `empty` goes there */
   UNCREWED: ['relay'],
+  SMALL: ['habitat', 'outpost', 'depot', 'works'], // the stations an evacuation goes to: a yard's or a spaceport's would be too great an event (the user, 2026-12-18)
   find(at, local, T, from) {
     const S = this.S,
       ok = k =>
@@ -1655,6 +1660,24 @@ const SIM = {
             false,
             from
           ) || (old.length ? this.pk(old) : null); // a stronghold once the rank allows its tier (plan item 19, part two)
+    }
+    if (at === 'habitat') {
+      // (or a small one that is there already: an outpost, a depot, the works — not the group's own, not at war with it)
+      const small = Object.keys(LOCATIONS).filter(
+        k =>
+          LOCATIONS[k] &&
+          !LOCATIONS[k].way &&
+          !LOCATIONS[k].own &&
+          k !== from &&
+          this.alive(k) &&
+          this.SMALL.includes(LOCATIONS[k].set) &&
+          !this.hostile(k) &&
+          this.isLocal(k, from) === local
+      );
+      return small.length && this.rnd() < 0.4
+        ? this.pk(small)
+        : this.spawn('habitat', local, false, false, from) ||
+            (small.length ? this.pk(small) : known.length ? this.pk(known) : null);
     }
     if (at === 'rocks')
       return known.length && this.rnd() < 0.5
@@ -2157,7 +2180,7 @@ const SIM = {
     tanker: { fp: 0, crew: 30, cost: 1800, rating: 4, hours: 2 },
     miner: { fp: 0, crew: 60, cost: 2200, rating: 4, hours: 3 },
     tender: { fp: 0, crew: 80, cost: 2400, rating: 10, hours: 4 },
-    ewar: { fp: 0.5, crew: 110, cost: 3400, rating: 10, hours: 4, what: 'enemy hits −15%' } // (stage 25: `ew`)
+    ewar: { fp: 0.5, crew: 110, cost: 3400, rating: 10, hours: 4 } // (stage 25: `ew`; no line of what she does on REQUEST — no other class has one: the user, 2026-12-18)
   },
   MODS: {
     tanks: { name: 'Reaction-mass bunker', text: '−25% reaction mass', cost: 1800, hours: 4 },

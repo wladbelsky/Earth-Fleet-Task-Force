@@ -1456,6 +1456,22 @@ function stationPlan(type, seed, o) {
       ]),
       ['berths', { n: 1, kids: [pk('corvette', 'scout', 'corvette')] }]
     );
+  } else if (type === 'habitat') {
+    /* **a small civil station** (the user, 2026-12-18: an evacuation at a great port read oddly — it should be at a station found for it): a
+       mining or a research habitat of nobody's in particular, a wheel or decks, its tanks and wings, a drum of cells against raiders */
+    Object.assign(R, { name: 'Habitat', r: ri(8, 10), pal: PORT_PAL, heat: 0.22 });
+    add(
+      ['aft'],
+      ...sh([
+        ['tanks', { n: pk(2, 4), banks: 1 }],
+        ['power', { n: 2, span: ri(40, 60) }],
+        ch(0.6) ? ['wheel', { R: ri(34, 48) }] : ['hab', { len: ri(44, 70), tower: 0.5 }],
+        ['solar', { pairs: 1, len: ri(70, 110) }],
+        ['cells'],
+        ch(0.5) && ['cargo']
+      ]),
+      ['mast', { dishes: ri(1, 2) }]
+    );
   } else if (type === 'depot') {
     Object.assign(R, { name: 'Halden-Vey depot', r: ri(10, 12), heat: 0.25, plats: 1 });
     const nb = ri(2, 4),
@@ -1784,6 +1800,7 @@ const STATIONS = {};
 for (const [k, who, plats] of [
   ['relay', 'Earth'],
   ['outpost', 'Earth'],
+  ['habitat', 'Civil'],
   ['vigil', 'Covenant'],
   ['depot', 'Consortium'],
   ['yard', 'Earth'],

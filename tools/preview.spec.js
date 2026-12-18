@@ -98,6 +98,8 @@ MODELS['station hideout'] = '?s=hideout&az=30&el=22&fill=1'; // (stage 30: a rai
 MODELS['station hideout 2'] = '?s=hideout&seed=2&az=-35&el=18&fill=1';
 MODELS['station raft'] = '?s=raft&az=28&el=24&fill=1'; // (stage 30: a raft of hulks)
 MODELS['station raft 2'] = '?s=raft&seed=3&az=-30&el=16&fill=1';
+MODELS['station habitat'] = '?s=habitat&az=34&el=22&fill=1'; // (a small station an evacuation goes to: the user, 2026-12-18)
+MODELS['station habitat 2'] = '?s=habitat&seed=5&az=-40&el=16&fill=1';
 MODELS['covenant citadel'] = '?s=citadel&az=34&el=28&fill=1';
 Object.assign(MODELS, {
   'miner side': '?s=miner&az=92&el=6&d=2.1&fill=1',
@@ -1881,6 +1883,14 @@ const MISSIONS = {
   'mission evac': [
     '?loc=yard&sim=0&tour=0&ui=0&map=1&scene=evac&sub=set',
     () => {
+      __t.sim(90);
+    }
+  ],
+  'mission evac habitat': [
+    '?loc=moon&sim=0&tour=0&ui=0&map=1&scene=evac&sub=set',
+    () => {
+      LOCATIONS.zzHab = { body: 'moon', alt: 900, inc: 20, name: 'Research station 30, Moon', set: 'habitat', gen: 1 };
+      jumpTo('zzHab');
       __t.sim(90);
     }
   ],

@@ -28,9 +28,8 @@ test('the review: outposts take none of the places kept; a station evacuated cal
       delete LOCATIONS[k];
     }
     // an evacuation at a yard: no tanker, no yard's work
-    let m = null;
-    for (let i = 0; i < 200 && !(m && SIM.isYard(m.to)); i++) m = SIM.offer(true, null, 'evac');
-    out.yard = !!m && SIM.isYard(m.to);
+    const m = { id: 'e1', type: 'evac', to: 'yard', need: 2, got: 0, base: 100, far: 0 }; // (an old save's: evacuations go to small stations found for them now)
+    out.yard = SIM.isYard(m.to);
     jumpTo(m.to);
     S.loc = m.to;
     S.dest = null;

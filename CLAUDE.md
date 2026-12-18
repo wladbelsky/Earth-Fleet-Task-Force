@@ -632,6 +632,11 @@ asked for this one (2026-12-14), which replaces it:
 - **A mission's card lists its facts one by one** (`.card.mis small.facts em`; the user, 2026-12-17: on a telephone the line wrapped anywhere): the distance, the flight, the work, her air, the standing — chips that never break inside, on a desktop as on a telephone; the passengers the first chip, brighter.
 - **Passengers counted** (`m.paxN`, the user, 2026-12-17: for the feel of it, nothing set apart for them aboard): "36 marines", "a survey team of 9" on the card and under way ("· 36 marines aboard").
 - **A station with nobody aboard** (`SIM.UNCREWED`: the relay; the user, 2026-12-17: marines carried to it): tagged RELAY STATION, and only the missions marked `empty` (defend, sweep) go to it — no passengers, cargo, haulers or evacuation.
+- **An evacuation goes to a small station only** (`SIM.SMALL`, `evac.at: 'habitat'`; the user, 2026-12-18: "Tharsis Spaceport" to evacuate — a
+  yard's or a spaceport's would be too great an event): one found for it (`SIM.spawn('habitat')`: a mining or works habitat, a research or
+  survey station — `stationPlan('habitat')`, a small civil one round a hab ring or wheel, tanks, panels, a mast), or now and then one that
+  is there already: Halcyon Outpost, Thera Depot, Occator Works (none of the group's own, none at war with it). Never a yard, a spaceport,
+  the port, the ring or the anchorage. Sheets `mission evac habitat`, `station habitat`.
 - **A new course while under way** (`SIM.reroute`, `NAV.halt` / `back`; the user, 2026-12-15, of a TURN BACK button made
   first: "better not a button to turn back — once a course is set the other places' buttons are not BUSY but override,
   with an 'are you sure', and the group re-routes"). The places' and the missions' buttons read REROUTE under way, then
@@ -1614,7 +1619,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **Earth's electronic-warfare ship** (`SHIPS.ewar`, 'EW ship', 160 m, `buildEwar`: the spine's lines, no railgun): phased arrays on her flanks and
   belly, **a rotodome on two struts on her back, turning** (`B.dyn`; the user: the first mast of emitters looked comic — "a disc like an
   airborne early-warning plane's"), two great dishes on pylons, racks of decoy tubes, point defense only. Asked for at a yard (`CLASS.ewar`:
-  3400, rating 10, 4 h; REQUEST says "enemy hits −15%", `CLASS.what`). **In the game** `SIM.ew()`: each in action (not over 70 % damaged)
+  3400, rating 10, 4 h; REQUEST no longer says "enemy hits −15%": no other class has such a line, the user, 2026-12-18). **In the game** `SIM.ew()`: each in action (not over 70 % damaged)
   takes 15 % off the enemy's hits (`hit` × (1 − ew)), +5 a step of her gear (`GEAR.ewar`), `EW_CAP` 35 %. **On the screen** (`BATTLE.missile`):
   an enemy missile may be lured — a decoy put out off her side, a flare drifting away (`decoys`, flashes) — the missile goes for it and bursts
   on nothing (`lured`); the point defense leaves lured ones be; the chance × 1.6 of her share.
@@ -1915,7 +1920,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=229`.
+  (WE's CEF caches aggressively). Current: `v=231`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

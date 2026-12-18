@@ -1001,7 +1001,7 @@ const UI = {
             .map(k => {
               const C = SIM.CLASS[k],
                 no = SIM.cannot(k);
-              return `<div class="row"><b>${SHIPS[k].name}</b><small>${C.what ? C.what + ' · ' : ''}${this.n(C.cost)} · ${this.hrs(C.hours)} to build · crew ${C.crew}${no ? ' · <i class="low">' + no + '</i>' : ''}</small><button data-order="${k}"${no ? ' disabled' : ''}>REQUEST</button></div>`;
+              return `<div class="row"><b>${SHIPS[k].name}</b><small>${this.n(C.cost)} · ${this.hrs(C.hours)} to build · crew ${C.crew}${no ? ' · <i class="low">' + no + '</i>' : ''}</small><button data-order="${k}"${no ? ' disabled' : ''}>REQUEST</button></div>`;
             })
             .join('');
           h +=
