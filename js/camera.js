@@ -676,9 +676,15 @@ const CAM = {
       others = BODY_KEYS.filter(
         k => k !== 'sun' && k !== SPACE.body && SPACE.bodies[k].ang > 0.15 * DEG && toSun(k) < 0.45
       ); // not a neighbour with the Sun behind it
-    if (way && !NAV.trip.B.free && NAV.trip.B.body !== SPACE.body && !others.includes(NAV.trip.B.body))
-      others.push(NAV.trip.B.body); // where the group is bound, a dot though it be
-    if (others.length) kinds.push(['body', 2]);
+    /* **where the group is bound, and the nearest body, whatever the light** (the user, 2026-12-18: flying sunwards to Mercury, it was never
+       seen): a shot of a body is of the body, not of the ships — no lit side asked of it (`free` without the Sun), and these two are in
+       the list even with the Sun behind them; on a flight the one bound for the likelier */
+    const dest = way && !NAV.trip.B.free && NAV.trip.B.body !== SPACE.body ? NAV.trip.B.body : null,
+      nearest = BODY_KEYS.filter(k => k !== 'sun' && k !== SPACE.body && SPACE.bodies[k].ang > 0.15 * DEG).sort(
+        (a, b) => SPACE.bodies[b].ang - SPACE.bodies[a].ang
+      )[0];
+    for (const k of [dest, nearest]) if (k && !others.includes(k)) others.push(k); // a dot though it be
+    if (others.length) kinds.push(['body', dest ? 4 : 2]);
     const fight = this.fight();
     if (fight && BATTLE.kind !== 'drill') kinds.push(['foe', 7]); // (not at a drill: its targets go in a blink, and the shot over a ship's shoulder swung from one to the next — the user, 2026-12-17)
     /* the great guns as they fire (the user, 2026-12-16): a battleship's main battery the likelier */
@@ -754,7 +760,13 @@ const CAM = {
         (kind === 'body' && !others.length))
     )
       kind = 'stars';
-    const subs = this.subjects(),
+    /* **at a point of interest, it is what the shot is of** (the user, 2026-12-18: at the comet it was never filmed — a subject of a kilometre and
+       more, the camera kilometres off, failed its lit side or had the ships between, and another subject was taken): half the shots are of
+       it, from any side the light may be, the ships between welcome (the group in the foreground) */
+    const subs0 = this.subjects(),
+      pois = !W.kind && !this.hold && !this.force && !this.forceSub ? subs0.filter(k => k.poi) : [],
+      toPoi = pois.length && Math.random() < 0.5,
+      subs = subs0,
       wide = subs.find(s => s.group) || subs[0];
     let s = null;
     for (let tries = 0; tries < 12; tries++) {
@@ -779,6 +791,7 @@ const CAM = {
       /* one ship asked for: a cue's (`W.ship`: she who joins), or the one held (`CAM.hold`: picked in the interface, the user — "the camera flies to her, so the turrets are seen to change") */
       const one = W.ship || (!W.kind && this.hold);
       if (one) sub = subs.find(k => k.ship === one) || sub;
+      else if (toPoi) sub = pois[Math.floor(Math.random() * pois.length)];
       s = {
         kind,
         sub,
@@ -838,7 +851,7 @@ const CAM = {
         s.off = rand(0.1, 0.2) * fov * DEG;
         s.spin = rand(0, TAU);
       } else {
-        s.target = W.target || pick(others);
+        s.target = W.target || (dest && Math.random() < 0.6 ? dest : pick(others));
         s.pole = s.target === 'jupiter' || s.target === 'saturn' ? s.target : null; // (a giant's bands and rings lie level; any other neighbour's pole made the group lie on its side or upside down — the user, 2026-12-17, at Neptune)
         s.rate = 0;
         s.off = rand(0.1, 0.22) * s.fov * DEG;
@@ -846,7 +859,7 @@ const CAM = {
         if (!W.fov) s.fov = clamp((SPACE.bodies[s.target].ang / DEG) * 8, 10, 40);
       }
       this.lit = tries < 5 ? -0.25 : tries < 8 ? 0.15 : 0.5; // the camera on the subject's sunlit side if a place can be found there (the user, 2026-12-15: a well-lit ship)
-      if (this.free(s, subs, tries < 10 ? sunUp : null)) break;
+      if (this.free(s, subs, tries < 10 && s.kind !== 'body' && s.kind !== 'ahead' && !sub.poi ? sunUp : null)) break; // (a body or the way ahead: looked at whatever the light)
     }
     /* a pole for the frame's up is taken the way that is nearer the group's own up, and only if it is near it: the ships never upside down nor on their sides (the user, 2026-12-17) */
     if (s.pole) {
@@ -871,7 +884,7 @@ const CAM = {
       for (const o of subs) {
         if (o === s.sub || o.group || o.p === s.sub.p) continue; // (the same thing listed twice: a rock being turned aside is a rock of the set too)
         if (_p.distanceTo(o.p) < o.R * 1.25 + 30) return false;
-        if (!s.sub.group) {
+        if (!s.sub.group && !s.sub.poi) {
           _a.subVectors(o.p, _p);
           const u = clamp(_a.dot(_l) / this.dist(s), 0, 1);
           if (

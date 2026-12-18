@@ -223,13 +223,16 @@ function bodyMaterial(key, U, ring) {
   const nodes = (map.nodes = map.nodes || {});
   if (map.day) nodes.day = texture(map.day, uv());
   if (map.night) {
-    const pq = positionLocal.normalize();
+    const pq = positionLocal.normalize(),
+      skew = uv().add(T_.vec2(mx_noise_float(pq.mul(900)), mx_noise_float(pq.mul(900).add(17.3))).mul(1.2 / 4096));
     nodes.night = texture(
       map.night,
-      uv()
-        .add(T_.vec2(mx_noise_float(pq.mul(900)), mx_noise_float(pq.mul(900).add(17.3))).mul(1.2 / 4096))
-        .add(T_.vec2(mx_noise_float(pq.mul(5200).add(4.1)), mx_noise_float(pq.mul(5200).add(8.7))).mul(0.6 / 4096))
-    ); // (and a finer one: the edges ragged — the user, 2026-12-17, from a low orbit)
+      CFG.low
+        ? skew
+        : skew.add(
+            T_.vec2(mx_noise_float(pq.mul(5200).add(4.1)), mx_noise_float(pq.mul(5200).add(8.7))).mul(0.6 / 4096)
+          )
+    ); // (and a finer one: the edges ragged — the user, 2026-12-17, from a low orbit; not on low: stage 29)
   } /* the night map read a little askew by noise: a texel's straight edges do not show near by */
   m.colorNode = Fn(() => {
     const p = positionLocal.normalize(),
@@ -243,9 +246,12 @@ function bodyMaterial(key, U, ring) {
     if (map.day) {
       // the real map; while the task force is here, fine noise over it (a map is some km a texel, the frame much finer)
       alb = nodes.day.rgb;
-      const d = fbm(p.mul(180), 3)
-        .mul(0.6)
-        .add(fbm(p.mul(900).add(3.7), 3).mul(0.4));
+      // (on low one layer of it, not two: stage 29 — the Earth from a low orbit filling the screen was the heaviest frame on the UHD 770)
+      const d = CFG.low
+        ? fbm(p.mul(240), 3).mul(0.8)
+        : fbm(p.mul(180), 3)
+            .mul(0.6)
+            .add(fbm(p.mul(900).add(3.7), 3).mul(0.4));
       alb = alb.mul(float(1).add(d.mul(S.kind === 'gas' ? 0.05 : 0.16).mul(U.detail)));
     }
     let lit;
@@ -295,12 +301,7 @@ function bodyMaterial(key, U, ring) {
       const q = p.mul(4200),
         fade = smoothstep(1.2, 0.4, length(T_.fwidth(q))).mul(U.detail),
         vv = nodes.night.r.mul(2.4).clamp(0, 1).sqrt(),
-        h = mx_noise_float(q.mul(0.43).add(3.3)).mul(0.55).add(0.5),
-        has = smoothstep(h.sub(0.06), h.add(0.06), vv),
-        dots = smoothstep(0.42, 0.1, T_.mx_worley_noise_float(q))
-          .mul(mx_noise_float(p.mul(700).add(9.1)).mul(0.4).add(0.8))
-          .mul(has)
-          .mul(float(2.6).div(vv.max(0.2))),
+        dots = CFG.low ? cheapDots(q, vv) : fineDots(q, p, vv),
         grain = mix(float(1), dots, fade),
         // how much of the 8k map a pixel takes in: by the map's own size, or by the distance
         texel = float(8192).div(T_.textureSize(nodes.night, 0).x.toFloat()),
@@ -320,6 +321,29 @@ function bodyMaterial(key, U, ring) {
     return vec4(c, 1);
   })();
   return m;
+}
+
+/* the city lights near by as points (bodyMaterial): a cellular noise's round points, lit by a field of noise as the map's light is dense */
+function fineDots(q, p, vv) {
+  const { smoothstep, float, mx_noise_float } = T_,
+    h = mx_noise_float(q.mul(0.43).add(3.3)).mul(0.55).add(0.5),
+    has = smoothstep(h.sub(0.06), h.add(0.06), vv);
+  return smoothstep(0.42, 0.1, T_.mx_worley_noise_float(q))
+    .mul(mx_noise_float(p.mul(700).add(9.1)).mul(0.4).add(0.8))
+    .mul(has)
+    .mul(float(2.6).div(vv.max(0.2)));
+}
+/* the same on low (stage 29): one point in each cell, anywhere inside it (no grid shows), lit or not by the cell's own chance — two cell
+   noises for the worley's 27 cells and two noises; smaller and brighter, as bright on the whole */
+function cheapDots(q, vv) {
+  const { smoothstep, float, floor, fract, vec3, length } = T_,
+    j = T_.mx_cell_noise_float(floor(q)),
+    off = T_.mx_cell_noise_vec3(floor(q).add(7.31)).sub(0.5).mul(0.32),
+    r = length(fract(q).sub(0.5).sub(off));
+  return smoothstep(0.32, 0.08, r)
+    .mul(fract(j.mul(91.7)).mul(0.8).add(1.6))
+    .mul(smoothstep(j.sub(0.06), j.add(0.06), vv))
+    .mul(float(2.6).div(vv.max(0.2)));
 }
 
 /* Clouds: a shell just over the surface (Earth only) */

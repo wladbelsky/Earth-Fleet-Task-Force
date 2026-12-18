@@ -738,3 +738,26 @@ test('the interface, read again: stats on the buttons and the systems, citations
   expect(r.relay, 'a station, not a bare orbit').toBe('RELAY STATION');
   expect(r.yard).toBe('Aldine Yard, high Earth orbit');
 });
+
+/* the user, 2026-12-18: the whole group picked to be painted — a ship of it is shown close, so the change is seen */
+test('painting the whole group, the camera holds a ship in the group’s paint; let go when the menu is left', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?sim=1' });
+  const r = await wp.run(() => {
+    UI.tab = 'group';
+    UI.sub = 'paint';
+    UI.pp = 'all';
+    UI.draw();
+    const h = CAM.hold,
+      i = FLEET.ships.indexOf(h),
+      rec = SIM.S.ships[i];
+    UI.pp = null;
+    UI.draw();
+    return { held: !!h, key: h && h.key, own: !!(rec && rec.paint), after: CAM.hold };
+  });
+  expect(r.held).toBe(true);
+  expect(['frigate', 'destroyer', 'corvette', 'cruiser', 'ewar']).toContain(r.key);
+  expect(r.own, 'she wears the group’s paint').toBe(false);
+  expect(r.after).toBe(null);
+});

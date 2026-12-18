@@ -67,6 +67,8 @@ const SIM = {
     den: 'strike',
     lair: 'strike',
     fort: 'strike',
+    hideout: 'strike',
+    raft: 'strike',
     hold: 'watch',
     vigil: 'watch',
     watch: 'watch',
@@ -1503,7 +1505,7 @@ const SIM = {
   spawn(set, local, raid, hv, from) {
     const S = this.S,
       here = LOCATIONS[from || this.here()],
-      rocky = ['rocks', 'den', 'lair', 'fort'].includes(set),
+      rocky = ['rocks', 'den', 'lair', 'fort', 'hideout', 'raft'].includes(set),
       root = here && here.body ? BODIES[here.body].parent || here.body : null,
       fam = b => (BODIES[b].parent || b) === root;
     const hosts = BODY_KEYS.filter(
@@ -1523,14 +1525,19 @@ const SIM = {
               ? 'Raider den'
               : set === 'fort'
                 ? 'Raider stronghold'
-                : set === 'lair'
-                  ? 'Raider lair'
-                  : set === 'rocks'
-                    ? (raid ? 'Rich claim ' : hv ? 'Halden-Vey claim ' : 'Claim ') + this.ri(101, 899)
-                    : null;
+                : set === 'hideout'
+                  ? 'Raider hideout'
+                  : set === 'raft'
+                    ? 'Raider raft'
+                    : set === 'lair'
+                      ? 'Raider lair'
+                      : set === 'rocks'
+                        ? (raid ? 'Rich claim ' : hv ? 'Halden-Vey claim ' : 'Claim ') + this.ri(101, 899)
+                        : null;
     /* the raiders' places found where it is least safe (stage 20): out in the belt, among the Trojans or at a giant, each as likely as before
        but by its region's danger — `open` the one chosen */
-    const raider = set === 'den' || set === 'lair' || set === 'fort' || (set === 'rocks' && raid);
+    const base = ['den', 'lair', 'fort', 'hideout', 'raft'].includes(set),
+      raider = base || (set === 'rocks' && raid);
     let open = null;
     if (raider && rocky && !local) {
       const opts = [
@@ -1580,8 +1587,8 @@ const SIM = {
       seed: this.ri(1, 9)
     });
     if (set !== 'orbit') L.set = set;
-    if (set === 'den' || set === 'lair' || set === 'fort') L.hp = 100;
-    if (set === 'den' || set === 'lair' || (set === 'rocks' && raid)) L.tier = this.pickTier() || 1;
+    if (base) L.hp = 100;
+    if ((base && set !== 'fort') || (set === 'rocks' && raid)) L.tier = this.pickTier() || 1;
     if (set === 'fort') {
       L.tier = this.pickTier(2) || 2;
       L.plats = L.tier; // its gun platforms: as many as its tier (js/sets.js)
@@ -1593,6 +1600,13 @@ const SIM = {
     LOCATIONS[id] = L;
     return id;
   },
+  /* the raiders' bases below a stronghold, by how often each is found (stage 30, the user: "so we do not only fire at asteroids") */
+  BASES: [
+    ['den', 0.32],
+    ['lair', 0.2],
+    ['hideout', 0.26],
+    ['raft', 0.22]
+  ],
   /* a place for a mission: of a sort (TYPES[].at), near or far; a known one, or — for what comes and goes — a newly found one */
   /* the stations with nobody aboard (the user, 2026-12-17: marines carried to the relay): only a mission marked `empty` goes there */
   UNCREWED: ['relay'],
@@ -1616,7 +1630,7 @@ const SIM = {
       return old.length && this.rnd() < 0.5
         ? this.pk(old)
         : this.spawn(
-            this.maxTier() >= 2 && this.rnd() < 0.4 ? 'fort' : this.rnd() < 0.6 ? 'den' : 'lair',
+            this.maxTier() >= 2 && this.rnd() < 0.4 ? 'fort' : this.wpk(this.BASES, b => b[1])[0], // (stage 30: not only rocks — a hideout in a derelict station, a raft of hulks)
             local,
             false,
             false,

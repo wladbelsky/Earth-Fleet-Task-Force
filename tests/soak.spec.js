@@ -61,6 +61,7 @@ test('a long game with the XO at the helm leaves nothing behind', async ({ wp })
       SIM.leaving = null; // (forming up to leave: else the group sets out from the Earth in the half minute after, and what is counted is the place it flies to)
       if (end) S.jobs = S.jobs.filter(m => m.to !== 'earth'); // (a mission held at the Earth brings its own guests — haulers to inspect, a convoy — a scene, not a leak)
       if (end) SIM.tanker = false; // (nor a tanker called somewhere on the way)
+      if (end) WORK.dropPool(); // (the traffic's ships kept for the next, six at most: stage 29 — a cache, not a leak)
       WORK.recall(true);
       jumpTo('earth');
       S.loc = 'earth';
@@ -146,6 +147,7 @@ test('a round of the spaceport, the port, an outpost going up and the yard leave
       S.dest = null;
       S.next = null;
       SIM.leaving = null;
+      WORK.dropPool(); // (the traffic's ships kept for the next: a cache, not a leak)
       WORK.recall(true);
       jumpTo('earth');
       S.loc = 'earth';

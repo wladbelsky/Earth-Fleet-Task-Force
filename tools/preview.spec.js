@@ -94,6 +94,10 @@ MODELS['captured cruiser'] = '?s=rcruiser&az=34&el=28&fill=1';
 MODELS['raider flagship'] = '?s=rflag&az=34&el=28&fill=1';
 MODELS['station fort'] = '?s=fort&az=30&el=24&fill=1';
 MODELS['station fort close'] = '?s=fort&az=24&el=20&d=0.55&fill=1';
+MODELS['station hideout'] = '?s=hideout&az=30&el=22&fill=1'; // (stage 30: a raiders' base in a derelict station)
+MODELS['station hideout 2'] = '?s=hideout&seed=2&az=-35&el=18&fill=1';
+MODELS['station raft'] = '?s=raft&az=28&el=24&fill=1'; // (stage 30: a raft of hulks)
+MODELS['station raft 2'] = '?s=raft&seed=3&az=-30&el=16&fill=1';
 MODELS['covenant citadel'] = '?s=citadel&az=34&el=28&fill=1';
 Object.assign(MODELS, {
   'miner side': '?s=miner&az=92&el=6&d=2.1&fill=1',
@@ -1078,7 +1082,39 @@ const README = {
   '4-mining': ['?loc=belt&sim=0&ui=0&shot=stars&sub=miner', GAME['work miner'][1]],
   '5-upgrade': [GAME['group upgrade'][0], GAME['group upgrade'][1], true],
   '6-paint': [GAME['paint olive'][0], GAME['paint olive'][1]],
-  '7-saturn': ['?loc=saturn&ui=0&shot=planet', () => {}]
+  '7-saturn': ['?loc=saturn&ui=0&shot=planet', () => {}],
+  '8-spaceport': [
+    '?loc=spaceport&sim=0&ui=0&shot=planet&sub=set',
+    () => {
+      __t.sim(20);
+      // (stage 31: Meridian Spaceport over the Earth — the camera by hand off its side, a little above it, the Earth below it)
+      const it = SETS.list[0],
+        at = it.p.clone(),
+        sun = SKY.sun.value.clone().applyQuaternion(LOCAL.quaternion.clone().invert()),
+        side = sun.clone().setY(0).normalize(),
+        p = at
+          .clone()
+          .addScaledVector(side, it.R * 1.5)
+          .add(new V3(0, it.R * 0.35, it.R * 0.3)),
+        look = at.clone().add(new V3(0, -it.R * 0.45, 0));
+      LOCAL.localToWorld(p);
+      LOCAL.localToWorld(look);
+      CAM.shot = { kind: 'planet', t: 0, dur: 1e9, sub: { p: new V3(), R: 10 } };
+      CAM.update = () => {
+        CAM.persp.position.copy(p);
+        CAM.persp.fov = 55;
+        CAM.persp.near = 1;
+        CAM.persp.updateProjectionMatrix();
+        CAM.persp.lookAt(look);
+        CAM.persp.updateMatrixWorld();
+        SPACE.cam.quaternion.copy(CAM.persp.quaternion);
+        SPACE.cam.fov = 55;
+        SPACE.cam.updateProjectionMatrix();
+        CAM.focus.p.copy(it.p).applyQuaternion(LOCAL.quaternion);
+        CAM.focus.R = it.R * 1.2;
+      };
+    }
+  ]
 };
 for (const [name, [query, fn, ui]] of Object.entries(README))
   test('readme ' + name, async ({ wp }) => {
@@ -3158,3 +3194,60 @@ test('balance', async ({ wp }) => {
   fs.writeFileSync('test-results/balance.json', JSON.stringify(r, null, 1));
   console.log('balance written');
 });
+
+/* stage 30: a fight at the raiders' bases that are not rocks — a hideout in a derelict station, a raft of hulks — -g "base fight" */
+for (const set of ['hideout', 'raft'])
+  test('base fight ' + set, async ({ wp }) => {
+    await wp.boot({ query: '?sim=1&ui=0&map=1&shot=stars&sub=scene&shotlen=600&maps=full' });
+    await wp.run(set => {
+      const S = SIM.S;
+      const k = SIM.spawn(set, false) || SIM.spawn(set, true),
+        L = LOCATIONS[k];
+      for (const f of ['body', 'r', 'alt', 'inc', 'dawn', 'lead', 'deg']) delete L[f];
+      Object.assign(L, { lead: 'mars', deg: 60 }); // (among Mars's Trojans, for the picture: farther out the Sun is a dim one, and the picture dark)
+      jumpTo(k);
+      S.loc = k;
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      for (let i = 0; i < 120 && !(SPACE.seen > 0.95); i++) {
+        NAV.ms += 4e5;
+        step(0.05);
+      } // (out of a giant's shadow: the Sun seen)
+      __t.sim(30);
+      // the camera by hand: behind the group and above it, the Sun behind the camera as far as it may be, the base beyond the group
+      const it = SETS.list[0],
+        at = it.p.clone(),
+        sun = SKY.sun.value.clone().applyQuaternion(LOCAL.quaternion.clone().invert()).normalize(),
+        back = at.clone().normalize().negate(),
+        across = new V3(0, 1, 0).cross(sun).normalize();
+      it.S.group.quaternion.setFromUnitVectors(new V3(1, 0, 0), across); // (its length across the Sun's light, for the picture: lit along it, its flank to the camera)
+      const dir = back.multiplyScalar(0.25).add(sun).normalize(),
+        p = at
+          .clone()
+          .addScaledVector(dir, it.R * 2.1)
+          .add(new V3(0, it.R * 0.4, it.R * 0.5)),
+        look = at.clone().addScaledVector(back, it.R * 0.2);
+      LOCAL.localToWorld(p);
+      LOCAL.localToWorld(look);
+      CAM.shot = { kind: 'stars', t: 0, dur: 1e9, sub: { p: new V3(), R: 10 } };
+      CAM.update = () => {
+        CAM.persp.position.copy(p);
+        CAM.persp.fov = 50;
+        CAM.persp.near = 1;
+        CAM.persp.updateProjectionMatrix();
+        CAM.persp.lookAt(look);
+        CAM.persp.updateMatrixWorld();
+        SPACE.cam.quaternion.copy(CAM.persp.quaternion);
+        SPACE.cam.fov = 50;
+        SPACE.cam.updateProjectionMatrix();
+        CAM.focus.p.copy(it.p).applyQuaternion(LOCAL.quaternion);
+        CAM.focus.R = it.R * 1.2; // (the Sun's shadow map fitted to the base, as the director's own shot would: js/main.js updateLights)
+      };
+      for (let i = 0; i < 40; i++) step(0.05);
+      CHART.draw();
+      MARKS.update();
+      __t.render();
+    }, set);
+    fs.mkdirSync('test-results', { recursive: true });
+    await wp.page.screenshot({ path: `test-results/base-fight-${set}.png` });
+  });

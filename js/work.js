@@ -617,6 +617,7 @@ const WORK = {
   aboard(c) {
     if (c.guest) {
       c.gone = true;
+      if (this.keepShip(c)) return;
       if (c.S.group.parent) c.S.dispose();
       return;
     }
@@ -1125,6 +1126,7 @@ const WORK = {
     this.root.add(S.group);
     return {
       key,
+      pal,
       S,
       guest: true,
       pos: p,
@@ -1773,6 +1775,17 @@ const WORK = {
     const cine = typeof CAM !== 'undefined' && CFG.cam !== 'iso' && !!CAM.shot,
       dark = cine && CAM.fade < 0.03;
     if (this.tnext) return this.tnext.every(x => x.job.done);
+    if (this.pool.length) {
+      const pick = this.trafficPick(who);
+      if (pick.every(([key, pal]) => this.pool.some(x => x.key === key && x.pal === pal))) {
+        this.tnext = pick.map(([key, pal]) => {
+          const S = this.fromPool(key, pal);
+          this.root.add(S.group);
+          return { key, pal, S, job: { done: true } };
+        });
+        return true;
+      }
+    } // (all of them kept from before: ready at once, in the light too — nothing to build, nothing to wait for)
     this.twait = (this.twait || 0) - 1;
     if (!dark && (this.twait > 0 || (cine && !CAM.hold && (this.tlight = (this.tlight || 0) + 1) < 1500))) return false;
     this.tlight = 0;
@@ -1783,6 +1796,28 @@ const WORK = {
       return { key, pal, S, job: UNSEEN.add(S.group, () => (S.group.visible = false)) };
     });
     return false;
+  },
+  /* **the traffic's ships kept for the next** (stage 29: a hauler or a lifter built anew each time was one step of 10–50 ms, and its first
+     frame another 12–16 — the spaceport's hitches on the UHD 770): one that has gone her way is hidden and kept, two of a kind at most and
+     `POOL` in all, and the next of her kind and paint is she — no hull built, nothing to make ready. Kept from place to place */
+  POOL: 6,
+  pool: [],
+  keepShip(c) {
+    if (!['trade', 'pass', 'lift'].includes(c.role) || c.dead || this.pool.filter(x => x.key === c.key).length >= 2)
+      return false;
+    if (c.S.group.parent) c.S.group.parent.remove(c.S.group);
+    c.S.group.visible = false;
+    this.pool.push({ key: c.key, pal: c.pal || null, S: c.S });
+    while (this.pool.length > this.POOL) this.pool.shift().S.dispose();
+    return true;
+  },
+  fromPool(key, pal) {
+    const i = this.pool.findIndex(x => x.key === key && x.pal === (pal || null));
+    return i < 0 ? null : this.pool.splice(i, 1)[0].S;
+  },
+  dropPool() {
+    for (const x of this.pool) x.S.dispose();
+    this.pool = [];
   },
   trafficDrop() {
     if (this.lnext) {
@@ -1902,6 +1937,14 @@ const WORK = {
   PORTS: ['spaceport', 'cspaceport'],
   liftReady() {
     if (this.lnext) return this.lnext.job.done;
+    {
+      const S = this.fromPool(LOCATIONS[NAV.loc].set === 'cspaceport' ? 'clifter' : 'lifter', null);
+      if (S) {
+        this.root.add(S.group);
+        this.lnext = { S, job: { done: true } };
+        return true;
+      }
+    } // (one kept from before)
     const cine = typeof CAM !== 'undefined' && CFG.cam !== 'iso' && !!CAM.shot,
       dark = cine && CAM.fade < 0.03;
     this.lwait = (this.lwait || 0) - 1;

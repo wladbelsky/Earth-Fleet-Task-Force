@@ -145,7 +145,7 @@ const POIS = {
       [15, 0.25, 0.3]
     ])
       this.glow(set, c, R * k, 0xbcd8ff, a * s);
-    set.list.push({ p: c, R: R * 4, w: 3 });
+    set.list.push({ p: c, R: R * 4, w: 3, poi: true });
     const [gas, dust] = this.tails,
       sl = new V3(),
       q = new THREE.Quaternion(),
@@ -182,7 +182,7 @@ const POIS = {
       kA = (B.scale.x ** 3 / (A.scale.x ** 3 + B.scale.x ** 3)) * sep,
       kB = sep - kA;
     set.tumble = set.tumble.filter(t => t.o !== A && t.o !== B);
-    set.list.push({ p: cc, R: sep, w: 3 });
+    set.list.push({ p: cc, R: sep, w: 3, poi: true });
     set.ptick = (dt, T) => {
       const a = (T * TAU) / 600,
         d = u.clone().multiplyScalar(Math.cos(a)).addScaledVector(v, Math.sin(a));
@@ -214,7 +214,7 @@ const POIS = {
       this.broken(set, S, rnd);
     }
     this.junk(set, base, 1300, 48, rnd);
-    set.list.push({ p: base, R: 1200, w: 3 });
+    set.list.push({ p: base, R: 1200, w: 3, poi: true });
   },
   /* small wreckage strewn round p (the mines' wreckage mesh, made large: js/battle.js) */
   junk(set, p, spread, n, rnd) {
@@ -253,7 +253,7 @@ const POIS = {
       S.group.rotation.y = Math.PI / 2 + (rnd() - 0.5) * 0.2;
       x += S.R + 90;
     }
-    set.list.push({ p: new V3(0, 0, z), R: 1500, w: 3 });
+    set.list.push({ p: new V3(0, 0, z), R: 1500, w: 3, poi: true });
   },
   /* a beacon for the first crew to come here: a tall plain obelisk, a gold band, a ring, its lamps turning slowly round it */
   memorial(set) {
@@ -400,7 +400,7 @@ const POIS = {
       S.group.rotation.set(rnd() * 0.6, rnd() * 6, rnd() * 0.6);
       if (i === 0) this.broken(set, S, rnd);
     }
-    set.list.push({ p: c, R: 900, w: 3 });
+    set.list.push({ p: c, R: 900, w: 3, poi: true });
   },
   /* another task force on the same business: a flagship's escorts in a paint of their own, lying a few kilometres off */
   meet(set, L, rnd) {
@@ -416,7 +416,7 @@ const POIS = {
       GROW.paint(S.U, paint);
       set.add(S, c.clone().add(new V3((i - 2) * 520, (i % 2 ? 1 : -1) * 120, (i % 3) * 260)), 1.5);
     });
-    set.list.push({ p: c, R: 1300, w: 3 });
+    set.list.push({ p: c, R: 1300, w: 3, poi: true });
   },
   /* **an old station scuttled** (the user, 2026-12-17: does she really fall?): the place is a low orbit over a giant's clouds; two tugs on her
      upper end push her down for two minutes and let go, and she falls the whole way — fifteen minutes, quicker and quicker — glowing as she

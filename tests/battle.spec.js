@@ -856,6 +856,68 @@ test("a base's end: blasts all over it, then the great one; its rock gives way t
   expect(r.bare).toBe(true);
 });
 
+/* stage 30 (the user, 2026-12-18: "so we do not only fire at asteroids"): a hideout in a derelict station and a raft of hulks */
+test('raider bases that are not rocks: a hideout and a raft found, fought as a base; the hideout breaks up, the raft comes apart into its ships', async ({
+  wp
+}) => {
+  test.setTimeout(4 * 60 * 1000);
+  await wp.boot({ query: '?sim=1' });
+  const r = await wp.run(() => {
+    const out = {};
+    for (const set of ['hideout', 'raft']) {
+      const k = SIM.spawn(set, false),
+        L = LOCATIONS[k];
+      jumpTo(k);
+      SIM.S.loc = k;
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      __t.sim(2);
+      const it = SETS.list[0],
+        o = (out[set] = {
+          name: L.name,
+          op: SIM.op(k),
+          sort: SIM.sort(k),
+          hp: L.hp,
+          tier: L.tier,
+          built: !!(it && it.S && it.S.mods),
+          rock: !!(it && it.S && it.S.rock),
+          kids: it.S.kids.length,
+          kind: BATTLE.kindAt ? BATTLE.kindAt() : null,
+          mark: MARKS.list().some(m => m.base && /RAIDER (HIDEOUT|RAFT)/.test(m.name))
+        });
+      BATTLE.shards = null;
+      BATTLE.over = BATTLE.END;
+      for (let i = 0; i < 20 * 8.5; i++) step(0.05);
+      o.finales = BATTLE.finales;
+      const sh = BATTLE.shards || [];
+      o.shards = sh.length;
+      o.ships = sh.filter(s => s.m.userData.kid).length;
+      const mid = () => sh.reduce((a, s) => a + s.m.position.length(), 0) / Math.max(1, sh.length);
+      o.d0 = mid();
+      for (let i = 0; i < 20 * 15; i++) step(0.05);
+      o.d1 = mid();
+      o.dark = sh.filter(s => s.m.userData.kid).every(s => s.m.userData.kid.still);
+    }
+    return out;
+  });
+  console.log('bases', JSON.stringify(r));
+  for (const set of ['hideout', 'raft']) {
+    const o = r[set];
+    expect(o.op, set).toBe('strike');
+    expect(o.sort).toBe('raider');
+    expect(o.hp, set + ': a base to wear down').toBeGreaterThan(99);
+    expect(o.tier).toBeGreaterThanOrEqual(1);
+    expect(o.built && !o.rock, set + ': a station, not a rock').toBe(true);
+    expect(o.mark, set + ': named on its marker').toBe(true);
+    expect(o.shards, set + ': broken up').toBeGreaterThanOrEqual(2);
+    expect(o.d1 - o.d0, set + ': the pieces drift apart').toBeGreaterThan(10);
+  }
+  expect(r.hideout.ships, 'the hideout: its ships gone in the blast').toBe(0);
+  expect(r.raft.kids, 'the raft: its ships moored').toBeGreaterThanOrEqual(5);
+  expect(r.raft.ships, 'the raft comes apart into its ships').toBe(r.raft.kids);
+  expect(r.raft.dark).toBe(true);
+});
+
 test('a drill to the music is said so — the plot with its targets, the status line — and the shot over a shoulder at a target is not taken', async ({
   wp
 }) => {

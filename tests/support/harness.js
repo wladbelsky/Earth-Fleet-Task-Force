@@ -113,7 +113,8 @@ class Wallpaper {
       await this.page.addInitScript(initScript, { seed, we });
       this.installed = true;
     }
-    if (!/[?&]gl=/.test(query)) query += (query ? '&' : '?') + 'gl=webgl2';
+    if (process.env.EFTF_Q && !/[?&]q=/.test(query)) query += (query ? '&' : '?') + 'q=' + process.env.EFTF_Q; // (the README's pictures on high: tools/shots.config.js)
+    if (!/[?&]gl=/.test(query)) query += (query ? '&' : '?') + 'gl=' + (process.env.EFTF_GL || 'webgl2');
     if (page === 'index.html' && !/[?&](tour|to)=/.test(query)) query += '&tour=0';
     if (page === 'index.html' && !/[?&](board|shot)=/.test(query)) query += '&board=0'; // no on-board shots unless asked for: the tests' cameras stand off their subjects
     if (page === 'index.html' && !/[?&]sim=/.test(query)) query += '&sim=0'; // no game unless a test asks for it (?sim=1): the XO would fly the group away   // the group stays where a test put it unless the test sends it somewhere

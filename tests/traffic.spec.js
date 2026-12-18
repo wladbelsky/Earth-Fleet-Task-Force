@@ -101,3 +101,47 @@ test('a ship met on a flight; the Consortium’s ore carrier and repair barge bu
     expect(s[3]).toBe('Consortium');
   }
 });
+
+test('a ship of the traffic gone her way is kept for the next of her kind and paint: no hull built again; two of a kind at most', async ({
+  wp
+}) => {
+  await wp.boot({ query: '?loc=port&sim=0&tour=0' });
+  const r = await wp.run(() => {
+    const built = [],
+      bs = buildShip;
+    buildShip = (k, p) => (built.push(k), bs(k, p));
+    WORK.dropPool();
+    WORK.trafficDrop();
+    const go = key => {
+      const c = WORK.guest(key, CIVIL_PAL, new THREE.Vector3(), null);
+      c.role = 'trade';
+      WORK.aboard(c);
+      return c.S;
+    };
+    const a = go('freighter'),
+      b = go('freighter');
+    go('freighter'); // (a third of the kind: let go)
+    const kept = WORK.pool.length,
+      hidden = !a.group.parent && !a.group.visible,
+      n0 = built.length;
+    WORK.trafficPick = () => [['freighter', CIVIL_PAL]];
+    const ready = WORK.trafficReady('Civil'),
+      same = WORK.tnext && [a, b].includes(WORK.tnext[0].S);
+    WORK.trafficPick = () => [['lighter', COVENANT_PAL]];
+    WORK.tnext = null;
+    WORK.twait = 0;
+    const other = WORK.trafficReady('Civil');
+    buildShip = bs;
+    const out = { kept, hidden, ready, same, newBuilt: built.length - n0, other, left: WORK.pool.length };
+    WORK.trafficDrop();
+    WORK.dropPool();
+    return out;
+  });
+  expect(r.kept).toBe(2);
+  expect(r.hidden).toBe(true);
+  expect(r.ready, 'one of her kind kept: ready at once').toBe(true);
+  expect(r.same).toBe(true);
+  expect(r.other, 'another kind or paint is built as before, made ready unseen').toBe(false);
+  expect(r.newBuilt, 'only the one not kept was built').toBe(1);
+  expect(r.left).toBe(1);
+});

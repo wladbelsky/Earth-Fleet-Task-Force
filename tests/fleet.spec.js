@@ -651,6 +651,36 @@ test('the director looks against the Sun rarely, wherever the group lies (high o
   }
 });
 
+/* the user, 2026-12-18: flying sunwards to Mercury it was never seen — a shot of where the group is bound is of the body, whatever the light */
+test('on a flight the director looks at where the group is bound, the Sun behind it or not', async ({ wp }) => {
+  test.setTimeout(300000);
+  await wp.boot({ query: '?loc=earth&to=mercury&pace=0.3&shotlen=8' });
+  const r = await wp.run(() => {
+    for (let i = 0; i < 600 && NAV.phase !== 'burn1'; i++) __t.sim(0.5);
+    const v = new V3();
+    let n = 0,
+      dest = 0,
+      sunward = 0;
+    for (let i = 0; i < 80; i++) {
+      CAM.shot = null;
+      step(0.05);
+      const s = CAM.shot;
+      if (!s || s.board) continue;
+      n++;
+      if (s.kind === 'body' && s.target === 'mercury') {
+        dest++;
+        CAM.look(s, 0, v);
+        if (v.dot(CAM.local(SPACE.dirTo('sun', new V3()), new V3())) > 0.5) sunward++;
+      }
+    }
+    return { phase: NAV.phase, n, dest, sunward };
+  });
+  console.log('bound for Mercury', JSON.stringify(r));
+  expect(r.phase).toBe('burn1');
+  expect(r.dest / r.n, 'Mercury, where the group is bound, filmed').toBeGreaterThan(0.12);
+  expect(r.sunward, 'looking sunwards at it').toBeGreaterThan(0);
+});
+
 /* the user, 2026-12-17: at Neptune the director filmed the group as if upside down (a shot of a neighbour took its pole for the frame's up) */
 test("the director never shows the group upside down nor on its side (a neighbour's pole, a planet's)", async ({
   wp

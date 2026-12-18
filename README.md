@@ -1,5 +1,7 @@
 # Earth Fleet Task Force
 
+[![tests](https://github.com/wladbelsky/Earth-Fleet-Task-Force/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/wladbelsky/Earth-Fleet-Task-Force/actions/workflows/tests.yml)
+
 An idle game as a live wallpaper for [Wallpaper Engine](https://www.wallpaperengine.io/) — and a page any modern browser can
 open. A task force of Earth's fleet in the Solar System of the near future: real planets and moons where they really are
 today, no artificial gravity, no sound in space, ships that turn on their jets and fly on the physics.
@@ -11,8 +13,9 @@ today, no artificial gravity, no sound in space, ships that turn on their jets a
 Most of the time the screen shows the group: a flagship that is a dock of its own and her escorts, in orbit of a planet, at a
 station, at work in the belt, or on the long flight between. You glance at it now and then. When you want to, you run it: pick
 the missions the command offers, send the group where they are, spend the **budget** the fleet allots you on reaction mass,
-munitions, repairs and new ships. Time runs one to one by default — the Moon is five hours away, Saturn nearly two weeks — and whatever
-happened while the wallpaper was off is worked out when you come back.
+munitions, repairs and new ships. A new game runs at *Brisk*: flights ten times shorter than the physics has them and the work three times
+quicker; *Realistic* is one to one — the Moon five hours away, Saturn nearly two weeks. Whatever happened while the wallpaper was off is
+worked out when you come back.
 
 Everything in it is made up but the sky: the ships, stations, factions and companies are its own.
 
@@ -25,6 +28,13 @@ Everything in it is made up but the sky: the ships, stations, factions and compa
 
 ![Saturn, above the rings](docs/screens/6-saturn.jpg)
 *Every planet and the larger moons where they are today, lit by a Sun that grows dim far out.*
+
+| | |
+|---|---|
+| ![Meridian Spaceport over the Earth](docs/screens/7-spaceport.jpg) | ![A raiders' raft under fire](docs/screens/8-raft.jpg) |
+| *A spaceport in a low orbit: haulers on its space side, rockets from the ground coming up into its cradles and falling back.* | *The raiders live in what they took: rocks, a derelict station, a raft of captured ships lashed together; the tactical plot in a fight.* |
+| ![The system map](docs/screens/9-map.jpg) | ![An outpost of the group's own](docs/screens/10-outpost.jpg) |
+| *The system map: every place known, the regions shaded by how safe they are, a card for each — go there, or build an outpost.* | *An outpost the group built: tanks, a repair bay, a pier, a battery and gun platforms; it supplies where nothing else does.* |
 
 ## Install
 - **Wallpaper Engine**: copy this folder into `…/wallpaper_engine/projects/myprojects/` (or open `project.json` with the

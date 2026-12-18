@@ -19,7 +19,7 @@ set the mood — no names, ships, factions, logos, slang or recognisable silhoue
 every station, ship, faction and company is our own.
 
 Status: **the first plan (stages 1–19) is done, committed and pushed** (2026-12-17; the RTX 5080 measured in a browser, not yet in Wallpaper Engine).
-**The second plan (stages 20–29, below) is agreed with the user (2026-12-17). Stages 20–27 done and pushed (2026-12-18). Stage 28 done (2026-12-18, not committed yet). Next: stage 29 — its notes in docs/stage29.md.**
+**The second plan (stages 20–32, below) is agreed with the user (2026-12-17; 30–32 added 2026-12-18). Stages 20–28 done and pushed (2026-12-18). Stages 29 (in part: see docs/stage29.md), 30 and 31 done and pushed (2026-12-18). Next: the user measures on the telephone and the UHD 770, then 32 (the user's code review).**
 
 ## Done: the first plan (stages 1–19) — what each was; the sections below say how it is built
 1 space, the planets and their maps · 2 the ships and the showroom · 3 transfers, the formation, the places · 4 `SIM`, the budget, the board,
@@ -29,7 +29,7 @@ hidden · 14 the interface's text cut · 15 TIME made over · 16 new missions (t
 page's own sound (the branch `music`, merged) · 19 fights with teeth (threat tiers, raider strongholds, the factions both ways). Since: points of
 interest, the text read over, code reviews.
 
-## Plan (stages 20–29) — keep this list, it is the source of truth
+## Plan (stages 20–32) — keep this list, it is the source of truth
 **Stop rule: after each stage show the screenshots and STOP. Move to the next stage only when the user says so.**
 Commits only with the user's leave; pushes only when asked. Update the status here when a stage is finished.
 **The direction** (the user, 2026-12-17): **a simulation of a living system, X4's kind — no story**: no chains of operations, no named enemy.
@@ -107,9 +107,9 @@ The order is mine (the user may change it): security first — the outposts, the
     (`RADIO.note` kinds, `NOTES`, `tts_cast/event_lines.py`); if any do, generate them the way the others were (see "The page's own sound").
     **Notes to start from: `docs/stage28.md`** (2026-12-18: what needs lines, the proposed kinds and where they are noted, draft lines to read
     with the user first, the steps of the generation on the RTX 5080 PC). **Written** (see "Voices for what is new").
-29. **Optimisation and a code review** (the user, 2026-12-17): frame times again on both PCs (the UHD 770 on low, the RTX 5080 on high), and
+29. **Optimisation** (the user, 2026-12-17): frame times again on both PCs (the UHD 770 on low, the RTX 5080 on high), and
     memory — RAM and video memory (the measures of stage 12: `perfReport`, what WebGPU is asked for, the process's own) — with the outposts,
-    the traffic and the spaceports in; then a code review of the whole plan's work and its fixes.
+    the traffic and the spaceports in. (The code review is stage 31, by the user's own command.)
     **The light of flashes** (the user, 2026-12-17): stage 25's way is a light in each hull's own material (`U.blast*`, `BATTLE.light` /
     `lightHulls`: the strongest gun flash or blast near a ship lights her, the shadowed side too) — a few operations a pixel of a hull, no new
     program. **To measure it here**, and beside it Code 3's way (`../Code 3`: `renderer.lighting = new THREE.ClusteredLighting(…)`, a pool of
@@ -118,6 +118,18 @@ The order is mine (the user may change it): security first — the outposts, the
     30 on low with it.
     **Notes to start from: `docs/stage29.md`** (2026-12-18: the UHD 770 measured — the Earth from a low orbit is the heavy frame, not the
     spaceport; a lighter Earth for low proposed; hitches when the traffic's ships appear).
+30. **Raider bases that are not rocks** (the user, 2026-12-18: "so we do not only fire at asteroids"): one or two kinds of base beside the
+    den, the lair (both rocks) and the stronghold (a station, from ●●) — found where the raiders are, fought as a base is, with an end of
+    their own. Proposed (to settle with the user first): **a derelict station taken over** (an old station of the first wave, dark, half its
+    modules broken, the raiders' lights and guns bolted on — the lore's "bases in derelict stations"), and **a raft of hulks** (captured
+    freighters and hulks lashed together round a reactor on a frame, cables and gangways between them, guns on every deck — it breaks up
+    into its ships at the end). Built of what exists (`stationPlan` + `capture`, `buildHauler` hulls, `CAPTURED_PAL`), no new kind of code.
+    **Written** (see "Raider bases that are not rocks").
+31. **The screenshots anew** (the user, 2026-12-18): the README's pictures (`docs/screens/*.jpg`, `-c tools/preview.config.js -g readme`)
+    made again with the game as it is now, and **a few more** of what the second plan added (to choose with the user: e.g. a spaceport with a
+    lifter, an outpost, the system map, a fight with the raiders' heavies, the exercise); the README's text beside them brought up to date.
+32. **A code review of the whole second plan's work** (the user, 2026-12-18): the user runs the `/code-review` command after stage 31;
+    its findings fixed as the user decides.
 
 To settle with the user as we go: the regions' borders; the outposts' prices, upkeep, cap and build time; whether an outpost may be built in a
 Covenant territory or in a region at war with the Consortium.
@@ -1676,6 +1688,39 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - `tests/music.spec.js` "what the second plan brought …": every `NOTES` kind has lines in the packs; a security event said live and none from
   the time away; a boarding party's sort.
 
+## Raider bases that are not rocks (stage 30, 2026-12-18)
+- **The hideout** (`set: 'hideout'`, "Raider hideout", `stationPlan('hideout')`, `DERELICT_PAL`: a station of the first wave bleached by the Sun):
+  a reactor, tanks, a wheel, solar wings, a habitat, `junk` lengths with what the raiders bolted on (`jury`), berths with a skiff and a hulk or
+  the minelayer, a missile drum; now and then a gun platform. **The raft** (`set: 'raft'`, "Raider raft", `plan.raft`): a thin spine of junk
+  round an old reactor, a spire's collars and berths with a freighter, a lighter and hulks moored all round in their rust (`kidPal`: a module's
+  moored ships in a paint of the plan's, `moorKid(S, key, m, pal)`); the frigate taken now and then.
+- **In the game** as a den is (`OPS` strike, `L.hp` 100, a tier, `rocky` placement, `SIM.BASES`: den 0.32, lair 0.2, hideout 0.26, raft 0.22 —
+  a stronghold first as before); on the screen a station's fight (no rock: `@rock` lines are not said), its marker RAIDER HIDEOUT / RAIDER RAFT.
+  **Its end**: a station's (`breakUp`: cut at the module joins); **the raft comes apart into its ships** — each moored ship (`h.userData.kid`)
+  dark (`still`), drifting away and turning, not gone in the blast.
+- `tests/battle.spec.js` "raider bases that are not rocks"; sheets `-g "station (hideout|raft)"`, `-g "base fight"`.
+- Far out they are dark — at 2.4 AU the Sun gives a sixth of the Earth's light, and a station has no light of its own on its shadowed side
+  (the showroom's pictures have a fill light): physics, not a fault.
+
+## The README's pictures anew (stage 31, 2026-12-18)
+- **1920 × 1080 on the high preset** (the user): `tools/shots.config.js` — the review sheets in a Chrome on the PC's own card (WebGPU), the
+  harness's `EFTF_Q` / `EFTF_GL` (`?q=`, `?gl=` for every page): `EFTF_Q=high EFTF_GL=webgpu npx playwright test -c tools/shots.config.js -g
+  "readme|base fight|outpost full|ui desk map$"`, then copied as jpg (quality 86) into `docs/screens/` (1–6 as before, 7 the spaceport, 8 a
+  raft under fire, 9 the system map, 10 an outpost with every module). A sheet that puts the camera by hand also sets `CAM.focus` (the
+  shadow map is fitted to it) and the far camera's turn (`SPACE.cam`), or the sky and the shadows are another shot's.
+- README: a second table of the four new ones; a new game's TIME (Brisk) said.
+
+## The director looks at where the group is bound (the user, 2026-12-18: flying sunwards to Mercury it was never seen)
+- A shot of a body (`kind: 'body'`) is of the body, not of the ships: **no lit side asked** (`free` without the Sun; `ahead` the same). The body
+  the group is bound for and the nearest one (the largest in the sky) are in the list even with the Sun behind them; on a flight `body` weighs
+  4 (2 elsewhere) and its target is the destination six times in ten. Ships are still filmed from their lit side in every other shot.
+- `tests/fleet.spec.js` "on a flight the director looks at where the group is bound …" (to Mercury: a quarter of the shots, all sunwards).
+- **At a point of interest, it is the shot's subject** (the user, 2026-12-18: at the comet it was never filmed — a subject of a kilometre and
+  more, the camera kilometres off, failed its lit side or had the ships between it, and another subject was taken): its subjects are marked
+  `poi` (js/poi.js); half the shots take one of them, from any side the light may be, the ships between welcome. `tests/poi.spec.js`.
+- **Painting the whole group shows one of it close** (the user, 2026-12-18): `UI.groupFace()` — an escort in the group's paint (frigate,
+  destroyer, corvette, cruiser, EW ship), else any, else the flagship — held as a ship picked is. `tests/group.spec.js`.
+
 ## MENU's cards fold (the user, 2026-12-17: on a telephone the menu had grown long)
 - RANK, RADIO LOG (a small screen's), STANDING, SECURITY, SIGHTS: the head a button (`UI.fold(key, title, summary, body, cls)`, `data-fold`) with what
   matters in a line (the rank and the rating; the last speaker; both standings; the region the group is in and its security — not the lowest: the user; N of 14 seen), the body only when open;
@@ -1836,7 +1881,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=216`.
+  (WE's CEF caches aggressively). Current: `v=219`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

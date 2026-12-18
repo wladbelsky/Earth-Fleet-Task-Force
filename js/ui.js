@@ -53,6 +53,18 @@ const UI = {
   sub: 'buy',
   pick: null,
   pp: null,
+  /* the ship shown while the whole group is painted: an escort in the group's paint (a frigate, a destroyer… — the flagship is too long to
+     see her paint close), else any in it, else the flagship */
+  groupFace() {
+    const S = SIM.S,
+      own = i => S.ships[i] && !S.ships[i].paint,
+      idx = [...S.ships.keys()];
+    return (
+      idx.find(i => own(i) && ['frigate', 'destroyer', 'corvette', 'cruiser', 'ewar'].includes(S.ships[i].key)) ??
+      idx.find(i => i && own(i)) ??
+      0
+    );
+  },
   init() {
     const el = (this.el = document.createElement('div'));
     el.id = 'ui';
@@ -706,12 +718,14 @@ const UI = {
     const now = Date.now(),
       pct = v => `<i class="${v < 30 ? 'low' : ''}">${Math.round(v)}%</i>`,
       name = k => (LOCATIONS[k] ? LOCATIONS[k].name : '—');
-    /* a ship picked to be worked on: the camera goes to her and stays (js/camera.js `hold`) */
+    /* a ship picked to be worked on: the camera goes to her and stays (js/camera.js `hold`); the whole group picked to be painted — one of
+       it that wears the group's paint, close (the user, 2026-12-18: so the change is seen) */
     {
       const h =
         (this.tab === 'group' &&
           ((this.sub === 'up' && this.pick != null && FLEET.ships[this.pick]) ||
-            (this.sub === 'paint' && typeof this.pp === 'number' && FLEET.ships[this.pp]))) ||
+            (this.sub === 'paint' && typeof this.pp === 'number' && FLEET.ships[this.pp]) ||
+            (this.sub === 'paint' && this.pp === 'all' && FLEET.ships[this.groupFace()]))) ||
         null;
       if (CAM.hold !== h) {
         const was = CAM.hold;

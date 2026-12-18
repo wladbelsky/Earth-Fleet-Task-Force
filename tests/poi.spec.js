@@ -194,3 +194,32 @@ test('points of interest near a point of the belt or the Trojans are near it; a 
   expect(r.pilgrim.length).toBeGreaterThan(0);
   expect(r.pilgrim.every(Boolean)).toBe(true);
 });
+
+/* the user, 2026-12-18: at the comet it was never filmed — half the shots at a point of interest are of it, whatever the light */
+test('the director films a point of interest itself, the comet too', async ({ wp }) => {
+  test.setTimeout(3 * 60 * 1000);
+  await wp.boot({ query: '?sim=1&shotlen=8' });
+  const r = await wp.run(() => {
+    const out = {};
+    for (const kind of ['comet', 'graveyard']) {
+      const k = SIM.poiSpawn(false, kind) || SIM.poiSpawn(true, kind);
+      jumpTo(k);
+      SIM.S.loc = k;
+      __t.sim(2);
+      let n = 0,
+        poi = 0;
+      for (let i = 0; i < 60; i++) {
+        CAM.shot = null;
+        step(0.05);
+        const s = CAM.shot;
+        if (!s || s.board) continue;
+        n++;
+        if (s.sub && s.sub.poi) poi++;
+      }
+      out[kind] = { n, poi };
+    }
+    return out;
+  });
+  console.log('poi shots', JSON.stringify(r));
+  for (const k in r) expect(r[k].poi / r[k].n, k + ': filmed').toBeGreaterThan(0.3);
+});

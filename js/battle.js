@@ -546,6 +546,26 @@ const BATTLE = {
         s: R(3, 9),
         t: 0
       });
+    /* **a raft comes apart into its ships** (stage 30): what was moored to it drifts away dark, turning slowly — not gone in the blast */
+    if (it.S && it.S.plan && it.S.plan.raft)
+      for (const h of it.S.group.children)
+        if (h.userData.kid) {
+          const K = h.userData.kid;
+          K.U.lights.value = 0;
+          K.still = true; // (her lamps out, nothing turning)
+          h.name = 'shard';
+          (this.shards = this.shards || []).push({
+            m: h,
+            v: h.position
+              .clone()
+              .setX(h.position.x * 0.3)
+              .normalize()
+              .multiplyScalar(R(4, 9))
+              .add(new V3(R(-1, 1), R(-1, 1), R(-1, 1))),
+            ax: new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(),
+            w: R(0.004, 0.014)
+          });
+        }
     if (it.S && it.S.group) for (const o of it.S.group.children) o.visible = o.name === 'shard';
     if (it.S && it.S.rock && !(this.shards && this.shards.length)) for (let k = 0; k < 7; k++) this.shard(it, k);
     if (it.S && it.S.mods && !it.S.rock) this.breakUp(it); // a stronghold: the station breaks up (plan item 19, part two)
@@ -813,12 +833,12 @@ const BATTLE = {
      at last: blasts along her, her wreckage tumbling away; another is put out a while later. In orbit only */
   hulkOut() {
     const R = (a, b) => a + Math.random() * (b - a),
-      S = buildShip('freighter', RAIDER_PAL), // (rusted, an old hull)
+      S = this.hulkS || this.hulkMake(), // (made ready before: stage 29 — built in the frame she came out, a step of up to 86 ms on a telephone)
       a = R(0, TAU),
       d = new V3(Math.cos(a), R(-0.3, 0.3), Math.sin(a)).normalize();
-    S.U.lights.value = 0;
-    for (const l of S.lamps) l.s.visible = false;
-    LOCAL.add(S.group);
+    if (this.hulkJob) UNSEEN.end(this.hulkJob);
+    this.hulkS = this.hulkJob = null;
+    S.group.visible = true;
     this.hulk = {
       S,
       p: d.multiplyScalar(FLEET.R + R(2500, 3500)),
@@ -837,9 +857,37 @@ const BATTLE = {
     this.note('hulkout', { wait: 2 });
   },
   HULK_HP: [220, 320], // some 45–60 s under the default group's guns and three railguns
-  hulkGo() {
-    if (this.hulk) this.hulk.S.dispose();
+  /* the hulk's hull (stage 29): made before she is wanted — in the dark between two shots, or in a view with none (the isometric one, a
+     ship held) after a while — and drawn unseen first (`UNSEEN`); one broken up is kept for the next (her hull is whole: only blasts and
+     the mines' wreckage show her end). Let go when the drill is over or the group is put elsewhere */
+  hulkMake() {
+    const S = buildShip('freighter', RAIDER_PAL); // (rusted, an old hull)
+    S.U.lights.value = 0;
+    for (const l of S.lamps) l.s.visible = false;
+    LOCAL.add(S.group);
+    return S;
+  },
+  hulkPrep() {
+    if (this.hulkS) return;
+    const cine = typeof CAM !== 'undefined' && CFG.cam !== 'iso' && !!CAM.shot,
+      dark = cine && CAM.fade < 0.03;
+    if (!dark && (this.hulkW = (this.hulkW || 0) + 1) < (cine && !CAM.hold ? 900 : 90)) return;
+    this.hulkW = 0;
+    const S = (this.hulkS = this.hulkMake());
+    this.hulkJob = UNSEEN.add(S.group, () => (S.group.visible = false));
+  },
+  hulkGo(keep) {
+    if (this.hulk && keep && !this.hulkS) {
+      this.hulk.S.group.visible = false;
+      this.hulkS = this.hulk.S;
+      this.hulkJob = null;
+    } else if (this.hulk) this.hulk.S.dispose();
     this.hulk = null;
+    if (!keep) {
+      if (this.hulkJob) UNSEEN.end(this.hulkJob);
+      if (this.hulkS) this.hulkS.dispose();
+      this.hulkS = this.hulkJob = null;
+    }
   },
   /* broken up: blasts along her length, her wreckage tumbling away (the mines' wreckage mesh, made large) */
   hulkEnd() {
@@ -860,7 +908,7 @@ const BATTLE = {
       });
     this.kills++;
     this.note('hulkend', { wait: 1.5 });
-    this.hulkGo();
+    this.hulkGo(true);
     this.clk.hulk = R(15, 30);
   },
   flightDraw() {
@@ -1252,7 +1300,12 @@ const BATTLE = {
         this.targets = this.targets.filter(t => !t.run || t.p.length() < FLEET.R + 4200); // (a drone that lived through it: gone into the dark)
         if (NAV.phase !== 'orbit')
           this.hulkGo(); // (the group under way: she is left behind)
-        else if (!this.hulk && this.due('hulk', 8, 20)) this.hulkOut();
+        else if (!this.hulk) {
+          this.hulkPrep();
+          const ready =
+            this.hulkS && (!this.hulkJob || this.hulkJob.done || (this.hulkJob.n = (this.hulkJob.n || 0) + 1) > 600);
+          if (ready && this.due('hulk', 8, 20)) this.hulkOut(); // (drawn unseen first; ten seconds or so at most — no frames drawn, a test)
+        }
         const H = this.hulk;
         if (H) {
           H.t += dt;
@@ -2104,7 +2157,11 @@ const MARKS = {
             ? L.name.split(',')[0].toUpperCase()
             : L && L.set === 'fort'
               ? 'RAIDER STRONGHOLD'
-              : 'RAIDER BASE',
+              : L && L.set === 'hideout'
+                ? 'RAIDER HIDEOUT'
+                : L && L.set === 'raft'
+                  ? 'RAIDER RAFT'
+                  : 'RAIDER BASE',
         foe: true,
         base: true
       });

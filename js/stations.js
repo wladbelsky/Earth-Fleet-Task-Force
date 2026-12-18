@@ -82,6 +82,8 @@ function solarWing(P, len, wid, n, back) {
 /* a ship of another class moored to what was built: made by her own builder, her middle put by the matrix m, ticked with it */
 /* later: a list — the ships moored are put in it to be built one a frame (js/sets.js `at`, slow), not at once */
 const MOOR = { later: null };
+/* a station of the first wave, a century in the open (stage 30: the raiders' hideout): the hull bleached by the Sun, rust where they welded */
+const DERELICT_PAL = Object.assign({}, CAPTURED_PAL, { hull: 0xb8b09f, hull2: 0x8a826f, accent: 0x6e5c44 });
 function moorKid(S, key, m, pal) {
   if (MOOR.later) {
     MOOR.later.push(() => moorKid(S, key, m, pal));
@@ -92,6 +94,7 @@ function moorKid(S, key, m, pal) {
   K.group.position.set(-K.cx, 0, 0);
   h.add(K.group);
   h.applyMatrix4(m);
+  h.userData.kid = K; // (a raft's ships drift apart at its end: js/battle.js finale)
   S.group.add(h);
   S.kids.push(K);
   S.tris += K.tris;
@@ -565,7 +568,7 @@ const MOD = {
         if (k) {
           const h = (KL[k] || 150) / 2 + 4,
             xk = clamp(xg, x + h, Math.max(x + h, x + L - h));
-          c.kids.push([k, HULL.m4(xk, 0, (i % 2 ? -1 : 1) * (r + 3.2 + gl + 5 + (KW[k] || 16)))]);
+          c.kids.push([k, HULL.m4(xk, 0, (i % 2 ? -1 : 1) * (r + 3.2 + gl + 5 + (KW[k] || 16))), o.kidPal]);
         }
       }
     }
@@ -699,7 +702,8 @@ const MOD = {
             kids[j],
             HULL.m4(xc + (j ? 0 : 30), 0, 0, (((j * 2) % 6) * TAU) / 6, 0, 0).multiply(
               HULL.m4(0, rs + 2.2 + gl + 5 + (KW[kids[j]] || 20), 0)
-            )
+            ),
+            o.kidPal
           ]);
       }
     }
@@ -1361,7 +1365,7 @@ function buildStation(R, pal) {
   if (style !== 'slab')
     secLamps(B, tot / 2 - 12, r + 5, -tot / 2 + 12, r + 5, [0, r + 8], [0, -r - 8], -tot / 2 - 3, r * 0.5, lk);
   const S = setEnd(B, R.heat == null ? 0.3 : R.heat);
-  for (const k of c.kids) moorKid(S, k[0], k[1]);
+  for (const k of c.kids) moorKid(S, k[0], k[1], k[2]);
   for (const m of c.rocks) S.group.add(m);
   const pr = at.find(a => a.mod === 'pier');
   if (pr) {
@@ -1648,6 +1652,51 @@ function stationPlan(type, seed, o) {
       ['battery'],
       ['cells']
     );
+  } else if (type === 'hideout') {
+    /* **a raiders' hideout** (stage 30, the user: "so we do not only fire at asteroids"): a civil station of the first wave, a century in the
+       open and long given up — its paint bleached by the Sun, its wheel and wings as they were built — that the raiders took for a base:
+       their junk bolted on (`junk`, `jury`), a missile drum, their ships at its berths */
+    Object.assign(R, {
+      name: 'Raider hideout',
+      r: ri(14, 17),
+      pal: Object.assign({}, DERELICT_PAL, { jury: true }),
+      heat: 0.25,
+      plats: ch(0.5) ? 1 : 0
+    });
+    add(
+      ['aft'],
+      ...sh([
+        ['tanks', { n: 4, banks: 1 }],
+        ['wheel', { R: ri(40, 54) }],
+        ['solar', { pairs: 1, len: ri(90, 130) }],
+        ['hab', { len: ri(40, 60), tower: 0.5 }],
+        ['junk'],
+        ch(0.6) && ['cargo'],
+        ch(0.5) && ['power', { n: 2, span: ri(50, 70) }]
+      ]),
+      ['junk'],
+      ['berths', { n: 2, kids: ['skiff', pk('hulk', 'minelayer')] }],
+      ['cells']
+    );
+  } else if (type === 'raft') {
+    /* **a raiders' raft** (stage 30): no station at all — ships they took, lashed to a frame round an old reactor: a thin spine of junk,
+       collars with gangways, a freighter, a lighter and hulks moored all round it in their rust (`kidPal`), a missile drum. At its end it
+       comes apart into its ships, drifting away (js/battle.js `finale`) */
+    Object.assign(R, {
+      name: 'Raider raft',
+      r: ri(9, 11),
+      pal: Object.assign({}, CAPTURED_PAL, { jury: true }),
+      heat: 0.6,
+      raft: true
+    });
+    add(
+      ['aft'],
+      ['junk'],
+      ['spire', { collars: 3, kids: [pk('freighter', 'hulk'), 'lighter', 'hulk'], kidPal: CAPTURED_PAL }],
+      ['junk'],
+      ['berths', { n: 2, kids: ['hulk', pk('freighter', 'rfrigate')], kidPal: CAPTURED_PAL }],
+      ['cells']
+    );
   } else if (type === 'hold' || type === 'vigil' || type === 'watch') {
     Object.assign(R, { style: 'slab', pal: COVENANT_PAL, heat: 0.34 });
     if (type === 'vigil') {
@@ -1746,7 +1795,9 @@ for (const [k, who, plats] of [
   ['ring', 'Earth'],
   ['watch', 'Covenant'],
   ['anchorage', 'Earth'],
-  ['fort', 'Raiders']
+  ['fort', 'Raiders'],
+  ['hideout', 'Raiders'],
+  ['raft', 'Raiders']
 ])
   STATIONS[k] = {
     name: stationPlan(k, 1).name,
