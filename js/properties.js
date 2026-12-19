@@ -127,7 +127,7 @@ const WE_PROPERTIES = {
  },
  "autohide": {
   "order": 14,
-  "text": "Hide the interface when the mouse is idle",
+  "text": "Hide the interface",
   "type": "bool",
   "value": false
  },

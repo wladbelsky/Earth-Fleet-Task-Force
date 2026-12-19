@@ -881,9 +881,10 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **The page starts once every script has run** (`init` on `DOMContentLoaded`): the settings are in before the game starts.
 - **The interface** (the user: "the buttons so narrow MISSIONS almost spills out; the menu on the right cannot be closed and hides the
   view; in Wallpaper Engine let it hide by itself"): the column is 344 px, the tabs padded; **the open tab pressed again puts the board
-  away**; in Wallpaper Engine, **with the property `autohide` ("Hide the interface when the mouse is idle", off by default: the user,
-  2026-12-19, as Motherbase has it)**, it dims after `UI.DIM` 20 s still and is gone after `UI.HIDE` 60 s (no click lands on it then), back at a
-  move or a touch — the route map stays (a property of its own).
+  away**; in Wallpaper Engine, **with the property `autohide` ("Hide the interface", off by default: the user,
+  2026-12-19, as Motherbase has it)**, it dims after `UI.DIM` 20 s with the pointer off it and is gone after `UI.HIDE` 60 s (no click lands on it then), back
+  when the pointer moves, clicks or touches within `UI.OVER` 12 px of one of its panels, hidden or not (`UI.near`), and kept while it rests
+  there — a move over the scene does not count (the user, 2026-12-19: the mouse moves over the windows all day, it would never go) — the route map stays (a property of its own).
 - **The taskbar's room** (the user, 2026-12-19: "in WE there is no room for the taskbar and the map is cut"): the property `taskbar` ("Taskbar
   space, px", 0–120, 48 by default, Wallpaper Engine's alone — `src === 'web'` is ignored and the browser's drawer skips it) → `setTaskbar`
   in js/main.js: `CFG.tb` and the CSS variable `--tb`. `#ui`, `#marks` and `#sysmap` end `--tb` above the bottom (`MAP.size` draws its
@@ -1956,7 +1957,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=245`.
+  (WE's CEF caches aggressively). Current: `v=246`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

@@ -7,8 +7,8 @@
    GO), **MENU** (the XO on or off; SKIP THE FLIGHT — kept out of the way here on purpose, the user's word: it costs
    the grant for the distance and should not be a habit).
    A tab pressed again closes the board (the user, 2026-12-16: the board stood over the picture and could not be put away).
-   In Wallpaper Engine it dims when the pointer has been still for a while and is gone after a minute (`DIM`, `HIDE`), back at a
-   move; in a browser it stays. A small screen (stage 11, `layout`): `body.small`; held upright (`phone`) the board is a sheet
+   In Wallpaper Engine (the property `autohide`) it dims when the pointer has been off it for a while and is gone after a minute (`DIM`,
+   `HIDE`), back when the pointer comes over one of its panels (`near`); in a browser it stays. A small screen (stage 11, `layout`): `body.small`; held upright (`phone`) the board is a sheet
    along the bottom over the tabs, closed at the start; held sideways (`flat`) a narrow column on the right. `CFG.ui` (the
    property `interface`, ?ui=0) hides it. Words: American English, plain; **"budget", never "money"**. */
 const UI = {
@@ -64,6 +64,17 @@ const UI = {
       idx.find(i => i && own(i)) ??
       0
     );
+  },
+  OVER: 12,
+  over: false,
+  /* whether a point is on one of the interface's panels (the books, the radio, the column, the card of the time away), give or take OVER px */
+  near(x, y) {
+    const d = this.OVER;
+    for (const c of this.el.children) {
+      const r = c.getBoundingClientRect();
+      if (r.width && r.height && x > r.left - d && x < r.right + d && y > r.top - d && y < r.bottom + d) return true;
+    }
+    return false;
   },
   init() {
     const el = (this.el = document.createElement('div'));
@@ -228,11 +239,18 @@ const UI = {
         this.draw();
       }
     };
-    const wake = () => {
+    /* **back only with the pointer over it** (the user, 2026-12-19: "otherwise it would hardly ever go in Wallpaper Engine" — the mouse moves over
+       the windows above the wallpaper all day): a move, a click or a touch within OVER px of one of its panels, hidden or not, wakes it; it stays
+       while the pointer rests there; elsewhere the pointer counts as still */
+    const wake = e => {
+      this.over = e.clientX === undefined || this.near(e.clientX, e.clientY);
+      if (!this.over) return;
       this.idle = 0;
       el.classList.remove('dim', 'gone');
     };
-    for (const ev of ['mousemove', 'pointerdown', 'touchstart']) addEventListener(ev, wake, { passive: true });
+    for (const ev of ['mousemove', 'pointerdown']) addEventListener(ev, wake, { passive: true });
+    addEventListener('touchstart', e => e.touches[0] && wake(e.touches[0]), { passive: true });
+    document.addEventListener('mouseout', e => !e.relatedTarget && (this.over = false)); // (out of the window)
     this.show();
     this.draw();
   },
@@ -252,7 +270,7 @@ const UI = {
   },
   tick(dt) {
     if (!this.el || CFG.ui === false || !SIM.on) return;
-    const i = CFG.we && CFG.autohide ? (this.idle += dt) : 0; // (Wallpaper Engine's property, off by default: the user, 2026-12-19)
+    const i = CFG.we && CFG.autohide && !this.over ? (this.idle += dt) : (this.idle = 0); // (Wallpaper Engine's property, off by default: the user, 2026-12-19)
     this.el.classList.toggle('dim', i > this.DIM && i <= this.HIDE);
     this.el.classList.toggle('gone', i > this.HIDE);
     this.promo(dt);
