@@ -3347,20 +3347,6 @@ const SIM = {
       }
     }
   },
-  /* the property 'Start at' (stage 9): where a new game begins. A game begun this session with nothing done yet begins again there;
-     a game going on keeps its place (it moved the group behind the game's back) */
-  startAt(loc) {
-    const S = this.S;
-    if (!LOCATIONS[loc] || !this.born || S.done || S.dest || S.jobs.length || S.loc === loc) return false;
-    const xo = S.xo,
-      r = S.rate;
-    jumpTo(loc);
-    this.init(null);
-    this.S.xo = xo;
-    this.setRate(r);
-    this.dirty = 1;
-    return true;
-  },
   /* sec of absence played through: the work on station goes on, the XO (if on) carries on, the grant accrues. Returns what to tell (null: too short to tell) */
   away(sec) {
     const S = this.S;

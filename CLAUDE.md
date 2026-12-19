@@ -856,10 +856,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   one chosen is copied to `preview.gif` (under 1 MB: the group's, 0.74 MB).
 - **The README** shows the game and its properties; its pictures are `docs/screens/*.jpg`, made by `-g readme` (each sheet waits for
   the group to be in sunlight over the day side; the interface's ones are the page photographed).
-- **The property `location`** ("Start at") was a jump of the group behind the game's back (with a save, every start in Wallpaper
-  Engine put the group where the property said and the game did not know). Now with the game it is where a new game begins
-  (`SIM.startAt`: a game begun this session with nothing done begins again there, the XO and the clock kept); a game going on keeps
-  its place. Without the game (`?sim=0`) it is a jump, as before.
+- **No 'Start at' property any more** (the user, 2026-12-19: removed from Wallpaper Engine's properties): a new game begins where `CFG.loc` says (`?loc=` in the tests and sheets); `SIM.startAt` and `CFG.locNew` are gone.
 - **Frame times — not measured here**: the Browser pane counts as a hidden page (no frames at all; `perfReport` gave 0 frames).
   To be measured by the user in Wallpaper Engine on both PCs (`perfReport(60)`, `perfFlags({ gputime: true })` + reload).
 
@@ -1952,7 +1949,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=241`.
+  (WE's CEF caches aggressively). Current: `v=242`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

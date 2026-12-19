@@ -82,7 +82,6 @@ gets ▲ ▼). A tab pressed again puts the board away; in Wallpaper Engine the 
 |---|---|
 | Camera | Cinematic (shots of a ship, the group, the place, against the planet or the stars) or Isometric (static, orbit, drift) |
 | Shot length, Camera zoom | how long a cinematic shot lasts; how close the cameras stand |
-| Start at | where a new game begins (an existing game keeps its place) |
 | Isometric camera, Camera angle, Rotation speed | the isometric view: static, orbit or drift, its angle and pace |
 | XO flies the missions | the XO on or off |
 | Time, Time controls | Realistic, Brisk, Fast, Very fast: how much shorter the flights (and, less so, the work at a place) are; whether the menu shows TIME and SKIP THE FLIGHT |

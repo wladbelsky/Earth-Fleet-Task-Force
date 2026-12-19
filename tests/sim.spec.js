@@ -986,35 +986,6 @@ test('a pause of the page is played through once: the card can be dismissed, the
   expect(r.inits).toBe(3);
 });
 
-test('the property Start at: a new game begins again there; a game going on keeps its place', async ({ wp }) => {
-  await wp.boot({ query: Q });
-  const r = await wp.run(() => {
-    const set = v => {
-      window.wallpaperPropertyListener.applyUserProperties({ location: { value: v } });
-      __t.sim(0.5);
-      return [SIM.S.loc, NAV.loc];
-    };
-    const out = {};
-    SIM.S.xo = true;
-    out.mars = set('mars');
-    out.xo = SIM.S.xo;
-    out.local = SIM.S.offers.filter(m => SIM.isLocal(m.to)).length;
-    out.ships = [SIM.S.ships.length, FLEET.ships.length];
-    SIM.S.done = 1;
-    out.done = set('moon');
-    SIM.init(JSON.parse(JSON.stringify(SIM.S)));
-    SIM.S.done = 0;
-    out.saved = set('venus');
-    return out;
-  });
-  expect(r.mars).toEqual(['mars', 'mars']);
-  expect(r.xo, 'the XO as he was').toBe(true);
-  expect(r.local).toBeGreaterThanOrEqual(3);
-  expect(r.ships[0]).toBe(r.ships[1]);
-  expect(r.done, 'a game with a mission done keeps its place').toEqual(['mars', 'mars']);
-  expect(r.saved, 'and so does a saved one').toEqual(['mars', 'mars']);
-});
-
 test('the interface: the open tab pressed again puts the board away; in Wallpaper Engine it dims, then goes, and is back at a move; a telephone gets a sheet', async ({
   wp
 }) => {

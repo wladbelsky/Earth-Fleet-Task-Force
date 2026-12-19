@@ -72,10 +72,6 @@ window.wallpaperPropertyListener = {
     if (has('isocamera')) CFG.isoMode = p.isocamera.value;
     if (has('cameraangle')) CFG.isoAngle = p.cameraangle.value;
     if (has('rotationspeed')) CFG.isoSpeed = p.rotationspeed.value;
-    if (has('location') && p.location.value !== CFG.loc) {
-      CFG.loc = p.location.value;
-      CFG.locNew = true;
-    }
     if (has('timescale')) {
       const r = parseInt(p.timescale.value) || 1;
       if (SIM.S) SIM.setRate(r);
@@ -120,18 +116,13 @@ window.wallpaperPropertyListener = {
 };
 function applySettings() {
   if (!ready) return;
-  if (CFG.locNew) {
-    CFG.locNew = false;
-    if (SIM.on && SIM.S) SIM.startAt(CFG.loc);
-    else jumpTo(CFG.loc);
-  } // with the game: only where a new one begins
   CAM.setMode(CFG.cam);
   updatePipeline();
   resize();
   CHART.show();
   UI.show();
 }
-/* the group put at a place at once (the property `location`; the tests): no transfer */
+/* the group put at a place at once (`?loc=`, the tests): no transfer */
 function jumpTo(loc) {
   NAV.jump(loc);
   const maps = SPACE.setLocation(NAV.loc);
@@ -229,7 +220,6 @@ function init() {
       PERFUI.init();
       CHART.init();
       UI.init();
-      if (CFG.locNew) applySettings();
       if (QS.has('to')) NAV.go(QS.get('to'));
       return renderer.init();
     })

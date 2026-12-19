@@ -10,8 +10,8 @@ const FILE_AUDIO = { playing: false }; // the browser's music from a file (below
 (function () {
   if (CFG.we || window.wallpaperRegisterAudioListener || (navigator.webdriver && !QS.has('cfg'))) return;
   const KEY = 'eftf.settings',
-    SKIP = ['schemecolor', 'location'],
-    URLK = { camera: 'cam', location: 'loc', quality: 'q', routemap: 'map', interface: 'ui', zoom: 'zoom' };
+    SKIP = ['schemecolor'],
+    URLK = { camera: 'cam', quality: 'q', routemap: 'map', interface: 'ui', zoom: 'zoom' };
   const store = {
     load() {
       try {
