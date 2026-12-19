@@ -149,6 +149,14 @@ The order is mine (the user may change it): security first — the outposts, the
     Earth at a low orbit, before (`v=246`) and after. **The UHD 770 on low: later, with the user** (no Docker tests while measuring). If either
     falls short: fewer taps (two of the clouds', none of the day map's on low), the clouds' fine noise an octave less, or the detail only
     while the Earth fills the frame.
+    **The RTX 5080, measured** (the other PC's session, 2026-12-19: headless Chrome, WebGPU, res 1, the 8k maps in, `gputime=1`, `fps=0`
+    with vsync off, the day side, one date; old and new in turn, the median of 6 runs of 8 s): GPU ms a frame, `v=246` → `v=248` — 1080p:
+    iso straight down 1.09 → 1.34 (+23 %), iso with the horizon 0.95 → 1.07, cine `shot=planet` 0.58 → 0.55 (noise); 1440p: 1.98 → 2.35,
+    1.51 → 1.81, 0.73 → 0.84. At most +0.37 ms of 16.7: **fine on high**. Not measured: low, 4K, WE itself.
+    **TO DO — the UHD 770 on low, with the user** (the user, 2026-12-19: "запиши, что надо сделать замер на UHD 770"): the same scene
+    (`?loc=earth&cam=iso&sim=0&ui=0&map=0`, straight down by `CAM.isoTilt`, and the cine `shot=planet`), `v=246` (4e483c1) against
+    `v=248` and later, the Browser pane shown and the PC unlocked (stage 12's way), **no Docker tests meanwhile**; the target 30 fps steady
+    (stage 29 found this frame the heaviest already). The clouds' four taps and fine noise are on low too; the ground's sharpening is not.
 
 To settle with the user as we go: the regions' borders; the outposts' prices, upkeep, cap and build time; whether an outpost may be built in a
 Covenant territory or in a region at war with the Consortium.
