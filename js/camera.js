@@ -126,6 +126,7 @@ const CAM = {
     if (sub.ship) {
       const t = sub.ship.tL || sub.ship.tS;
       if (t && t.p === BATTLE.aimP && SETS.list[0]) return SETS.list[0].p;
+      if (t && !t.pos && t !== BATTLE.hulk) return null; // (a mine, a target drone: gone in a blink, the shot swung from one to the next — the user, 2026-12-19, of a minefield)
       return t ? t.pos || t.p : null;
     } // at a base: its middle (where her guns aim wanders over it)
     if (sub.foe) {
@@ -687,7 +688,12 @@ const CAM = {
     for (const k of [dest, nearest]) if (k && !others.includes(k)) others.push(k); // a dot though it be
     if (others.length) kinds.push(['body', dest ? 4 : 2]);
     const fight = this.fight();
-    if (fight && (BATTLE.kind !== 'drill' || BATTLE.hulk)) kinds.push(['foe', 7]); // (at a drill only at the hulk: its small targets go in a blink, and the shot over a ship's shoulder swung from one to the next — the user, 2026-12-17; the hulk is there for a minute — 2026-12-18)
+    if (
+      fight &&
+      (BATTLE.kind !== 'drill' || BATTLE.hulk) &&
+      !((BATTLE.kind === 'field' || BATTLE.kind === 'sweep') && !BATTLE.foes().length)
+    )
+      kinds.push(['foe', 7]); // (a minefield, the approaches cleared: only with a ship of theirs there — its mines are a drill's targets) // (at a drill only at the hulk: its small targets go in a blink, and the shot over a ship's shoulder swung from one to the next — the user, 2026-12-17; the hulk is there for a minute — 2026-12-18)
     /* the great guns as they fire (the user, 2026-12-16): a battleship's main battery the likelier */
     if (
       (fight &&

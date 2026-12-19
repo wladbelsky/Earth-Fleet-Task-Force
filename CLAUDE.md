@@ -652,6 +652,7 @@ asked for this one (2026-12-14), which replaces it:
   on its middle again (the isometric view's lowering wrote over it); Kasei and Asgard sort `station` (they sorted `orbit`); the family
   view's line from a moon's place out of the family kept (points dropped near the place itself, not within twice its distance from the
   planet). Left as it is: a missile or a slug that strikes a skiff takes her out at once — a blast that big is seen.
+- **The camera at a minefield as at a drill** (the user, 2026-12-19: as jerky as the drill's was): the shot over a ship's shoulder at what she fights is not taken at a field on the lane nor at the approaches cleared unless a ship of theirs is there (a minelayer), and never aims at a mine or a target drone (`aimOf`: what has no `pos`, the hulk excepted) — they go in a blink and the shot swung from one to the next.
 - **Bought to the last of the budget, never under it** (the user, 2026-12-18: "−0" after a resupply near nothing): resupply and mending take what the budget allows and clamp it at 0 (a float's hair under nothing); `UI.n` never writes −0.
 - **A new course while under way** (`SIM.reroute`, `NAV.halt` / `back`; the user, 2026-12-15, of a TURN BACK button made
   first: "better not a button to turn back — once a course is set the other places' buttons are not BUSY but override,
@@ -1950,7 +1951,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=243`.
+  (WE's CEF caches aggressively). Current: `v=244`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before
