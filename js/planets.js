@@ -221,7 +221,17 @@ function bodyMaterial(key, U, ring) {
   const m = new THREE.MeshBasicNodeMaterial();
   // the maps' texture nodes are made here, not in the shader's function (that runs only when the shader is built): SPACE.near swaps their textures
   const nodes = (map.nodes = map.nodes || {});
-  if (map.day) nodes.day = texture(map.day, uv());
+  /* the day map read a little askew too (the user, 2026-12-19: from a low orbit the ground was soap — a texel of the 8k map 5 km, some 15 px):
+     about a texel each way, every few km, so a bilinear blur's straight soft slopes wind as a coast or a valley would */
+  if (map.day) {
+    const pd = positionLocal.normalize().mul(1300);
+    nodes.day = texture(
+      map.day,
+      key === 'earth' // (the Earth only: the Moon's, Mars's and Mercury's 8k maps were saved at JPEG 0.72 — sharpened, their blocks show)
+        ? uv().add(T_.vec2(mx_noise_float(pd.add(2.3)), mx_noise_float(pd.add(11.9))).mul(1.1 / 8192))
+        : uv()
+    );
+  }
   if (map.night) {
     const pq = positionLocal.normalize(),
       skew = uv().add(T_.vec2(mx_noise_float(pq.mul(900)), mx_noise_float(pq.mul(900).add(17.3))).mul(1.2 / 4096));
@@ -252,7 +262,31 @@ function bodyMaterial(key, U, ring) {
         : fbm(p.mul(180), 3)
             .mul(0.6)
             .add(fbm(p.mul(900).add(3.7), 3).mul(0.4));
-      alb = alb.mul(float(1).add(d.mul(S.kind === 'gas' ? 0.05 : 0.16).mul(U.detail)));
+      if (S.kind === 'gas') alb = alb.mul(float(1).add(d.mul(0.05).mul(U.detail)));
+      else {
+        /* **sharper than the map near by** (the user, 2026-12-19: from a low orbit the ground was soap): on high, while a texel takes more
+           than a pixel or so, the map's own brightness is sharpened (unsharp: less its four neighbours a texel off) — a ridge's, a valley's,
+           a field's edge from the map itself, not a noise (a fine noise, 1–3 km, was tried: sandpaper, not ground); the brightness alone,
+           so the JPEG's colour noise stays down; on land, hardly on the sea. With the day map read askew (above) its edges wind */
+        const sea =
+            key === 'earth' ? smoothstep(0.03, 0.1, alb.b.sub(alb.r)).mul(smoothstep(0.45, 0.25, alb.g)) : float(0),
+          land = float(1).sub(sea.mul(0.8));
+        if (!CFG.low && key === 'earth') {
+          const w = T_.textureSize(nodes.day, 0).x.toFloat(),
+            t = float(1).div(w),
+            near = smoothstep(0.9, 0.3, length(T_.fwidth(p)).mul(w.div(TAU))).mul(U.detail), // (texels a pixel)
+            at = nodes.day.uvNode,
+            DT = ((map.taps = map.taps || {}).day = []), // (SPACE.put keeps their map with the node's)
+            s = (x, y) => {
+              const n = texture(nodes.day.value, at.add(T_.vec2(t.mul(x), t.mul(y * 2))));
+              DT.push(n);
+              return n.rgb;
+            },
+            blur = s(1, 0).add(s(-1, 0)).add(s(0, 1)).add(s(0, -1)).mul(0.25);
+          alb = max(alb.add(dot(alb.sub(blur), T_.vec3(0.3, 0.59, 0.11)).mul(near.mul(land).mul(1.2))), 0);
+        }
+        alb = alb.mul(float(1).add(d.mul(0.22).mul(U.detail).mul(land)));
+      }
     }
     let lit;
     if (S.kind === 'airless')
@@ -347,22 +381,82 @@ function cheapDots(q, vv) {
 }
 
 /* Clouds: a shell just over the surface (Earth only) */
+/* **From a low orbit the map is no longer clouds** (the user's screenshot, 2026-12-19, at 400 km: squares): a texel of the 8k map is 5 km,
+   some 15 pixels there, and its JPEG's blocks of 8 show. Near by (`near`: while the group is at this body and a texel takes more than a
+   pixel or so) the map is read as how much cloud there is — four taps a texel apart round a point moved by a noise (no grid, no blocks) —
+   and the clouds themselves are made of a fine noise over it, 10 km down to a few hundred metres: torn edges, thin where the map is thin,
+   a little relief on the tops. From afar it is the map as it was */
 function cloudMaterial(key) {
-  const { Fn, vec4, float, normalize, dot, max, smoothstep, positionLocal, normalWorld, texture, uv, vec3 } = T_;
+  const {
+    Fn,
+    vec2,
+    vec4,
+    float,
+    normalize,
+    dot,
+    max,
+    mix,
+    length,
+    smoothstep,
+    positionLocal,
+    normalWorld,
+    texture,
+    uv,
+    vec3
+  } = T_;
   const map = MAPS[key] || {},
     o = CFG.low ? -1 : 0;
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
-  if (map.clouds) (map.nodes = map.nodes || {}).clouds = texture(map.clouds, uv());
+  if (map.clouds) {
+    const N = (map.nodes = map.nodes || {});
+    N.clouds = texture(map.clouds, uv());
+    (map.taps = map.taps || {}).clouds = []; // (filled below: SPACE.put sets their map with the node's)
+  }
   m.colorNode = Fn(() => {
     const p = positionLocal.normalize(),
       ndl = dot(normalize(normalWorld), SKY.sun);
-    const a = map.clouds
-      ? map.nodes.clouds.r.mul(fbm(p.mul(260), 3).mul(0.35).mul(SKY.cloudDetail).add(1)).clamp(0, 1)
-      : smoothstep(0.18, 0.55, fbm(p.mul(vec3(2.6, 4.2, 2.6)).add(5), 6 + o).add(fbm(p.mul(13), 3 + o).mul(0.18))).mul(
-          0.9
-        );
+    let a,
+      shade = float(1);
+    if (map.clouds) {
+      const C = map.nodes.clouds,
+        T = map.taps.clouds,
+        tap = u => {
+          const n = texture(C.value, u);
+          T.push(n);
+          return n.r;
+        },
+        w = T_.textureSize(C, 0).x.toFloat(),
+        seen = length(T_.fwidth(p)).mul(w.div(TAU)), // texels a pixel
+        near = smoothstep(0.9, 0.3, seen).mul(SKY.cloudDetail),
+        broad = fbm(p.mul(260), 3), // (some 25 km: read once, by the map from afar and by the clouds near by)
+        far = C.r.mul(broad.mul(0.35).mul(SKY.cloudDetail).add(1)).clamp(0, 1),
+        px = float(1).div(w), // a texel across in u (in v two of these: the map is 2:1)
+        q = p.mul(640),
+        at = uv().add(vec2(T_.mx_noise_float(q), T_.mx_noise_float(q.add(17.3))).mul(px.mul(1.4))),
+        k = px.mul(0.75),
+        c = tap(at.add(vec2(k, k)))
+          .add(tap(at.add(vec2(k.negate(), k))))
+          .add(tap(at.add(vec2(k, k.negate()))))
+          .add(tap(at.sub(vec2(k, k))))
+          .mul(0.25),
+        d = broad.mul(0.55).add(fbm(q.mul(1.3), 4 + o, 2.2, 0.5).mul(0.45)),
+        edge = c.mul(float(1).sub(c)).mul(4), // (most at a cloud's edge, none in the clear or deep inside)
+        torn = max(smoothstep(0.06, 0.85, c.add(d.mul(edge).mul(0.7))), c.mul(0.45)); // (the thin haze kept, soft)
+      a = mix(far, torn, near);
+      shade = float(1).add(
+        d
+          .mul(0.22)
+          .mul(near)
+          .mul(smoothstep(0.2, 0.8, c))
+      ); // (the tops: lit and shaded a little)
+    } else
+      a = smoothstep(
+        0.18,
+        0.55,
+        fbm(p.mul(vec3(2.6, 4.2, 2.6)).add(5), 6 + o).add(fbm(p.mul(13), 3 + o).mul(0.18))
+      ).mul(0.9);
     const lit = smoothstep(-0.08, 0.2, ndl).mul(0.25).add(max(ndl, 0).mul(0.85));
-    return vec4(vec3(1, 1, 1).mul(lit).mul(SKY.expo), a.mul(float(0.92)));
+    return vec4(vec3(1, 1, 1).mul(lit).mul(shade).mul(SKY.expo), a.mul(float(0.92)));
   })();
   return m;
 }

@@ -38,6 +38,9 @@ Object.assign(SHOTS, {
   'low saturn': '?loc=saturn&shot=planet&q=low',
   'nomaps earth': '?loc=earth&shot=planet&maps=off',
   'earth europe': '?loc=earth&shot=planet&date=2026-06-21T10:20:00Z',
+  'clouds close': '?loc=earth&shot=planet&fov=14&date=2026-06-21T10:20:00Z', // (the clouds from a low orbit: the user, 2026-12-19)
+  'clouds close low': '?loc=earth&shot=planet&fov=14&q=low&date=2026-06-21T10:20:00Z',
+  'clouds iso': '?loc=earth&cam=iso&zoom=250&date=2026-06-21T10:20:00Z',
   'earth night lights': '?loc=earth&shot=planet&date=2026-06-21T03:01:00Z',
   'earth night spaceport': '?loc=spaceport&shot=planet&date=2026-06-21T03:01:00Z',
   'earth night low close': '?loc=spaceport&shot=planet&fov=18&date=2026-06-21T03:01:00Z',
@@ -222,6 +225,31 @@ for (const [name, query] of Object.entries(SHOTS))
     await wp.sim(3);
     fs.mkdirSync('test-results', { recursive: true });
     await wp.shot(`test-results/${name.replace(/ /g, '-')}.jpg`);
+  });
+
+/* the clouds straight down from a low orbit, as the isometric view of the user's screenshot (2026-12-19): -g "clouds down" */
+for (const [name, q, fov] of [
+  ['clouds down', ''],
+  ['clouds down low', '&q=low'],
+  ['clouds down zoom', '', 12] // (a quarter of the frame, four times as large: what a pixel holds)
+])
+  test(name, async ({ wp }) => {
+    await wp.page.setViewportSize({ width: 1920, height: 1080 });
+    await wp.boot({
+      query:
+        (/loc=/.test(q) ? '?cam=iso' : '?loc=earth&cam=iso&date=2026-06-21T10:20:00Z') +
+        '&sim=0&ui=0&map=0&maps=full' +
+        q
+    });
+    await wp.run(fov => {
+      CAM.isoTilt = F => {
+        F.quaternion.setFromUnitVectors(new V3(0, 0, -1), SPACE.dirTo(SPACE.body, new V3()));
+        if (fov) F.fov = fov;
+      };
+    }, fov);
+    await wp.sim(3);
+    fs.mkdirSync('test-results', { recursive: true });
+    await wp.shot(`test-results/${name.replace(/ /g, '-')}.jpg`, 0.95);
   });
 
 // stage 3. A transfer, frame by frame: -g trip. What stands at the places: -g set. The group: -g group

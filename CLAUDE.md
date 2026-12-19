@@ -142,6 +142,13 @@ The order is mine (the user may change it): security first — the outposts, the
     of a module begun and takes its accepted defense with it; OUTPOST · UNPAID while its upkeep is unpaid; truces over forgotten (`fill`);
     no block comment mid-line before an `else`. `tests/review.spec.js`. Left: buttons to move the system map (it is moved by a drag only)
     — done since (the user, 2026-12-18: "as Motherbase has them"), see "The system map".
+33. **Frame times of the Earth from a low orbit, made finer** (the user, 2026-12-19; `v=248`: the clouds' and the ground's detail near by —
+    see "The clouds from a low orbit" and "The ground from a low orbit"): the full-screen Earth was already the heaviest frame (stage 29's
+    notes), and each of its pixels now reads four taps more of the clouds' map and noise, and on high four of the day map's. **The RTX 5080 on
+    high**: asked of the other PC's session ("Музыка и ace-step 1.5") the same day — `perfReport(60)` in the isometric view straight over the
+    Earth at a low orbit, before (`v=246`) and after. **The UHD 770 on low: later, with the user** (no Docker tests while measuring). If either
+    falls short: fewer taps (two of the clouds', none of the day map's on low), the clouds' fine noise an octave less, or the detail only
+    while the Earth fills the frame.
 
 To settle with the user as we go: the regions' borders; the outposts' prices, upkeep, cap and build time; whether an outpost may be built in a
 Covenant territory or in a region at war with the Consortium.
@@ -264,6 +271,17 @@ records. A tactical overlay on a button (icons, vectors, bearing ellipses, gun z
 - **A map is some km a texel and the frame far finer**, so near a body fine noise is laid over it (`U.detail`, 1 for
   the location's body): on the colour, on the clouds' edge (`SKY.cloudDetail`), and the city lights are broken into
   grains. The night map's dark blue is taken off so only the lights glow.
+- **The clouds from a low orbit** (the user's screenshot, 2026-12-19: squares — an 8k texel is 5 km, some 15 px straight down from 400 km,
+  and the JPEG's 8 × 8 blocks showed): near by (`near`: `SKY.cloudDetail` and a texel over about a pixel) `cloudMaterial` reads the map
+  as how much cloud there is — four taps (`M.taps.clouds`, kept with the node's map by `SPACE.put`) round a point moved by a noise — and
+  makes the clouds of a noise over it, ~10 km down to a few hundred metres, strongest at a cloud's edge (`edge = 4c(1 − c)`): torn edges,
+  clear sky clear, the thin haze kept soft (`c × 0.45`), a little relief on the tops (`shade`). Afar it is the map as it was. Sheets:
+  `-g clouds` (`clouds down`: straight down in the isometric view, as the screenshot; `… low`; `… zoom`: fov 12, what a pixel holds).
+- **The ground from a low orbit** (the user, 2026-12-19: "soap"), the Earth only: the day map read askew by a noise (about a texel, every
+  few km: a bilinear blur's straight slopes wind), and on high, while a texel takes more than a pixel, its brightness sharpened from the
+  map itself (unsharp against four taps a texel off, `M.taps.day`; on land, hardly on the sea). **A fine noise (1–3 km) was tried and
+  dropped**: at 400 km it is a few pixels across — sandpaper, not ground. Not on the Moon, Mars, Mercury: their 8k maps are JPEG 0.72,
+  sharpened their blocks show.
 - **Longitudes**: the Earth's and the Moon's maps have longitude 0 in the middle, as the body frame wants. The sky's
   map has its galactic longitude growing to the left and its south at the top (found by the Magellanic Clouds):
   `buildMilkyWay` samples it so. The ring strip runs from 69 600 to 141 300 km (`RING_MAP`, fitted to the B ring's
@@ -1957,7 +1975,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=246`.
+  (WE's CEF caches aggressively). Current: `v=248`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

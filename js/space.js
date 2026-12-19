@@ -293,7 +293,7 @@ const SPACE = {
             return;
           } // gone elsewhere meanwhile
           (M.fine = M.fine || {})[kind] = t;
-          M.nodes[kind].value = t;
+          this.put(M, kind, t);
         })
       );
     }
@@ -303,10 +303,15 @@ const SPACE = {
     const M = MAPS[body];
     if (!M || !M.fine) return;
     for (const kind in M.fine) {
-      if (M.nodes && M.nodes[kind]) M.nodes[kind].value = M[kind];
+      if (M.nodes && M.nodes[kind]) this.put(M, kind, M[kind]);
       M.fine[kind].dispose();
     }
     M.fine = null;
+  },
+  /* a map into its texture node, and into the other taps of it a material reads (M.taps: the clouds' four, js/planets.js cloudMaterial) */
+  put(M, kind, t) {
+    M.nodes[kind].value = t;
+    for (const n of (M.taps && M.taps[kind]) || []) n.value = t;
   },
   build() {
     this.scene = new THREE.Scene();
