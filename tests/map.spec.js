@@ -51,9 +51,20 @@ test('the system map: opened from the tabs; the bodies and places to tap; a plan
     /* closed; the route map opens it too */
     document.querySelector('#sysmap button[data-close]').click();
     out.closed = [MAP.on, getComputedStyle(document.getElementById('sysmap')).display];
-    document.getElementById('chart').click();
-    out.chart = MAP.on;
-    MAP.close();
+    /* in Wallpaper Engine only by its button in the top right corner (the user, 2026-12-19); in a browser anywhere on it */
+    const ch = document.getElementById('chart'),
+      hit = (x, y) => {
+        const c = ch.getBoundingClientRect();
+        ch.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: c.left + x, clientY: c.top + y }));
+        const o = MAP.on;
+        MAP.close();
+        return o;
+      },
+      b = CHART.knobAt();
+    out.chart = [!!b, hit(CHART.W / 2, CHART.H / 2), hit(b.x + b.s / 2, b.y + b.s / 2)];
+    CFG.we = false;
+    out.chart.push(!CHART.knobAt(), hit(CHART.W / 2, CHART.H / 2));
+    CFG.we = true;
     return out;
   });
   console.log('map', JSON.stringify(r));
@@ -76,7 +87,13 @@ test('the system map: opened from the tabs; the bodies and places to tap; a plan
   expect(r.card).toContain('Your outpost');
   if (r.free) expect(r.free).toEqual([true, true]);
   expect(r.closed).toEqual([false, 'none']);
-  expect(r.chart).toBe(true);
+  expect(r.chart, 'the button; the chart itself no; the button yes; a browser: no button, the chart').toEqual([
+    true,
+    false,
+    true,
+    true,
+    true
+  ]);
 });
 
 /* the user, 2026-12-17: zoom — a must on a telephone: + − ⟲, the wheel about the pointer, a drag that pans and is no tap, a pinch */

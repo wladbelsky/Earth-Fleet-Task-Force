@@ -2780,6 +2780,35 @@ test('chart hop', async ({ wp }) => {
   await wp.page.screenshot({ path: 'test-results/chart-hop.png', clip: { x: 0, y: 360, width: 460, height: 360 } });
 });
 
+/* the map's button on the route map in Wallpaper Engine (the user, 2026-12-19), at rest and under the pointer, on a trip — -g "chart button" */
+test('chart button', async ({ wp }) => {
+  test.setTimeout(6 * 60 * 1000);
+  await wp.boot({ query: '?sim=1&pace=0.3&loc=belt&ui=0&map=1&shotlen=600&maps=full' });
+  fs.mkdirSync('test-results', { recursive: true });
+  const shot = async n => {
+    const r = await wp.run(() => {
+      const c = document.getElementById('chart').getBoundingClientRect();
+      return [c.left, c.top, c.width, c.height];
+    });
+    await wp.page.screenshot({
+      path: `test-results/chart-button-${n}.png`,
+      clip: { x: r[0] - 6, y: r[1] - 6, width: r[2] + 12, height: r[3] + 12 }
+    });
+  };
+  await wp.run(() => {
+    const k = SIM.spawn('rocks', true);
+    SIM.go(k);
+    for (let i = 0; i < 20 * 600 && !(NAV.phase === 'burn1' && NAV.tp > 8); i++) step(0.05);
+    CHART.draw();
+    __t.render();
+  });
+  await shot('rest');
+  await wp.run(() => {
+    CHART.hov = true;
+    CHART.draw();
+  });
+  await shot('hover');
+});
 /* a flight in a planet's family on the system map (the user, 2026-12-18: from the Earth to the Moon there was no line), zoomed: the arrows
    that move it (Wallpaper Engine's way) — -g "map family trip" */
 test('map family trip', async ({ wp }) => {

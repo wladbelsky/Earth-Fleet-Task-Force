@@ -1577,7 +1577,9 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## The system map (stage 22, `js/map.js` `MAP`, 2026-12-17)
 - **Opened** by OPEN THE MAP at the foot of PLACES (no MAP tab: the user, 2026-12-17, it looked out of place there) or a tap on the route map (on a telephone
-  it says TAP FOR THE MAP where the distance from the Sun was); CLOSE, or Escape in a browser. `#sysmap` over everything (`body.mapon` puts the
+  it says TAP FOR THE MAP where the distance from the Sun was); **in Wallpaper Engine only its button** (`CHART.knobAt`, `knob`: a square in the
+  route map's top right corner, four arrows out to the corners, amber under the pointer; the words at the top right stand left of it): the
+  user, 2026-12-19 — the desktop is clicked for other things; CLOSE, or Escape in a browser. `#sysmap` over everything (`body.mapon` puts the
   board and the route map away under it); a canvas drawn four times a second while open (`MAP.tick` from `frame`).
 - **The whole system** (`view` 'sun'): the ecliptic from its north, the Sun in the middle, **the distance on a logarithm** (`R(r)` = Rm ×
   ln(1 + r/r0) / ln(1 + rmax/r0), r0 a quarter of an AU, rmax 34 AU: Mercury and Neptune on one screen), angles true. **The regions as rings
@@ -1983,7 +1985,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=248`.
+  (WE's CEF caches aggressively). Current: `v=249`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

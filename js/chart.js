@@ -17,6 +17,7 @@ const CHART = {
   H: 0,
   k: 1,
   orbits: {},
+  hov: false,
   route: null,
   key: '',
   PHASE: {
@@ -31,7 +32,28 @@ const CHART = {
     const c = (this.el = document.createElement('canvas'));
     c.id = 'chart';
     document.body.appendChild(c);
-    c.addEventListener('click', () => typeof MAP !== 'undefined' && typeof SIM !== 'undefined' && SIM.on && MAP.open()); // (a tap on it: the system map — stage 22)
+    /* a tap on it: the system map (stage 22). In Wallpaper Engine only by the button in its top right corner (the user, 2026-12-19: the desktop is
+       clicked for other things, a click on the chart by the way opened the map) */
+    const at = e => {
+        const b = this.knobAt();
+        return b && e.offsetX >= b.x && e.offsetX <= b.x + b.s && e.offsetY >= b.y && e.offsetY <= b.y + b.s;
+      },
+      can = () => typeof MAP !== 'undefined' && typeof SIM !== 'undefined' && SIM.on;
+    c.addEventListener('click', e => can() && (!CFG.we || at(e)) && MAP.open());
+    c.addEventListener('mousemove', e => {
+      const h = !!(CFG.we && at(e));
+      c.style.cursor = CFG.we && !h ? 'default' : '';
+      if (h !== this.hov) {
+        this.hov = h;
+        this.draw();
+      }
+    });
+    c.addEventListener('mouseleave', () => {
+      if (this.hov) {
+        this.hov = false;
+        this.draw();
+      }
+    });
     this.g = c.getContext('2d');
     addEventListener('resize', () => this.size());
     this.size();
@@ -267,7 +289,7 @@ const CHART = {
     const line = (s, y, col, right) => {
       g.fillStyle = col;
       g.textAlign = right ? 'right' : 'left';
-      g.fillText(s, right ? W - pad : pad, y);
+      g.fillText(s, right ? W - pad - (y < fs * 2 && this.knobAt() ? this.knobAt().s + 3 : 0) : pad, y);
     };
     line('TACTICAL', fs * 1.1, hi);
     line(
@@ -319,7 +341,54 @@ const CHART = {
     line(`RINGS ${ring < 1000 ? ring + ' m' : ring / 1000 + ' km'}`, H - fs * 1.2, lo);
     line(`${ships.filter(s => s.dmg <= 70).length} OF ${ships.length} IN ACTION`, H - fs * 1.2, lo, true);
   },
+  /* the map's button (Wallpaper Engine, with the game): a square in the top right corner, in CSS px of the chart */
+  knobAt() {
+    if (!CFG.we || typeof SIM === 'undefined' || !SIM.on || typeof MAP === 'undefined') return null;
+    const s = Math.max(20, Math.round((this.W / 30) * 2.1));
+    return { x: this.W - s - 3, y: 3, s };
+  },
   draw() {
+    this.paint();
+    this.knob();
+  },
+  /* four arrows out to the corners: to the whole screen */
+  knob() {
+    const b = this.knobAt();
+    if (!b) return;
+    const g = this.g,
+      c = this.hov ? '#ffb454' : 'rgba(190,225,245,0.85)',
+      cx = b.x + b.s / 2,
+      cy = b.y + b.s / 2,
+      r = b.s / 2,
+      a = r * 0.36;
+    g.setTransform(this.k, 0, 0, this.k, 0, 0);
+    g.fillStyle = this.hov ? 'rgba(40,28,8,0.85)' : 'rgba(3,9,15,0.8)';
+    g.fillRect(b.x, b.y, b.s, b.s);
+    g.strokeStyle = this.hov ? '#ffb454' : 'rgba(150,200,230,0.5)';
+    g.lineWidth = 1;
+    g.strokeRect(b.x + 0.5, b.y + 0.5, b.s - 1, b.s - 1);
+    g.strokeStyle = c;
+    g.lineWidth = Math.max(1.4, b.s / 16);
+    g.lineCap = 'square';
+    g.beginPath();
+    for (const [dx, dy] of [
+      [1, 1],
+      [1, -1],
+      [-1, 1],
+      [-1, -1]
+    ]) {
+      const tx = cx + dx * r * 0.62,
+        ty = cy + dy * r * 0.62;
+      g.moveTo(cx + dx * r * 0.14, cy + dy * r * 0.14);
+      g.lineTo(tx, ty);
+      g.moveTo(tx - dx * a, ty);
+      g.lineTo(tx, ty);
+      g.lineTo(tx, ty - dy * a);
+    }
+    g.stroke();
+    g.lineCap = 'butt';
+  },
+  paint() {
     const g = this.g,
       W = this.W,
       H = this.H,
@@ -563,7 +632,7 @@ const CHART = {
       line = (s, y, col, right) => {
         g.fillStyle = col;
         g.textAlign = right ? 'right' : 'left';
-        g.fillText(s, right ? W - pad : pad, y);
+        g.fillText(s, right ? W - pad - (y < fs * 2 && this.knobAt() ? this.knobAt().s + 3 : 0) : pad, y);
       };
     const name = k => (LOCATIONS[k] ? LOCATIONS[k].name.toUpperCase() : ''),
       game = typeof SIM !== 'undefined' && SIM.on && SIM.S,
