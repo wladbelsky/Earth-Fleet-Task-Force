@@ -84,6 +84,7 @@ window.wallpaperPropertyListener = {
       SIM.dirty = 1;
     } else if (has('xo')) CFG.xo = !!p.xo.value;
     if (has('interface')) CFG.ui = !!p.interface.value;
+    if (has('autohide')) CFG.autohide = !!p.autohide.value; // (off unless asked for: the user, 2026-12-19)
     if (has('routemap')) CFG.map = !!p.routemap.value;
     if (has('markers')) CFG.marks = !!p.markers.value;
     if (has('markersown')) CFG.marksOwn = !!p.markersown.value; // (in the isometric view: the user, 2026-12-18)

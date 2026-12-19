@@ -880,7 +880,8 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **The page starts once every script has run** (`init` on `DOMContentLoaded`): the settings are in before the game starts.
 - **The interface** (the user: "the buttons so narrow MISSIONS almost spills out; the menu on the right cannot be closed and hides the
   view; in Wallpaper Engine let it hide by itself"): the column is 344 px, the tabs padded; **the open tab pressed again puts the board
-  away**; in Wallpaper Engine it dims after `UI.DIM` 20 s still and is gone after `UI.HIDE` 60 s (no click lands on it then), back at a
+  away**; in Wallpaper Engine, **with the property `autohide` ("Hide the interface when the mouse is idle", off by default: the user,
+  2026-12-19, as Motherbase has it)**, it dims after `UI.DIM` 20 s still and is gone after `UI.HIDE` 60 s (no click lands on it then), back at a
   move or a touch — the route map stays (a property of its own). Panels are darker (0.72) and the section heads carry a shadow: over the
   Earth's clouds they could not be read.
 - **A small screen** (`UI.layout`: `body.small`; `phone` — narrower than 700 px and held upright; `flat` — lower than 480 px): larger
@@ -1949,7 +1950,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=242`.
+  (WE's CEF caches aggressively). Current: `v=243`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

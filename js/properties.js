@@ -125,14 +125,20 @@ const WE_PROPERTIES = {
   "type": "bool",
   "value": true
  },
- "timecontrols": {
+ "autohide": {
   "order": 14,
+  "text": "Hide the interface when the mouse is idle",
+  "type": "bool",
+  "value": false
+ },
+ "timecontrols": {
+  "order": 16,
   "text": "Time controls (TIME, SKIP)",
   "type": "bool",
   "value": false
  },
  "timescale": {
-  "order": 14,
+  "order": 15,
   "text": "Time",
   "type": "combo",
   "value": "10",
@@ -156,13 +162,13 @@ const WE_PROPERTIES = {
   ]
  },
  "music": {
-  "order": 15,
+  "order": 17,
   "text": "Guns follow the music",
   "type": "bool",
   "value": true
  },
  "audiosensitivity": {
-  "order": 16,
+  "order": 18,
   "text": "Audio sensitivity (%)",
   "type": "slider",
   "value": 100,

@@ -1001,6 +1001,10 @@ test('the interface: the open tab pressed again puts the board away; in Wallpape
     tab('places');
     out.again = [UI.tab, B.style.display];
     window.wallpaperPropertyListener.applyUserProperties({});
+    __t.sim(UI.HIDE + 2);
+    out.off = U.classList.contains('dim') || U.classList.contains('gone'); // (the property off, as it is by default: never hidden)
+    window.wallpaperPropertyListener.applyUserProperties({ autohide: { value: true } });
+    dispatchEvent(new MouseEvent('mousemove'));
     __t.sim(UI.DIM + 2);
     out.dim = [U.classList.contains('dim'), U.classList.contains('gone')];
     __t.sim(UI.HIDE - UI.DIM);
@@ -1016,6 +1020,7 @@ test('the interface: the open tab pressed again puts the board away; in Wallpape
   expect(r.open).toEqual(['missions', '']);
   expect(r.shut, 'pressed again: closed').toEqual([null, 'none', 0]);
   expect(r.again).toEqual(['places', '']);
+  expect(r.off, 'the property off: it stays').toBe(false);
   expect(r.dim).toEqual([true, false]);
   expect(r.gone, 'a minute still: gone, and no click lands on it').toEqual([false, true, 'none']);
   expect(r.back).toBe(false);

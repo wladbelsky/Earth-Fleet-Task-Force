@@ -252,11 +252,9 @@ const UI = {
   },
   tick(dt) {
     if (!this.el || CFG.ui === false || !SIM.on) return;
-    if (CFG.we) {
-      const i = (this.idle += dt);
-      this.el.classList.toggle('dim', i > this.DIM && i <= this.HIDE);
-      this.el.classList.toggle('gone', i > this.HIDE);
-    }
+    const i = CFG.we && CFG.autohide ? (this.idle += dt) : 0; // (Wallpaper Engine's property, off by default: the user, 2026-12-19)
+    this.el.classList.toggle('dim', i > this.DIM && i <= this.HIDE);
+    this.el.classList.toggle('gone', i > this.HIDE);
     this.promo(dt);
     /* the card of the time away goes by itself after AWAY s, fading over the last (the user, 2026-12-15) */
     const A = this.q('away');
