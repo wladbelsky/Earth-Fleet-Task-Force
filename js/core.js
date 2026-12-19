@@ -51,6 +51,7 @@ const CFG = {
   bloom: true,
   map: true, // the route map in the corner (js/chart.js)
   ui: true, // the interface: the books, the mission board (js/ui.js)
+  tb: 0, // px kept free at the bottom for Windows' taskbar (Wallpaper Engine's property; the picture itself stays full)
   we: typeof window.wallpaperRegisterAudioListener === 'function'
 };
 

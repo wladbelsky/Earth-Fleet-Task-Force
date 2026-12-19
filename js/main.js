@@ -58,6 +58,13 @@ if (QS.has('marks')) CFG.marks = QS.get('marks') !== '0';
 if (QS.has('marksown')) CFG.marksOwn = QS.get('marksown') !== '0';
 if (QS.has('marksally')) CFG.marksAlly = QS.get('marksally') !== '0';
 if (QS.has('ui')) CFG.ui = QS.get('ui') !== '0';
+/* the room at the bottom for Windows' taskbar: the interface, the map and the marks end above it; the picture stays full (?tb=48 to see it in a browser) */
+function setTaskbar(v) {
+  CFG.tb = Math.max(0, Math.min(200, +v || 0));
+  document.documentElement.style.setProperty('--tb', CFG.tb + 'px');
+  if (typeof MAP !== 'undefined' && MAP.on) MAP.size();
+}
+if (QS.has('tb')) setTaskbar(QS.get('tb'));
 SIM.on = QS.get('sim') !== '0' && QS.get('probe') !== '1' && !QS.has('to'); // the game (?sim=0: none — the group tours, or stays with ?tour=0)
 FLEET.force = QS.get('drive') === '1';
 
@@ -85,6 +92,7 @@ window.wallpaperPropertyListener = {
     } else if (has('xo')) CFG.xo = !!p.xo.value;
     if (has('interface')) CFG.ui = !!p.interface.value;
     if (has('autohide')) CFG.autohide = !!p.autohide.value; // (off unless asked for: the user, 2026-12-19)
+    if (has('taskbar') && src !== 'web') setTaskbar(p.taskbar.value); // Windows' taskbar lies over a wallpaper: the interface and the map keep above it (the user, 2026-12-19)
     if (has('routemap')) CFG.map = !!p.routemap.value;
     if (has('markers')) CFG.marks = !!p.markers.value;
     if (has('markersown')) CFG.marksOwn = !!p.markersown.value; // (in the isometric view: the user, 2026-12-18)

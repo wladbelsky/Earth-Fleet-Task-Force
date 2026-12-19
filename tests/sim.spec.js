@@ -1056,6 +1056,31 @@ test('the interface: the open tab pressed again puts the board away; in Wallpape
 
 /* the user, 2026-12-16: on the way to Mars, after the page was started again, the escorts were at full thrust and the flagship was still
    turning — the flight was taken up with every ship as she stood in orbit */
+test('Wallpaper Engine: the interface and the map end above the taskbar, the picture stays full; none in a browser', async ({
+  wp
+}) => {
+  await wp.boot({ query: Q });
+  const r = await wp.run(() => {
+    const out = {},
+      bot = id => Math.round(innerHeight - document.getElementById(id).getBoundingClientRect().bottom);
+    window.wallpaperPropertyListener.applyUserProperties({ taskbar: { value: 60 } }, 'web');
+    out.web = bot('ui'); // (the browser's drawer: no taskbar there)
+    window.wallpaperPropertyListener.applyUserProperties({ taskbar: { value: 60 } });
+    MAP.open();
+    out.ui = bot('ui');
+    out.map = bot('sysmap');
+    out.cv = [MAP.H, innerHeight - 60];
+    out.pic = Math.round(innerHeight - document.getElementById('c').getBoundingClientRect().bottom);
+    MAP.close();
+    return out;
+  });
+  expect(r.web).toBe(0);
+  expect(r.ui).toBe(60);
+  expect(r.map).toBe(60);
+  expect(r.cv[0]).toBe(r.cv[1]);
+  expect(r.pic, 'the picture itself under the taskbar too').toBe(0);
+});
+
 test('a flight taken up after a reload: every ship already on her course and burning, nobody turning, nobody out on an errand', async ({
   wp
 }) => {

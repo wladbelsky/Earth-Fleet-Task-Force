@@ -883,7 +883,12 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   view; in Wallpaper Engine let it hide by itself"): the column is 344 px, the tabs padded; **the open tab pressed again puts the board
   away**; in Wallpaper Engine, **with the property `autohide` ("Hide the interface when the mouse is idle", off by default: the user,
   2026-12-19, as Motherbase has it)**, it dims after `UI.DIM` 20 s still and is gone after `UI.HIDE` 60 s (no click lands on it then), back at a
-  move or a touch — the route map stays (a property of its own). Panels are darker (0.72) and the section heads carry a shadow: over the
+  move or a touch — the route map stays (a property of its own).
+- **The taskbar's room** (the user, 2026-12-19: "in WE there is no room for the taskbar and the map is cut"): the property `taskbar` ("Taskbar
+  space, px", 0–120, 48 by default, Wallpaper Engine's alone — `src === 'web'` is ignored and the browser's drawer skips it) → `setTaskbar`
+  in js/main.js: `CFG.tb` and the CSS variable `--tb`. `#ui`, `#marks` and `#sysmap` end `--tb` above the bottom (`MAP.size` draws its
+  canvas that much lower; the board's and the map card's heights take it off too), the route map stands above it, the isometric marks'
+  edge frame is moved up by it (`tbY`, `hy` in `MARKS.update`); the picture itself stays full. `?tb=48` shows it in a browser. Panels are darker (0.72) and the section heads carry a shadow: over the
   Earth's clouds they could not be read.
 - **A small screen** (`UI.layout`: `body.small`; `phone` — narrower than 700 px and held upright; `flat` — lower than 480 px): larger
   targets, the board scrolls under a finger (no ▲ ▼), the safe edges of a telephone. Upright the books wrap across the top, the board is a
@@ -1951,7 +1956,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=244`.
+  (WE's CEF caches aggressively). Current: `v=245`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

@@ -82,7 +82,7 @@ const WE_PROPERTIES = {
   "condition": "camera.value == 'iso' && isocamera.value != 'static'"
  },
  "quality": {
-  "order": 20,
+  "order": 21,
   "text": "Quality",
   "type": "combo",
   "value": "auto",
@@ -102,7 +102,7 @@ const WE_PROPERTIES = {
   ]
  },
  "bloom": {
-  "order": 21,
+  "order": 22,
   "text": "Bloom (glow)",
   "type": "bool",
   "value": true
@@ -132,13 +132,13 @@ const WE_PROPERTIES = {
   "value": false
  },
  "timecontrols": {
-  "order": 16,
+  "order": 17,
   "text": "Time controls (TIME, SKIP)",
   "type": "bool",
   "value": false
  },
  "timescale": {
-  "order": 15,
+  "order": 16,
   "text": "Time",
   "type": "combo",
   "value": "10",
@@ -162,13 +162,13 @@ const WE_PROPERTIES = {
   ]
  },
  "music": {
-  "order": 17,
+  "order": 18,
   "text": "Guns follow the music",
   "type": "bool",
   "value": true
  },
  "audiosensitivity": {
-  "order": 18,
+  "order": 19,
   "text": "Audio sensitivity (%)",
   "type": "slider",
   "value": 100,
@@ -193,5 +193,13 @@ const WE_PROPERTIES = {
   "text": "Ally markers (isometric)",
   "type": "bool",
   "value": true
+ },
+ "taskbar": {
+  "order": 15,
+  "text": "Taskbar space, px",
+  "type": "slider",
+  "min": 0,
+  "max": 120,
+  "value": 48
  }
 };

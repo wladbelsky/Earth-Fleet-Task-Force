@@ -29,7 +29,7 @@ body.show #info { position: fixed; left: 14px; top: 12px; color: #9ec8f0; font: 
 
 /* the markers on what fights the group (js/battle.js MARKS): a thin diamond round it — its points just inside the box the ship fills — a tick at
    each point, a leader down from the lowest to the name and the range (the user, 2026-12-16: not the corner brackets of another wallpaper) */
-#marks { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+#marks { position: fixed; inset: 0 0 var(--tb, 0px) 0; z-index: 4; pointer-events: none; overflow: hidden; }
 #marks .mk { position: absolute; left: 0; top: 0; --c: #ff6a4a; }
 #marks .mk.tgt { --c: #ffb454; }
 /* the isometric view's: ours blue, allies green (the user, 2026-12-18) */
@@ -47,10 +47,10 @@ body.small #marks .mk b { font-size: 9px; }
 #marks .mk.base i, #marks .mk.base u { display: none; } #marks .mk.base b { top: 50%; margin-top: 0; }   /* a base is plain enough to see: its name and range only (the user) */
 
 /* the route map (js/chart.js): a corner of the screen, never in the way of a click */
-#chart { position: fixed; left: 26px; bottom: 26px; z-index: 5; cursor: pointer; }
+#chart { position: fixed; left: 26px; bottom: calc(26px + var(--tb, 0px)); z-index: 5; cursor: pointer; }
 
 /* the interface (js/ui.js): the books along the top, the board down the right, the word on the time away in the middle */
-#ui { position: fixed; inset: 0; z-index: 6; pointer-events: none; color: #cfe2f4; font: 12px/1.45 Consolas, 'Lucida Console', 'Courier New', monospace; letter-spacing: .06em; transition: opacity 1.2s; }
+#ui { position: fixed; inset: 0 0 var(--tb, 0px) 0; z-index: 6; pointer-events: none; color: #cfe2f4; font: 12px/1.45 Consolas, 'Lucida Console', 'Courier New', monospace; letter-spacing: .06em; transition: opacity 1.2s; }
 #ui.dim { opacity: .3; } #ui.gone { opacity: 0; } #ui.gone #side, #ui.gone #away, #ui.gone #radio { pointer-events: none; }
 #ui i { font-style: normal; color: #fff; } #ui i.low { color: #ffb454; }
 #ui .rank { display: inline-flex; align-items: center; gap: 7px; } #ui .rank .badge { display: block; height: 15px; width: auto; } .card .rank { margin: 3px 0 2px; } .card .rank .badge { height: 22px; }
@@ -70,7 +70,7 @@ body.small #marks .mk b { font-size: 9px; }
 #tabs { display: flex; gap: 4px; } #tabs button { flex: 1 1 auto; padding: .5em .7em; white-space: nowrap; }
 #board .row { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; align-items: center; background: rgba(3,9,15,.72); border: 1px solid rgba(150,200,230,.28); padding: 4px 10px; margin-top: 3px; } #board .row b { color: #9fd0e8; font-weight: normal; } #board .row small { grid-column: 1; color: rgba(190,220,240,.66); } #board .row button { grid-row: 1 / span 2; grid-column: 2; }
 #board p.none { margin: 3px 0; padding: 6px 10px; color: rgba(190,220,240,.66); background: rgba(3,9,15,.72); border: 1px solid rgba(150,200,230,.2); } #board s { color: rgba(255,180,84,.7); } #job span { color: rgba(190,220,240,.6); }
-#board { max-height: calc(100vh - 190px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; } #board::-webkit-scrollbar { display: none; }   /* a wheel or a finger scrolls it where there is one; ▲ ▼ page it in Wallpaper Engine */
+#board { max-height: calc(100vh - 190px - var(--tb, 0px)); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; } #board::-webkit-scrollbar { display: none; }   /* a wheel or a finger scrolls it where there is one; ▲ ▼ page it in Wallpaper Engine */
 #tabs .pg { flex: 0 0 32px; padding: .5em 0; }
 #board button.sure { border-color: #ff7a5c; color: #ffa58f; } #board button.drop { margin-right: 6px; }
 #board .rates { display: flex; gap: 4px; } #board .rates button { flex: 1 1 auto; white-space: nowrap; padding-left: 6px; padding-right: 6px; }
@@ -176,14 +176,14 @@ body.small #ui .card.fold > button.fh { padding: 6px 0; }
 #board h4.fold > button.fh em { flex: 1; } #board h4.fold > button.fh u { text-decoration: none; color: #9fd0e8; width: 12px; text-align: center; } #board h4.fold i.low { color: #ff6b5a; }
 #board .row small i.up { color: #6fe08a; }
 /* the system map (stage 22): over the whole screen */
-#sysmap { display: none; position: fixed; inset: 0; z-index: 40; font: 12px ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace; color: #cfe2f4; }
+#sysmap { display: none; position: fixed; inset: 0 0 var(--tb, 0px) 0; z-index: 40; font: 12px ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace; color: #cfe2f4; }
 #sysmap canvas { position: absolute; inset: 0; }
 #sysmap .bar { position: absolute; left: 16px; right: 16px; top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 #sysmap .bar > b { letter-spacing: .16em; color: #ffb454; margin-right: 10px; } #sysmap .bar .views { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
 #sysmap button { font: inherit; color: #cfe2f4; background: rgba(3,9,15,.8); border: 1px solid rgba(150,200,230,.35); padding: .45em .8em; letter-spacing: .08em; cursor: pointer; }
 #sysmap button.on { background: #9fd0e8; color: #031018; } #sysmap button:disabled { opacity: .4; cursor: default; } #sysmap button.sure { border-color: #ffb454; color: #ffb454; }
 #sysmap .bar .close { margin-left: auto; }
-#sysmap .mapcard { position: absolute; right: 16px; top: 58px; width: min(360px, 30vw); max-height: calc(100vh - 120px); overflow-y: auto; }
+#sysmap .mapcard { position: absolute; right: 16px; top: 58px; width: min(360px, 30vw); max-height: calc(100vh - 120px - var(--tb, 0px)); overflow-y: auto; }
 #sysmap .mapcard .row { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; margin-top: 6px; padding: 5px 8px; background: rgba(3,9,15,.6); border: 1px solid rgba(150,200,230,.2); }
 #sysmap .mapcard .row b { display: block; font-weight: normal; color: #e8f4fb; letter-spacing: 0; } #sysmap .mapcard .row small { grid-column: 1; font-size: 10.5px; color: rgba(190,220,240,.62); } #sysmap .mapcard .row button { grid-row: 1 / span 3; grid-column: 2; }
 #sysmap .mapcard i.up { color: #6fe08a; } #sysmap .mapcard i.low { color: #ff6b5a; } #sysmap .mapcard i { font-style: normal; }

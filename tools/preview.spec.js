@@ -1500,6 +1500,29 @@ const UIS = {
       MAP.open();
     }
   ],
+  /* the taskbar's room (the user, 2026-12-19): a dark strip where Windows' taskbar would lie, the interface and the map above it */
+  'ui desk taskbar': [
+    1920,
+    1080,
+    () => {
+      window.wallpaperPropertyListener.applyUserProperties({ taskbar: { value: 48 } });
+      const b = document.createElement('div');
+      b.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:48px;background:rgba(32,32,36,.92);z-index:99';
+      document.body.appendChild(b);
+      UI.tab = 'missions';
+    }
+  ],
+  'ui desk map taskbar': [
+    1920,
+    1080,
+    () => {
+      window.wallpaperPropertyListener.applyUserProperties({ taskbar: { value: 48 } });
+      const b = document.createElement('div');
+      b.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:48px;background:rgba(32,32,36,.92);z-index:99';
+      document.body.appendChild(b);
+      MAP.open();
+    }
+  ],
   'ui desk map mars': [
     1920,
     1080,

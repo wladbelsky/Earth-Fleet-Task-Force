@@ -2282,6 +2282,8 @@ const MARKS = {
       P = iso ? CAM.ortho : CAM.persp,
       F = FLEET.ships[0],
       h = iso ? innerHeight / Math.max(1, P.top - P.bottom) : innerHeight / 2 / Math.tan((P.fov * DEG) / 2), // (iso: pixels a metre)
+      tbY = (CFG.tb || 0) / Math.max(1, innerHeight),
+      hy = 0.86 - tbY,
       at = [];
     if (L.length) {
       LOCAL.updateMatrixWorld();
@@ -2294,12 +2296,14 @@ const MARKS = {
         const d = _mk.distanceTo(P.position);
         _mk.project(P);
         /* the isometric frame holds the group: the enemy out of it is marked at the edge, the way it lies (the user, 2026-12-18) */
-        const edge = iso && !m.own && (Math.abs(_mk.x) > 0.94 || Math.abs(_mk.y) > 0.86);
+        _mk.y -= tbY;
+        const edge = iso && !m.own && (Math.abs(_mk.x) > 0.94 || Math.abs(_mk.y) > hy);
         if (edge) {
-          const k = Math.max(Math.abs(_mk.x) / 0.94, Math.abs(_mk.y) / 0.86);
+          const k = Math.max(Math.abs(_mk.x) / 0.94, Math.abs(_mk.y) / hy);
           _mk.x /= k;
           _mk.y /= k;
         }
+        _mk.y += tbY; // (the frame's lower edge above the taskbar: CFG.tb)
         if (_mk.z > 1 || Math.abs(_mk.x) > 1.1 || Math.abs(_mk.y) > 1.1) continue;
         at.push({
           m,

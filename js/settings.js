@@ -10,7 +10,7 @@ const FILE_AUDIO = { playing: false }; // the browser's music from a file (below
 (function () {
   if (CFG.we || window.wallpaperRegisterAudioListener || (navigator.webdriver && !QS.has('cfg'))) return;
   const KEY = 'eftf.settings',
-    SKIP = ['schemecolor', 'autohide'], // (autohide: Wallpaper Engine's alone)
+    SKIP = ['schemecolor', 'autohide', 'taskbar'], // (autohide, taskbar: Wallpaper Engine's alone — a browser has no taskbar over it)
     URLK = { camera: 'cam', quality: 'q', routemap: 'map', interface: 'ui', zoom: 'zoom' };
   const store = {
     load() {

@@ -181,7 +181,7 @@ const MAP = {
   size() {
     const k = Math.min(2, devicePixelRatio || 1);
     this.W = innerWidth;
-    this.H = innerHeight;
+    this.H = Math.max(200, innerHeight - (CFG.tb || 0)); // (above the taskbar: #sysmap ends there)
     this.k = k;
     this.cv.width = this.W * k;
     this.cv.height = this.H * k;
