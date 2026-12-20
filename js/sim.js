@@ -2248,9 +2248,26 @@ const SIM = {
     ewar: [-5, '% enemy hits']
   },
   FITCOST: 150,
+  /* the role each group of a class's mounts was built with — bow, midships, stern; what the model's `roleOf` says, held to it by
+     tests/group.spec.js (the user, 2026-12-20: a new ship's BOW read "point defense, as built" with no button lit, counted for nothing,
+     and DEFENSE cost 150 for nothing seen). A new ship has them; a save's "as built" (null) is read as them */
+  BUILT: {
+    flagship: ['pd', 'pd', 'pd'],
+    battleship: ['guns', 'pd', 'pd'],
+    cruiser: ['pd', 'pd', 'pd'],
+    destroyer: ['pd', 'guns', 'guns'],
+    frigate: ['pd', 'pd', 'pd'],
+    corvette: ['pd', 'pd', 'pd'],
+    scout: ['pd', null, null],
+    ewar: ['pd', 'pd', 'pd']
+  },
   ship(key) {
     const C = this.CLASS[key] || { crew: 20 };
-    return { key, crew: C.crew, xp: 0, fit: [null, null, null], up: {} };
+    return { key, crew: C.crew, xp: 0, fit: (this.BUILT[key] || [null, null, null]).slice(), up: {} };
+  },
+  /* what her roles add to a ship's firepower (`fp`) */
+  roleK(fit) {
+    return 1 + fit.reduce((a, r) => a + (r === 'missiles' ? 0.05 : r === 'guns' ? 0.02 : r === 'pd' ? -0.03 : 0), 0);
   },
   /* a ship handed back to the command (the user, 2026-12-16: with no way to part with one, a full group could never take a new ship): at a
      shipyard, never the flagship; half her class's cost comes back to the budget, her crew goes with her */
@@ -2344,8 +2361,7 @@ const SIM = {
           (d > 70 ? 0 : d > 35 ? 0.5 : 1) *
           C.fp *
           (1 + 0.1 * (s.up.battery || 0)) *
-          (1 +
-            s.fit.reduce((a, r) => a + (r === 'missiles' ? 0.05 : r === 'guns' ? 0.02 : r === 'pd' ? -0.03 : 0), 0)) *
+          this.roleK(s.fit) *
           (1 + (0.5 * s.xp) / 100) *
           clamp(s.crew / C.crew, 0.4, 1);
     });
@@ -3300,6 +3316,21 @@ const SIM = {
     if (!S.awards) S.awards = {};
     for (const s of S.ships) if (s.name === 'Limpopo') s.name = null;
     for (const s of S.ships) this.christen(s); /* (a name taken off the list: she is named anew) */
+    /* a save's groups left as built get the roles they were built with; the firepower it began with is scaled by as much, so the group's
+       power stays as it was (2026-12-20) */
+    {
+      let a = 0,
+        b = 0;
+      for (const s of S.ships) {
+        const C = this.CLASS[s.key],
+          B = this.BUILT[s.key];
+        if (!C || !B) continue;
+        a += C.fp * this.roleK(s.fit);
+        s.fit = s.fit.map((f, g) => f || B[g] || null);
+        b += C.fp * this.roleK(s.fit);
+      }
+      if (S.fp0 > 0 && a > 0 && b !== a) S.fp0 *= b / a;
+    }
     if (!(S.fp0 > 0)) S.fp0 = this.fp() || 1;
     if (!this.ACC) this.ACC = NAV.accel;
     if (!(S.hull >= 0)) S.hull = 100;

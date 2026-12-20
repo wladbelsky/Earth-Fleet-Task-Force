@@ -986,7 +986,7 @@ test('a pause of the page is played through once: the card can be dismissed, the
   expect(r.inits).toBe(3);
 });
 
-test('the interface: the open tab pressed again puts the board away; in Wallpaper Engine it dims, then goes, and is back with the pointer over it; a telephone gets a sheet', async ({
+test('the interface: the open tab pressed again puts the board away; in Wallpaper Engine it dims, then goes, and is back with the pointer over it, an open tab put away when long unused; a telephone gets a sheet', async ({
   wp
 }) => {
   await wp.boot({ query: Q });
@@ -1003,13 +1003,23 @@ test('the interface: the open tab pressed again puts the board away; in Wallpape
     window.wallpaperPropertyListener.applyUserProperties({});
     __t.sim(UI.HIDE + 2);
     out.off = U.classList.contains('dim') || U.classList.contains('gone'); // (the property off, as it is by default: never hidden)
+    /* an open tab put away after CLOSE s with the pointer off the panels, the property off too (the user, 2026-12-20) */
+    tab('missions');
+    __t.sim(UI.CLOSE - 5);
+    out.kept = UI.tab;
+    __t.sim(10);
+    out.closed = [UI.tab, B.style.display];
     window.wallpaperPropertyListener.applyUserProperties({ autohide: { value: true } });
     const S = document.getElementById('side').getBoundingClientRect(),
       on = { clientX: S.left + 20, clientY: S.top + 20 },
       off = { clientX: innerWidth * 0.45, clientY: innerHeight * 0.55 }; // (on the column; over the open scene)
     dispatchEvent(new MouseEvent('mousemove', on));
-    __t.sim(UI.HIDE + 2);
-    out.rest = U.classList.contains('dim') || U.classList.contains('gone'); // the pointer resting on it: it stays
+    __t.sim(UI.DIM - 2);
+    out.rest = U.classList.contains('dim') || U.classList.contains('gone'); // just used: it stays
+    /* left over a panel and then over a window: Wallpaper Engine sends nothing more — it goes all the same (the user, 2026-12-20: it never did) */
+    __t.sim(UI.HIDE);
+    out.left = U.classList.contains('gone');
+    dispatchEvent(new MouseEvent('mousemove', on));
     dispatchEvent(new MouseEvent('mousemove', off));
     __t.sim(UI.DIM + 2);
     out.dim = [U.classList.contains('dim'), U.classList.contains('gone')];
@@ -1029,7 +1039,10 @@ test('the interface: the open tab pressed again puts the board away; in Wallpape
   expect(r.shut, 'pressed again: closed').toEqual([null, 'none', 0]);
   expect(r.again).toEqual(['places', '']);
   expect(r.off, 'the property off: it stays').toBe(false);
-  expect(r.rest, 'the pointer on it: it stays').toBe(false);
+  expect(r.kept, 'used a little while ago: the tab stays').toBe('missions');
+  expect(r.closed, 'long unused: the tab is put away').toEqual([null, 'none']);
+  expect(r.rest, 'just used: it stays').toBe(false);
+  expect(r.left, 'the pointer left on it and the page told nothing more: gone all the same').toBe(true);
   expect(r.dim).toEqual([true, false]);
   expect(r.gone, 'a minute still: gone, and no click lands on it').toEqual([false, true, 'none']);
   expect(r.away, 'the mouse moving over the scene: still gone').toBe(true);
@@ -1038,6 +1051,7 @@ test('the interface: the open tab pressed again puts the board away; in Wallpape
   await wp.page.waitForFunction(() => innerWidth === 390);
   const p = await wp.run(() => {
     UI.layout();
+    UI.tab = 'places'; // (put away above after CLOSE s unused)
     UI.key = '';
     UI.draw();
     __t.sim(0.6);

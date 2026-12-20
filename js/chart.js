@@ -649,9 +649,9 @@ const CHART = {
       line(`${this.span(day)} OF ${this.span(all)}`, H - fs * 2.5, hi);
       line(`${this.dist(Math.max(0, tr.d - NAV.x))} TO GO`, H - fs * 2.5, hi, true);
       const bo = NAV.boost || 1,
-        sp = NAV.speed / bo;
+        sp = NAV.speed / bo; // (the g: the drive's only while it burns — turning, the flip, the arrival are 0: the user, 2026-12-20)
       line(
-        `${sp < 10 ? sp.toFixed(1) : Math.round(sp)} km/s  ·  ${(NAV.accel / bo / bo / 9.81).toFixed(2)} g`,
+        `${sp < 10 ? sp.toFixed(1) : Math.round(sp)} km/s  ·  ${((/^burn/.test(NAV.phase) ? NAV.accel : 0) / bo / bo / 9.81).toFixed(2)} g`,
         H - fs * 1.2,
         lo
       );

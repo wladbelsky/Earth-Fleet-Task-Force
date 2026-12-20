@@ -1443,15 +1443,19 @@ function buildEwar(pal) {
       }); // the drum between them, standing up
       for (const sx of [-1, 1]) B.lamp(sx * 5.4, 0.9, 3.8, P.warn, 0.6);
     });
-  /* the decoys: racks of launch tubes on her lower shoulders, aft */
+  /* the decoys: racks of launch tubes on her lower shoulders, aft. **Black inside** (the user, 2026-12-20: the tubes were open at the top with
+     nothing in them — the deck showed lit through them): a bore, its bottom deep in the tube, a lip round the mouth (`rcsBlock`'s way) */
   for (const i of [2, 4])
     H.on(56, i, () => {
       HULL.box(0, 0.6, 0, 9, 1.2, 4.2, P.hull2);
       for (let k = 0; k < 4; k++)
         for (const z of [-1, 1])
-          HULL.at(HULL.m4(-3.3 + k * 2.2, 1.2, z * 1, 0, 0, Math.PI / 2), () =>
-            HULL.cyl(0, 1.4, 0.5, 0.5, 8, P.dark, HK.dark, 0, 1)
-          );
+          HULL.at(HULL.m4(-3.3 + k * 2.2, 1.2, z * 1, 0, 0, Math.PI / 2), () => {
+            HULL.cyl(0, 1.4, 0.5, 0.5, 12, P.dark, HK.dark, 0, 1);
+            HULL.cyl(0.3, 1.42, 0.38, 0.38, 12, 0x000000, HK.dark, 0, 0, true);
+            HULL.cyl(0.28, 0.3, 0.38, 0.38, 12, 0x000000, HK.dark, 0, 2);
+            HULL.ring(1.4, 0.44, 0.06, 12, 4, P.metal, HK.metal);
+          });
     });
   secPorts(B, H, [1, 5], 15, 4, 2);
   H.on(42, 3, () => dockCollar(P));

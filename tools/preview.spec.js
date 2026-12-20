@@ -63,6 +63,8 @@ const MODELS = {
   'model ewar': '?s=ewar&az=40&el=18&d=2.2&fill=1',
   'model ewar close': '?s=ewar&az=80&el=10&d=0.9&look=50,0,0&fill=1',
   'model ewar below': '?s=ewar&az=210&el=-22&d=2.2&fill=1',
+  'model ewar decoys': '?s=ewar&az=70&el=-38&d=0.3&look=56,-7,7&fill=1', // (the user, 2026-12-20: the tubes lit inside)
+  'model ewar decoys side': '?s=ewar&az=110&el=-12&d=0.3&look=56,-7,7&fill=1',
   'model minelayer': '?s=minelayer&az=40&el=16&d=2.2&fill=1',
   'model minelayer aft': '?s=minelayer&az=230&el=-18&d=2.0&fill=1',
   'model lifter stern': '?s=lifter&az=200&el=-20&d=2.2&fill=1&drive=1',

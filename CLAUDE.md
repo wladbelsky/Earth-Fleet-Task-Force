@@ -824,7 +824,9 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   `bastion` (the last two are the M ones twice the size, `grown`). `ship.groups` — bow, midships, stern, by where the
   mounts stand (mounts abreast stay together); `ship.fitGroup(g, role)`, `ship.roleOf(g)`. In the game (`refit(i, g, role)`,
   150 a group, at a yard): missiles strike harder and cost more munitions and hulls; point defence spares the hulls and
-  strikes less; a group left as built counts for neither. **In a fight a mount does what it is for** (js/battle.js): point
+  strikes less. **A new ship has the roles her groups were built with** (`SIM.BUILT`, held to the models' `roleOf` by tests/group.spec.js;
+  the user, 2026-12-20: BOW read "point defense, as built" with no button lit, counted for nothing, and DEFENSE cost 150 for nothing seen);
+  a save's "as built" (null) is read as them and its `fp0` scaled by as much, so its power stays. **In a fight a mount does what it is for** (js/battle.js): point
   defence throws tracers at what comes in, guns fire shells, missile mounts launch missiles that steer.
 - **A ship's systems** (`UPS`, three steps each, at a yard; the user: no marks — "the general improvement goes to modules
   of its own"): the main battery (what is built into the hull: a tenth more of her firepower a step), **the drive — a
@@ -909,8 +911,11 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   view; in Wallpaper Engine let it hide by itself"): the column is 344 px, the tabs padded; **the open tab pressed again puts the board
   away**; in Wallpaper Engine, **with the property `autohide` ("Hide the interface", off by default: the user,
   2026-12-19, as Motherbase has it)**, it dims after `UI.DIM` 20 s with the pointer off it and is gone after `UI.HIDE` 60 s (no click lands on it then), back
-  when the pointer moves, clicks or touches within `UI.OVER` 12 px of one of its panels, hidden or not (`UI.near`), and kept while it rests
-  there — a move over the scene does not count (the user, 2026-12-19: the mouse moves over the windows all day, it would never go) — the route map stays (a property of its own).
+  when the pointer moves, clicks or touches within `UI.OVER` 12 px of one of its panels, hidden or not (`UI.near`) — a move over the scene
+  does not count (the user, 2026-12-19: the mouse moves over the windows all day, it would never go) — the route map stays (a property of its
+  own). **Counted from the last such event, not kept while the pointer rests there** (the user, 2026-12-20: it never went — Wallpaper Engine
+  sends the page nothing while the pointer is over a window, so a pointer left over the board "rested" for ever). **An open tab is put away
+  after `UI.CLOSE` 90 s of it** (the user, 2026-12-20), in Wallpaper Engine, the property on or off; a press on the column counts as use.
 - **The taskbar's room** (the user, 2026-12-19: "in WE there is no room for the taskbar and the map is cut"): the property `taskbar` ("Taskbar
   space, px", 0–120, 48 by default, Wallpaper Engine's alone — `src === 'web'` is ignored and the browser's drawer skips it) → `setTaskbar`
   in js/main.js: `CFG.tb` and the CSS variable `--tb`. `#ui`, `#marks` and `#sysmap` end `--tb` above the bottom (`MAP.size` draws its
@@ -1683,7 +1688,8 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 ## New ships: the EW ship and the minelayer; mines on a lane (stage 25, 2026-12-17)
 - **Earth's electronic-warfare ship** (`SHIPS.ewar`, 'EW ship', 160 m, `buildEwar`: the spine's lines, no railgun): phased arrays on her flanks and
   belly, **a rotodome on two struts on her back, turning** (`B.dyn`; the user: the first mast of emitters looked comic — "a disc like an
-  airborne early-warning plane's"), two great dishes on pylons, racks of decoy tubes, point defense only. Asked for at a yard (`CLASS.ewar`:
+  airborne early-warning plane's"), two great dishes on pylons, racks of decoy tubes (black inside: a bore, a bottom deep in it, a lip — the
+  user, 2026-12-20, saw the deck lit through them; sheets `-g "model ewar decoys"`), point defense only. Asked for at a yard (`CLASS.ewar`:
   3400, rating 10, 4 h; REQUEST no longer says "enemy hits −15%": no other class has such a line, the user, 2026-12-18). **In the game** `SIM.ew()`: each in action (not over 70 % damaged)
   takes 15 % off the enemy's hits (`hit` × (1 − ew)), +5 a step of her gear (`GEAR.ewar`), `EW_CAP` 35 %. **On the screen** (`BATTLE.missile`):
   an enemy missile may be lured — a decoy put out off her side, a flare drifting away (`decoys`, flashes) — the missile goes for it and bursts
@@ -1985,7 +1991,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=249`.
+  (WE's CEF caches aggressively). Current: `v=250`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

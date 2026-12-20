@@ -86,7 +86,7 @@ gets ▲ ▼). A tab pressed again puts the board away; in Wallpaper Engine the 
 | XO flies the missions | the XO on or off |
 | Time, Time controls | Realistic, Brisk, Fast, Very fast: how much shorter the flights (and, less so, the work at a place) are; whether the menu shows TIME and SKIP THE FLIGHT |
 | Route map, Interface | the map in the corner; the status bar and the mission board |
-| Hide the interface | it fades while the mouse is off it, back when the mouse is over it; off by default |
+| Hide the interface | it fades while the mouse is off it, back when the mouse is over it; off by default (an open tab is put away after a minute and a half unused either way) |
 | Taskbar space, px | the room kept at the bottom for Windows' taskbar: the interface, the system map and the markers end above it (48 by default) |
 | Enemy markers, Own ship markers, Ally markers | a diamond, the name and the range on each enemy; ours and allies' in the isometric view |
 | Guns follow the music, Audio sensitivity | fights and drills on the beat |

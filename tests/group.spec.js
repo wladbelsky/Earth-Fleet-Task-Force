@@ -92,7 +92,10 @@ test('a ship is asked of the command at a shipyard, built over hours, comes off 
   expect(a.moved).toBe(true);
   expect(a.home, 'and at her place in the end').toBe(true);
   expect(a.gap, 'room to turn').toBeGreaterThan(0);
-  expect(a.power2, 'the group is stronger for her').toBeCloseTo(1.2, 5);
+  expect(
+    a.power2,
+    'the group is stronger for her (her firepower 2 × 0.91 for her built point defense, of the 9.4 the group began with)'
+  ).toBeCloseTo(1 + 1.82 / 9.4, 5);
   expect(a.rows).toBeGreaterThanOrEqual(9);
   expect(a.subs).toBe('REQUEST,UPGRADE,PAINT');
   expect(a.tabs).toBe('MISSIONS,PLACES,GROUP,MENU');
@@ -130,6 +133,8 @@ test("a ship picked: her mounts refitted by the group, her systems improved, the
     );
     const fit0 = D.S.fit().join(),
       roles = g => [...new Set(D.S.groups[g].map(i => WEAPONS[D.S.mounts[i].kind].role))].join();
+    const pb = SIM.power(),
+      wb = SIM.wear();
     out.refit = SIM.refit(1, 0, 'missiles');
     __t.sim(0.2);
     out.fit = [S.ships[1].fit[0], D.S.fit().join() !== fit0, roles(0)];
@@ -137,7 +142,7 @@ test("a ship picked: her mounts refitted by the group, her systems improved, the
     out.tanker = SIM.refit(5, 0, 'pd');
     const p0 = SIM.power(),
       w0 = SIM.wear();
-    out.pw = [p0 > 1, w0 > 1];
+    out.pw = [p0 > pb, w0 > wb];
     SIM.refit(1, 1, 'pd');
     SIM.refit(1, 2, 'guns');
     __t.sim(0.2);
@@ -760,4 +765,27 @@ test('painting the whole group, the camera holds a ship in the group’s paint; 
   expect(['frigate', 'destroyer', 'corvette', 'cruiser', 'ewar']).toContain(r.key);
   expect(r.own, 'she wears the group’s paint').toBe(false);
   expect(r.after).toBe(null);
+});
+
+/* a new ship's groups of mounts have the roles they were built with (the user, 2026-12-20: BOW "point defense, as built" and no button lit — the
+   group counted for nothing in the game, and DEFENSE cost 150 for nothing on the screen): `SIM.BUILT` against the models' own `roleOf` */
+test('a new ship carries the roles her mounts were built with, and the game counts them', async ({ wp }) => {
+  test.setTimeout(4 * 60 * 1000);
+  await wp.boot({ query: '?sim=1&pace=0.3' });
+  const r = await wp.run(() => {
+    const out = { built: {}, table: SIM.BUILT };
+    for (const k in SIM.CLASS) {
+      if (!SIM.CLASS[k].fp) continue;
+      const sh = buildShip(k);
+      out.built[k] = [0, 1, 2].map(g => (g < sh.groups.length ? sh.roleOf(g) : null));
+      sh.dispose();
+    }
+    out.fresh = SIM.ship('corvette').fit;
+    out.group = SIM.S.ships.map(s => [s.key, s.fit.join()]);
+    return out;
+  });
+  console.log('built', JSON.stringify(r.built));
+  expect(r.table, 'the game knows how each class was built').toEqual(r.built);
+  expect(r.fresh).toEqual(r.built.corvette);
+  for (const [k, f] of r.group) if (r.built[k]) expect(f, k).toBe(r.built[k].join());
 });
