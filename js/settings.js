@@ -10,7 +10,7 @@ const FILE_AUDIO = { playing: false }; // the browser's music from a file (below
 (function () {
   if (CFG.we || window.wallpaperRegisterAudioListener || (navigator.webdriver && !QS.has('cfg'))) return;
   const KEY = 'eftf.settings',
-    SKIP = ['schemecolor', 'autohide', 'taskbar'], // (autohide, taskbar: Wallpaper Engine's alone — a browser has no taskbar over it)
+    SKIP = ['schemecolor', 'autohide', 'taskbar', 'savecode'], // (autohide, taskbar: Wallpaper Engine's alone — a browser has no taskbar over it)
     URLK = { camera: 'cam', quality: 'q', routemap: 'map', interface: 'ui', zoom: 'zoom' };
   const store = {
     load() {
@@ -354,6 +354,17 @@ const FILE_AUDIO = { playing: false }; // the browser's music from a file (below
     appBtn.textContent = APP.ask ? 'INSTALL AS AN APP' : 'INSTALL: IN THE BROWSER’S MENU';
   }
   app();
+  /* the save out and in (js/transfer.js), as MENU's SAVE card */
+  if (typeof SAVEIO !== 'undefined') {
+    body.append(el('div', 'cfg-sec', 'Save'));
+    for (const [a, l] of SAVEIO.rows()) {
+      const b = el('button', 'cfg-btn', l);
+      b.dataset.io = a;
+      b.onclick = () => SAVEIO.act(a);
+      body.append(b);
+    }
+    body.append(el('div', 'cfg-note', SAVEIO.note()));
+  }
   const reset = el('button', 'cfg-btn cfg-reset', 'RESET THE SETTINGS');
   reset.onclick = () => {
     store.clear();

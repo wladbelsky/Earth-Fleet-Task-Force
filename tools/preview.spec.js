@@ -1217,6 +1217,18 @@ const UIS = {
       UI.unfold();
     }
   ],
+  'ui desk save': [
+    1920,
+    1080,
+    () => {
+      UI.tab = 'menu';
+      UI.open = { save: 1 };
+      const o = JSON.parse(JSON.stringify(SIM.S));
+      o.budget = 48250;
+      o.rating = 37;
+      SAVEIO.offer(SAVE.exportCode(o)); // (the question before an import: the user, 2026-12-20)
+    }
+  ],
   'ui desk rank': [
     1920,
     1080,

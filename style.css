@@ -208,3 +208,14 @@ body.small #sysmap .bar .zoom { margin-left: 4px; } body.small #sysmap .bar .zoo
 #sysmap .bar .vw::after { content: '›'; right: 0; background: linear-gradient(90deg, rgba(2,6,11,0), rgba(2,6,11,.95) 55%); }
 #sysmap .bar .vw::before { content: '‹'; left: 0; background: linear-gradient(270deg, rgba(2,6,11,0), rgba(2,6,11,.95) 55%); }
 #sysmap .bar .vw.r::after, #sysmap .bar .vw.l::before { display: flex; }
+
+/* the save out and in (js/transfer.js): MENU's SAVE card, the question before an import, a line of what came of it */
+#ui .card .io { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; } #ui .card .io button { text-align: left; }
+#ask { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; background: rgba(0,3,6,.55); font: 12px/1.45 Consolas, 'Lucida Console', 'Courier New', monospace; letter-spacing: .06em; color: #cfe2f4; }
+#ask[hidden] { display: none; }
+#ask .box { width: 400px; max-width: 92vw; padding: 14px 18px; background: rgba(3,9,15,.94); border: 1px solid rgba(214,162,30,.6); }
+#ask b { display: block; color: #e8f4fb; letter-spacing: .16em; margin-bottom: 6px; } #ask p { margin: 4px 0; } #ask p.dim { color: rgba(190,220,240,.6); }
+#ask .two { display: flex; gap: 8px; margin-top: 10px; } #ask button { flex: 1; height: 32px; font: inherit; letter-spacing: .12em; color: #9ec8f0; background: rgba(6,10,16,.85); border: 1px solid rgba(158,200,240,.45); cursor: pointer; }
+#ask button:hover { background: #9ec8f0; color: #05080c; } #ask button[data-a="yes"] { color: #ffb454; border-color: rgba(255,180,84,.6); }
+#toast { position: fixed; left: 50%; bottom: calc(70px + var(--tb, 0px)); z-index: 46; transform: translateX(-50%); padding: 8px 16px; background: rgba(3,9,15,.9); border: 1px solid rgba(150,200,230,.35); color: #cfe2f4; font: 12px Consolas, 'Lucida Console', monospace; letter-spacing: .06em; opacity: 0; pointer-events: none; transition: opacity .4s; }
+#toast.on { opacity: 1; }

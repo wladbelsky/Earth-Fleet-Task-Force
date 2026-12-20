@@ -88,6 +88,7 @@ gets ▲ ▼). A tab pressed again puts the board away; in Wallpaper Engine the 
 | Route map, Interface | the map in the corner; the status bar and the mission board |
 | Hide the interface | it fades while the mouse is off it, back when the mouse is over it; off by default (an open tab is put away after a minute and a half unused either way) |
 | Taskbar space, px | the room kept at the bottom for Windows' taskbar: the interface, the system map and the markers end above it (48 by default) |
+| Import save code | paste a save code here (copied in MENU → SAVE, or exported from the browser) to load that game; you are asked first, and the present game is kept as a backup |
 | Enemy markers, Own ship markers, Ally markers | a diamond, the name and the range on each enemy; ours and allies' in the isometric view |
 | Guns follow the music, Audio sensitivity | fights and drills on the beat |
 | Quality, Bloom | Auto (by the card, then by measuring), High, Low (a built-in GPU) |

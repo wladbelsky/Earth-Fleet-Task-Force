@@ -702,7 +702,15 @@ asked for this one (2026-12-14), which replaces it:
   at Very fast every region fell to its floor while the group waited); the time-lapse's `AWAY_CAP` seven days. Thirty at first, seven from 2026-12-17): a flight under way ends, the work on station goes on for
   the whole time (so the holds are full, the tanks are full), the XO, if on, carries on; **the grant accrues for the first 24 hours only** (`GRANT_CAP`: the user — else a month off was 43 000 for nothing). Told once, **and only after ten minutes away** (`TELL`; a shorter absence is played through without the card).
 - **The save** (`SAVE`): one slot in `localStorage` (`eftf.save`), every half minute and on every event; the found
-  places come back with it. `SAVE.code()` / `load()` (no interface yet). A save of another version is not read.
+  places come back with it. A save of another version is not read.
+- **Export and import** (`SAVEIO`, js/transfer.js; the user, 2026-12-20: as Pit Wall has it, without the QR code): the code is
+  `EF1.<base64>.<checksum>` (`SAVE.exportCode` / `importCode`: FNV-1a of the JSON; a code of another version, a broken one or none
+  refused with its reason; < > " ` taken out of every string, an apostrophe kept). MENU's SAVE card and, in a browser, the settings'
+  Save section: EXPORT TO A FILE, IMPORT FROM A FILE, COPY THE SAVE CODE, IMPORT A COPIED CODE — in Wallpaper Engine COPY alone, and
+  the property `savecode` ("Import save code", a text box; taken once — `eftf.prop.savecode` — since every property comes at each
+  start). Asked first (`#ask`: rank, rating, budget, ships, where, when saved); IMPORT keeps the present game (`eftf.save.backup`),
+  writes the new one with `seen` now (no time away for the time since it was exported) and starts the page again. `#toast`: what
+  came of it. `tests/sim.spec.js` "the save exported as a code …".
 - **The interface** (`UI`): the books along the top; where the group is and what goes on there; three tabs — MISSIONS
   (accepted, with how far along; offers local / distant, ACCEPT), PLACES (local / distant, what goes on at each, GO),
   MENU (the XO, SKIP THE FLIGHT); ▲ ▼ page a long list (no wheel in Wallpaper Engine). Dims in Wallpaper Engine when
@@ -1901,7 +1909,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   output transform (ACES, sRGB) after it. **The canvas has no multisampling and no depth** — each pass multisamples
   itself (`CFG.samples`). **Shaders are warmed one pass after the other** (two `compileAsync` at once break three's state and,
   on WebGPU, left the pipeline invalid).
-- Load order: `core → sol → maps → planets → space → hull → ships → sets → stations → bases → poi → nav → sim → fleet → work → audio → music → radio → battle → group → camera → chart → map → ui → main → properties → settings` (the showroom: `core → sol → maps → planets → hull → ships → sets → stations → bases → showroom`).
+- Load order: `core → sol → maps → planets → space → hull → ships → sets → stations → bases → poi → nav → sim → fleet → work → audio → music → radio → battle → group → camera → chart → map → ui → transfer → main → properties → settings` (the showroom: `core → sol → maps → planets → hull → ships → sets → stations → bases → showroom`).
 
 | File | Contents |
 |---|---|
@@ -1991,7 +1999,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=250`.
+  (WE's CEF caches aggressively). Current: `v=251`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

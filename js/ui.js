@@ -25,7 +25,7 @@ const UI = {
      one line, its body shown only when it is open; all folded at first, what is opened kept (`eftf.menu`). The cards with a switch on them
      (the XO, TIME, SKIP) stay as they are */
   open: {},
-  FOLDS: ['rank', 'radio', 'standing', 'security', 'sights'],
+  FOLDS: ['rank', 'radio', 'standing', 'security', 'sights', 'save'],
   unfold() {
     for (const k of this.FOLDS) this.open[k] = 1;
     this.key = null;
@@ -123,6 +123,10 @@ const UI = {
         MAP.open();
         return;
       } /* the system map (stage 22) */
+      if (d.io) {
+        SAVEIO.act(d.io);
+        return;
+      } /* the save out and in (js/transfer.js) */
       if (d.fold) {
         this.open[d.fold] = this.isOpen(d.fold) ? 0 : 1;
         try {
@@ -1193,6 +1197,14 @@ const UI = {
           this.secCard() +
           this.sights() +
           `<div class="card"><b>EXECUTIVE OFFICER</b><small>On: the XO resupplies, accepts missions and flies them. Off: the group does only what you order.</small><div><i></i><button data-act="xo" class="${S.xo ? 'on' : ''}">XO: ${S.xo ? 'ON' : 'OFF'}</button></div></div>` +
+          this.fold(
+            'save',
+            'SAVE',
+            'export · import',
+            `<small>${SAVEIO.note()}</small><div class="io">${SAVEIO.rows()
+              .map(([a, l]) => `<button data-io="${a}">${l}</button>`)
+              .join('')}</div>`
+          ) +
           (CFG.timectl
             ? `<div class="card"><b>TIME</b><small>Shortens flights, and the work at a place by less; the animation keeps its speed. A shorter flight earns less of a mission's grant for the distance. A change made in flight applies once that flight is over.</small><div class="rates">${SIM.RATES.map(r => `<button data-rate="${r}" class="${S.rate === r ? 'on' : ''}"${SIM.cine ? ' disabled' : ''}>${SIM.TIMES[r].toUpperCase()}</button>`).join('')}</div></div>` +
               `<div class="card"><b>SKIP THE FLIGHT</b><small>The group is put where it is bound, at once. Every mission at that place loses the part of its grant that was for the distance.</small><div><i></i><button data-act="skip"${busy ? '' : ' disabled'}>SKIP</button></div></div>`

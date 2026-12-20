@@ -3619,18 +3619,49 @@ const SAVE = {
       this.write();
     }
   },
-  code() {
-    return btoa(unescape(encodeURIComponent(JSON.stringify(SIM.S))));
+  /* **the save as a code** (js/transfer.js `SAVEIO`): EF1.<base64>.<checksum — FNV-1a of the JSON, 8 hex> */
+  sum(s) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+    return (h >>> 0).toString(16).padStart(8, '0');
   },
-  load(code) {
+  exportCode(S = SIM.S) {
+    const data = JSON.stringify(S);
+    return 'EF1.' + btoa(unescape(encodeURIComponent(data))) + '.' + this.sum(data);
+  },
+  /* { state } or { error: 'format' | 'checksum' | 'state' }; whitespace a paste may bring is ignored */
+  importCode(code) {
+    const m = /^EF1\.([A-Za-z0-9+/=]+)\.([0-9a-f]{8})$/.exec(String(code || '').replace(/\s+/g, ''));
+    if (!m) return { error: 'format' };
+    let data, s;
     try {
-      const s = JSON.parse(decodeURIComponent(escape(atob(code))));
-      if (!s || s.v !== SIM.V) return false;
-      localStorage.setItem(this.KEY, JSON.stringify(s));
-      return true;
+      data = decodeURIComponent(escape(atob(m[1])));
     } catch (e) {
-      return false;
+      return { error: 'format' };
     }
+    if (this.sum(data) !== m[2]) return { error: 'checksum' };
+    try {
+      s = this.clean(JSON.parse(data));
+    } catch (e) {
+      return { error: 'state' };
+    }
+    return s &&
+      typeof s === 'object' &&
+      s.v === SIM.V &&
+      Number.isFinite(s.budget) &&
+      Array.isArray(s.ships) &&
+      s.ships.length &&
+      typeof s.loc === 'string'
+      ? { state: s }
+      : { error: 'state' };
+  },
+  /* a code may come from anybody: what the page writes from it (names of ships and places) must not be markup — < > " ` taken out
+     wherever they stand (an apostrophe stays: "Jupiter's Trojans") */
+  clean(o) {
+    if (typeof o === 'string') return o.replace(/[<>"`]/g, '');
+    if (!o || typeof o !== 'object') return o;
+    for (const k of Object.keys(o)) o[k] = this.clean(o[k]);
+    return o;
   },
   wipe() {
     try {

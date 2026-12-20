@@ -311,7 +311,14 @@ test('the save: the books, the place, the date, what was found and what was acce
     SIM.go(k);
     __t.sim(20);
     SAVE.write();
-    return { k, name: LOCATIONS[k].name, date: SIM.date(), job: S.jobs[0].id, seed: S.seed, code: SAVE.code().length };
+    return {
+      k,
+      name: LOCATIONS[k].name,
+      date: SIM.date(),
+      job: S.jobs[0].id,
+      seed: S.seed,
+      code: SAVE.exportCode().length
+    };
   });
   await wp.boot({ query: Q });
   const b = await wp.run(() => {
@@ -346,14 +353,107 @@ test('the save: the books, the place, the date, what was found and what was acce
   expect(b.sum).toBe(null);
   expect(a.code).toBeGreaterThan(300);
   const c = await wp.run(() => {
-    const ok = SAVE.load(SAVE.code()),
-      bad = SAVE.load('not a save');
     localStorage.setItem('eftf.save', '{"v":1,"budget":5}');
     const old = SAVE.read();
     SAVE.wipe();
-    return { ok, bad, old, wiped: SAVE.read() };
+    return { old, wiped: SAVE.read() };
   });
-  expect(c).toEqual({ ok: true, bad: false, old: null, wiped: null });
+  expect(c).toEqual({ old: null, wiped: null });
+});
+
+/* the save out and in (the user, 2026-12-20: as Pit Wall has it, without the QR code): a code, checked; asked before it replaces the game, the
+   present one kept as a backup; MENU's SAVE card (in Wallpaper Engine the clipboard alone, and the "Import save code" property — once) */
+test('the save exported as a code and imported: checked, asked about, the present game kept; the property taken once', async ({
+  wp
+}) => {
+  await wp.boot({ query: Q });
+  const r = await wp.run(() => {
+    window.wallpaperPropertyListener.applyUserProperties({}); // (Wallpaper Engine's)
+    const out = {},
+      S = SIM.S;
+    SAVEIO.restart = () => (out.restarted = (out.restarted || 0) + 1);
+    const code = SAVE.exportCode(),
+      back = SAVE.importCode(code);
+    out.code = [
+      code.slice(0, 4),
+      !!back.state,
+      back.state && back.state.budget === S.budget,
+      back.state && back.state.seed === S.seed
+    ];
+    const [, b64, sum] = code.split('.');
+    out.errors = [
+      SAVE.importCode('not a save').error,
+      SAVE.importCode('EF1.' + b64 + '.00000000').error,
+      SAVE.importCode(SAVE.exportCode(Object.assign({}, S, { v: 1 }))).error,
+      SAVE.importCode(' ' + code.slice(0, 40) + '\n' + code.slice(40) + ' ').error || 'ok'
+    ];
+    /* markup in a code from outside is taken out */
+    const evil = JSON.parse(JSON.stringify(S));
+    evil.ships[0].name = '<img src=x onerror=alert(1)>Vigil';
+    out.clean = SAVE.importCode(SAVE.exportCode(evil)).state.ships[0].name;
+    /* MENU's card in Wallpaper Engine: the clipboard alone */
+    UI.open.save = 1;
+    UI.tab = 'menu';
+    UI.key = '';
+    UI.draw();
+    out.card = [...document.querySelectorAll('#board button[data-io]')].map(b => b.dataset.io);
+    /* another game's code offered: asked, cancelled, nothing changes */
+    const other = JSON.parse(JSON.stringify(S));
+    other.budget = 123456;
+    other.rating = 37;
+    const oc = SAVE.exportCode(other),
+      before = localStorage.getItem('eftf.save');
+    SAVEIO.offer(oc);
+    const A = document.getElementById('ask');
+    out.ask = [
+      !A.hidden,
+      /IMPORT THIS SAVE/.test(A.textContent),
+      /123,456/.test(A.textContent),
+      /Commodore/.test(A.textContent)
+    ];
+    A.querySelector('[data-a="no"]').click();
+    out.cancel = [A.hidden, localStorage.getItem('eftf.save') === before, !out.restarted];
+    /* taken: the present one kept, the new one written, the page started again */
+    SAVEIO.offer(oc);
+    A.querySelector('[data-a="yes"]').click();
+    const now = JSON.parse(localStorage.getItem('eftf.save')),
+      kept = JSON.parse(localStorage.getItem('eftf.save.backup'));
+    out.taken = [now.budget, kept.budget === S.budget, out.restarted, SAVE.off, Math.abs(now.seen - Date.now()) < 5000];
+    SAVE.off = false;
+    /* the property: offered once, not again at the next start with the same code */
+    out.restarted = 0;
+    SAVEIO.prop(oc);
+    SAVEIO.tick();
+    out.prop1 = !A.hidden;
+    A.querySelector('[data-a="no"]').click();
+    SAVEIO.prop(oc);
+    SAVEIO.tick();
+    out.prop2 = !A.hidden;
+    SAVEIO.prop('rubbish');
+    SAVEIO.tick();
+    out.toast = document.getElementById('toast').textContent;
+    return out;
+  });
+  expect(r.code).toEqual(['EF1.', true, true, true]);
+  expect(r.errors).toEqual(['format', 'checksum', 'state', 'ok']);
+  expect(r.clean).toBe('img src=x onerror=alert(1)Vigil');
+  expect(r.card, 'in Wallpaper Engine: the clipboard alone').toEqual(['savecopy']);
+  expect(r.ask).toEqual([true, true, true, true]);
+  expect(r.cancel).toEqual([true, true, true]);
+  expect(r.taken).toEqual([123456, true, 1, true, true]);
+  expect(r.prop1, 'the property: offered').toBe(true);
+  expect(r.prop2, 'and not again').toBe(false);
+  expect(r.toast).toBe('That is not a save code.');
+  /* in a browser: files and the clipboard both ways */
+  const b = await wp.run(() => {
+    CFG.we = false;
+    UI.open.save = 1;
+    UI.tab = 'menu';
+    UI.key = '';
+    UI.draw();
+    return [...document.querySelectorAll('#board button[data-io]')].map(b => b.dataset.io);
+  });
+  expect(b).toEqual(['savefile', 'loadfile', 'savecopy', 'loadpaste']);
 });
 
 test('away: the work on station goes on (the holds fill and no more); with the XO on, missions and flights; counted for seven days and told once', async ({

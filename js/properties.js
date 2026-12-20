@@ -131,6 +131,12 @@ const WE_PROPERTIES = {
   "type": "bool",
   "value": false
  },
+ "savecode": {
+  "order": 23,
+  "text": "Import save code",
+  "type": "textinput",
+  "value": ""
+ },
  "timecontrols": {
   "order": 17,
   "text": "Time controls (TIME, SKIP)",

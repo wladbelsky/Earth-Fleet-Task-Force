@@ -97,6 +97,7 @@ window.wallpaperPropertyListener = {
     if (has('markers')) CFG.marks = !!p.markers.value;
     if (has('markersown')) CFG.marksOwn = !!p.markersown.value; // (in the isometric view: the user, 2026-12-18)
     if (has('markersally')) CFG.marksAlly = !!p.markersally.value;
+    if (has('savecode') && src !== 'web') SAVEIO.prop(p.savecode.value); // a save code pasted: offered once the game is up (js/transfer.js)
     if (has('timecontrols')) CFG.timectl = !!p.timecontrols.value; // TIME and SKIP in the menu: hidden unless asked for (the user, 2026-12-15)
     if (has('bloom')) CFG.bloom = p.bloom.value && CFG.perf.bloom !== false;
     if (has('quality')) {
@@ -443,6 +444,7 @@ function step(dt) {
   CHART.tick(dt);
   MAP.tick(dt);
   UI.tick(dt);
+  SAVEIO.tick();
 }
 
 /* the frame limit (../pit-wall): Wallpaper Engine's own (applyGeneralProperties), else 60 (a browser draws 165 a second on a 165 Hz
