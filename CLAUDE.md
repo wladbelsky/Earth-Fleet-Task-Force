@@ -1016,8 +1016,11 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   behind the gun). `tests/shots.spec.js`.
 - **DOCKING** (`WORK.docking`): while the flagship comes in to a pier or the tanker alongside, before RESUPPLYING; the director shows the
   flagship coming in six times in ten.
-- **Music on a flight** (the user: "I liked the ambush on a flight"): a drill or raiders shadowing the burn, even odds, **in bouts** of two or three
-  minutes with lulls of two to five between (`BATTLE.fl`, `flightDraw`; a bout of the eye's ambush ends with its skiffs; the game's own ambush is followed by a lull), for the eye only — nothing spent (the game's own ambushes stay as they were). Railgun ships never turn from a burn.
+- **Music on a flight** (the user: "I liked the ambush on a flight"): **a drill all the way while the music plays**, as in orbit, and every
+  `BATTLE.RAID_GAP` 6–10 min raiders shadow the burn for two or three minutes instead (`BATTLE.fl`: `raid`, `end`; a bout ends with its skiffs;
+  after the game's own ambush the drill again) — the user, 2026-12-21: it was in bouts with lulls of two to five minutes, half of them raiders,
+  and in WE the drill seemed to stop though the music went on. For the eye only — nothing spent (the game's own ambushes stay as they were).
+  Railgun ships never turn from a burn.
 - **The card of the time away** says "Now on the way to …" when the group is under way (it named the place left). It says nothing when there was no flight (the user, 2026-12-17: "The group kept its station" read oddly).
 - **The markers are a thin diamond** with a tick at its top and bottom points and a leader down to the name and the range (the user: the
   corner brackets were another wallpaper's).
@@ -2005,7 +2008,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=253`.
+  (WE's CEF caches aggressively). Current: `v=254`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

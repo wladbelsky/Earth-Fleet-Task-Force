@@ -634,8 +634,9 @@ test('a fight on the screen: the tactical plot, markers on the enemy (off by the
   expect(r.wide, 'far tracers stay visible').toBeGreaterThan(0);
 });
 
-/* the user, 2026-12-16: with music on a flight, a drill or an ambush — even odds, once a flight, nothing spent */
-test('music on a flight: a drill or raiders shadowing the burn, even odds, drawn once a flight; nothing is spent', async ({
+/* the user, 2026-12-16: with music on a flight, a drill or raiders shadowing the burn, nothing spent; 2026-12-21: the drill all the way (it was in
+   bouts with lulls of minutes — in WE it looked as if it had stopped), the raiders now and then instead, then the drill again */
+test('music on a flight: a drill all the way, raiders shadowing the burn now and then instead; nothing is spent', async ({
   wp
 }) => {
   test.setTimeout(300000);
@@ -653,32 +654,30 @@ test('music on a flight: a drill or raiders shadowing the burn, even odds, drawn
       __t.sim(1);
       if (NAV.phase === 'burn1') keep.push(BATTLE.kind);
     }
-    const n = { drill: 0, ambush: 0 };
-    for (let i = 0; i < 40; i++) n[BATTLE.flightDraw()]++;
-    const real = BATTLE.real();
-    BATTLE.fl.off = FLEET.T - 0.01;
+    const real = BATTLE.real(),
+      gap = BATTLE.fl.raid - FLEET.T;
+    BATTLE.fl.raid = FLEET.T;
     __t.sim(1);
-    const lull = NAV.phase === 'burn1' ? BATTLE.kind : 'not on the burn',
-      next = BATTLE.fl.on - FLEET.T; // the bout over: a lull
-    return {
-      kind,
-      same: keep.every(k => k === kind),
-      n,
-      spent: [a0 - S.ammo, h0 - S.hull],
-      on: BATTLE.on,
-      real,
-      lull,
-      next
-    };
+    const raid = NAV.phase === 'burn1' ? BATTLE.kind : 'not on the burn',
+      eye = BATTLE.eye;
+    BATTLE.fl.end = FLEET.T - 0.01;
+    __t.sim(1);
+    const after = NAV.phase === 'burn1' ? BATTLE.kind : 'not on the burn',
+      next = BATTLE.fl.raid - FLEET.T;
+    return { kind, keep, real, gap, raid, eye, after, next, spent: [a0 - S.ammo, h0 - S.hull] };
   });
-  expect(['drill', 'ambush']).toContain(r.kind);
-  expect(r.same, 'kept for the flight').toBe(true);
-  expect(r.n.drill).toBeGreaterThan(8);
-  expect(r.n.ambush).toBeGreaterThan(8);
+  expect(r.kind).toBe('drill');
+  expect(
+    r.keep.every(k => k === 'drill'),
+    'the drill all the way'
+  ).toBe(true);
+  expect(r.gap, 'the raiders some minutes on').toBeGreaterThan(300);
+  expect(r.raid).toBe('ambush');
+  expect(r.eye, 'for the eye').toBe(true);
+  expect(r.after, 'then the drill again, no lull').toBe('drill');
+  expect(r.next).toBeGreaterThan(355);
   expect(r.spent, 'for the eye only').toEqual([0, 0]);
   expect(r.real, 'the chart keeps the way').toBe(false);
-  expect(r.lull, 'in bouts').toBe(null);
-  expect(r.next).toBeGreaterThan(100);
 });
 
 /* the user: the drill's targets went so quickly that the destroyers never turned to them — a hulk for the great guns */

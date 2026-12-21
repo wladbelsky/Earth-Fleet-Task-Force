@@ -935,9 +935,7 @@ const BATTLE = {
     this.hulkGo(true);
     this.clk.hulk = R(15, 30);
   },
-  flightDraw() {
-    return Math.random() < 0.5 ? 'ambush' : 'drill';
-  },
+  RAID_GAP: [360, 600], // s of drill on a flight between two bouts of the eye's raiders
   /* a fight that matters: not a drill, not one put on for the eye on a flight (the chart shows the way then: the review, 2026-12-17) */
   real() {
     return this.on && !this.eye && this.kind !== 'drill';
@@ -994,32 +992,31 @@ const BATTLE = {
       if (this.force === 'field' || (SIM.on && SIM.mineT > 0 && !(SIM.ambushT > 0))) return 'field'; // a minefield on the lane (stage 25)
       if (this.force === 'ambush' || (SIM.on && SIM.ambushT > 0)) {
         if (this.fl) {
-          this.fl.on = FLEET.T + 120 + Math.random() * 180;
-          this.fl.off = 0;
-        }
+          this.fl.raid = FLEET.T + this.RAID_GAP[0] + Math.random() * (this.RAID_GAP[1] - this.RAID_GAP[0]);
+          this.fl.end = 0;
+        } // (the game's ambush over: the drill again, the eye's raiders later)
         return 'ambush';
-      } /* on a flight: the game's ambush; or, with music (the user, 2026-12-16), a drill or raiders shadowing the burn — even odds, drawn once a flight, for the eye only (nothing spent) */
-      /* **in bouts** (the review, 2026-12-17: a flight is hours, a skiff knocked out is not replaced): one of two or three minutes, drawn afresh each time,
-         then a lull of two to five; an ambush of the eye is over when its skiffs are; the game's ambush over, a lull first */
+      } /* on a flight: the game's ambush; or, with music (the user, 2026-12-16), a drill or raiders shadowing the burn, for the eye only (nothing spent) */
+      /* **a drill all the way, raiders now and then** (the user, 2026-12-21: in WE on a flight the drill stopped though the music went on — it
+         was in bouts of two or three minutes with lulls of two to five, half of them raiders): the drill for as long as the music plays, as in
+         orbit, and every `RAID_GAP` s raiders shadow the burn for two or three minutes instead (over when its skiffs are), then the drill again */
       if (typeof WORK !== 'undefined' && WORK.guests.some(c => c.left && !c.dead && !c.gone && c.pos.length() < 9000))
         return 'raid'; // (the raiders left behind at a place, while they are near: the user, 2026-12-16)
       if (!this.theirMusic()) return null;
       const T = FLEET.T,
-        F = this.fl && this.fl.seq === NAV.seq ? this.fl : (this.fl = { seq: NAV.seq, on: T + 4, off: 0, pick: null });
-      if (
-        F.off &&
-        (T > F.off || (F.pick === 'ambush' && this.kind === 'ambush' && T > F.off - 130 && !this.foes().length))
-      ) {
-        F.on = T + 120 + Math.random() * 180;
-        F.off = 0;
+        G = this.RAID_GAP,
+        F =
+          this.fl && this.fl.seq === NAV.seq
+            ? this.fl
+            : (this.fl = { seq: NAV.seq, at: T + 4, raid: T + G[0] + Math.random() * (G[1] - G[0]), end: 0 });
+      if (T < F.at) return null;
+      if (F.end && (T > F.end || (this.kind === 'ambush' && T > F.end - 130 && !this.foes().length))) {
+        F.end = 0;
+        F.raid = T + G[0] + Math.random() * (G[1] - G[0]);
       }
-      if (!F.off && T >= F.on) {
-        F.pick = this.flightDraw();
-        F.off = T + 150 + Math.random() * 90;
-      }
-      if (!F.off) return null;
+      if (!F.end && T >= F.raid) F.end = T + 150 + Math.random() * 90;
       this.eye = true;
-      return F.pick;
+      return F.end ? 'ambush' : 'drill';
     }
     if (NAV.phase !== 'orbit' && NAV.phase !== 'align') return null;
     const S = SIM.on && SIM.S,
