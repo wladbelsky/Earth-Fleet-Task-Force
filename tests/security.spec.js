@@ -173,10 +173,12 @@ test('a contact on patrol: by the region’s danger; driven off for +20 and the 
       out = {};
     jumpTo('saturn');
     S.loc = 'saturn';
+    /* (a chance an hour: 600 tries, the region's security put back at each — a contact driven off makes it safer; with 200 and no reset it
+       failed some 3 % of runs, 2026-12-21) */
     const run = sec => {
-      S.sec.saturn = sec;
       let n = 0;
-      for (let i = 0; i < 200; i++) {
+      for (let i = 0; i < 600; i++) {
+        S.sec.saturn = sec;
         S.ammo = S.hull = 100;
         SIM.contactT = 0;
         const m = { id: 7000 + i, type: 'patrol', to: 'saturn', need: 99, got: 0, base: 100, far: 0 };
@@ -206,7 +208,7 @@ test('a contact on patrol: by the region’s danger; driven off for +20 and the 
   });
   console.log('contact', JSON.stringify(r));
   expect(r.low, 'contacts where it is dangerous').toBeGreaterThan(r.high * 2);
-  expect(r.low).toBeGreaterThan(10);
+  expect(r.low).toBeGreaterThan(30);
   expect(r.one[0]).toBe(120);
   expect(r.one[1]).toBe(true);
   expect(r.one[2]).toBeGreaterThan(1.5);
