@@ -197,7 +197,7 @@ test('a drill puts targets out and the guns shoot them down; a rich claim brings
   expect(b.raid).toBe('raid');
   expect(b.foes).toBeGreaterThanOrEqual(2);
   expect(b.dry, 'no munitions, no fight').toBe(null);
-  expect(b.hull, '(the crews a little short after the raid: a shade more)').toBeCloseTo(96.8, 1);
+  expect(b.hull, '(the crews a little short after the raid: a shade more)').toBeCloseTo(97.75, 1); // (96.8 before the built roles: the default group's point defense spares the hulls — 2026-12-20)
   expect(b.hp, '(a crew a little short after the raid: a shade less)').toBeCloseTo(52, 0);
   expect(b.hp - b.weak, 'a fifth of the hulls: it still fights, its ships out of action — slowly').toBeGreaterThan(3);
   expect(b.hp - b.weak).toBeLessThan(12);

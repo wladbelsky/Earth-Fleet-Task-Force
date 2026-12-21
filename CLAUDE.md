@@ -1003,8 +1003,12 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   quarter; the enemy's ships are subjects; the kind `foe` — over a subject's shoulder at what she fights (`aimOf`); **gun cameras**
   (`gunShot`, a cut in five, 11–15 s): behind and above a mount that has just fired, along its line of fire, the great mounts likelier; on-board
   shots rarer (8 %).
-- **Tracers with a body**: bright at the head, dying along the tail (the bolt material), never thinner than ~2 px nor shorter than a dash
-  however far the camera (`put(..., grow)`), a hot head on every shell and tracer; 900 instances. **Never longer than the way it has
+- **Tracers with a body**: bright at the head, dying along the tail (the bolt material), never thinner than 1.5 px nor shorter than a dash
+  however far the camera (`put(..., grow)`), a hot head on every shell and tracer; 900 instances. **The least width is a pixel and a half
+  of the camera in use, and a streak made wider is dimmer** (k = √(w ÷ the least), at least 0.3; `px`: the lens and the drawing buffer's
+  height, the isometric view's own frame — the user, 2026-12-21: on a flight with music, from astern with a long lens at 1440p, tracers of
+  0.6 px were drawn 5 px wide at full light; the least was 1.2 mrad whatever the lens, the screen or the view). The dash's least length stays
+  by the angle (0.02 rad; 30 px in the isometric view). Sheet `-g "fight tracers far"` (1440p, a fixed camera astern at fov 20). **Never longer than the way it has
   flown** (`s.p0`, `put`'s `max`), and **a shot leaves from the barrels' end** (`S.muzzle`: the gun geometry's own reach, `t.arm.tip`, at the
   drawn elevation `t.ev`; it was 16 / 7 / 3.2 m by the mount's size, inside a great gun's 23.6 m barrel — the user, 2026-12-18: tracers began
   behind the gun). `tests/shots.spec.js`.
@@ -1999,7 +2003,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=251`.
+  (WE's CEF caches aggressively). Current: `v=252`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

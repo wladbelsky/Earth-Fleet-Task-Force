@@ -1821,11 +1821,21 @@ const BATTLE = {
         return d.t < 9;
       });
     /* what flies */
-    /* a streak is never thinner than a couple of pixels nor shorter than a dash, however far the camera (grow) */
+    /* a streak is never thinner than a pixel and a half nor shorter than a dash, however far the camera (grow) — and **dimmer as it was
+       made wider** (the user, 2026-12-21: from afar the tracers looked far thicker than near by — the least was 1.2 mrad whatever the
+       lens and the screen: with a long lens, on a large screen, in the isometric view (whose distance was the idle perspective camera's) it
+       was several pixels, all of it at full light) */
+    let iso = false,
+      pxK = 0.0008;
     if (typeof CAM !== 'undefined') {
-      CAM.persp.getWorldPosition(_bcam);
+      const V = CAM.view || CAM.persp,
+        hp = Math.max(1, innerHeight * (typeof renderer !== 'undefined' && renderer ? renderer.getPixelRatio() : 1));
+      iso = V !== CAM.persp;
+      pxK = iso ? (V.top - V.bottom) / hp : (2 * Math.tan((V.fov * DEG) / 2)) / hp;
+      V.getWorldPosition(_bcam);
       LOCAL.worldToLocal(_bcam);
     }
+    const px = p => (iso ? pxK : p.distanceTo(_bcam) * pxK); // (a pixel's size there, m)
     let n = 0,
       nt = 0;
     const B = this.bolts,
@@ -1834,10 +1844,15 @@ const BATTLE = {
         if (tr ? nt >= 700 : n >= this.CAP) return;
         const sp = v.length();
         if (sp < 1e-6) return;
+        let k = 1;
         if (grow) {
-          const d = p.distanceTo(_bcam);
-          w = Math.max(w, d * 0.0012);
-          if (grow !== 2) len = Math.max(len, d * 0.02);
+          const q = px(p),
+            wm = q * 1.5;
+          if (w < wm) {
+            k = Math.max(0.3, Math.sqrt(w / wm));
+            w = wm;
+          }
+          if (grow !== 2) len = Math.max(len, iso ? q * 30 : p.distanceTo(_bcam) * 0.02); // (the dash as it was: by the angle)
         }
         if (max < len) len = max; // (no longer than the way she has come: a tracer's tail began behind the gun — the user, 2026-12-18)
         /* 2: the width only */ _bq.setFromUnitVectors(_bX, _bd.copy(v).multiplyScalar(1 / sp));
@@ -1845,7 +1860,7 @@ const BATTLE = {
         const M = tr ? TR : B,
           i = tr ? nt++ : n++;
         M.setMatrixAt(i, _bm.compose(_bp, _bq, _bs.set(len, w, w)));
-        M.setColorAt(i, _bc.setRGB(col[0], col[1], col[2]));
+        M.setColorAt(i, _bc.setRGB(col[0] * k, col[1] * k, col[2] * k));
       };
     for (const im of this.bodies) im.count = 0;
     this.miss = this.miss.filter(m => {
@@ -2138,7 +2153,7 @@ const BATTLE = {
       } /* a fragment: no head, no dash grown with distance, dimmer as it dies */
       const way = s.p0 ? s.p.distanceTo(s.p0) : Infinity;
       put(s.p, s.v, s.len, s.w, s.col, true, false, way);
-      if (s.len < 100 && s.p.distanceTo(_bcam) * 0.02 < s.len * 0.6)
+      if (s.len < 100 && (iso ? px(s.p) * 30 : s.p.distanceTo(_bcam) * 0.02) < s.len * 0.6)
         put(
           s.p,
           s.v,

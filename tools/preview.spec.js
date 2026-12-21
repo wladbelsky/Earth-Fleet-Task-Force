@@ -2073,6 +2073,62 @@ for (const [name, [query, fn]] of Object.entries(MISSIONS))
     fs.mkdirSync('test-results', { recursive: true });
     await wp.page.screenshot({ path: `test-results/${name.replace(/ /g, '-')}.png` });
   });
+/* tracers far off at 1440p (the user, 2026-12-21: on a flight with music, the camera behind the ships, the tracers very fat): an ambush under the burn seen from astern, the middle cut out */
+test('fight tracers far', async ({ wp }) => {
+  await wp.page.setViewportSize({ width: 2560, height: 1440 });
+  await wp.boot({
+    query: '?loc=earth&sim=0&tour=0&ui=0&map=0&marks=0&scene=ambush&to=moon&pace=4&shot=ahead&shotlen=600&maps=far'
+  });
+  await wp.run(() => {
+    for (let i = 0; i < 4000 && NAV.phase !== 'burn1'; i++) step(0.05);
+    __t.sim(30);
+    /* a camera of our own, astern of the flagship, a long lens (the director's choice is by chance) */
+    CAM.update = () => {};
+    const F = FLEET.ships[0].S.group,
+      m = F.matrixWorld,
+      o = new V3().setFromMatrixPosition(m),
+      bow = new V3(1, 0, 0).transformDirection(m),
+      up = new V3(0, 1, 0).transformDirection(m),
+      P = CAM.persp,
+      at = BATTLE.shots.length
+        ? LOCAL.localToWorld(
+            BATTLE.shots.reduce((a, t) => a.add(t.p), new V3()).multiplyScalar(1 / BATTLE.shots.length)
+          )
+        : o.clone().addScaledVector(bow, 600),
+      cam = o.clone().addScaledVector(bow, -1600).addScaledVector(up, 260);
+    if (P.parent) {
+      P.parent.worldToLocal(cam);
+      P.parent.worldToLocal(at);
+    }
+    P.position.copy(cam);
+    P.up.copy(up);
+    P.lookAt(at);
+    P.fov = 20;
+    P.updateProjectionMatrix();
+    P.updateMatrixWorld(true);
+    CAM.view = P;
+    for (let i = 0; i < 6; i++) step(0.05);
+  });
+  await wp.sim(0.3);
+  const px = await wp.run(() => {
+    __t.render();
+    const c = LOCAL.worldToLocal(CAM.persp.getWorldPosition(new V3())),
+      k = (2 * Math.tan((CAM.persp.fov * DEG) / 2)) / (innerHeight * renderer.getPixelRatio()),
+      w = BATTLE.shots
+        .filter(s => !s.frag)
+        .map(s => {
+          const d = s.p.distanceTo(c);
+          return [Math.round(d), +(s.w / (d * k)).toFixed(2), +((d * 0.0012) / (d * k)).toFixed(2)];
+        });
+    return { fov: CAM.persp.fov, n: w.length, kind: CAM.shot && CAM.shot.kind, w: w.slice(0, 10) };
+  });
+  console.log('tracers', JSON.stringify(px));
+  fs.mkdirSync('test-results', { recursive: true });
+  await wp.page.screenshot({
+    path: 'test-results/fight-tracers-far.png',
+    clip: { x: 640, y: 360, width: 1280, height: 720 }
+  });
+});
 for (const [name, [query, fn]] of Object.entries(FIGHT))
   test(name, async ({ wp }) => {
     await wp.boot({ query: query + '&shotlen=600&maps=full' });
