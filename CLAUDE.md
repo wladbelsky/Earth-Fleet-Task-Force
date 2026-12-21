@@ -890,7 +890,9 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   (30) and the places found stay small. First run: 148 / 35 / 380 before, 146 / 35 / 380 after.
 - **The preview** (`preview.gif`, project.json `preview`): `-g "preview gif"` films three (`drill` — a destroyer over the Earth,
   `group` — the group over the Earth, `strike`) into `test-results/preview-*.gif` with `tools/gif.js` (Pit Wall's writer); the
-  one chosen is copied to `preview.gif` (under 1 MB: the group's, 0.74 MB).
+  one chosen is copied to `preview.gif` (under 1 MB: the group's, 0.74 MB). **Since 2026-12-21 it is `-g "preview gif flyflag"`** (the user:
+  little movement, hard to see what goes on): a camera of its own beside the flagship on her sunlit side, turning slowly round her, the orbit over
+  the Earth ten times its pace (sixty was too quick) — the ground and the clouds run below; 320 px, 28 frames at 0.12 s, 0.97 MB (`RIGS`).
 - **The README** shows the game and its properties; its pictures are `docs/screens/*.jpg`, made by `-g readme` (each sheet waits for
   the group to be in sunlight over the day side; the interface's ones are the page photographed).
 - **No 'Start at' property any more** (the user, 2026-12-19: removed from Wallpaper Engine's properties): a new game begins where `CFG.loc` says (`?loc=` in the tests and sheets); `SIM.startAt` and `CFG.locNew` are gone.

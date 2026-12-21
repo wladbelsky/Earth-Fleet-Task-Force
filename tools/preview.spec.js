@@ -1103,6 +1103,114 @@ for (const [name, query] of Object.entries(FILMS))
     console.log(`preview-${name}.gif`, out.length, 'bytes');
   });
 
+/* **a closer film** (the user, 2026-12-21: the preview had little movement and what went on was hard to see — "the camera nearer a ship, more
+   movement: a pass over the Earth, time sped up"): a camera of its own riding beside a ship (`rig`: in her group's frame, turning slowly round
+   her), the time-lapse over the Earth (the orbit `K` times its pace: the ground and the clouds run below; the user: ×60 too quick, ×10).
+   The flagship's is preview.gif (under 1 MB: 28 frames); a destroyer or a frigate was tried (over 1 MB at 40 frames), the burn away too (the Earth
+   gone from the frame at once) */
+const RIGS = {
+  flyflag: {
+    q: '?loc=earth&sim=0&ui=0&map=0&tour=0&marks=0',
+    ship: 'flagship',
+    n: 28,
+    dt: 0.12,
+    K: 10,
+    d: 0.95,
+    el: 16,
+    az: 60,
+    down: 0.16,
+    turn: 1,
+    fov: 44
+  }
+};
+for (const [name, R] of Object.entries(RIGS))
+  test('preview gif ' + name, async ({ wp }) => {
+    test.setTimeout(600000);
+    const { gif } = require('./gif.js'),
+      W = 320,
+      N = R.n || 40,
+      DT = R.dt || 0.1;
+    await wp.page.setViewportSize({ width: W, height: W });
+    await wp.boot({ query: R.q + '&shotlen=600&maps=full' });
+    await wp.run(R => {
+      for (const c of WORK.craft) c.wait = 1e9;
+      WORK.nextDock = 1e9;
+      for (let i = 0; i < 80; i++) {
+        const up = SPACE.orbit.up,
+          s = SKY.sun.value,
+          day = up[0] * s.x + up[1] * s.y + up[2] * s.z;
+        if (SPACE.seen > 0.95 && day > 0.55) break;
+        NAV.ms += 4e5;
+        step(0.05);
+      } // over the day side, the Sun well up
+      const sh = FLEET.ships.find(s => s.key === R.ship) || FLEET.ships[0],
+        L = sh.S.len,
+        P = CAM.persp,
+        c = new V3(),
+        at = new V3(),
+        q = new THREE.Quaternion(),
+        sun = new V3();
+      let a = 0,
+        az0 = null;
+      /* on her sunlit side, `az` degrees round from the Sun, `el` up, `d` of her length off; looking a little down: the ground runs below her */
+      CAM.cine = dt => {
+        a += dt * R.turn * 0.6 * DEG;
+        if (az0 === null) {
+          q.copy(LOCAL.quaternion).invert();
+          sun.copy(SKY.sun.value).applyQuaternion(q);
+          az0 = Math.atan2(sun.z, sun.x) + R.az * DEG;
+        } // (taken once: the Sun runs round the sped-up orbit)
+        const az = az0 + a,
+          el = R.el * DEG,
+          p = sh.S.group.position;
+        c.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el))
+          .multiplyScalar(R.d * L)
+          .add(p)
+          .applyQuaternion(LOCAL.quaternion);
+        at.copy(p)
+          .add(new V3(0, -R.down * L, 0))
+          .applyQuaternion(LOCAL.quaternion);
+        P.position.copy(c);
+        P.up.set(0, 1, 0).applyQuaternion(LOCAL.quaternion);
+        P.lookAt(at);
+        P.fov = R.fov;
+        P.near = 2;
+        P.updateProjectionMatrix();
+        CAM.focus.p.copy(sh.S.group.position).applyQuaternion(LOCAL.quaternion);
+        CAM.focus.R = L * 1.2;
+        CAM.fade = 1;
+      };
+      window.film = sec => {
+        for (let t = 0; t < sec - 1e-6; t += 0.05) {
+          if (R.K) NAV.ms += 0.05 * R.K * 1000;
+          step(0.05);
+        }
+      };
+      film(1);
+    }, R);
+
+    const frames = [];
+    for (let k = 0; k < N; k++) {
+      await wp.run(s => film(s), DT);
+      const b64 = await wp.run(W => {
+        __t.render();
+        const c = document.createElement('canvas');
+        c.width = c.height = W;
+        const x = c.getContext('2d');
+        x.drawImage(renderer.domElement, 0, 0, W, W);
+        const d = x.getImageData(0, 0, W, W).data;
+        let s = '';
+        for (let i = 0; i < d.length; i += 8192) s += String.fromCharCode.apply(null, d.subarray(i, i + 8192));
+        return btoa(s);
+      }, W);
+      frames.push(new Uint8Array(Buffer.from(b64, 'base64')));
+      if (k === 0 || k === N >> 1 || k === N - 1) await wp.shot(`test-results/preview-${name}-${k}.jpg`, 0.92);
+    }
+    const out = gif(frames, W, W, Math.round(DT * 100));
+    fs.writeFileSync(`test-results/preview-${name}.gif`, out);
+    console.log(`preview-${name}.gif`, out.length, 'bytes');
+  });
+
 // the README's pictures (stage 9: -g readme → test-results/readme-*.jpg, copied to docs/screens/): the group in the light, the interface where it says something
 const README = {
   '1-earth': [
