@@ -1572,7 +1572,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   (`supplies`) until a day's upkeep is there again; EARTH COMMAND says both. On the command's grant alone (1440 a day for a lieutenant) some
   thirteen bare outposts are kept, six or seven with every module; a trade office in a safe region pays its own way.
 - **Handed over** (the user: can one be sold?): YOUR OUTPOSTS on PLACES (a section: how many and their upkeep, UNPAID) lists them — the
-  state, what each costs a day, GO, HAND OVER (asked twice): `sellPost` — half of what it and its modules cost back (`backOfPost`), the place a
+  state, what each costs a day, how far and the flight (the user, 2026-12-21; each kept whole, `.nw`), GO, HAND OVER (asked twice): `sellPost` — half of what it and its modules cost back (`backOfPost`), the place a
   bare orbit again. In the other lists (NEAREST, LOCAL, DISTANT) an outpost of the group's is tagged **YOUR OUTPOST** in green; in its own list only its state (the user).
 - **The grant by rank** (the user, 2026-12-17): `SIM.grant()` = `GRANT` × (1 + 0.1 × the rank's index) — 60 an hour for a lieutenant to 108
   for a fleet admiral; the RANK card says it and the next.
@@ -2003,7 +2003,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=252`.
+  (WE's CEF caches aggressively). Current: `v=253`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

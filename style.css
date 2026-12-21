@@ -81,7 +81,7 @@ body.small #marks .mk b { font-size: 9px; }
 #board .row .two button small { display: block; font-size: 9px; letter-spacing: .02em; opacity: .75; margin-top: 1px; white-space: nowrap; }
 #board .row.cite.not { opacity: .5; } #board .row.cite.won b i { color: #ffb454; letter-spacing: .14em; margin-left: 8px; font-size: 10px; } #board .row.wide .two.many button { flex: 1 0 30%; }
 
-#board .row .two button { white-space: nowrap; } #job em, #job span { overflow-wrap: anywhere; }
+#board .row .two button { white-space: nowrap; } #board .row small .nw { white-space: nowrap; } #job em, #job span { overflow-wrap: anywhere; }
 
 /* ---- the settings of a browser (js/settings.js; never in Wallpaper Engine): a gear and a drawer, Pit Wall's in this interface's colours ---- */
 .cfg-gear { position: fixed; right: 26px; bottom: 20px; z-index: 39; width: 34px; height: 34px; padding: 0; border: 1px solid rgba(158,200,240,.5); background: rgba(6,10,16,.85); color: #9ec8f0; font: 18px/1 'Segoe UI Symbol', system-ui, sans-serif; cursor: pointer; }

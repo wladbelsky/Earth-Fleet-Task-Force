@@ -449,7 +449,8 @@ const UI = {
   upkeepTxt(u) {
     return u > 0 ? `Upkeep ${u} a day` : u < 0 ? `It earns ${-u} a day` : 'It pays its way';
   },
-  /* **the group's outposts** (stage 21): each with its state and what it costs a day, GO, and HAND OVER to the command (half back, asked twice);
+  /* **the group's outposts** (stage 21): each with its state, what it costs a day and how far (the user, 2026-12-21), GO, and HAND OVER to the
+     command (half back, asked twice);
      the head says how many and what they cost together */
   postsList(busy, goBtn) {
     const S = SIM.S,
@@ -459,7 +460,14 @@ const UI = {
       rows = P.map(k => {
         const L = LOCATIONS[k],
           sure = this.sure === 's' + k;
-        return `<div class="row"><b>${L.name}</b><small>${SIM.tag(k).replace('OUTPOST · ', '')} · ${this.upkeepTxt(SIM.upkeepOf(k)).toLowerCase()}</small><span class="two">${goBtn(k)}<button data-sell="${k}" class="${sure ? 'sure' : ''}">${sure ? 'SURE?' : 'HAND OVER'}<small>+${SIM.backOfPost(k)}</small></button></span></div>`;
+        return `<div class="row"><b>${L.name}</b><small>${SIM.tag(k).replace('OUTPOST · ', '')} · ${this.upkeepTxt(SIM.upkeepOf(k)).toLowerCase()} · ${this.far(
+          k
+        )
+          .split(' · ')
+          .map(t => `<span class="nw">${t}</span>`)
+          .join(
+            ' · '
+          )}</small><span class="two">${goBtn(k)}<button data-sell="${k}" class="${sure ? 'sure' : ''}">${sure ? 'SURE?' : 'HAND OVER'}<small>+${SIM.backOfPost(k)}</small></button></span></div>`;
       }).join('');
     return this.sect(
       'p-posts',
