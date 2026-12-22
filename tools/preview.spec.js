@@ -1694,6 +1694,37 @@ const UIS = {
       MAP.zoomAt(r.left + h.x, r.top + h.y, 9);
     } // (the user, 2026-12-17: the marks grow with the zoom)
   ],
+  /* a large screen (the user, 2026-12-22: the families' places hard to hit — the map's look before and after) */
+  'ui big map jupiter': [2560, 1440, () => MAP.open('jupiter')],
+  'ui big map saturn': [2560, 1440, () => MAP.open('saturn')],
+  'ui big map earth': [2560, 1440, () => MAP.open('earth')],
+  'ui big map edges': [
+    2560,
+    1440,
+    () => {
+      CFG.we = true;
+      MAP.open('jupiter');
+      MAP.zoomAt(MAP.cv.getBoundingClientRect().left + MAP.bx, MAP.bx ? MAP.by : 700, 2);
+      MAP.hov = { x: 18, y: 760 };
+      MAP.draw();
+    }
+  ],
+  'ui big map edges taskbar': [
+    2560,
+    1440,
+    () => {
+      window.wallpaperPropertyListener.applyUserProperties({ taskbar: { value: 48 } });
+      const b = document.createElement('div');
+      b.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:48px;background:rgba(32,32,36,.92);z-index:99';
+      document.body.appendChild(b);
+      CFG.we = true;
+      MAP.open('jupiter');
+      const c = MAP.cv.getBoundingClientRect();
+      MAP.zoomAt(c.left + MAP.bx, c.top + MAP.by, 2);
+      MAP.hov = { x: MAP.W / 2, y: MAP.H - 12 };
+      MAP.draw();
+    }
+  ],
   'ui laptop map uranus': [
     1600,
     900,

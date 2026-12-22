@@ -299,3 +299,65 @@ test('the system map moves by ◀ ▲ ▼ ▶ once zoomed; a flight within a pla
   expect(r.tf, 'the group drawn in the family').toBe(true);
   expect(r.from, 'where it set out from named').toBe(true);
 });
+
+/* the user, 2026-12-22: in Wallpaper Engine the pointer near an edge moves the map (the zones seen, faint); the marks by the screen, larger in a family */
+test('Wallpaper Engine: the pointer at an edge moves the zoomed map, the zones drawn; the marks grow with the screen and in a family', async ({
+  wp
+}) => {
+  test.setTimeout(3 * 60 * 1000);
+  await wp.page.setViewportSize({ width: 2560, height: 1440 });
+  await wp.boot({ query: '?sim=1&group=corvette&pace=0.3&loc=earth' });
+  const r = await wp.run(() => {
+    const out = {};
+    CFG.we = true;
+    MAP.open('sun');
+    MAP.draw();
+    out.ukSun = MAP.uk;
+    MAP.hov = { x: 10, y: MAP.H / 2 };
+    out.flat = [MAP.edges(), MAP.edgeAt()]; // (not zoomed: nothing to move)
+    const c = MAP.cv.getBoundingClientRect();
+    MAP.zoomAt(c.left + MAP.bx, c.top + MAP.by, 3);
+    let fills = 0;
+    const f0 = MAP.g.createLinearGradient.bind(MAP.g);
+    MAP.g.createLinearGradient = (...a) => (fills++, f0(...a));
+    MAP.draw();
+    out.zones = fills;
+    const o0 = MAP.ox;
+    for (let i = 0; i < 20; i++) MAP.tick(0.05);
+    out.left = MAP.ox - o0;
+    MAP.hov = { x: MAP.W - 10, y: 60 };
+    const o1 = [MAP.ox, MAP.oy];
+    for (let i = 0; i < 20; i++) MAP.tick(0.05);
+    out.corner = [MAP.ox - o1[0], MAP.oy - o1[1]];
+    MAP.hov = { x: MAP.W - 10, y: MAP.H / 2 };
+    for (let i = 0; i < 400; i++) MAP.tick(0.05);
+    out.kept = Math.abs(MAP.ox) <= MAP.Rm + 1;
+    MAP.hov = { x: MAP.W / 2, y: MAP.H / 2 };
+    const o2 = MAP.ox;
+    MAP.tick(0.5);
+    out.still = MAP.ox - o2;
+    MAP.open('jupiter');
+    MAP.draw();
+    out.ukFam = MAP.uk;
+    out.markR = Math.min(...MAP.hits.filter(h => h.loc).map(h => h.r));
+    CFG.we = false;
+    MAP.open('jupiter');
+    MAP.zoomAt(c.left + MAP.bx, c.top + MAP.by, 3);
+    MAP.hov = { x: 10, y: MAP.H / 2 };
+    out.web = MAP.edges();
+    MAP.close();
+    return out;
+  });
+  console.log('map edges', JSON.stringify(r));
+  expect(r.flat, 'not zoomed: no zones').toEqual([null, null]);
+  expect(r.zones, 'four zones drawn').toBe(4);
+  expect(r.left, 'the left edge moves the map right').toBeGreaterThan(200);
+  expect(r.corner[0]).toBeLessThan(-100);
+  expect(r.corner[1]).toBeGreaterThan(100);
+  expect(r.kept, 'never off the map').toBe(true);
+  expect(r.still, 'the middle moves nothing').toBe(0);
+  expect(r.ukSun).toBeGreaterThan(1.7);
+  expect(r.ukFam).toBeCloseTo(r.ukSun * 1.4, 5);
+  expect(r.markR, 'a mark of a family on 1440 p easy to hit').toBeGreaterThan(24);
+  expect(r.web, 'a browser has the drag').toBe(null);
+});

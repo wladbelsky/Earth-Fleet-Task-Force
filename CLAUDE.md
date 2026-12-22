@@ -1625,6 +1625,10 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   **◀ ▲ ▼ ▶ on the bar** (the user, 2026-12-18, Motherbase's way: Wallpaper Engine passes no drag to speak of) move it a quarter of the screen,
   kept within the drawing (`MAP.Rm`); idle until zoomed; **in Wallpaper Engine only** (`CFG.we`: a browser has the drag and the wheel —
   the user). The tests' harness gives its properties as Wallpaper Engine's: `CFG.we` is true there.
+  **And the pointer at an edge moves it** (the user, 2026-12-22): `MAP.edges()` — four bands along the edges under the bar (5 % of the screen,
+  30–72 px), drawn faint with an arrow, brighter under the pointer; `edgeAt()` from `hov` (where the pointer rests over the canvas), the deeper
+  the quicker, up to `EDGE_V` 0.6 of the screen's height a second, every frame while it moves (`tick`); zoomed in, Wallpaper Engine, not a
+  telephone. Sheet `-g "ui big map edges"`.
 - **A flight within a planet's family is drawn there** (the user, 2026-12-18: from the Earth to the Moon no line): the route seen from the
   planet (`MAP.line`, its own cache — the route map keeps `CHART.line`'s), what lies past the family not drawn; the group under way on it;
   **where it set out from a point and its name** (the user: the line began in the empty — a low orbit is far out on the map's logarithm);
@@ -1644,6 +1648,10 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - **The marks grow as the map is zoomed** (the user, 2026-12-17: Neptune's marks stayed as small): `zk` = z^0.6 up to 3.5 — the planets' dots,
   the places' marks, the group, the hit areas, the words up to 1.4×; **the ring of marks round a body spreads faster** (`sp` = z^0.9 up to 7: the user, they should draw apart too). **No MAP tab** (the user: out of place among the
   tabs): OPEN THE MAP at the foot of PLACES, or a tap on the route map.
+- **The marks by the screen, not by the scale** (the user, 2026-12-22: on a large screen a family's places were hard to hit — marks of a few
+  pixels huddled round their body): `uk` = the screen's height ÷ 760 (1–2.2), × 1.4 in a planet's family, a telephone 1 — on the marks, the
+  bodies' dots, the planet's disc, the hit areas and the ring round a body (`zk`, `sp` × `uk`; the words by the zoom alone, `zz`); round a
+  body the marks a mark and a half apart, a ring full the next one out. Sheets `-g "ui big map"` (2560 × 1440).
 - `tests/map.spec.js`; sheets `-g "ui (desk|phone|laptop) map"`, `-g "ui desk map zoom"`.
 - **PLACES' DISTANT only what matters** (the user, 2026-12-17: with the map there is no need of the rest): the missions' places, the stations that
   supply, the shipyards, the outposts; every other far place is gone to from the map (OPEN THE MAP at the list's foot — the user). LOCAL keeps everything near. **The map's
@@ -2008,7 +2016,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=254`.
+  (WE's CEF caches aggressively). Current: `v=255`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

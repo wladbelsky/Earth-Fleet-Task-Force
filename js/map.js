@@ -59,6 +59,8 @@ const MAP = {
       }
     });
     cv.addEventListener('pointermove', e => {
+      const rc = cv.getBoundingClientRect();
+      this.hov = { x: e.clientX - rc.left, y: e.clientY - rc.top };
       const q = P.get(e.pointerId);
       if (!q) return;
       const dx = e.clientX - q.x,
@@ -84,6 +86,7 @@ const MAP = {
       if (P.size < 2) pinch = null;
       if (this.moved > 6) this.dragT = Date.now();
     };
+    cv.addEventListener('pointerleave', () => (this.hov = null));
     cv.addEventListener('pointerup', up);
     cv.addEventListener('pointercancel', up);
     cv.addEventListener(
@@ -115,6 +118,8 @@ const MAP = {
   oy: 0,
   moved: 0,
   dragT: 0,
+  hov: null, // where the pointer rests over the map (the edges)
+  uk: 1,
   /* zoomed to z (1–14), the point under (x, y) on the screen kept where it is */
   zoomAt(x, y, z) {
     z = clamp(z, 1, 14);
@@ -188,8 +193,61 @@ const MAP = {
     this.cv.style.width = this.W + 'px';
     this.cv.style.height = this.H + 'px';
   },
+  /* **the edges move the map** (the user, 2026-12-22: in Wallpaper Engine, the pointer held near an edge — the zones seen, faint): zoomed in only,
+     the deeper into the zone the quicker, up to `EDGE_V` of the screen's height a second; the arrows on the bar stay */
+  EDGE_V: 0.6,
+  edges() {
+    if (!CFG.we || this.z <= 1 || !this.W || this.W < 700) return null;
+    const W = this.W,
+      H = this.H,
+      E = clamp(Math.min(W, H) * 0.05, 30, 72),
+      t = 52; // (under the bar)
+    return {
+      E,
+      list: [
+        ['l', 0, t, E, H - t],
+        ['r', W - E, t, E, H - t],
+        ['u', 0, t, W, E],
+        ['d', 0, H - E, W, E]
+      ]
+    };
+  },
+  edgeAt() {
+    const Z = this.edges(),
+      h = this.hov;
+    if (!Z || !h) return null;
+    let vx = 0,
+      vy = 0;
+    for (const [k, x, y, w, ht] of Z.list) {
+      if (h.x < x || h.x > x + w || h.y < y || h.y > y + ht) continue;
+      const d =
+        k === 'l'
+          ? 1 - h.x / Z.E
+          : k === 'r'
+            ? 1 - (this.W - h.x) / Z.E
+            : k === 'u'
+              ? 1 - (h.y - y) / Z.E
+              : 1 - (this.H - h.y) / Z.E;
+      const v = 0.35 + 0.65 * clamp(d, 0, 1);
+      if (k === 'l') vx += v;
+      else if (k === 'r') vx -= v;
+      else if (k === 'u') vy += v;
+      else vy -= v;
+    }
+    return vx || vy ? { vx, vy } : null;
+  },
   tick(dt) {
     if (!this.on) return;
+    const e = this.edgeAt();
+    if (e) {
+      const v = this.EDGE_V * this.H * dt,
+        m = this.Rm || this.H;
+      this.ox = clamp(this.ox + e.vx * v, -m, m);
+      this.oy = clamp(this.oy + e.vy * v, -m, m);
+      this.t = 0;
+      this.draw();
+      return;
+    } // (every frame while it moves)
     if ((this.t += dt) < 0.25) return;
     this.t = 0;
     this.draw();
@@ -202,7 +260,7 @@ const MAP = {
   },
   /* the planet in the middle of its family: its size on the map's scale, but never a great flat disc */
   disc(R, k) {
-    return clamp(R(BODIES[k].R), 9, 22);
+    return clamp(R(BODIES[k].R), 9 * (this.uk || 1), 22 * (this.uk || 1));
   },
   /* a place to reckon a body's distance by before it has one: its nearest known place, or the planet's */
   orbitKey(b) {
@@ -301,10 +359,14 @@ const MAP = {
       cx = bx + this.ox,
       cy = by + this.oy,
       Rm = (this.Rm = Math.max(60, Math.min((W - right) / 2, (H - top - bot) / 2) - 24) * this.z),
-      zk = clamp(Math.pow(this.z, 0.6), 1, 3.5), // the marks grow as the map is zoomed (the user, 2026-12-17: Neptune's stayed as small as ever)
-      sp = clamp(Math.pow(this.z, 0.9), 1, 7), // and spread out from their body faster than they grow (the user: they should draw apart too)
       F = this.view,
       fam = F !== 'sun',
+      /* **the marks by the screen, not by the scale** (the user, 2026-12-22: on a large screen a family's places were hard to hit — marks of a few
+         pixels huddled round their body): larger with the screen (1 at 760 px high, 1.9 at 1440), 1.4 times that in a planet's family */
+      uk = (this.uk = small ? 1 : clamp(Math.min(W, H) / 760, 1, 2.2) * (fam ? 1.4 : 1)),
+      zz = clamp(Math.pow(this.z, 0.6), 1, 3.5),
+      zk = zz * uk, // the marks grow as the map is zoomed (the user, 2026-12-17: Neptune's stayed as small as ever)
+      sp = clamp(Math.pow(this.z, 0.9), 1, 7) * uk, // and spread out from their body faster than they grow (the user: they should draw apart too)
       fp = fam ? SOL.posAt(F, ms) : [0, 0, 0],
       r0 = fam ? BODIES[F].R * 1.6 : 0.25 * AU,
       rmax = fam
@@ -323,7 +385,7 @@ const MAP = {
         return [cx + x * q, cy + z * q];
       };
     this.hits = [];
-    g.font = `${Math.round(fs * Math.min(zk, 1.4))}px ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace`;
+    g.font = `${Math.round(fs * Math.min(zz, 1.4))}px ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace`;
     g.textBaseline = 'middle';
     const text = (s, x, y, col, al) => {
       g.fillStyle = col;
@@ -420,10 +482,19 @@ const MAP = {
       let x, y;
       if (h) {
         if (!pos[h]) continue;
-        const n = (ring[h] = (ring[h] || 0) + 1) - 1,
-          base = h === F ? this.disc(R, h) + 10 * sp : 13 * sp,
-          a = -Math.PI / 2 + n * 0.62,
-          rr = base + Math.floor(n / 10) * 11 * sp;
+        let n = (ring[h] = (ring[h] || 0) + 1) - 1,
+          rr = h === F ? this.disc(R, h) + 10 * sp : 13 * sp,
+          a = 0;
+        for (let i = 0; i < 9; i++) {
+          const st = Math.max(0.62, (11 * zk) / rr),
+            per = Math.max(3, Math.floor(TAU / st + 1e-6));
+          if (n < per) {
+            a = -Math.PI / 2 + n * st;
+            break;
+          }
+          n -= per;
+          rr += 11 * sp;
+        } // (round from the top, the marks a mark and a half apart; a ring full, the next one out)
         x = pos[h][0] + Math.cos(a) * rr;
         y = pos[h][1] + Math.sin(a) * rr;
       } else if (!fam) [x, y] = P(SOL.orbit(k, ms).pos);
@@ -444,7 +515,7 @@ const MAP = {
       }
       if ((!h || fam) && !small) {
         if (!h || L.own)
-          text(L.name.split(',')[0], x + 9 * zk, y + fs * 0.9 * Math.min(zk, 1.4), 'rgba(190,220,240,0.6)');
+          text(L.name.split(',')[0], x + 9 * zk, y + fs * 0.9 * Math.min(zz, 1.4), 'rgba(190,220,240,0.6)');
       } // (on a telephone no names but the bodies': no room)
       this.hits.push({ x, y, r: 10 * zk, loc: k });
     }
@@ -555,6 +626,43 @@ const MAP = {
         g.arc(x, y, 1.8 * zk, 0, TAU);
         g.fill();
         text('TF 7', x, y + 15 * zk, '#ffffff', 'center');
+      }
+    }
+    /* the edges that move the map (Wallpaper Engine, zoomed in): faint bands with an arrow, brighter under the pointer */
+    const Z = this.edges();
+    if (Z) {
+      const on = this.edgeAt(),
+        hot = k =>
+          on &&
+          ((k === 'l' && on.vx > 0) ||
+            (k === 'r' && on.vx < 0) ||
+            (k === 'u' && on.vy > 0) ||
+            (k === 'd' && on.vy < 0));
+      for (const [k, x, y, w, h] of Z.list) {
+        const al = hot(k) ? 0.2 : 0.075,
+          gr =
+            k === 'l'
+              ? g.createLinearGradient(x, 0, x + w, 0)
+              : k === 'r'
+                ? g.createLinearGradient(x + w, 0, x, 0)
+                : k === 'u'
+                  ? g.createLinearGradient(0, y, 0, y + h)
+                  : g.createLinearGradient(0, y + h, 0, y);
+        gr.addColorStop(0, `rgba(159,208,232,${al})`);
+        gr.addColorStop(1, 'rgba(159,208,232,0)');
+        g.fillStyle = gr;
+        g.fillRect(x, y, w, h);
+        const ax = k === 'l' ? x + w * 0.4 : k === 'r' ? x + w * 0.6 : x + w / 2,
+          ay = k === 'u' ? y + h * 0.4 : k === 'd' ? y + h * 0.6 : y + h / 2,
+          q = Z.E * 0.22,
+          [dx, dy] = k === 'l' ? [-1, 0] : k === 'r' ? [1, 0] : k === 'u' ? [0, -1] : [0, 1];
+        g.strokeStyle = `rgba(200,228,245,${hot(k) ? 0.85 : 0.35})`;
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(ax - dy * q - dx * q * 0.5, ay + dx * q - dy * q * 0.5);
+        g.lineTo(ax + dx * q * 0.5, ay + dy * q * 0.5);
+        g.lineTo(ax + dy * q - dx * q * 0.5, ay - dx * q - dy * q * 0.5);
+        g.stroke();
       }
     }
     this.bar();
