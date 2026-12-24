@@ -71,11 +71,13 @@ const FILE_AUDIO = { playing: false }; // the browser's music from a file (below
       return () => true;
     }
   };
+  /* a section begins at the property named and goes on to the next one's: never by the numbers of `order` themselves (Wallpaper Engine's
+     editor writes them anew when the wallpaper is published) */
   const GROUPS = [
-    [0, 9, 'Camera'],
-    [10, 14, 'The game'],
-    [15, 19, 'Music'],
-    [20, 29, 'Picture']
+    ['camera', 'Camera'],
+    ['xo', 'The game'],
+    ['music', 'Music'],
+    ['quality', 'Picture']
   ];
 
   document.body.classList.add('web');
@@ -102,8 +104,9 @@ const FILE_AUDIO = { playing: false }; // the browser's music from a file (below
     entries = Object.entries(WE_PROPERTIES)
       .filter(([k]) => !SKIP.includes(k))
       .sort((a, b) => a[1].order - b[1].order);
-  for (const [g0, g1, gname] of GROUPS) {
-    const items = entries.filter(([, p]) => p.order >= g0 && p.order <= g1);
+  const from = i => (GROUPS[i] ? WE_PROPERTIES[GROUPS[i][0]].order : Infinity);
+  for (const [gi, [, gname]] of GROUPS.entries()) {
+    const items = entries.filter(([, p]) => p.order >= from(gi) && p.order < from(gi + 1));
     if (!items.length) continue;
     body.append(el('div', 'cfg-sec', gname));
     for (const [k, p] of items) {

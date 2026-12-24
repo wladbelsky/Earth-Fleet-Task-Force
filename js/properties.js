@@ -1,17 +1,32 @@
 'use strict';
 /* Generated from project.json by tools/gen_properties.py — do not edit by hand */
 const WE_PROPERTIES = {
- "schemecolor": {
-  "order": 0,
-  "text": "ui_browse_properties_scheme_color",
-  "type": "color",
-  "value": "0.05 0.1 0.18"
+ "audiosensitivity": {
+  "index": 17,
+  "max": 300,
+  "min": 30,
+  "order": 117,
+  "step": 10,
+  "text": "Audio sensitivity (%)",
+  "type": "slider",
+  "value": 100
+ },
+ "autohide": {
+  "index": 12,
+  "order": 112,
+  "text": "Hide the interface",
+  "type": "bool",
+  "value": false
+ },
+ "bloom": {
+  "index": 19,
+  "order": 119,
+  "text": "Bloom (glow)",
+  "type": "bool",
+  "value": true
  },
  "camera": {
-  "order": 1,
-  "text": "Camera",
-  "type": "combo",
-  "value": "cine",
+  "index": 0,
   "options": [
    {
     "label": "Cinematic",
@@ -21,31 +36,32 @@ const WE_PROPERTIES = {
     "label": "Isometric",
     "value": "iso"
    }
-  ]
+  ],
+  "order": 100,
+  "text": "Camera",
+  "type": "combo",
+  "value": "cine"
  },
- "shotlength": {
-  "order": 2,
-  "text": "Shot length, s",
+ "cameraangle": {
+  "condition": "camera.value == 'iso'",
+  "index": 4,
+  "max": 359,
+  "min": 0,
+  "order": 104,
+  "text": "Camera angle, °",
   "type": "slider",
-  "min": 15,
-  "max": 120,
-  "value": 40,
-  "condition": "camera.value == 'cine'"
+  "value": 135
  },
- "zoom": {
-  "order": 3,
-  "text": "Camera zoom, %",
-  "type": "slider",
-  "min": 50,
-  "max": 250,
-  "value": 100
+ "interface": {
+  "index": 11,
+  "order": 111,
+  "text": "Interface (status bar, mission board)",
+  "type": "bool",
+  "value": true
  },
  "isocamera": {
-  "order": 4,
-  "text": "Isometric camera",
-  "type": "combo",
-  "value": "static",
   "condition": "camera.value == 'iso'",
+  "index": 3,
   "options": [
    {
     "label": "Static",
@@ -59,33 +75,42 @@ const WE_PROPERTIES = {
     "label": "Drift (slow sway)",
     "value": "drift"
    }
-  ]
+  ],
+  "order": 103,
+  "text": "Isometric camera",
+  "type": "combo",
+  "value": "static"
  },
- "cameraangle": {
-  "order": 5,
-  "text": "Camera angle, °",
-  "type": "slider",
-  "min": 0,
-  "max": 359,
-  "value": 135,
-  "condition": "camera.value == 'iso'"
+ "markers": {
+  "index": 6,
+  "order": 106,
+  "text": "Enemy markers",
+  "type": "bool",
+  "value": true
  },
- "rotationspeed": {
-  "order": 6,
-  "text": "Rotation speed, °/s",
-  "type": "slider",
-  "min": 0.2,
-  "max": 10,
-  "value": 1,
-  "fraction": true,
-  "precision": 1,
-  "condition": "camera.value == 'iso' && isocamera.value != 'static'"
+ "markersally": {
+  "index": 8,
+  "order": 108,
+  "text": "Ally markers (isometric)",
+  "type": "bool",
+  "value": true
+ },
+ "markersown": {
+  "index": 7,
+  "order": 107,
+  "text": "Own ship markers (isometric)",
+  "type": "bool",
+  "value": true
+ },
+ "music": {
+  "index": 16,
+  "order": 116,
+  "text": "Guns follow the music",
+  "type": "bool",
+  "value": true
  },
  "quality": {
-  "order": 21,
-  "text": "Quality",
-  "type": "combo",
-  "value": "auto",
+  "index": 18,
   "options": [
    {
     "label": "Auto",
@@ -99,55 +124,72 @@ const WE_PROPERTIES = {
     "label": "Low (weak GPU)",
     "value": "low"
    }
-  ]
+  ],
+  "order": 118,
+  "text": "Quality",
+  "type": "combo",
+  "value": "auto"
  },
- "bloom": {
-  "order": 22,
-  "text": "Bloom (glow)",
-  "type": "bool",
-  "value": true
+ "rotationspeed": {
+  "condition": "camera.value == 'iso' && isocamera.value != 'static'",
+  "fraction": true,
+  "index": 5,
+  "max": 10,
+  "min": 0.2,
+  "order": 105,
+  "precision": 1,
+  "text": "Rotation speed, °/s",
+  "type": "slider",
+  "value": 1
  },
  "routemap": {
-  "order": 12,
+  "index": 10,
+  "order": 110,
   "text": "Route map",
   "type": "bool",
   "value": true
  },
- "xo": {
-  "order": 11,
-  "text": "XO flies the missions",
-  "type": "bool",
-  "value": false
- },
- "interface": {
-  "order": 13,
-  "text": "Interface (status bar, mission board)",
-  "type": "bool",
-  "value": true
- },
- "autohide": {
-  "order": 14,
-  "text": "Hide the interface",
-  "type": "bool",
-  "value": false
- },
  "savecode": {
-  "order": 23,
+  "index": 20,
+  "order": 120,
   "text": "Import save code",
   "type": "textinput",
   "value": ""
  },
+ "schemecolor": {
+  "order": 0,
+  "text": "ui_browse_properties_scheme_color",
+  "type": "color",
+  "value": "0.05 0.1 0.18"
+ },
+ "shotlength": {
+  "condition": "camera.value == 'cine'",
+  "index": 1,
+  "max": 120,
+  "min": 15,
+  "order": 101,
+  "text": "Shot length, s",
+  "type": "slider",
+  "value": 40
+ },
+ "taskbar": {
+  "index": 13,
+  "max": 120,
+  "min": 0,
+  "order": 113,
+  "text": "Taskbar space, px",
+  "type": "slider",
+  "value": 48
+ },
  "timecontrols": {
-  "order": 17,
+  "index": 15,
+  "order": 115,
   "text": "Time controls (TIME, SKIP)",
   "type": "bool",
   "value": false
  },
  "timescale": {
-  "order": 16,
-  "text": "Time",
-  "type": "combo",
-  "value": "10",
+  "index": 14,
   "options": [
    {
     "label": "Realistic",
@@ -165,47 +207,26 @@ const WE_PROPERTIES = {
     "label": "Very fast",
     "value": "1000"
    }
-  ]
+  ],
+  "order": 114,
+  "text": "Time",
+  "type": "combo",
+  "value": "10"
  },
- "music": {
-  "order": 18,
-  "text": "Guns follow the music",
+ "xo": {
+  "index": 9,
+  "order": 109,
+  "text": "XO flies the missions",
   "type": "bool",
-  "value": true
+  "value": false
  },
- "audiosensitivity": {
-  "order": 19,
-  "text": "Audio sensitivity (%)",
+ "zoom": {
+  "index": 2,
+  "max": 250,
+  "min": 50,
+  "order": 102,
+  "text": "Camera zoom, %",
   "type": "slider",
-  "value": 100,
-  "min": 30,
-  "max": 300,
-  "step": 10
- },
- "markers": {
-  "order": 7,
-  "text": "Enemy markers",
-  "type": "bool",
-  "value": true
- },
- "markersown": {
-  "order": 8,
-  "text": "Own ship markers (isometric)",
-  "type": "bool",
-  "value": true
- },
- "markersally": {
-  "order": 9,
-  "text": "Ally markers (isometric)",
-  "type": "bool",
-  "value": true
- },
- "taskbar": {
-  "order": 15,
-  "text": "Taskbar space, px",
-  "type": "slider",
-  "min": 0,
-  "max": 120,
-  "value": 48
+  "value": 100
  }
 };

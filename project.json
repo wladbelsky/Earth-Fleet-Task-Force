@@ -1,227 +1,276 @@
 {
-	"title": "Earth Fleet Task Force",
-	"description": "An idle game as a live wallpaper: a task force of Earth's fleet in the Solar System of the near future. Hard science fiction: real planets and moons where they are today, Newtonian flight, no artificial gravity, no sound in space.\n\nPlay it in a browser too: https://wladbelsky.github.io/Earth-Fleet-Task-Force/\n\nTHE SYSTEM\n• The Sun, the planets from Mercury to Neptune and their moons on their real orbits, on today's date; the Earth, the Moon, Mars and the giants drawn from real maps.\n• Stations of a dozen kinds, from a small relay to turning cities four kilometers long; asteroid claims, raiders' dens built on rocks and their armed strongholds, the Covenant's settlements; and points of interest found as you go — a comet, a derelict of the first wave, a memorial beacon, a station scuttled into a giant's clouds — to visit and log.\n• Flights as a torch ship flies them: a long burn, a flip end for end at the midpoint, a braking burn. The route map shows the way and the days.\n\nTHE MISSIONS\n• Mining, resupply, patrols and surveys, convoys and passengers, inspections with contraband, distress calls and evacuations against the clock, tows, interceptions, an asteroid turned aside, strikes on raiders' bases and strongholds, the defense of a station. Fighting missions carry a threat tier, and the higher tiers open as you rise in rank.\n• The budget the fleet allots you, reaction mass, munitions, spares and ore.\n• Three factions: the raiders, the Halden-Vey Consortium and the Covenant of the Long Watch. Win the trust of the other two, or go to war with them; peace comes only through their own missions.\n\nTHE FIGHT\n• Point-defense tracers, cannon and great turrets, railguns, missile salvos from opening cells, blasts and wreckage; a tactical plot and markers on the enemy.\n• A camera director that finds the action: over a ship's shoulder, on a gun, riding a missile.\n• With music playing the guns fire on the beat; with no enemy about, the group holds a live-fire drill. In a browser it has music and radio chatter of its own.\n\nTHE GROUP\n• Ask the command for new ships, from corvettes to battleships. Refit their turrets, improve drives, armor and main guns, build modules on the flagship.\n• Paint schemes, camouflage, hull numbers and names, citations worn as ribbons; ranks from lieutenant to fleet admiral.\n• Crews are numbers: losses, replacements and experience per ship.\n\nYOUR COMMAND, OR THE XO'S\n• Pick the missions yourself, or hand the group to the executive officer.\n• Time runs one to one. Whatever happened while the wallpaper was off is worked out when you come back. A setting makes the flights shorter if you want them quicker.\n\nSETTINGS\n• Cinematic or isometric camera, picture quality (a low preset for integrated graphics), interface, route map, markers on the enemy (and, in the isometric view, on your ships and allies), music, time.\n\nPlanet maps: Solar System Scope, CC BY 4.0.",
-	"file": "index.html",
-	"preview": "preview.gif",
-	"type": "web",
-	"version": 1,
-	"visibility": "private",
-	"tags": [
-		"Game",
-		"Sci-Fi"
-	],
-	"ratingsex": "none",
-	"ratingviolence": "none",
-	"general": {
-		"properties": {
-			"schemecolor": {
-				"order": 0,
-				"text": "ui_browse_properties_scheme_color",
-				"type": "color",
-				"value": "0.05 0.1 0.18"
+	"contentrating" : "Everyone",
+	"description" : "An idle game as a live wallpaper: a task force of Earth's fleet in the Solar System of the near future. Hard science fiction: real planets and moons where they are today, Newtonian flight, no artificial gravity, no sound in space.\n\nPlay it in a browser too: https://wladbelsky.github.io/Earth-Fleet-Task-Force/\n\nTHE SYSTEM\n• The Sun, the planets from Mercury to Neptune and their moons on their real orbits, on today's date; the Earth, the Moon, Mars and the giants drawn from real maps.\n• Stations of a dozen kinds, from a small relay to turning cities four kilometers long; asteroid claims, raiders' dens built on rocks and their armed strongholds, the Covenant's settlements; and points of interest found as you go — a comet, a derelict of the first wave, a memorial beacon, a station scuttled into a giant's clouds — to visit and log.\n• Flights as a torch ship flies them: a long burn, a flip end for end at the midpoint, a braking burn. The route map shows the way and the days.\n\nTHE MISSIONS\n• Mining, resupply, patrols and surveys, convoys and passengers, inspections with contraband, distress calls and evacuations against the clock, tows, interceptions, an asteroid turned aside, strikes on raiders' bases and strongholds, the defense of a station. Fighting missions carry a threat tier, and the higher tiers open as you rise in rank.\n• The budget the fleet allots you, reaction mass, munitions, spares and ore.\n• Three factions: the raiders, the Halden-Vey Consortium and the Covenant of the Long Watch. Win the trust of the other two, or go to war with them; peace comes only through their own missions.\n\nTHE FIGHT\n• Point-defense tracers, cannon and great turrets, railguns, missile salvos from opening cells, blasts and wreckage; a tactical plot and markers on the enemy.\n• A camera director that finds the action: over a ship's shoulder, on a gun, riding a missile.\n• With music playing the guns fire on the beat; with no enemy about, the group holds a live-fire drill. In a browser it has music and radio chatter of its own.\n\nTHE GROUP\n• Ask the command for new ships, from corvettes to battleships. Refit their turrets, improve drives, armor and main guns, build modules on the flagship.\n• Paint schemes, camouflage, hull numbers and names, citations worn as ribbons; ranks from lieutenant to fleet admiral.\n• Crews are numbers: losses, replacements and experience per ship.\n\nYOUR COMMAND, OR THE XO'S\n• Pick the missions yourself, or hand the group to the executive officer.\n• Time runs one to one. Whatever happened while the wallpaper was off is worked out when you come back. A setting makes the flights shorter if you want them quicker.\n\nSETTINGS\n• Cinematic or isometric camera, picture quality (a low preset for integrated graphics), interface, route map, markers on the enemy (and, in the isometric view, on your ships and allies), music, time.\n\nPlanet maps: Solar System Scope, CC BY 4.0.",
+	"file" : "index.html",
+	"general" : 
+	{
+		"properties" : 
+		{
+			"audiosensitivity" : 
+			{
+				"index" : 17,
+				"max" : 300,
+				"min" : 30,
+				"order" : 117,
+				"step" : 10,
+				"text" : "Audio sensitivity (%)",
+				"type" : "slider",
+				"value" : 100
 			},
-			"camera": {
-				"order": 1,
-				"text": "Camera",
-				"type": "combo",
-				"value": "cine",
-				"options": [
+			"autohide" : 
+			{
+				"index" : 12,
+				"order" : 112,
+				"text" : "Hide the interface",
+				"type" : "bool",
+				"value" : false
+			},
+			"bloom" : 
+			{
+				"index" : 19,
+				"order" : 119,
+				"text" : "Bloom (glow)",
+				"type" : "bool",
+				"value" : true
+			},
+			"camera" : 
+			{
+				"index" : 0,
+				"options" : 
+				[
 					{
-						"label": "Cinematic",
-						"value": "cine"
+						"label" : "Cinematic",
+						"value" : "cine"
 					},
 					{
-						"label": "Isometric",
-						"value": "iso"
+						"label" : "Isometric",
+						"value" : "iso"
 					}
-				]
+				],
+				"order" : 100,
+				"text" : "Camera",
+				"type" : "combo",
+				"value" : "cine"
 			},
-			"shotlength": {
-				"order": 2,
-				"text": "Shot length, s",
-				"type": "slider",
-				"min": 15,
-				"max": 120,
-				"value": 40,
-				"condition": "camera.value == 'cine'"
+			"cameraangle" : 
+			{
+				"condition" : "camera.value == 'iso'",
+				"index" : 4,
+				"max" : 359,
+				"min" : 0,
+				"order" : 104,
+				"text" : "Camera angle, °",
+				"type" : "slider",
+				"value" : 135
 			},
-			"zoom": {
-				"order": 3,
-				"text": "Camera zoom, %",
-				"type": "slider",
-				"min": 50,
-				"max": 250,
-				"value": 100
+			"interface" : 
+			{
+				"index" : 11,
+				"order" : 111,
+				"text" : "Interface (status bar, mission board)",
+				"type" : "bool",
+				"value" : true
 			},
-			"isocamera": {
-				"order": 4,
-				"text": "Isometric camera",
-				"type": "combo",
-				"value": "static",
-				"condition": "camera.value == 'iso'",
-				"options": [
+			"isocamera" : 
+			{
+				"condition" : "camera.value == 'iso'",
+				"index" : 3,
+				"options" : 
+				[
 					{
-						"label": "Static",
-						"value": "static"
+						"label" : "Static",
+						"value" : "static"
 					},
 					{
-						"label": "Orbit",
-						"value": "orbit"
+						"label" : "Orbit",
+						"value" : "orbit"
 					},
 					{
-						"label": "Drift (slow sway)",
-						"value": "drift"
+						"label" : "Drift (slow sway)",
+						"value" : "drift"
 					}
-				]
+				],
+				"order" : 103,
+				"text" : "Isometric camera",
+				"type" : "combo",
+				"value" : "static"
 			},
-			"cameraangle": {
-				"order": 5,
-				"text": "Camera angle, °",
-				"type": "slider",
-				"min": 0,
-				"max": 359,
-				"value": 135,
-				"condition": "camera.value == 'iso'"
+			"markers" : 
+			{
+				"index" : 6,
+				"order" : 106,
+				"text" : "Enemy markers",
+				"type" : "bool",
+				"value" : true
 			},
-			"rotationspeed": {
-				"order": 6,
-				"text": "Rotation speed, °/s",
-				"type": "slider",
-				"min": 0.2,
-				"max": 10,
-				"value": 1,
-				"fraction": true,
-				"precision": 1,
-				"condition": "camera.value == 'iso' && isocamera.value != 'static'"
+			"markersally" : 
+			{
+				"index" : 8,
+				"order" : 108,
+				"text" : "Ally markers (isometric)",
+				"type" : "bool",
+				"value" : true
 			},
-			"quality": {
-				"order": 21,
-				"text": "Quality",
-				"type": "combo",
-				"value": "auto",
-				"options": [
+			"markersown" : 
+			{
+				"index" : 7,
+				"order" : 107,
+				"text" : "Own ship markers (isometric)",
+				"type" : "bool",
+				"value" : true
+			},
+			"music" : 
+			{
+				"index" : 16,
+				"order" : 116,
+				"text" : "Guns follow the music",
+				"type" : "bool",
+				"value" : true
+			},
+			"quality" : 
+			{
+				"index" : 18,
+				"options" : 
+				[
 					{
-						"label": "Auto",
-						"value": "auto"
+						"label" : "Auto",
+						"value" : "auto"
 					},
 					{
-						"label": "High",
-						"value": "high"
+						"label" : "High",
+						"value" : "high"
 					},
 					{
-						"label": "Low (weak GPU)",
-						"value": "low"
+						"label" : "Low (weak GPU)",
+						"value" : "low"
 					}
-				]
+				],
+				"order" : 118,
+				"text" : "Quality",
+				"type" : "combo",
+				"value" : "auto"
 			},
-			"bloom": {
-				"order": 22,
-				"text": "Bloom (glow)",
-				"type": "bool",
-				"value": true
+			"rotationspeed" : 
+			{
+				"condition" : "camera.value == 'iso' && isocamera.value != 'static'",
+				"fraction" : true,
+				"index" : 5,
+				"max" : 10,
+				"min" : 0.2,
+				"order" : 105,
+				"precision" : 1,
+				"text" : "Rotation speed, °/s",
+				"type" : "slider",
+				"value" : 1
 			},
-			"routemap": {
-				"order": 12,
-				"text": "Route map",
-				"type": "bool",
-				"value": true
+			"routemap" : 
+			{
+				"index" : 10,
+				"order" : 110,
+				"text" : "Route map",
+				"type" : "bool",
+				"value" : true
 			},
-			"xo": {
-				"order": 11,
-				"text": "XO flies the missions",
-				"type": "bool",
-				"value": false
+			"savecode" : 
+			{
+				"index" : 20,
+				"order" : 120,
+				"text" : "Import save code",
+				"type" : "textinput",
+				"value" : ""
 			},
-			"interface": {
-				"order": 13,
-				"text": "Interface (status bar, mission board)",
-				"type": "bool",
-				"value": true
+			"schemecolor" : 
+			{
+				"order" : 0,
+				"text" : "ui_browse_properties_scheme_color",
+				"type" : "color",
+				"value" : "0.05 0.1 0.18"
 			},
-			"autohide": {
-				"order": 14,
-				"text": "Hide the interface",
-				"type": "bool",
-				"value": false
+			"shotlength" : 
+			{
+				"condition" : "camera.value == 'cine'",
+				"index" : 1,
+				"max" : 120,
+				"min" : 15,
+				"order" : 101,
+				"text" : "Shot length, s",
+				"type" : "slider",
+				"value" : 40
 			},
-			"savecode": {
-				"order": 23,
-				"text": "Import save code",
-				"type": "textinput",
-				"value": ""
+			"taskbar" : 
+			{
+				"index" : 13,
+				"max" : 120,
+				"min" : 0,
+				"order" : 113,
+				"text" : "Taskbar space, px",
+				"type" : "slider",
+				"value" : 48
 			},
-			"timecontrols": {
-				"order": 17,
-				"text": "Time controls (TIME, SKIP)",
-				"type": "bool",
-				"value": false
+			"timecontrols" : 
+			{
+				"index" : 15,
+				"order" : 115,
+				"text" : "Time controls (TIME, SKIP)",
+				"type" : "bool",
+				"value" : false
 			},
-			"timescale": {
-				"order": 16,
-				"text": "Time",
-				"type": "combo",
-				"value": "10",
-				"options": [
+			"timescale" : 
+			{
+				"index" : 14,
+				"options" : 
+				[
 					{
-						"label": "Realistic",
-						"value": "1"
+						"label" : "Realistic",
+						"value" : "1"
 					},
 					{
-						"label": "Brisk",
-						"value": "10"
+						"label" : "Brisk",
+						"value" : "10"
 					},
 					{
-						"label": "Fast",
-						"value": "100"
+						"label" : "Fast",
+						"value" : "100"
 					},
 					{
-						"label": "Very fast",
-						"value": "1000"
+						"label" : "Very fast",
+						"value" : "1000"
 					}
-				]
+				],
+				"order" : 114,
+				"text" : "Time",
+				"type" : "combo",
+				"value" : "10"
 			},
-			"music": {
-				"order": 18,
-				"text": "Guns follow the music",
-				"type": "bool",
-				"value": true
+			"xo" : 
+			{
+				"index" : 9,
+				"order" : 109,
+				"text" : "XO flies the missions",
+				"type" : "bool",
+				"value" : false
 			},
-			"audiosensitivity": {
-				"order": 19,
-				"text": "Audio sensitivity (%)",
-				"type": "slider",
-				"value": 100,
-				"min": 30,
-				"max": 300,
-				"step": 10
-			},
-			"markers": {
-				"order": 7,
-				"text": "Enemy markers",
-				"type": "bool",
-				"value": true
-			},
-			"markersown": {
-				"order": 8,
-				"text": "Own ship markers (isometric)",
-				"type": "bool",
-				"value": true
-			},
-			"markersally": {
-				"order": 9,
-				"text": "Ally markers (isometric)",
-				"type": "bool",
-				"value": true
-			},
-			"taskbar": {
-				"order": 15,
-				"text": "Taskbar space, px",
-				"type": "slider",
-				"min": 0,
-				"max": 120,
-				"value": 48
+			"zoom" : 
+			{
+				"index" : 2,
+				"max" : 250,
+				"min" : 50,
+				"order" : 102,
+				"text" : "Camera zoom, %",
+				"type" : "slider",
+				"value" : 100
 			}
 		},
-		"supportsaudioprocessing": true
-	}
+		"supportsaudioprocessing" : true
+	},
+	"preview" : "preview.gif",
+	"ratingsex" : "none",
+	"ratingviolence" : "none",
+	"tags" : [ "Sci-Fi" ],
+	"title" : "Earth Fleet Task Force",
+	"type" : "web",
+	"version" : 2,
+	"visibility" : "public",
+	"workshopid" : "3862348361",
+	"workshopurl" : "steam://url/CommunityFilePage/3862348361"
 }

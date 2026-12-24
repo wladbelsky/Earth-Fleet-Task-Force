@@ -240,35 +240,6 @@ test('isometric view boots and turns', async ({ wp }) => {
   expect(b.st.spread).toBeGreaterThan(60);
 });
 
-/* ?perf= (a telephone's browser has no console; Pit Wall's): the measurement by itself, its numbers on the screen, a tap closes them —
-   TO COME OUT BEFORE THE RELEASE, with PERFUI and its style */
-test('?perf= measures by itself and shows the numbers', async ({ wp }) => {
-  await wp.boot({ query: '?perf=1' });
-  await wp.run(
-    () =>
-      new Promise(ok => {
-        const t = setInterval(() => {
-          __t.sim(0.05);
-          const e = document.getElementById('perfui');
-          if (e && e.dataset.done) {
-            clearInterval(t);
-            ok();
-          }
-        }, 30);
-      })
-  );
-  const t = await wp.run(() => document.getElementById('perfui').textContent);
-  expect(t).toContain('EARTH FLEET TASK FORCE perf');
-  expect(t).toContain('draw calls');
-  expect(t).toContain('device pixel ratio');
-  expect(
-    await wp.run(() => {
-      document.getElementById('perfui').click();
-      return !!document.getElementById('perfui');
-    })
-  ).toBe(false);
-});
-
 test("the low preset holds 30 frames a second, the high one 60 (Wallpaper Engine's own limit wins)", async ({ wp }) => {
   await wp.boot({ query: '?q=low' });
   expect(await wp.run(() => [CFG.low, fpsLimit])).toEqual([true, 30]);

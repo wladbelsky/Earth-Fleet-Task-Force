@@ -53,6 +53,27 @@ test('in a browser: the manifest, the service worker, the settings drawer — a 
   expect(fs.existsSync('icons/icon-32.png')).toBe(true);
 });
 
+test('every property has its row in the settings, each in its own section', async ({ wp }) => {
+  await wp.boot({ query: '?sim=1&cfg=1', we: false });
+  const r = await wp.run(() => {
+    const o = {};
+    let sec = '';
+    for (const e of document.querySelectorAll('.cfg-body .cfg-sec, .cfg-body .cfg-ctl[data-k]'))
+      if (e.classList.contains('cfg-sec')) sec = e.textContent;
+      else o[e.dataset.k] = sec;
+    return { o, all: Object.keys(WE_PROPERTIES) };
+  });
+  const own = ['schemecolor', 'autohide', 'taskbar', 'savecode'];
+  expect(Object.keys(r.o).sort()).toEqual(r.all.filter(k => !own.includes(k)).sort());
+  expect([r.o.camera, r.o.xo, r.o.timescale, r.o.music, r.o.quality]).toEqual([
+    'Camera',
+    'The game',
+    'The game',
+    'Music',
+    'Picture'
+  ]);
+});
+
 test('inside Wallpaper Engine: no manifest, no service worker, no gear', async ({ wp }) => {
   await wp.boot({ query: '?sim=1&cfg=1&app=1' });
   const r = await wp.run(() => ({

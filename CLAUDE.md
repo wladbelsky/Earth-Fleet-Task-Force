@@ -161,10 +161,10 @@ The order is mine (the user may change it): security first — the outposts, the
 To settle with the user as we go: the regions' borders; the outposts' prices, upkeep, cap and build time; whether an outpost may be built in a
 Covenant territory or in a region at war with the Consortium.
 
-### To come out before the release (the release: when the user gives the Steam Workshop's address)
-- `?perf=` (Pit Wall's, the user, 2026-12-16: a telephone's browser has no console): `PERFUI` in js/main.js (`WARM` s after the page is up
-  `perfReport` runs and its numbers stand on the screen — the screen's size, the device's pixel ratio and what the picture is drawn at,
-  the browser — a tap closes them; `&gputime=1` the card's own time where WebGPU is), `#perfui` in style.css, its test in tests/boot.spec.js.
+**Released in the Steam Workshop** (the user, 2026-12-24): https://steamcommunity.com/sharedfiles/filedetails/?id=3862348361. `project.json` is the one Wallpaper
+Engine wrote on publishing (`workshopid`, `workshopurl`, its own `order` numbers, 100 and up) — **keep `workshopid`**, an update goes to that
+item by it. The browser's settings are cut into sections by the property each begins with (`GROUPS`, js/settings.js), not by those numbers.
+`?perf=` came out with the release, as agreed (`perfReport` stays).
 
 ## Design (agreed with the user, 2026-12-13)
 
@@ -1958,7 +1958,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 | `js/properties.js` | `WE_PROPERTIES`: project.json's properties, made by `tools/gen_properties.py` — never edit by hand |
 | `js/settings.js` | the settings of a browser (a gear and a drawer); never in Wallpaper Engine |
 | `sw.js`, `manifest.webmanifest`, `favicon.svg`, `icons/` | the installed app (stage 10) |
-| `js/main.js` | URL parameters, `GROUP`, WE properties, `init`, `jumpTo`, `buildProbe` (`?probe=1`: a grey test hull in place of the group), `warm` / `settle`, `PIPE` (`initPipeline`, `updatePipeline`, `renderFrame`), `updateLights`, `frame`, `step`, `VSYNC`, `RES`, `AUTOQ`, `PERF` / `GPU` / `perfFlags` / `perfReport`, `PERFUI`, `APP` / `appInit` / `appInstall` |
+| `js/main.js` | URL parameters, `GROUP`, WE properties, `init`, `jumpTo`, `buildProbe` (`?probe=1`: a grey test hull in place of the group), `warm` / `settle`, `PIPE` (`initPipeline`, `updatePipeline`, `renderFrame`), `updateLights`, `frame`, `step`, `VSYNC`, `RES`, `AUTOQ`, `PERF` / `GPU` / `perfFlags` / `perfReport`, `APP` / `appInit` / `appInstall` |
 | `project.json` | Wallpaper Engine: title, properties (`applyUserProperties` in main.js reads each) |
 | `tests/`, `tools/test.ps1` | Playwright in Docker (SwiftShader, WebGL 2 backend); `tools/preview.spec.js` renders the review sheets, the README's pictures and the preview films (`tools/gif.js`) |
 
@@ -1978,7 +1978,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   output are only made by drawing), then four frames more each waited for by the card (WebGPU). `tests/boot.spec.js`
   holds it: **no shader is made after the start**. A new thing that appears later (a ship, an effect) must exist,
   hidden, at the warm-up.
-- **`perfReport(sec)`**, `perfFlags({ gputime: true | bloom: false })`, **`?perf=60`** (the numbers on the screen).
+- **`perfReport(sec)`**, `perfFlags({ gputime: true | bloom: false })`.
 - Not taken (yet): the lens's blur (`LENS`: far background out of focus — to try with the ships, stage 2), cascaded
   shadows (`CSMShadowNode`: the ships will want a shadow map of their own instead), the television wipe between places
   (`WIPE`: a candidate for the cut into a transfer, stage 3), the save's transfer by file / QR (`SAVEIO`, stage 4).
@@ -1989,7 +1989,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 - Browser preview: `python -m http.server 8773` in this folder (the launch config `eftf` in
   `PycharmProjects/.claude/launch.json`) → `http://localhost:8773/`. URL parameters: `?loc=saturn`, `?cam=iso`,
   `?iso=orbit`, `?az=60`, `?zoom=150`, `?shot=planet|sun|body|stars`, `?shotlen=60`, `?q=low|high|auto`, `?aa=0`, `?res=0.7`,
-  `?fps=0`, `?perf=60`, `?tm=agx`, `?exp=1.2`, `?bloom=0`, `?maps=full|far|off`, `?group=flagship,frigate`, `?tour=0`, `?to=mars`,
+  `?fps=0`, `?tm=agx`, `?exp=1.2`, `?bloom=0`, `?maps=full|far|off`, `?group=flagship,frigate`, `?tour=0`, `?to=mars`,
   `?stay=60`, `?pace=0.3`, `?sub=scene|set|group|frigate`, `?map=0`, `?drive=1`, `?sim=0` (no game), `?ui=0`,
   `?date=2026-01-03T10:00Z` (the sky's date at the start), `?ts=N` (time scale), `?gl=webgl2`, `?probe=1`, `?gputime=1`.
 - WE: "Open from File" → `project.json`.
@@ -2016,7 +2016,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=256`.
+  (WE's CEF caches aggressively). Current: `v=257`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

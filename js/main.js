@@ -3,7 +3,7 @@
    The machinery round the frame is ../pit-wall's (the newest of the siblings): the canvas has no multisampling and no
    depth (each scene pass multisamples itself, CFG.samples), colour management with ACES at the end, the frame limit
    (VSYNC), the resolution that follows the frame rate (RES), the quality measured on an unknown card (AUTOQ), every
-   shader made under the splash and a few frames waited for (warm, settle), perfReport / ?perf=N. */
+   shader made under the splash and a few frames waited for (warm, settle), perfReport. */
 let renderer,
   nearScene,
   sunLight,
@@ -227,7 +227,6 @@ function init() {
       addEventListener('resize', resize);
       resize();
       step(0);
-      PERFUI.init();
       CHART.init();
       UI.init();
       if (QS.has('to')) NAV.go(QS.get('to'));
@@ -633,7 +632,7 @@ const AUTOQ = {
 
 /* ---- How fast it runs (the siblings'): in Wallpaper Engine, Settings → General → "CEF devtools port", open it in Chrome, pick the
    wallpaper, then perfReport(60); perfFlags({ gputime: true }) once (+ reload) for the card's own time, perfFlags({ bloom: false })
-   to measure without it, perfFlags({}) back to normal. ?perf=60 measures by itself and shows the numbers on the screen. ---- */
+   to measure without it, perfFlags({}) back to normal. ---- */
 const PERF = {
   recs: [],
   flags: CFG.perf,
@@ -722,57 +721,6 @@ function perfReport(sec = 30) {
     }, sec * 1000)
   );
 }
-/* ?perf=N: the measurement by itself, its numbers on the screen (a telephone's browser has no console); a click closes it */
-const PERFUI = {
-  WARM: 5,
-  el: null,
-  init() {
-    const sec = parseFloat(QS.get('perf'));
-    if (!(sec > 0)) return;
-    /* TO COME OUT BEFORE THE RELEASE (as in Pit Wall: fa3efd6 took it out there) */ const el = (this.el =
-      document.createElement('div'));
-    el.id = 'perfui';
-    el.onclick = () => el.remove();
-    document.body.appendChild(el);
-    let left = this.WARM + sec;
-    const tick = setInterval(() => {
-      left--;
-      if (el.dataset.done) return clearInterval(tick);
-      el.textContent =
-        left > sec
-          ? `perf: starting in ${Math.ceil(left - sec)} s…`
-          : `perf: measuring… ${Math.max(0, Math.ceil(left))} s`;
-    }, 1000);
-    el.textContent = `perf: starting in ${this.WARM} s…`;
-    setTimeout(
-      () =>
-        perfReport(sec).then(o => {
-          clearInterval(tick);
-          el.dataset.done = 1;
-          this.show(o, sec);
-        }),
-      this.WARM * 1000
-    );
-  },
-  show(o, sec) {
-    const gpu =
-      typeof o.gpuMs === 'number' ? `${o.gpuMs} ms, p95 ${o.gpuMsP95}` : 'not measured (WebGPU and &gputime=1)';
-    const ua = navigator.userAgent.replace(/^Mozilla\/5\.0 /, '');
-    this.el.textContent = [
-      `EARTH FLEET TASK FORCE perf — ${sec} s (tap to close)`,
-      `screen ${innerWidth}x${innerHeight} css · device pixel ratio ${devicePixelRatio} · drawn at ${renderer.getPixelRatio().toFixed(2)}`,
-      `${o.backend} · ${o.preset} (${o.quality}) · ${o.size} · resolution ${o.resolution} · limit ${o.fpsLimit}`,
-      `fps ${o.fps} · frame ${o.frameMs} ms, p95 ${o.frameMsP95}, max ${o.frameMsMax} · hitches ${o.hitches} of ${o.frames}`,
-      `cpu: sim ${o.simMs} ms (max ${o.simMsMax}) · drawing ${o.drawMs} ms, p95 ${o.drawMsP95}`,
-      `gpu: ${gpu}`,
-      `draw calls ${Math.round(o.drawCalls)} · triangles ${(o.triangles / 1e6).toFixed(2)} M`,
-      `camera ${o.cam} · ${o.loc}`,
-      `card: ${CFG.gpu || '(not probed)'}`,
-      ua
-    ].join('\n');
-  }
-};
-
 /* Installed as an app, in a browser only (stage 10, Pit Wall's way): the manifest, the touch icon, the theme colour and the service worker
    (sw.js: the network first, a copy kept for no connection) are put in from here, so the page inside Wallpaper Engine carries none of
    them; never from a file, nor under automation (the tests) unless ?app is given (?app=0: never). The browser offers the install itself

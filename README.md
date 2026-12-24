@@ -6,6 +6,8 @@ An idle game as a live wallpaper for [Wallpaper Engine](https://www.wallpapereng
 open. A task force of Earth's fleet in the Solar System of the near future: real planets and moons where they really are
 today, no artificial gravity, no sound in space, ships that turn on their jets and fly on the physics.
 
+**Wallpaper Engine: [Earth Fleet Task Force in the Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3862348361)**
+
 **Play it in a browser: https://wladbelsky.github.io/Earth-Fleet-Task-Force/**
 
 ![The group over the Earth](docs/screens/1-earth.jpg)
@@ -37,7 +39,8 @@ Everything in it is made up but the sky: the ships, stations, factions and compa
 | *The system map: every place known, the regions shaded by how safe they are, a card for each — go there, or build an outpost.* | *An outpost the group built: tanks, a repair bay, a pier, a battery and gun platforms; it supplies where nothing else does.* |
 
 ## Install
-- **Wallpaper Engine**: copy this folder into `…/wallpaper_engine/projects/myprojects/` (or open `project.json` with the
+- **Wallpaper Engine**: subscribe [in the Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3862348361) and pick *Earth Fleet Task Force* from *Installed*.
+  From the source: copy this folder into `…/wallpaper_engine/projects/myprojects/` (or open `project.json` with the
   editor's "Open from File") and pick *Earth Fleet Task Force* from *Installed*.
 - **A browser**: open [the hosted page](https://wladbelsky.github.io/Earth-Fleet-Task-Force/), or serve the folder (`python -m http.server 8773`) and open `http://localhost:8773/`. WebGPU where the
   graphics card supports it, WebGL 2 otherwise. The gear holds the settings (the same as Wallpaper Engine's properties). Over http(s) it
@@ -97,7 +100,7 @@ gets ▲ ▼). A tab pressed again puts the board away; in Wallpaper Engine the 
 Playwright in Docker: `powershell -ExecutionPolicy Bypass -File tools/test.ps1` (the whole suite) or `tools/test.ps1 tests/soak.spec.js`
 (a long game with the XO at the helm: nothing may pile up). Review sheets: `tools/test.ps1 -c tools/preview.config.js -g <name>`.
 Frame times on a real card: `perfReport(60)` in the wallpaper's console (Wallpaper Engine: Settings → General → "CEF devtools
-port"), or `?perf=60` in a browser. See `CLAUDE.md` for the rest.
+port"). See `CLAUDE.md` for the rest.
 
 ## Credits
 - **Planet, ring and sky maps** (`assets/planets/`): [Solar System Scope](https://www.solarsystemscope.com/textures/),
