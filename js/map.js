@@ -201,7 +201,8 @@ const MAP = {
     const W = this.W,
       H = this.H,
       E = clamp(Math.min(W, H) * 0.05, 30, 72),
-      t = 52; // (under the bar)
+      b = this.el.querySelector('.bar'),
+      t = b.offsetTop + b.offsetHeight + 4; // (under the bar, however many rows its buttons take: the user, 2026-12-23)
     return {
       E,
       list: [

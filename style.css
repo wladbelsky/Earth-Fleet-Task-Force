@@ -178,7 +178,7 @@ body.small #ui .card.fold > button.fh { padding: 6px 0; }
 /* the system map (stage 22): over the whole screen */
 #sysmap { display: none; position: fixed; inset: 0 0 var(--tb, 0px) 0; z-index: 40; font: 12px ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace; color: #cfe2f4; }
 #sysmap canvas { position: absolute; inset: 0; }
-#sysmap .bar { position: absolute; left: 16px; right: 16px; top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#sysmap .bar { position: absolute; left: 16px; right: 16px; top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; height: auto; background: none; }   /* (`.bar` is a progress bar's too: 3 px high, its line ran through the buttons) */
 #sysmap .bar > b { letter-spacing: .16em; color: #ffb454; margin-right: 10px; } #sysmap .bar .views { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
 #sysmap button { font: inherit; color: #cfe2f4; background: rgba(3,9,15,.8); border: 1px solid rgba(150,200,230,.35); padding: .45em .8em; letter-spacing: .08em; cursor: pointer; }
 #sysmap button.on { background: #9fd0e8; color: #031018; } #sysmap button:disabled { opacity: .4; cursor: default; } #sysmap button.sure { border-color: #ffb454; color: #ffb454; }

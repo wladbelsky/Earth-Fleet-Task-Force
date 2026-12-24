@@ -1625,7 +1625,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   **◀ ▲ ▼ ▶ on the bar** (the user, 2026-12-18, Motherbase's way: Wallpaper Engine passes no drag to speak of) move it a quarter of the screen,
   kept within the drawing (`MAP.Rm`); idle until zoomed; **in Wallpaper Engine only** (`CFG.we`: a browser has the drag and the wheel —
   the user). The tests' harness gives its properties as Wallpaper Engine's: `CFG.we` is true there.
-  **And the pointer at an edge moves it** (the user, 2026-12-22): `MAP.edges()` — four bands along the edges under the bar (5 % of the screen,
+  **And the pointer at an edge moves it** (the user, 2026-12-22): `MAP.edges()` — four bands along the edges under the bar (its measured foot: its buttons take two rows on a narrow screen; 5 % of the screen,
   30–72 px), drawn faint with an arrow, brighter under the pointer; `edgeAt()` from `hov` (where the pointer rests over the canvas), the deeper
   the quicker, up to `EDGE_V` 0.6 of the screen's height a second, every frame while it moves (`tick`); zoomed in, Wallpaper Engine, not a
   telephone. Sheet `-g "ui big map edges"`.
@@ -2016,7 +2016,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=255`.
+  (WE's CEF caches aggressively). Current: `v=256`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

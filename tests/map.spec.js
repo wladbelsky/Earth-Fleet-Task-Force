@@ -349,6 +349,32 @@ test('Wallpaper Engine: the pointer at an edge moves the zoomed map, the zones d
     return out;
   });
   console.log('map edges', JSON.stringify(r));
+  /* the top zone begins under the bar, one row of buttons or two (the user, 2026-12-23) */
+  for (const [w, h] of [
+    [2560, 1440],
+    [900, 700]
+  ]) {
+    await wp.page.setViewportSize({ width: w, height: h });
+    const b = await wp.run(() => {
+      CFG.we = true;
+      MAP.open('jupiter');
+      const c = MAP.cv.getBoundingClientRect();
+      MAP.zoomAt(c.left + MAP.bx, c.top + MAP.by, 3);
+      const low = Math.max(...[...MAP.el.querySelectorAll('.bar button')].map(q => q.getBoundingClientRect().bottom)),
+        out = {
+          low,
+          rows: new Set(
+            [...MAP.el.querySelectorAll('.bar button')].map(q => Math.round(q.getBoundingClientRect().top / 12))
+          ).size
+        };
+      out.zone = MAP.edges().list.find(z => z[0] === 'u')[2];
+      MAP.close();
+      return out;
+    });
+    console.log('map bar', w, JSON.stringify(b));
+    expect(b.zone, 'under the buttons at ' + w).toBeGreaterThanOrEqual(b.low);
+    expect(b.zone - b.low, 'and close under them at ' + w).toBeLessThan(12);
+  }
   expect(r.flat, 'not zoomed: no zones').toEqual([null, null]);
   expect(r.zones, 'four zones drawn').toBe(4);
   expect(r.left, 'the left edge moves the map right').toBeGreaterThan(200);
