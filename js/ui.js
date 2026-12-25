@@ -276,7 +276,9 @@ const UI = {
   tick(dt) {
     if (!this.el || CFG.ui === false || !SIM.on) return;
     const i = CFG.we ? (this.idle += dt) : (this.idle = 0),
-      h = CFG.autohide; // (hiding: Wallpaper Engine's property, off by default — the user, 2026-12-19)
+      h = !!CFG.autohide; // (hiding: Wallpaper Engine's property, off by default — the user, 2026-12-19)
+    /* `!!`: a browser never sets it, and classList.toggle(name, undefined) flips the class at every frame — the whole interface faded in and
+       out under the mouse (a player's comment in the Workshop, 2026-12-25) */
     this.el.classList.toggle('dim', h && i > this.DIM && i <= this.HIDE);
     this.el.classList.toggle('gone', h && i > this.HIDE);
     /* an open tab put away after CLOSE s with the pointer off the panels (Wallpaper Engine, the property or not: the user, 2026-12-20) */

@@ -926,6 +926,9 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   own). **Counted from the last such event, not kept while the pointer rests there** (the user, 2026-12-20: it never went — Wallpaper Engine
   sends the page nothing while the pointer is over a window, so a pointer left over the board "rested" for ever). **An open tab is put away
   after `UI.CLOSE` 90 s of it** (the user, 2026-12-20), in Wallpaper Engine, the property on or off; a press on the column counts as use.
+- **In a browser none of it hides**: `CFG.autohide` is never set there, and `classList.toggle(name, undefined)` flips the class — `dim` and
+  `gone` came and went every frame, the interface faded under the mouse (2026-12-20 to `v=257`; a player's comment, 2026-12-25). **The second
+  argument of a toggle is always a boolean.**
 - **The taskbar's room** (the user, 2026-12-19: "in WE there is no room for the taskbar and the map is cut"): the property `taskbar` ("Taskbar
   space, px", 0–120, 48 by default, Wallpaper Engine's alone — `src === 'web'` is ignored and the browser's drawer skips it) → `setTaskbar`
   in js/main.js: `CFG.tb` and the CSS variable `--tb`. `#ui`, `#marks` and `#sysmap` end `--tb` above the bottom (`MAP.size` draws its
@@ -2016,7 +2019,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=257`.
+  (WE's CEF caches aggressively). Current: `v=258`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

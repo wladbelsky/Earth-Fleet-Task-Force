@@ -74,6 +74,26 @@ test('every property has its row in the settings, each in its own section', asyn
   ]);
 });
 
+test('in a browser the interface never goes by itself, the mouse over it or not', async ({ wp }) => {
+  await wp.boot({ query: '?sim=1&cfg=1', we: false });
+  const r = await wp.run(() => {
+    const seen = new Set(),
+      el = document.getElementById('ui'),
+      look = n => {
+        for (let i = 0; i < n; i++) {
+          UI.tick(0.05);
+          seen.add(el.className);
+        }
+      };
+    look(7);
+    const b = document.querySelector('#tabs button').getBoundingClientRect();
+    dispatchEvent(new MouseEvent('mousemove', { clientX: b.x + 5, clientY: b.y + 5 }));
+    look(2000);
+    return { seen: [...seen], tab: UI.tab };
+  });
+  expect(r).toEqual({ seen: [''], tab: 'missions' });
+});
+
 test('inside Wallpaper Engine: no manifest, no service worker, no gear', async ({ wp }) => {
   await wp.boot({ query: '?sim=1&cfg=1&app=1' });
   const r = await wp.run(() => ({
