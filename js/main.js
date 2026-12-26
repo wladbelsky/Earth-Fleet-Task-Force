@@ -234,6 +234,7 @@ function init() {
     })
     .then(() => {
       GPU.webgpu = !!renderer.backend.isWebGPUBackend;
+      if (GPU.webgpu && QS.get('glow') !== '0' && CFG.perf.glow !== false) clusteredLights();
       return warm();
     })
     .then(settle)
@@ -254,6 +255,45 @@ function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
   CAM.resize();
 }
+/* **Real lights for the flashes** (the user, 2026-12-26; ../Code 3's way): clustered lighting — each frame the card sorts the lights into tiles
+   of the screen and slices of depth, and a pixel reads only those that reach it. Point lights without shadows are no part of a shader's key
+   there, so they come and go and nothing is compiled. WebGPU only; on WebGL 2 the hulls keep a light of their own (`U.blast*`, js/hull.js).
+   Off: `?glow=0`, `perfFlags({ glow: false })` */
+function clusteredLights() {
+  /* 32 px tiles, 16 slices of depth. **A cluster holds as many lights as there may be at all**: with fewer, those left out ended at the
+     tiles' edges — squares of light on a hull */
+  GLOW.CAP = CFG.low ? 16 : 32;
+  renderer.lighting = new THREE.ClusteredLighting(GLOW.CAP, 32, 16, GLOW.CAP);
+  // the grid for the whole screen at once: a larger one later would write every lit shader anew
+  const r = renderer.getPixelRatio();
+  renderer.lighting
+    .getNode(nearScene)
+    .setSize(Math.max(innerWidth, screen.width) * r, Math.max(innerHeight, screen.height) * r);
+  GLOW.on = GPU.lights = true;
+}
+/* the flashes' lights (`BATTLE.lights`: p in LOCAL, col, I, R, t of life): a pool of point lights, made as they are wanted. A light is as
+   bright as I at its middle, half at R, gone at 6 R (`decay` holds R: tools/three-clustered.js); π: a surface's own share of the light */
+const GLOW = {
+  on: false,
+  CAP: 32,
+  pool: [],
+  n: 0,
+  update(L) {
+    const n = (this.n = Math.min(L.length, this.CAP));
+    for (let i = 0; i < n; i++) {
+      let l = this.pool[i];
+      if (!l) LOCAL.add((l = this.pool[i] = new THREE.PointLight()));
+      const f = L[i];
+      l.visible = true;
+      l.position.copy(f.p);
+      l.color.setRGB(f.col[0], f.col[1], f.col[2]);
+      l.intensity = Math.PI * f.I * (f.t / f.life);
+      l.decay = f.R;
+      l.distance = f.R * 6;
+    }
+    for (let i = n; i < this.pool.length; i++) this.pool[i].visible = false;
+  }
+};
 /* every shader before the splash goes (../pit-wall): what is hidden is shown while it compiles, an instanced mesh with none drawn shows
    one, frustum culling is off (the compile skips what the first view does not see) — and all of it put back only once the compile is
    done; the passes one after the other (two compileAsync at once trip over each other in three). Then one whole frame is drawn: the
@@ -652,6 +692,7 @@ const PERF = {
 };
 const GPU = {
   webgpu: false,
+  lights: false, // real lights for the flashes (`clusteredLights`)
   timing: QS.get('gputime') === '1' || CFG.perf.gputime === true,
   ms: 0,
   tsT: 0,

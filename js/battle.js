@@ -280,14 +280,24 @@ const BATTLE = {
   },
   /* **the light of a flash on the hulls** (the user, 2026-12-17): a gun fired and a blast are lights for a moment — not lights in the scene
      (every program would change with their number) but a light each hull's material has of its own (`U.blast*`, js/hull.js): each frame
-     every ship near one takes the strongest of them on her */
+     every ship near one takes the strongest of them on her. **That is WebGL 2's way; on WebGPU they are real lights** (`GLOW`: the user,
+     2026-12-26), on everything the Sun lights: stations, rocks, wreckage, missiles */
   lights: [],
   light(p, col, I, R, life) {
-    if (this.lights.length > 24) this.lights.shift();
-    this.lights.push({ p: p.clone(), col, I, R, t: life, life });
+    const L = this.lights,
+      cap = GLOW.on ? GLOW.CAP : 24;
+    if (L.length >= cap) {
+      // the weakest goes (a base's end burns for seconds: a burst of small guns must not put it out)
+      const w = l => (l.I * l.R * l.t) / l.life;
+      let k = 0;
+      for (let i = 1; i < L.length; i++) if (w(L[i]) < w(L[k])) k = i;
+      L.splice(k, 1);
+    }
+    L.push({ p: p.clone(), col, I, R, t: life, life });
   },
   lightHulls(dt) {
     this.lights = this.lights.filter(l => (l.t -= dt) > 0);
+    if (GLOW.on) return GLOW.update(this.lights);
     const hulls = FLEET.ships.map(sh => sh.S);
     if (typeof WORK !== 'undefined') for (const c of WORK.guests) if (!c.gone && c.S && c.S.U) hulls.push(c.S);
     for (const S of hulls) {
@@ -529,6 +539,7 @@ const BATTLE = {
     LOCAL.worldToLocal(cam);
     const toCam = cam.sub(it.p).normalize();
     this.flash(it.p.clone().addScaledVector(toCam, it.R * 0.8), it.R * 1.3, [9, 8.4, 7.4], 0.45);
+    this.light(it.p.clone().addScaledVector(toCam, it.R * 1.1), [1, 0.66, 0.36], 5, it.R * 2.5, 2.6);
     const cols = [
       [4.2, 2.1, 0.7],
       [3.6, 1.4, 0.4],
@@ -846,6 +857,7 @@ const BATTLE = {
     d.normalize();
     const p = sh.slot.clone().addScaledVector(d, sh.S.len / 2 + 4);
     this.flash(p, 46, this.COL.slug, 0.16);
+    this.light(p, [0.6, 0.8, 1], 2.5, 60, 0.16);
     this.shot(p, d, 7000, L + 2500, 240, 1.1, this.COL.slug, null);
     sh.busyT = FLEET.T;
     this.note('warn', { wait: 0.3 });
@@ -1505,6 +1517,7 @@ const BATTLE = {
             _bb.subVectors(tp, _ba).normalize();
             sh.busyT = T;
             this.flash(_ba, 10 * glow, this.COL.ours, 0.2);
+            this.light(_ba, [1, 0.8, 0.55], 1.2, 22, 0.25);
             const m = this.missile(
               _ba,
               sh.S.bore(t, _bb).applyQuaternion(g.quaternion).multiplyScalar(60),
@@ -1575,6 +1588,7 @@ const BATTLE = {
             hitP = sh.aimL.clone(),
             tg = sh.tL;
           this.flash(_ba, 46, this.COL.slug, 0.16);
+          this.light(_ba, [0.6, 0.8, 1], 2.5, 60, 0.16);
           if (tg ? tg.prowler || base : base)
             this.note('rail', { wait: 0.2, see: sh, sub: this.what(tg).replace('plat', 'station') });
           this.shot(_ba, _bb, 7000, d, 240, 1.1, this.COL.slug, () => {

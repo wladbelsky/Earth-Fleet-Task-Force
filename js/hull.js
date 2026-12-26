@@ -499,7 +499,7 @@ function hullUniforms() {
     floodX: uniform(new THREE.Vector2(0, 1)),
     /* **a blast's light on her** (the user, 2026-12-17: a ship in shadow lit by nothing when hit or firing): the nearest strong flash — a gun
        fired, a blast — as a light of her own in her material (`blastP` in her own frame, `blastC` its colour × strength, `blastR` its reach);
-       js/battle.js `light` sets it each frame. No light in the scene: the program stays the one */
+       js/battle.js `light` sets it each frame. No light in the scene: the program stays the one. **On WebGL 2 only**: WebGPU has real lights (`GLOW`) */
     blast: uniform(0),
     blastP: uniform(new THREE.Vector3()),
     blastC: uniform(new THREE.Color(1, 0.7, 0.4)),
@@ -611,14 +611,16 @@ function hullMaterial(U) {
     .mul(clamp(float(1).sub(dot(positionLocal, U.floodAx).sub(U.floodX.x).div(U.floodX.y)), 0, 1).pow(1.3));
   const bd = U.blastP.sub(positionLocal),
     bk = bd.dot(bd).div(U.blastR.mul(U.blastR)).add(1).reciprocal(),
-    blast = albedo
+    own = albedo
       .mul(U.blastC)
       .mul(U.blast.mul(bk))
       .mul(
         clamp(dot(normalLocal, normalize(bd)), 0, 1)
           .mul(0.85)
           .add(0.15)
-      ); // (lit on the side that faces it, a little all round)
+      ), // (lit on the side that faces it, a little all round)
+    // with the real lights on (WebGPU, js/main.js `clusteredLights`) none of it is in the shader: asked when it is written, once the card is known
+    blast = Fn(() => (typeof GPU !== 'undefined' && GPU.lights ? vec3(0) : own))();
   m.roughnessNode = select(
     is(HK.foil),
     float(0.42),

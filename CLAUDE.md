@@ -115,7 +115,7 @@ The order is mine (the user may change it): security first — the outposts, the
     program. **To measure it here**, and beside it Code 3's way (`../Code 3`: `renderer.lighting = new THREE.ClusteredLighting(…)`, a pool of
     PointLights fed each frame — `GLOW` in its js/effects.js; the bundle has `ClusteredLighting` already, tools/three-clustered.js): real lights
     on everything (stations, rocks, the missiles' bodies), but a cluster loop in every lit material always — keep it only if the UHD 770 holds
-    30 on low with it.
+    30 on low with it. **Done** (2026-12-26): it holds — see "Real lights for the flashes".
     **Notes to start from: `docs/stage29.md`** (2026-12-18: the UHD 770 measured — the Earth from a low orbit is the heavy frame, not the
     spaceport; a lighter Earth for low proposed; hitches when the traffic's ships appear).
 30. **Raider bases that are not rocks** (the user, 2026-12-18: "so we do not only fire at asteroids"): one or two kinds of base beside the
@@ -988,6 +988,24 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   anchorage 309 fps (p95 4.8 ms), Titan 398, a battle at the Trojans 356, the Earth 325; the processor 0.2–0.35 ms of steps and 1.9–2.9 of drawing.
   Right after the start a battle had 12 hitches, the longest 133 ms. Still to measure: in Wallpaper Engine itself.
 
+### Real lights for the flashes (the user, 2026-12-26: "make the clustered light")
+- **On WebGPU a gun's flash and a blast are real lights** (`clusteredLights`, `GLOW`, js/main.js; `renderer.lighting = new THREE.ClusteredLighting`,
+  as in Code 3): the card sorts them into tiles of the screen and slices of depth, a pixel reads those that reach it. They light everything the
+  Sun lights — hulls, stations, rocks, wreckage, missiles — and all of them add up (before: the strongest one, on ships alone). Point lights come
+  and go and no shader is made (0 pipelines in 70 s of a fight). `?glow=0` / `perfFlags({ glow: false })`: off.
+- **`BATTLE.light(p, col, I, R, life)` is still the one way to ask** (p in LOCAL; as bright as I at its middle, half at R, gone at 6 R). New ones: a
+  railgun's muzzle, a launcher's missile leaving, the great blast at a base's end. Over the cap the weakest goes, not the oldest.
+- **WebGL 2 keeps the old way** (`U.blast*`, `BATTLE.lightHulls`): there every light in the scene is a part of every shader. The term is left out of
+  the hulls' shader on WebGPU (`GPU.lights`, asked when the shader is written).
+- **The cap (`GLOW.CAP`: low 16, high 32) is also what one cluster holds**: with 16 a cluster and more lights about, those left out ended at
+  the tiles' edges — squares on the tanks. Never set the two apart.
+- **tools/three-clustered.js is this project's own now** (the siblings' copies differ): the camera's kind read from its matrix (`IsoCamera` is a
+  perspective camera by class: its lights would have gone to the wrong tiles), a fall-off of 1 / (1 + (d / R)²) with R in `decay`, no compute
+  while nothing burns. After changing it: `tools/build_three.ps1`.
+- **Measured on the UHD 770** (low, 1920 × 1080 whole, WebGPU, frames driven by hand and the card's own timestamps, median): the anchorage filling
+  the frame 12.3 ms → 12.6–14.3 with no light, 17.4 with 16 on one spot; a fight ●●● at the den to a beat, 70 s: 10.3 → 13.0, p95 12.3 → 20.9, the
+  longest 22 ms of the 33. Not measured: the RTX 5080 on high, the telephone. `tests/lights.spec.js`.
+
 ### The fight seen better, and other fixes (the user, 2026-12-16)
 - **On-board cameras clear of the hull** (the user's screenshot: a camera inside the tanker's tanks): heights and offsets from her whole
   extent, each view aimed at a point of her further along (she stands in the frame), tried twice as far out, kept only if the hull leaves
@@ -1741,7 +1759,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
   even when her hull is in the way (laid low), not looking about elsewhere (the user: one turret looked another way). **A launcher's missile
   leaves along its rails** (`S.bore`, `m.boost` 0.6 s) and only then turns on her target (they went through the hull). **The light of a flash**
   (`BATTLE.light`, `lightHulls`, `U.blast*` in js/hull.js): a gun fired or a blast lights the hulls near it for a moment, their shadowed sides
-  too — a light of each hull's own, no light in the scene (to measure in stage 29 beside Code 3's clustered lights). Sheets `-g "fight turret"`
+  too — a light of each hull's own, no light in the scene (WebGL 2 only since 2026-12-26: "Real lights for the flashes"). Sheets `-g "fight turret"`
   (recoil, reload).
 - **What the boarding party found** (`SIM.silent`, `SILENT`; the user, 2026-12-17: a silent contact inspected should say how it ended): at
   the end of an inspection the radio's BOARDING PARTY tells one of fourteen outcomes by weight — survivors in the shelter, a crew in cold
@@ -2019,7 +2037,7 @@ The first design (guns or missiles for a whole ship, marks, one long list) was s
 
 ## Rules / conventions
 - **After changing any JS/CSS file, bump the cache-buster** `?v=N` on all `<script>`/`<link>` tags in `index.html`
-  (WE's CEF caches aggressively). Current: `v=258`.
+  (WE's CEF caches aggressively). Current: `v=260`.
 - **A WE dropdown option is at most 18 characters** (cut off in the list otherwise); `repo.spec.js` checks it.
 - Personal git identity in this repo (`wladbelsky`, set locally). Remote: `origin` = github.com/wladbelsky/Earth-Fleet-Task-Force
   (first push 2026-12-13, at the user's word); later pushes only when asked. The stage-1 commit was rewritten once before

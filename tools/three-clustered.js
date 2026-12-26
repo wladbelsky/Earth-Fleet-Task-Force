@@ -4,12 +4,18 @@
 // so lights landed in the wrong clusters. This subclass replaces _create() — a copy of r187's with the bounds for both
 // camera kinds (the lines marked ORTHO) — and passes the camera kind in updateBefore(). Re-check it against
 // three/examples/jsm/tsl/lighting/ClusteredLightsNode.js whenever three.js is updated.
+// This project's own (the siblings' copies have none of it):
+// - the camera's kind is read from its matrix: our isometric camera is a PerspectiveCamera by class (IsoCamera, js/camera.js);
+// - a light falls off as 1 / (1 + (d / R)²), R its `decay`, down to nothing at its `distance`: a flash is a ball of light R across, not a point
+//   (1 / d² burnt the gun's own hull white) — setupLights() below;
+// - with no light burning the clusters are not sorted again (they stand empty already).
 import { ClusteredLighting as AddonClusteredLighting } from 'three/addons/lighting/ClusteredLighting.js';
 import AddonClusteredLightsNode from 'three/addons/tsl/lighting/ClusteredLightsNode.js';
 import {
 	instancedArray, int, float, vec3, ivec2, ivec4, uniform, Break, Loop, positionView, Fn, If, textureLoad, instanceIndex,
 	screenCoordinate, renderGroup, min, max, pow, log, clamp, dot, mix
 } from 'three/tsl';
+import { LightsNode } from 'three/webgpu';
 
 class ClusteredLightsNode extends AddonClusteredLightsNode {
 
@@ -22,15 +28,58 @@ class ClusteredLightsNode extends AddonClusteredLightsNode {
 
 	updateBefore( frame ) {
 
-		this._cameraOrtho.value = frame.camera.isOrthographicCamera === true ? 1 : 0;   // ORTHO
+		this._cameraOrtho.value = frame.camera.projectionMatrix.elements[ 15 ] === 1 ? 1 : 0;   // ORTHO
+		const none = this.clusteredLights.length === 0;
+		if ( none && this._empty === true && this._compute !== null ) return;
 		super.updateBefore( frame );
+		this._empty = none;
 
 	}
 
 	// never an empty grid (a 0 × 0 canvas, e.g. a hidden page): a zero-sized storage buffer is a validation error
 	_resize( width, height ) {
 
+		const w = this._bufferSize !== null ? this._bufferSize.width : 0, h = this._bufferSize !== null ? this._bufferSize.height : 0;
 		super._resize( Math.max( width, this.tileSize ), Math.max( height, this.tileSize ) );
+		if ( this._bufferSize.width !== w || this._bufferSize.height !== h ) this._empty = false;   // (another grid: sorted once more)
+
+	}
+
+	// r187's, but for the fall-off (and no spot lights: there are none here)
+	setupLights( builder, lightNodes ) {
+
+		this._initGrid( builder.renderer );
+		const reflected = builder.context.reflectedLight;
+		reflected.directDiffuse.toStack();
+		reflected.directSpecular.toStack();
+		LightsNode.prototype.setupLights.call( this, builder, lightNodes );
+
+		Fn( () => {
+
+			Loop( this.maxLightsPerCluster, ( { i } ) => {
+
+				const lightIndex = this._getTile( i );
+				If( lightIndex.equal( int( 0 ) ), () => {
+
+					Break();
+
+				} );
+
+				const { color, decay: R, viewPosition, distance } = this._getLightData( lightIndex.sub( 1 ) );
+				const v = viewPosition.sub( positionView ).toVar();
+				const d2 = dot( v, v ).toVar();
+				const D2 = distance.mul( distance );
+				If( d2.lessThan( D2 ), () => {
+
+					const edge = d2.div( D2 );
+					const fall = d2.div( R.mul( R ) ).add( 1 ).reciprocal().mul( edge.mul( edge ).oneMinus() );
+					builder.lightsNode.setupDirectLight( builder, this, { lightDirection: v.normalize(), lightColor: color.mul( fall ) } );
+
+				} );
+
+			} );
+
+		}, 'void' )();
 
 	}
 
